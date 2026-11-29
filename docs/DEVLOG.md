@@ -2738,3 +2738,7 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 작업 지시서 판 지문 234줄(13판 × 난이도 3 × 봇 6)이 고침 전후 한 글자도 같다 = 불변 14 기계 확인. core를 바꾸면 지문부터: `OUT=tmp/x100/digest/<이름>.txt npx vitest run --no-cache --config tmp/x100/digest/vitest.config.ts` → `diff tmp/x100/digest/base.txt …`가 비어야 한다(도구는 git 밖).
 - src `.ts` 주석 · 문자열에 새 한글 글자를 넣으면 `tests/font-glyphs.test.mjs`가 깨진다(이 워크트리엔 글꼴 원본이 없다). 시험을 돌리면 `tests/__snapshots__/fx-approved.test.ts.snap`이 줄 끝만 바뀐다 → `git checkout --`.
 - 미푸시 · 미합침 · 미배포. 남음(사용자): main 합침 · 승격 승인. 폰 판정(아케이드 한 판이 약 1분 길어진 느낌 · 건물 10채 뒤 첫 쪽지 · 미션 자막). 기능 덩어리를 버려 절반까지 지울지. 정리 거리 `D:\gunbbu-x100\tmp\x100\`(조사 원본 · 지문 · `mutant/` src 사본, git 밖).
+- 승격(11-29, 사용자 「예」): main · release/1.0 `661387a..77b649d` 앞감기 push → Pages run 46264294840 실패. `tests/props-bugs.test.ts` C24가 CI(LF)에서만 `SyntaxError`였다. 떼어 돌리는 `scatter()` 본문 끝줄이 `//` 주석이라 붙인 닫는 괄호까지 주석에 먹혔고, 로컬(CRLF)에선 남은 `\r`이 주석을 끊어 줘서 통과했다. 본문 뒤에 줄을 바꿔 `7c87e31` → `77b649d..7c87e31` push → Pages run 46264525292 성공 · 라이브 `index-CysB8-GZ.js` → `main-BwWq-m8Q.js`에 `VTERM_EXP:.9` · `FIRST:10` · `REACH_MIN`.
+- 시험판: 배포 전 라이브 = 지난 판 `index-BJg7B04w`(로컬 `D:\gunbbu-preview`와 같음) 확인 뒤 `77b649d`에서 `VITE_TESTER=1` 빌드 → `D:\gunbbu-preview` 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-p5otM8Bh.js`(`main-BYyannJG.js`에 같은 표지). `7c87e31`은 시험 파일만 바꿔 묶음이 같다. OTA(첫 발행 12-07 뒤) · AAB · `release/play-1.0.1`은 손대지 않았다.
+- 사용자 판정(11-29): 한 판이 1분쯤 길어진 것 유지 = 예. 기능 덩어리를 버려 절반까지 지우기 = 아니오.
+- 함정: 소스 원문을 떼어 `new Function`으로 돌리는 시험은 줄 끝에 따라 결과가 갈린다. 로컬 Windows 통과가 CI 통과는 아니다. 떼어 붙일 땐 본문 뒤에 줄을 바꾼다.
