@@ -928,7 +928,8 @@ describe('하나씩 일반화', () => {
     const src = readFileSync('src/render/renderer.ts', 'utf8');
     const body = /function scatter\(\): number \{([\s\S]*?)\n\}/.exec(src)?.[1];
     expect(body, 'renderer.ts scatter() 본문').toBeTruthy();
-    const run = new Function('seed', 'n', `let popupSeed = seed; function scatter() {${body}} const o = []; for (let i = 0; i < n; i++) o.push(scatter()); return o;`) as (seed: number, n: number) => number[];
+    // 본문 끝줄이 // 주석이라 닫는 괄호 앞에 줄을 바꾼다 — CRLF(Windows)에선 남은 \r이 대신 끊어 줘서 LF(CI)에서만 깨졌다
+    const run = new Function('seed', 'n', `let popupSeed = seed; function scatter() {${body}\n} const o = []; for (let i = 0; i < n; i++) o.push(scatter()); return o;`) as (seed: number, n: number) => number[];
     forAll(BIG ? 2000 : 200, (g) => {
       const seed = g.int(0x7fffffff);
       const xs = run(seed, 200);
