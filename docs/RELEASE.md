@@ -193,7 +193,13 @@ Android 12+ 시스템 스플래시와 androidx 호환 경로(API 24~30)가 같�
 6. **실광고가 라이브인 동안 테스터에게 광고를 눌러 달라고 하지 않는다.** 본인 기기에서 누르는 것도 포함이다.
    무효 트래픽으로 판정되면 AdMob 계정이 정지될 수 있다. 확인용은 테스트 광고 단위 ID나 테스트 기기 등록으로만 한다.
 
-## 8. OTA(웹 번들 갱신) — 2026-08-30 배선 완료 · ★1.0은 꺼짐
+## 8. OTA(웹 번들 갱신) — 2026-08-30 배선 완료 · ★1.0.0(code 1)은 꺼짐 · 1.0.1(code 2)부터 켜짐
+
+> ★2026-11-29: **1.0.1(code 2)에서 켰다.** 호스트 = Vercel 프로젝트 `gunbbu-ota`(jirings-projects) · `https://gunbbu-ota.vercel.app`, 배포 = `npx vercel deploy --prod --scope jirings-projects --cwd ota`.
+> 굽기 = `VITE_OTA_BASE=https://gunbbu-ota.vercel.app npm --prefix shell run web:build`. 매니페스트 서명(키 둘, `D:\keys\gunbbu\ota-sign.pem`)은 이미 들어가 있어 아래 「아직 없는 것 — 출처 서명」 줄은 낡았다.
+> 처리방침 개정(업데이트 확인 · 놀이 횟수, 시행 2026-12-07) 전에는 `src/main.ts`가 `initOta()`를 부르지 않는다(`BEACON_FROM`). 첫 OTA는 12-07 뒤 `1.0.1.1` 이상.
+> 놀이 횟수 = `src/platform/beacon.ts` — 판 시작(training · arcade · op · stage · tokoton · butter)과 끝(gameover · ending) 이름을 `/e/<이름>`으로 보낸다(정적 `ota/e.txt` rewrite, 서버 로직 없음).
+> 세기: `vercel metrics vercel.request.count --scope jirings-projects -p gunbbu-ota --since 7d -f "startswith(request_path, '/e/')" --group-by request_path`.
 
 > ★2026-10-25: **1.0은 OTA를 끈 채 낸다.** `gunbbu-ota.vercel.app`은 한 번도 배포된 적 없는 주인 없는 이름이었고,
 > 체크섬이 같은 매니페스트에서 오므로 그 이름을 남이 먼저 차지하면 설치된 앱에 임의 번들을 밀어 넣을 수 있었다.

@@ -80,6 +80,7 @@ import {
   ATTEND_PTS, LATE_DAYS, WAGE_PTS, addReward, addSeasonPts, claimSeason, paidTotal, rollSeason, rungsOpen, rungsReach, seasonDaysLeft, seasonPtsOf, seasonReady, seasonTheme,
 } from '../meta/season';
 import { createAdsPort, type AdKind } from '../platform/ads';
+import { beacon } from '../platform/beacon';
 import { minimizeApp, onBackButton, onLifecycle } from '../platform/native';
 import { createIapPort, voidedOf, type Ledger, type Paid } from '../platform/iap';
 import { DEV_TOOLS, isDevUnlocked } from '../platform/devUnlock';
@@ -196,6 +197,7 @@ export function createApp(
   input.onFirstGesture(() => { initAudio(); });
 
   function setChrome(name: Chrome): void {
+    if (name === 'gameover' || name === 'ending') beacon(name); // 판이 끝날 때 한 번(끝 자리에서만 이 둘로 바꾼다)
     const stage = document.getElementById('stage');
     if (!stage) return;
     for (const c of CHROME) stage.classList.toggle(c, c === name);
@@ -502,6 +504,7 @@ export function createApp(
 
   /** 수습 교육판 — 글 창 대신 손으로(core/training.ts). 맨몸 · 기록 없음 · 판 수에 안 센다(신입 과제 「첫 판 끝내기」는 첫 진짜 판이 채운다) */
   function startTrainingRun(): void {
+    beacon('training');
     runExempt = true;
     stageRun = null;
     stageEnd = null;
@@ -561,6 +564,7 @@ export function createApp(
   }
 
   function startArcade(): void {
+    beacon('arcade');
     if (askKit(startArcade, true)) return;
     lastRun = startArcade;
     runLabel = '아케이드';
@@ -840,6 +844,7 @@ export function createApp(
   }
 
   function startOp(id: string): void {
+    beacon('op');
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op) return;
     const allOpen = debugOpen();
@@ -886,6 +891,7 @@ export function createApp(
 
   /** 지시서 한 판. fromBoss = 보스 연습(기록 없음). 진짜 판은 시작 때 착수 +1 */
   function startStageRun(id: string, diff: StageDiff, fromBoss: boolean): void {
+    beacon('stage');
     const rec = recordOf(save.stages, id);
     const dev = debugOpen();
     if (!STAGES.some((d) => d.id === id) || !(dev || stageUnlocked(save.stages, id)) || !(dev || diffUnlocked(rec, diff))) {
@@ -1266,6 +1272,7 @@ export function createApp(
   }
 
   function startTokoton(): void {
+    beacon('tokoton');
     if (!save.act2Cleared && !debugOpen()) return;
     if (askKit(startTokoton, false)) return;
     lastRun = startTokoton;
@@ -1286,6 +1293,7 @@ export function createApp(
   }
 
   function startButterChallenge(round: number): void {
+    beacon('butter');
     const cap = butterTier(homeFactsFromSave(save, debugOpen()));
     if (round < 1 || round > cap) return;
     lastRun = () => startButterChallenge(round);

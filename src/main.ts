@@ -12,6 +12,7 @@ import { loadSave } from './storage';
 import { mountInstallPrompt } from './ui/installPrompt';
 import { notifyAppReady, onLifecycle, isNative } from './platform/native';
 import { initOta } from './platform/ota';
+import { BEACON_FROM } from './platform/beacon';
 import { unlockAllSave } from './ui/debugMenu';
 
 // 시험판은 열 때마다 상점 전부 · 재화를 채운다 — 메인 화면이 바뀌어 로고 7연타(전해금) 자리가 없어졌다(11-21 사용자
@@ -110,7 +111,8 @@ onLifecycle((fg) => {
 });
 
 // OTA 확인 — 네이티브 셸에서만, 부팅 3초 뒤 조용히. 받아 두기만 하고 적용은 다음 복귀 때.
-initOta();
+// 처리방침에 업데이트 확인을 넣은 판(2026-12-07 시행) 전에는 묻지 않는다.
+if (Date.now() >= BEACON_FROM) initOta();
 
 // SW 등록 (웹 프로덕션만)
 // ★네이티브 셸에서는 등록하지 않는다: 셸도 http://localhost 오리진이라 SW가 그대로 살아

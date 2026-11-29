@@ -2693,3 +2693,10 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 홈 꼬리표: 세로 한 자씩 → 가로 붓글씨 25px, `--tw` 최소 50 → 60(쪽지 왼끝 64 안쪽).
 - 관문: `tsc` 깨끗 · 시험 1301 통과 · 세 화면비 캡처 새 위반 0(상점 `sh-grp` 1px 넘침은 전부터).
 - 승격(11-29, 사용자 「앱승격」): main · release/1.0 `e6a7347..a5ce2ac` 앞감기 push · Pages run 46157884914 성공 · 시험판 라이브 `index-B6txBdb7` 확인 뒤 `VITE_TESTER=1` 빌드 → `D:\gunbbu-preview` 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-BJg7B04w.js`(CSS `main-CAOL1ha2` · `.sh-hact` · `.st-empty` 새 규칙 실림). OTA · AAB 손대지 않음.
+
+## 2026-11-29 — 1.0.1(code 2) 시험 광고 AAB · OTA 켬 · 놀이 횟수
+- 가지 `release/play-1.0.1`(release/1.0 `2ca5415` 위). OTA 호스트 `gunbbu-ota` 새로 세움(`/` 200 · `/e/check` 200 · `/api/refund` 405 = 키 없이 꺼진 채).
+- 놀이 횟수 `src/platform/beacon.ts`(르방이 1.6.20과 같은 꼴) · 처리방침 개정(시행 2026-12-07, 옛 판 `public/privacy-20261114.html`) · OTA 확인도 같은 날부터.
+- 굽기: `VITE_OTA_BASE=… npm --prefix shell run web:build` → `npx cap sync android` → `gradlew bundleRelease -PallowDevWeb -PallowTestAds`. 새 워크트리는 `shell/android/local.properties`(`sdk.dir=D:/android-toolchain/sdk`, 슬래시)가 없으면 멈춘다.
+- 산출물 `D:\gunbbu-builds\gunbbu-1.0.1-code2-testads.aab` 12,542,441 B · sha256 `75d5c4e219ec283d14a88e0cd393d756e58f8b5e19a5c96edbdd18d2b2cf6fb2` · `jar verified` · 지문 업로드 키와 같음 · `.so` 0 · 시험 1302 통과.
+- 매니페스트는 아직 없다(404) → 「AAB 구우면 OTA도 발행」(§1-1) 다운그레이드 위험 없음. 첫 OTA는 12-07 뒤.
