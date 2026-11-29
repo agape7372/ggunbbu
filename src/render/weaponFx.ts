@@ -822,11 +822,6 @@ export function weaponReact(s: GameState, e: JuiceEvent): Beat {
   return b;
 }
 
-/** 필살 박자 — 그 연장의 타격 · 층 깨기 · 완파 그림 하나(줄 끝 가로 박자 · 콤보 단 1.5). 키우기 · 지키기는 bladeFx.weaponBurst가 */
-export function toolBurst(w: WeaponId, x: number, y: number, power: 'hit' | 'floor' | 'destroy'): void {
-  toolPiece(w, power, x, y, 1.5);
-}
-
 /** 연장 그림 하나 — 콤보 단 k · 줄 박자 b(기본 = 줄 끝 가로). weaponAlong · weaponBloom 기본 판도 이 길로 부른다 */
 export function toolPiece(w: WeaponId, power: 'hit' | 'floor' | 'destroy', x: number, y: number, k: number, b: Beat = BEATS[2]): void {
   const t = TOOLS[w];

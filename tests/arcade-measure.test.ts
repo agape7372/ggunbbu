@@ -10,8 +10,8 @@ import { makeState, advance } from '../src/core/sim';
 import { EMPTY_INPUT, type GameState, type InputFrame, type PerkId } from '../src/core/types';
 import { attackRange } from '../src/core/combat';
 import { cameraFollowY } from '../src/core/camera';
-import { ACT1, PERK, VIEW, WEAPON } from '../src/config';
-import { humanBot, stageBot } from './stageBot';
+import { ACT1, PERK, PERK_RUN, VIEW, WEAPON } from '../src/config';
+import { humanBot, stageBot, userBot } from './stageBot';
 
 const MIN = Number(process.env.MIN ?? 2.5);
 const SEEDS = (process.env.SEEDS ?? '1,2,3').split(',').map(Number);
@@ -118,5 +118,54 @@ describe.skipIf(!process.env.ARCADE)('아케이드 측정', () => {
       const ft = SEEDS.map((seed) => firstTwo(who, seed));
       log(`[${who}] 첫 2분 사거리 밖 ${(100 * ft.reduce((a, x) => a + x.idle, 0) / ft.length).toFixed(1)}% · 첫 건물 보임 ${ft.map((x) => x.firstSeen).join(',')}틱`);
     }
+  });
+});
+
+// 한 판 끝까지(11-29 「100배」 · 옮긴 곳 = tmp/x100/probe) — 점수 0 · 목숨 3에서 판이 끝날 때까지(상한 15분, 해금은 목숨 99 · 30분).
+//   ARCADE=1 [SEEDS=1,2,3] [PERK_FIRST=<채>] npx vitest run --no-cache tests/arcade-measure.test.ts -t 끝까지
+// 사용자 대역 = userBot(지연 6 · 11 · 16 × 연타 5 · 7 · 9 × J5) × 시드 = 27판. 해금 = 기본 봇 목숨 99로 2막까지 든 시간.
+// 봇은 게이지가 차고 건물이 머리 위 260px 안이면 필살을 쓴다(사람 흉내). PERK_FIRST = 이른 첫 쪽지 채 수 손잡이(999 = 끔).
+// 기준판(11-29, 곡선 p^0.7 · 이른 쪽지 없음): 사용자 판 3.47분 · 끝 구역 1.33 · 쪽지 본 판 33% · 판당 쪽지 0.33 · 첫 쪽지 3.2분 · 2막 0/27 · 해금 9.63분.
+// 고친 판(11-29, ACT1.VTERM_EXP 0.9 · PERK_RUN.FIRST 10): 사용자 판 4.53분 · 끝 구역 1.74 · 쪽지 본 판 100% · 판당 쪽지 1.74 · 첫 쪽지 0.89분 · 2막 0/27 · 해금 9.95분.
+interface FullRun { min: number; zone: number; act2: boolean; offers: number; firstOffer: number }
+
+function runFull(bot: (s: GameState) => InputFrame, seed: number, lives: number, capMin: number): FullRun {
+  const s = makeState({ seed });
+  s.lives = lives;
+  s.perk = { picked: [], seen: [], offer: null };
+  const b = withOffer(bot);
+  const r: FullRun = { min: 0, zone: 0, act2: false, offers: 0, firstOffer: -1 };
+  const cap = capMin * 3600;
+  while (!s.over && s.tick < cap && s.mode !== 'act2') {
+    const o = s.perk?.offer;
+    const f = o ? b(s) : bot(s);
+    const special = !o && s.wazaGauge >= 100 && s.stack !== null && s.stack.y < 260 && s.player.pose !== 'special';
+    advance(s, special ? { ...f, special: true } : f);
+    for (const e of s.events) {
+      if (e.kind !== 'perkOffer') continue;
+      if (r.firstOffer < 0) r.firstOffer = s.tick / 3600;
+      r.offers += 1;
+    }
+    s.events.length = 0;
+  }
+  r.min = s.tick / 3600; r.zone = s.chapter + 1; r.act2 = s.mode === 'act2';
+  return r;
+}
+
+describe.skipIf(!process.env.ARCADE)('아케이드 한 판 끝까지', () => {
+  it('사용자 대역 판 길이 · 쪽지 · 기본 봇 해금', { timeout: 3_600_000 }, () => {
+    const log = (line: string) => { console.log(line); if (process.env.OUT) appendFileSync(process.env.OUT, line + '\n'); };
+    if (process.env.PERK_FIRST) (PERK_RUN as { FIRST: number }).FIRST = Number(process.env.PERK_FIRST);
+    const user: FullRun[] = [];
+    const unlock: FullRun[] = [];
+    for (const seed of SEEDS) {
+      for (const d of [6, 11, 16]) for (const t of [5, 7, 9]) user.push(runFull(userBot(d, t, { J: 5, seed }), seed * 31 + d + t, 3, 15));
+      unlock.push(runFull((s) => stageBot(s), seed, 99, 30));
+    }
+    const avg = (xs: FullRun[], f: (r: FullRun) => number) => xs.reduce((a, r) => a + f(r), 0) / xs.length;
+    const seen = user.filter((r) => r.firstOffer >= 0);
+    log(`[사용자] n=${user.length} 판 ${avg(user, (r) => r.min).toFixed(2)}분 · 끝 구역 ${avg(user, (r) => r.zone).toFixed(2)} · 쪽지 본 판 ${(100 * seen.length / user.length).toFixed(0)}%`
+      + ` · 판당 쪽지 ${avg(user, (r) => r.offers).toFixed(2)} · 첫 쪽지 ${seen.length ? avg(seen, (r) => r.firstOffer).toFixed(2) + '분' : '없음'} · 2막 ${user.filter((r) => r.act2).length}/${user.length}`);
+    log(`[해금] n=${unlock.length} 기본 봇 ${avg(unlock, (r) => r.min).toFixed(2)}분 · 2막 ${unlock.filter((r) => r.act2).length}/${unlock.length}`);
   });
 });

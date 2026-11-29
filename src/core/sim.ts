@@ -6,9 +6,9 @@ import type { GameState, InputFrame } from './types';
 import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
 import { stackPhysics, stepStack, damageStack } from './building';
-import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready } from './combat';
+import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf } from './spawner';
-import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
+import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets } from './act2';
 import { absorbWithHat, onBuildingDown } from './items';
@@ -199,6 +199,9 @@ export function advance(s: GameState, input: InputFrame): void {
     for (let i = evStart; i < s.events.length; i++) {
       if (s.events[i].kind === 'stackDestroy') onBuildingDown(s);
     }
+    // early first offer: arcade only (s.perk), once per run (seen empty), deferred past a running waza like the zone offer
+    if (s.perk && s.perk.seen.length === 0 && s.mode === 'act1' && s.gimmick === 'none'
+      && s.drops >= PERK_RUN.FIRST && !s.wazaRun && !s.over) openOffer(s);
   }
   // ── 굴착 드릴 다시 채우기 (완파 수) ── 상자 셈과 따로 · 모든 모드 · 버터바는 건물이 아니다(완파 점수 pts가 없다)
   const every = WEAPON[s.weapon].pinSaveEvery;
@@ -338,11 +341,11 @@ function wazaHit(s: GameState, r: NonNullable<GameState['wazaRun']>, lift: boole
     st.resting = false;
   }
   if (res === 'collapse') {
-    s.events.push({ kind: 'floorCollapse', lane: s.player.lane, y: yHit, mat, combo: s.combo + 1, ...(st.floors.length === 0 ? { last: true } : {}) });
+    s.events.push({ kind: 'floorCollapse', lane: s.player.lane, y: yHit, mat, combo: nextCombo(s), ...(st.floors.length === 0 ? { last: true } : {}) });
     registerHit(s, { scoreBonus: SCORE.FLOOR_BONUS, noGauge: true });
     if (st.floors.length === 0) destroyStack(s);
   } else {
-    s.events.push({ kind: 'wazaHit', lane: s.player.lane, y: yHit, mat, combo: s.combo + 1 });
+    s.events.push({ kind: 'wazaHit', lane: s.player.lane, y: yHit, mat, combo: nextCombo(s) });
     registerHit(s, { noGauge: true });
   }
 }
@@ -473,6 +476,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
       p.poseTick = 0;
       // ★탈출 무적(60/90f)을 쓰면 안 된다 — 스택 왕복(≈47f)보다 길어서 "쿵"이 영영 안 온다.
       p.invulnTicks = PLAYER.PIN_TIMEOUT_IFRAMES;
+      clearBuffers(p);
       return; // 방금 풀려났다 — 이번 틱은 탈출 입력을 먹지 않는다
     }
   }
@@ -485,7 +489,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
 
   if (input.guard || p.bufGuard > 0) {
     // 하: 지면 가드로 띄우기 [정본] — 게이지 무관, 소모 없음
-    p.bufGuard = 0;
+    clearBuffers(p); // 탈출 분기는 셋 다 비운다(onPlayerCrushed와 같은 꼴) — 깔린 동안 누른 다른 키가 풀린 뒤 저절로 나가지 않게
     stack.vy = STACK.PIN_ESCAPE_V;
     stack.resting = false;
     stack.y = Math.max(stack.y, 0.001);
@@ -498,7 +502,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
 
   if (p.bufAttack > 0) {
     // Z: 최하층에 5대미지 [정본]. 실패(고HP층) 시 라이프 추가 손실 [정본]
-    p.bufAttack = 0;
+    clearBuffers(p);
     const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, 5);
     if (res === 'collapse') {
       s.events.push({ kind: 'floorCollapse', mat: stack.floors[0]?.mat, y: 0, ...(stack.floors.length === 0 ? { last: true } : {}) });
@@ -525,7 +529,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
 function stepPinnedByRocks(s: GameState, input: InputFrame): void {
   const p = s.player;
   if (input.guard || p.bufGuard > 0) {
-    p.bufGuard = 0;
+    clearBuffers(p);
     p.pose = 'idle';
     p.poseTick = 0;
     p.invulnTicks = PLAYER.PIN_ESCAPE_IFRAMES_LIFT;
@@ -533,7 +537,7 @@ function stepPinnedByRocks(s: GameState, input: InputFrame): void {
     return;
   }
   if (p.bufAttack > 0) {
-    p.bufAttack = 0;
+    clearBuffers(p);
     s.groundRocks = Math.max(0, s.groundRocks - 1);
     s.events.push({ kind: 'floorCollapse', y: 0 }, { kind: 'pinEscape' });
     addScore(s, SCORE.FLOOR_BONUS);
@@ -543,7 +547,14 @@ function stepPinnedByRocks(s: GameState, input: InputFrame): void {
   }
 }
 
+function clearBuffers(p: GameState['player']): void {
+  p.bufAttack = 0;
+  p.bufJump = 0;
+  p.bufGuard = 0;
+}
+
 function loseLife(s: GameState): void {
+  if (s.over) return; // 같은 틱에 먼저 끝났다(combat.ts hurtPlayer와 같은 꼴)
   if (s.mode === 'training') return; // 수습 교육판은 목숨이 안 준다 — 깔림 · 피격 연출(hurt)은 호출부가 그대로 낸다
   s.lives -= 1;
   s.events.push({ kind: 'lifeLost', n: s.lives });
@@ -619,9 +630,7 @@ function onPlayerCrushed(s: GameState): void {
   // (stepPlayer가 안 돌므로) 한 번 남으면 그대로 살아 있다.
   // ⚠ "버퍼 감쇠"로는 못 고친다 — advance 초입 collectBuffers가 pinned 분기보다 앞이라
   // 홀드·연타 중이면 매 틱 재장전된다. 진입 시 1회 클리어가 유일하게 유효한 지점이다.
-  s.player.bufAttack = 0;
-  s.player.bufJump = 0;
-  s.player.bufGuard = 0;
+  clearBuffers(s.player);
   s.events.push({ kind: 'hurt' });
 }
 
@@ -639,12 +648,13 @@ export function grantMercyLife(s: GameState): void {
   s.over = null;
   s.lives = 1;
   const p = s.player;
-  p.pose = 'idle';
+  p.pose = p.y > 0 ? 'jump' : 'idle'; // 공중에서 죽었으면 공중 자세로 — idle이면 가드가 허공에서 지면 가드로 선다
   p.poseTick = 0;
   p.y = Math.max(p.y, 0.001);
   p.vy = 0;
   p.invulnTicks = PLAYER.HIT_IFRAMES;
   p.pinTick = 0;
+  clearBuffers(p); p.holdTick = 0; // 일어나기도 전이다 — 죽기 전에 누른 키 · 쥔 공격이 새 누름 없이 나가지 않게(onPlayerCrushed와 같은 꼴)
   const stack = s.stack;
   if (stack?.resting) {
     stack.resting = false;
@@ -745,7 +755,7 @@ export function enterBonus(s: GameState, round: number, returnMode: 'act1' | 'to
 function stepBonus(s: GameState): void {
   const b = s.bonus;
   if (!b) { s.mode = 'act1'; return; }
-  b.ticksLeft -= 1;
+  if (b.ticksLeft > 0) b.ticksLeft -= 1; // 시간차 필살이 끝을 미루는 동안 0에서 멈춘다
 
   // 스폰
   if (!s.stack && b.queue.length > 0) {

@@ -14,7 +14,6 @@ export function enterAct2(s: GameState): void {
   s.mode = 'act2';
   s.act2Phase = 'cathedral';
   s.wazaGauge = 0; // [정본] 기술 게이지 리셋 (방어 게이지는 유지)
-  if (!SCORE.CARRY_COMBO_TO_ACT2) s.combo = 0;
   s.stack = null;
   s.entities = [];
   s.debris = [];
@@ -270,14 +269,10 @@ export function tryHitAct2Targets(s: GameState): boolean {
   // 4) 보스 본체 / 드론 / 대포
   if (s.boss && tryHitBoss(s, lo, hi)) return true;
   if (s.lm && tryHitLandmark(s)) return true;
-  // 5) 바닥 화산탄 더미 파밍 [정본: 반복 점수. 콤보는 플래그(기본 off)]
+  // 5) 바닥 화산탄 더미 파밍 [정본: 반복 점수]
   if (s.groundRocks > 0 && lo <= s.groundRocks * ACT2.ROCK_PILE_H) {
-    if (SCORE.GROUND_ROCK_COMBO) {
-      registerHit(s);
-    } else {
-      addScore(s, SCORE.BASE_HIT * Math.min(Math.max(s.combo, 1), SCORE.COMBO_CAP));
-      addGauge(s, hitGauge(s));
-    }
+    addScore(s, SCORE.BASE_HIT * Math.min(Math.max(s.combo, 1), SCORE.COMBO_CAP));
+    addGauge(s, hitGauge(s));
     s.events.push({ kind: 'hit', lane: p.lane, y: 20, combo: s.combo });
     return true;
   }

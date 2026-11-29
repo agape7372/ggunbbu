@@ -1,6 +1,7 @@
 // 건뿌 — 코어 시뮬레이션 타입 정의.
 // 이 파일은 전 모듈(코어/렌더/오디오/UI)과 서브에이전트 위임 계약의 근간이다.
-// 제약: DOM 타입 사용 금지(순수 데이터). GameState는 완전 직렬화 가능해야 한다.
+// 제약: DOM 타입 사용 금지(순수 데이터). GameState는 structuredClone으로 복사해도 같은 미래를 돈다.
+// JSON 왕복은 아니다 — wazaRun.stack이 s.stack과 같은 객체를 가리키고 sim.ts isFrozen이 그 동일성을 본다(JSON은 둘을 갈라 놓는다).
 
 /**
  * 레인 1개. 배선(entity.lane 등)은 유지하되 값은 항상 0.

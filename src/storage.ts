@@ -205,8 +205,8 @@ function normalize(raw: Record<string, unknown>): SaveData {
     orbit: signed(data.orbit),
     owned,
     loadout,
-    daily: isDailyState(data.daily) ? data.daily : null,
-    achieves: Array.isArray(data.achieves) ? mergeAchieves(data.achieves.filter(isProgress)) : initAchieveProgress(),
+    daily: dailyOf(data.daily),
+    achieves: Array.isArray(data.achieves) ? mergeAchieves(progressList(data.achieves)) : initAchieveProgress(),
     howtoSeen: typeof data.howtoSeen === 'boolean' ? data.howtoSeen : DEFAULT_SAVE.howtoSeen,
     guardTaught: data.guardTaught === true,
     stats: validateStats(data.stats),
@@ -315,16 +315,23 @@ function num(v: unknown, def: number, max = Number.MAX_SAFE_INTEGER): number {
     : def;
 }
 
-function isProgress(v: unknown): v is MissionProgress {
-  if (typeof v !== 'object' || v === null) return false;
+/** 진행 한 칸. 모양이 틀리면 null. count가 유한 수가 아니면(1e999) 0 — 받은 기록은 그대로 둔다(안 그러면 다시 저장한 null에 칸이 빠져 다시 받는다) */
+function progressOf(v: unknown): MissionProgress | null {
+  if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
-  return typeof o.id === 'string' && typeof o.count === 'number' && typeof o.claimed === 'boolean';
+  if (typeof o.id !== 'string' || typeof o.count !== 'number' || typeof o.claimed !== 'boolean') return null;
+  return { id: o.id, count: Number.isFinite(o.count) ? o.count : 0, claimed: o.claimed };
 }
 
-function isDailyState(v: unknown): v is DailyState {
-  if (typeof v !== 'object' || v === null) return false;
+const progressList = (v: unknown[]): MissionProgress[] => v.map(progressOf).filter((p) => p !== null);
+
+/** 일일 — 칸 하나라도 모양이 틀리면 통째로 null(새로 뽑는다) */
+function dailyOf(v: unknown): DailyState | null {
+  if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
-  return typeof o.dateKey === 'string' && Array.isArray(o.items) && o.items.every(isProgress);
+  if (typeof o.dateKey !== 'string' || !Array.isArray(o.items)) return null;
+  const items = progressList(o.items);
+  return items.length === o.items.length ? { dateKey: o.dateKey, items } : null;
 }
 
 /**

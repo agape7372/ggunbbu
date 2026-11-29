@@ -378,7 +378,7 @@ export function tryHitBoss(s: GameState, lo: number, hi: number): boolean {
 export function specialHitBoss(s: GameState, dmg: number = SPECIAL.MOON_DMG): void {
   const b = s.boss;
   if (!b || b.st === 'defeated' || b.st === 'enter') return;
-  b.hp -= dmg;
+  b.hp = Math.max(0, b.hp - dmg); // hp는 0에서 멈춘다. dmg는 다 쌓는다(단계 판정이 읽는다)
   b.dmg += dmg;
   s.events.push({ kind: 'bossHit', y: b.y - BOSS.BODY_BOTTOM, n: b.hp });
   if (b.hp <= 0) defeatBoss(s);

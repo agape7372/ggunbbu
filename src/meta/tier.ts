@@ -28,8 +28,6 @@ export const FX_SLOTS: readonly { id: FxSlot; tiers: readonly Tier[] }[] = [
   { id: 'tint', tiers: ['legend'] },                  // 완파 화면 물들임
 ];
 
-export const tierOf = (w: WeaponId): Tier => WEAPON_TIER[w];
-
 /** 이 등급에서 찬 칸 */
 export const filledSlots = (t: Tier): ReadonlySet<FxSlot> =>
   new Set(FX_SLOTS.filter((s) => s.tiers.includes(t)).map((s) => s.id));

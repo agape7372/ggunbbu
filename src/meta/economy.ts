@@ -193,10 +193,10 @@ export function orbitCost(id: string): number | undefined {
   return Object.prototype.hasOwnProperty.call(ORBIT_COSTS, id) ? ORBIT_COSTS[id] : undefined;
 }
 
-/** 먼지·궤도를 지갑에 더한다. 음수는 0에서 멈춘다. */
+/** 먼지·궤도를 지갑에 더한다. 환불로 남은 음수는 지우지 않는다(더한 만큼만 0에 다가간다). 음수를 더해도 0 밑으로 새로 내려가지 않는다. */
 export function grant(inv: Wallet, d: number, o: number): void {
-  inv.dust = Math.max(0, inv.dust + d);
-  inv.orbit = Math.max(0, inv.orbit + o);
+  inv.dust = Math.max(Math.min(0, inv.dust), inv.dust + d);
+  inv.orbit = Math.max(Math.min(0, inv.orbit), inv.orbit + o);
 }
 
 /** 궤도 n을 쓴다. 모자라면 false, 잔액 불변. */

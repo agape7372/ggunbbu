@@ -8,7 +8,8 @@ export function escapeHtml(s: string): string {
 
 /** 붓글씨 제목 속 숫자 덩어리만 --black으로 감싼다(.bn — 붓글씨 2는 Z로 읽힌다). 나머지는 escapeHtml과 같다 */
 export function brushNum(s: string): string {
-  return escapeHtml(s).replace(/\d[\d,.:]*/g, (m) => `<span class="bn">${m}</span>`);
+  // 숫자 덩어리로 먼저 가른다 — escapeHtml 뒤에 찾으면 &#39;의 39까지 감싼다
+  return s.split(/(\d[\d,.:]*)/).map((t, i) => (i % 2 ? `<span class="bn">${t}</span>` : escapeHtml(t))).join('');
 }
 
 /** 구석 안내 단추 — 눌러야 펼쳐지는 구입 안내. 네이티브 details라 키보드 · 낭독이 그대로 된다 */

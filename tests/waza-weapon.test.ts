@@ -21,7 +21,6 @@ vi.mock('../src/render/bladeFx', async (orig) => ({
   ...await orig<typeof import('../src/render/bladeFx')>(),
   weaponAlong: vi.fn((...a: unknown[]) => log.push({ kind: 'along', f: frameNow(), a })),
   weaponBloom: vi.fn((...a: unknown[]) => log.push({ kind: 'bloom', f: frameNow(), a })),
-  weaponBurst: vi.fn((...a: unknown[]) => log.push({ kind: 'burst', f: frameNow(), a })),
 }));
 vi.mock('../src/render/screenfx', async (orig) => {
   const m = await orig<typeof import('../src/render/screenfx')>();

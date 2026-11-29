@@ -311,5 +311,5 @@ export function validateWage(v: unknown): Wage {
 
 export function validateSalary(v: unknown): Salary {
   const o = rec(v);
-  return { left: num(o.left), key: str(o.key), ...(o.adUntil ? { adUntil: str(o.adUntil) } : {}) };
+  return { left: num(o.left), key: str(o.key), ...(str(o.adUntil) ? { adUntil: str(o.adUntil) } : {}) };
 }

@@ -32,7 +32,7 @@ export const comboReachK = (s: GameState): number =>
 export function reachOf(s: GameState): number {
   const w = WEAPON[s.weapon];
   const air = s.player.y > 0 ? w.airReach ?? 0 : 0;
-  return Math.min(PERK_RUN.REACH_MAX, w.reach + air + (w.comboReach ?? 0) * comboReachK(s) + add(s, 'reach'));
+  return Math.max(PERK_RUN.REACH_MIN, Math.min(PERK_RUN.REACH_MAX, w.reach + air + (w.comboReach ?? 0) * comboReachK(s) + add(s, 'reach')));
 }
 /** 베기 띄우기 — 콤보 띄우기(크레인 comboLift)와 퍽을 더한 값은 여기 한 곳에서 LIFT_MAX로 자른다(연타만으로 못 버틴다) */
 export function liftOf(s: GameState): number {

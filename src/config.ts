@@ -349,6 +349,9 @@ export const MAT_LIFT: Readonly<Record<string, number>> = { bell: 3 };
 
 // ── 1막 곡선 ────────────────────────────────────────────────────
 export const ACT1 = {
+  /** arcade (no gimmick) fall-speed curve exponent: vterm = lo + (hi - lo) * p^VTERM_EXP. Ops / tokoton keep 0.7.
+   *  11-29: 0.9 = longest user-bot run that keeps act1curve 10-min score > 700,000 on 7 seeds (1 and 0.85 dip under). */
+  VTERM_EXP: 0.9,
   // [검증요] 2막 해금 문턱. 계획서(나무위키) 유래. ⚠원작 save/score.sav 의 저자 1막 최고기록이
   // 17,048,529 로 이 문턱을 넘는다 — "9,999,999에서 2막으로 넘어간다"와 어긋나 보인다.
   // 단 그 기록의 의미(누적/평생 최고 vs 해금 직전값)가 불명이라 모순 확정이 아니라 가설이다.
@@ -420,6 +423,8 @@ export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
 };
 export const PERK_RUN = {
   MAX: 3,
+  /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */
+  FIRST: 10,
   /** 이만큼(10초) 안 고르면 왼쪽으로 정한다 */
   AUTO: 600,
   /** 손을 이만큼 놓았다가 새로 눌러야 고른다 — 버터바 연타가 쪽지를 고르지 않게(결과 키 KEY_QUIET_MS 250과 같은 뜻) */
@@ -428,6 +433,9 @@ export const PERK_RUN = {
   LIFT_MAX: 101,
   /** 사거리 상한 = 흑철 92 + 긴 자루 10(지금 가장 긴 사거리). 불새 comboReach에 퍽을 더해도 이보다 길어지지 않는다 */
   REACH_MAX: 102,
+  /** 사거리 하한 = 머리 높이 PLAYER.H. 공중에서 머리가 밑면에 닿으면 밑면 = 발 + H라 이보다 짧으면 한 번도 못 벤다
+   *  (tests/inv-core.test.ts 전수: H − 1은 0번, H는 모든 높이에서 벤다). 짧은 자루를 든 철거칼 54 · 망치 46이 여기서 멈춘다 */
+  REACH_MIN: PLAYER.H,
 } as const;
 
 // ── 게이지 경제 [획득식만 정본 제약] ────────────────────────────
@@ -490,9 +498,8 @@ export type WazaRunId = keyof typeof WAZA_RUN;
 /**
  * 무기 이펙트 크기(렌더 전용, 11-01 (5) 「너무 심심해 · 더 크고 화려하게」) — 친 자리 그림을 그 자리를 축으로 키운다
  * (자리 · 크기 · 굵기 · 속도 · 무게를 같이, 칼 잔상은 칼 길이 그대로). LIFE = 키운 그림이 더 오래 사는 배율.
- * WAZA = 필살 박자마다 터지는 그 무기 그림(wazaShow → bladeFx.weaponBurst)
  */
-export const WEAPON_FX = { SIZE: 1.6, WAZA: 2.1, LIFE: 1.2 } as const;
+export const WEAPON_FX = { SIZE: 1.6, LIFE: 1.2 } as const;
 
 // ── 구역 작전 기믹 (아케이드 gimmick='none' 이면 미적용) ────────
 export const GIMMICK = {
@@ -523,8 +530,6 @@ export const SCORE = {
   COMBO_CAP: 999,         // [튜닝]
   BUTTER_DESTROY_PER_LAYER: 1000,
   BUTTER_PERFECT: 50_000,
-  GROUND_ROCK_COMBO: false, // 바닥 화산탄 파밍 콤보 (기본 off — 체크포인트 228 보존)
-  CARRY_COMBO_TO_ACT2: true, // 콤보 유지 진입 [튜닝]
 } as const;
 
 // ── 2막 페이즈 테이블 [튜닝 — checkpoints.test 가드] ────────────

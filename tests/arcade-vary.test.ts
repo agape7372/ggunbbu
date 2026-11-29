@@ -253,6 +253,52 @@ describe('현장 조건 — 제안 · 고르기', () => {
     }
   });
 
+  /** 남은 한 채(약층 하나)를 벤다 — 완파 틱의 이벤트를 돌려준다(못 부수면 빈 배열) */
+  function downOne(s: GameState): GameState['events'] {
+    s.stack = makeStack({ variant: 'building', theme: 'asia', floors: [makeFloor('weak')], y: 40, vy: 0 });
+    for (let t = 0; t < 300; t++) {
+      s.events.length = 0;
+      advance(s, t % 2 ? EMPTY_INPUT : ATTACK);
+      if (s.events.some((e) => e.kind === 'stackDestroy')) return [...s.events];
+    }
+    return [];
+  }
+
+  it('아케이드 첫 쪽지 = FIRST채째 완파 틱에 한 번 — 구역 쪽지 · 상한 셋은 그대로', () => {
+    const s = arcade(7);
+    s.lives = 99;
+    s.drops = PERK_RUN.FIRST - 2;
+    expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false); // FIRST − 1채째엔 없다
+    const ev = downOne(s);
+    expect(s.drops).toBe(PERK_RUN.FIRST);
+    expect(ev.filter((e) => e.kind === 'perkOffer')).toHaveLength(1);
+    expect(s.stack).toBeNull(); // 완파 틱이라 떨어지는 건물이 없다
+    pick(s, JUMP);
+    expect(s.perk!.picked).toHaveLength(1);
+    // 더 부숴도 다시 안 나온다
+    expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false);
+    expect(s.perk!.offer).toBeNull();
+    for (let i = 0; i < 30; i++) advance(s, EMPTY_INPUT); // 완파 히트스톱이 풀리게
+    // 구역 쪽지는 그대로 둘 더 · 넷째는 없다(MAX 3)
+    for (let round = 0; round < 3; round++) {
+      zoneOffer(s);
+      if (round === 2) { expect(s.perk!.offer).toBeNull(); break; }
+      expect(s.perk!.offer).not.toBeNull();
+      pick(s, ATTACK);
+    }
+    expect(s.perk!.picked).toHaveLength(PERK_RUN.MAX);
+  });
+
+  it('s.perk가 없는 판(작전 · 지시서 · 토코톤)엔 이른 쪽지가 없다', () => {
+    const s = makeState({ seed: 7 });
+    s.lives = 99;
+    s.drops = PERK_RUN.FIRST - 1;
+    const ev = downOne(s);
+    expect(ev.some((e) => e.kind === 'stackDestroy')).toBe(true);
+    expect(ev.some((e) => e.kind === 'perkOffer')).toBe(false);
+    expect(s.perk).toBeNull();
+  });
+
   it('같은 시드 + 같은 입력 = 같은 판(쪽지 · 고른 것 포함)', () => {
     const run = () => {
       const s = arcade(42);
@@ -287,7 +333,8 @@ describe('현장 조건 — 효과', () => {
     take(s, 'reach');
     expect(reachOf(s)).toBe(WEAPON.sword.reach + 10);
     take(s, 'bare');
-    expect(reachOf(s)).toBe(WEAPON.sword.reach - 14);
+    // 철거칼은 −14면 54라 몸 높이 밑이다 — 하한 REACH_MIN에서 멈춘다(공중 밑면 베기가 살아야 한다, inv-core 반례⑤)
+    expect(reachOf(s)).toBe(Math.max(PERK_RUN.REACH_MIN, WEAPON.sword.reach - 14));
     expect(liftOf(s)).toBe(WEAPON.sword.lift + 12);
     for (const w of Object.keys(WEAPON) as (keyof typeof WEAPON)[]) {
       s.weapon = w;

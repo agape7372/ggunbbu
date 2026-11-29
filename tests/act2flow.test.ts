@@ -4,7 +4,7 @@ import { makeState, advance, grantMercyLife } from '../src/core/sim';
 import { continueFromCheckpoint, enterAct2Phase } from '../src/core/act2';
 import { makeFloor, makeStack } from '../src/core/building';
 import { EMPTY_INPUT, type InputFrame } from '../src/core/types';
-import { ACT2, GUARD_GAUGE, PLAYER, SCORE, STACK } from '../src/config';
+import { ACT2, GUARD_GAUGE, PLAYER, STACK } from '../src/config';
 
 function inp(o: Partial<InputFrame> = {}): InputFrame {
   return { ...EMPTY_INPUT, ...o };
@@ -188,7 +188,6 @@ describe('격파 잔해 [정본: 콤보만, 점수 없음]', () => {
 
 describe('바닥 화산탄 더미 파밍 [정본: 반복 점수, 콤보는 플래그 off]', () => {
   it('더미를 치면 점수·게이지만 오르고 콤보는 그대로, 타격 이벤트는 틱당 하나', () => {
-    expect(SCORE.GROUND_ROCK_COMBO).toBe(false);
     const s = makeState();
     enterAct2Phase(s, 'rock');
     s.stackSpawnCd = 9999;

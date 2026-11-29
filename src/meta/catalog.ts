@@ -2,7 +2,7 @@
 // 값은 Play Console 상품과 같아야 한다. 화면은 Play 가격 문자열을 먼저 쓰고 krw는 대체값이다.
 
 import { dustCost, orbitCost } from './economy';
-import { KIT_IDS, addItems, kitDef, type Items, type KitPick } from './kit';
+import { KIT_IDS, addItems, itemsFull, kitDef, type Items, type KitPick } from './kit';
 import { MASK_MAX } from './mask';
 import { RUNGS, SEASON_THEMES, paidTotal, rungsReach, type Season } from './season';
 
@@ -220,9 +220,10 @@ export const PAID_MAX = 200;
 
 /** 더 살 수 없는 상품인가. masks · blanks를 넘기면 마스크 묶음은 가진 장 + 남은 칸이 상한일 때 품절이다. dateKey를 넘기면 오늘 사서 손해인 특근도 품절이다.
  *  owned를 넘기면 꾸미기가 든 1회 상품은 가진 것을 뺀 값이 가격 밑일 때 품절이다 */
-export function soldOut(b: Pick<Buyer, 'bought' | 'noAds'> & { masks?: readonly unknown[]; blanks?: number; season?: Season; owned?: readonly string[] }, id: SkuId, dateKey?: string): boolean {
+export function soldOut(b: Pick<Buyer, 'bought' | 'noAds'> & { masks?: readonly unknown[]; blanks?: number; season?: Season; owned?: readonly string[]; items?: Items }, id: SkuId, dateKey?: string): boolean {
   const sku = skuById(id);
   if (!sku) return true;
+  if (sku.items && !sku.orbit && !sku.dust && !sku.owns && b.items && itemsFull(b.items, sku.items)) return true; // 장비가 다 상한 — 더 받아도 안 들어간다(지급 0 실과금 방지)
   if (sku.masks && !sku.owns && (b.masks?.length ?? 0) + (b.blanks ?? 0) + sku.masks > MASK_MAX) return true; // 더 받아도 못 그린다(지급 0 실과금 방지)
   if (sku.noAds && !sku.owns && b.noAds) return true; // 철거왕 세트로 이미 받았다
   if (sku.pass) return !!b.season?.pass || (!!dateKey && !!b.season && worthWon(sku, rungsReach(b.season, dateKey)) < sku.krw);
@@ -241,6 +242,10 @@ export const orbitOf = (sku: Sku, bought: readonly string[]): number => (sku.orb
 /** 먼지 지급량 — 첫 구매 두 배 반영 */
 export const dustOf = (sku: Sku, bought: readonly string[]): number => (sku.dust ?? 0) * (firstLeft(sku, bought) ? 2 : 1);
 
+/** 장부가 이 토큰을 아직 들고 있나 — 토큰 목록(TOKEN_KEEP) 밖으로 밀려도 두 번 주지 않는다. 거둔 1회 상품 줄은 빼서 같은 토큰이 다시 오면 다시 준다(revokePaid) */
+const paidFor = (b: Pick<Buyer, 'paid'>, token: string): boolean =>
+  !!b.paid?.some((x) => x.t === token && !(x.gone && skuById(x.id)?.once));
+
 const addDays = (key: string, n: number): string =>
   new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10) + n)).toISOString().slice(0, 10);
 
@@ -251,7 +256,7 @@ const addDays = (key: string, n: number): string =>
  */
 export function grantSku(b: Buyer, id: SkuId, token: string, dateKey = '', order?: string, now = Date.now()): boolean {
   const sku = skuById(id);
-  if (!sku || b.iapTokens.includes(token) || (sku.once && b.bought.includes(id))) return false;
+  if (!sku || b.iapTokens.includes(token) || (sku.once && b.bought.includes(id)) || paidFor(b, token)) return false;
   const was = { orbit: b.orbit, dust: b.dust, blanks: b.blanks, items: { ...b.items }, owned: new Set(b.owned), stamps: b.regular.stamps, gift: !b.firstGift };
   b.orbit += orbitOf(sku, b.bought);
   b.dust += dustOf(sku, b.bought);

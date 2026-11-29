@@ -648,13 +648,6 @@ function swordBody(c: CanvasRenderingContext2D, id: string, hx: number, hy: numb
   c.restore();
 }
 
-/** 대검 하나만 — 상점 그림. 판 속 칼과 같은 그리기에 손·칼끝만 받는다. 대검이 아니면 false(반투명 기운은 11-01 먹 2판에서 뺐다 — 칼 기운은 bladeAura가 먹 획으로) */
-export function drawGreatsword(c: CanvasRenderingContext2D, w: WeaponId, hx: number, hy: number, tx: number, ty: number): boolean {
-  const g = greatLook(w);
-  if (g) swordBody(c, w, hx, hy, tx, ty);
-  return g !== undefined;
-}
-
 /** 무기: 손(hx,hy)과 방향(→tx,ty)은 포즈 그대로. 열두 무기 모두 상점과 같은 칼 그림(swordBody)을 길이에 맞춰 줄여 쥔다.
  *  great = 대검일 때의 [손x, 손y, 칼끝x, 칼끝y] — 칼이 길어 바닥·머리를 뚫지 않게 포즈마다 따로 잡는다 */
 function weapon(

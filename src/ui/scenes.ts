@@ -9,14 +9,14 @@ import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, stageScript, stageSeed, startStage } from '../core/stage';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TRAINING, UI_FLOW, VIEW, WAZA_GAUGE } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VIEW, WAZA_GAUGE } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, saveSave, type SaveData, type SaveSettings } from '../storage';
 import type { InputSource } from '../input/input';
-import type { TouchInput } from './touchLayer';
+import type { TouchInput } from '../input/touch';
 import {
   armAudioUnlock, duckBgm, initAudio, playSfx, resumeIfNeeded, setBgmOn, setSfxOn, setSoundOn,
   startBgm, stopBgm, suspendAudio,
@@ -147,6 +147,9 @@ export function createApp(
   let deathStreak = 0; // 같은 세션 연속 사망 (신기록·클리어에서 끊긴다) → 만담 사다리
   let streakCounted = false; // 한 판에서 부활해 또 죽어도 연속 사망은 한 번만
   let lastQuip = ''; // 직전에 보인 만담 — 반복 금지
+  // daily missions filled mid-run wait here until the caption line is free (one caption at a time, achievements first)
+  let missionQ: string[] = [];
+  let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
@@ -401,6 +404,8 @@ export function createApp(
     runDust = 0;
     dustCarry = 0;
     runHatBreaks = 0;
+    missionQ = [];
+    noteHold = 0;
     butterRoundNo = 0;
     opRun = null;
     stageRun = null;
@@ -1331,7 +1336,6 @@ export function createApp(
     save.daily = daily;
     applyMissionEvent(daily, save.achieves, { kind: 'revive' });
     if (usedAd) applyMissionEvent(daily, save.achieves, { kind: 'adWatched' });
-    grant(save, 0, 0);
     saveSave(save);
     playSfx('stamp');
     goPlay();
@@ -1798,11 +1802,14 @@ export function createApp(
   }
 
   /** 판 도중 평생 값이 바뀐 프레임에만 — 처음 채운 실적을 자막으로 알린다 */
-  function noteAchieved(): void {
+  function noteAchieved(): boolean {
+    let shown = false;
     for (const d of syncAchieves(save.achieves, factsOf(save, runBook))) {
       hud.note(`실적 · ${d.title}`);
       playSfx('uiBlip');
+      shown = true;
     }
+    return shown;
   }
 
   function noteMissions(s: GameState): void {
@@ -1812,14 +1819,14 @@ export function createApp(
     for (const e of s.events) {
       let kind = e.kind as string;
       if (kind === 'bonusPerfect') kind = 'butterPerfect';
-      applyMissionEvent(daily, save.achieves, {
+      missionQ.push(...applyMissionEvent(daily, save.achieves, {
         kind,
         n: e.n,
         combo: e.combo ?? s.combo,
         zone: s.gimmick !== 'none' ? s.gimmick : undefined,
-      });
+      }));
       if (e.kind === 'chapterUnlock' && (e.n ?? 0) >= 2) {
-        applyMissionEvent(daily, save.achieves, { kind: 'zoneSurvive', zone: 'eastasia' });
+        missionQ.push(...applyMissionEvent(daily, save.achieves, { kind: 'zoneSurvive', zone: 'eastasia' }));
       }
       if (e.kind === 'stackDestroy') {
         earnDust(DUST_PER_BUILDING);
@@ -1847,10 +1854,20 @@ export function createApp(
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }
-    showCaps(runCaps.observe({ combo: s.combo, score: s.score }));
+    const caps = runCaps.observe({ combo: s.combo, score: s.score });
+    showCaps(caps);
+    let shown = caps.length > 0;
     if (statTick) {
       statTick = false;
-      noteAchieved();
+      shown = noteAchieved() || shown;
+    }
+    // filled daily mission: same tick if the caption line is free, else after the shown caption has had its time
+    if (shown) noteHold = Math.round(CAPTION_MS / 1000 / TICK);
+    else if (noteHold > 0) noteHold -= 1;
+    else if (missionQ.length > 0) {
+      hud.note(`미션 · ${defById(missionQ.shift()!)?.title ?? ''}`);
+      playSfx('uiBlip');
+      noteHold = Math.round(CAPTION_MS / 1000 / TICK);
     }
     // 판 도중 이탈(탭 종료·데스크톱 강제 종료)에도 재화가 안 날아가게 — 틱마다가 아니라
     // 지급 발생 프레임에만 저장 (08-30, P1-2 잔여)

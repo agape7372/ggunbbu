@@ -3,7 +3,6 @@
 // 콤보 전수 [정본] — 다른 경로 없음. cap 999.
 //   +1: 건물 세그 타격 / 번개탄 파괴 / 화산탄 타격 / 토끼탄 상쇄 / 보스·드론·대포 타격
 //       / 명물 몸 타격(landmark.ts tryHitLandmark) / 시간차 필살의 연참·검풍 한 타(sim.ts wazaHit).
-//       (바닥 화산탄 파밍은 SCORE.GROUND_ROCK_COMBO, 기본 off)
 //   →0: ① 지면 가드 바운스 · 종탑 내려찍기를 지면 가드로 막음(landmark.ts stepSlam). 무기 keepCombo(삽)면 유지
 //       ② 구조물 접지(깔림) · 버터바 뭉개짐 ③ 플레이어 피격 전부
 //       ④ 집행기 보스 개시(2막 달 · 작업 지시서 HQ) — 카운터만 0, fullCombo 유지, comboBreak 이벤트 없음
@@ -21,6 +20,9 @@ import { liftOf, reachOf, wazaMul } from './perks';
 export function addScore(s: GameState, n: number): void {
   s.score = Math.min(s.score + n, SCORE.CAP);
 }
+
+/** 이번 타격 이벤트에 싣는 콤보 — 상태와 같이 999에서 멈춘다(extra = 톱날 대검 collapseCombo) */
+export const nextCombo = (s: GameState, extra = 0): number => Math.min(SCORE.COMBO_CAP, s.combo + 1 + extra);
 
 export function addCombo(s: GameState): void {
   if (s.combo < SCORE.COMBO_CAP) s.combo += 1;
@@ -134,7 +136,7 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
     const chain = stack.floors.length > 0 && chainDue(s);
     s.events.push({
       kind: isButter ? 'butterCollapse' : 'floorCollapse',
-      lane, y: yHit, mat, combo: Math.min(SCORE.COMBO_CAP, s.combo + 1 + (WEAPON[s.weapon].collapseCombo ?? 0)),
+      lane, y: yHit, mat, combo: nextCombo(s, WEAPON[s.weapon].collapseCombo ?? 0),
       ...(stack.floors.length === 0 ? { last: true } : {}),
       ...(chain ? { chain: true } : {}),
       ...(grind ? { grind: true } : {}),
@@ -145,7 +147,7 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
       destroyStack(s);
     } else if (chain) chainHit(s, stack);
   } else {
-    s.events.push({ kind: 'hit', lane, y: yHit, mat, combo: s.combo + 1, ...(grind ? { grind: true } : {}) });
+    s.events.push({ kind: 'hit', lane, y: yHit, mat, combo: nextCombo(s), ...(grind ? { grind: true } : {}) });
     registerHit(s);
   }
   return true;
@@ -270,7 +272,7 @@ export function wonAlready(s: GameState): boolean {
 /** 플레이어 피격 공통 처리 (무적 중이면 무시) */
 export function hurtPlayer(s: GameState): boolean {
   const p = s.player;
-  if (p.invulnTicks > 0 || p.pose === 'special' || wonAlready(s)) return false;
+  if (s.over || p.invulnTicks > 0 || p.pose === 'special' || wonAlready(s)) return false; // 끝난 판(같은 틱에 먼저 죽었다)은 더 안 깎는다
   s.lives -= 1;
   p.invulnTicks = PLAYER.HIT_IFRAMES;
   breakCombo(s);

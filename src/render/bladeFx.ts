@@ -23,7 +23,7 @@ import { comboMilestone } from '../audio/consume';
 import { comboReachK } from '../core/perks';
 import { brushArc, brushLine, brushPath, hotCore, hs, inkDrop, inkDust, inkSplat, popScale, PRESS, spatter, type Tone } from './ink';
 import { greatArcPoint, greatLook, playerBlade, type GreatLook } from './sprites';
-import { TOOL_RECIPES, drawWeaponBit, resetWeaponFx, toolBurst, toolPiece, weaponReact } from './weaponFx';
+import { TOOL_RECIPES, drawWeaponBit, resetWeaponFx, toolPiece, weaponReact } from './weaponFx';
 import { phoenix } from './legend5/phoenix';
 import { tide } from './legend5/tide';
 import { volt } from './legend5/volt';
@@ -1467,25 +1467,6 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
     }
     default:
   }
-}
-
-/**
- * 필살 박자마다 그 무기 그림을 크게(WEAPON_FX.WAZA배) — 연장 넷은 weaponFx 연장 그림, 대검은 포인트 색 큰 획 + 그 칼 그림.
- * wazaShow가 부른다. 필살 그림이라 풀이 넘쳐도 덮이지 않는다
- */
-export function weaponBurst(w: WeaponId, x: number, y: number, power: 'hit' | 'floor' | 'destroy'): void {
-  keepBits(() => scaled(x, y, WEAPON_FX.WAZA, () => {
-    const g = greatLook(w);
-    if (!g) {
-      toolBurst(w, x, y, power);
-      return;
-    }
-    const col = inkOf(w);
-    const whole = power === 'destroy';
-    const r = RECIPES[g.shape];
-    if (!r.own) stroke(x, y, power === 'hit' ? sgn() * 0.6 : 0.3, whole ? 170 : 96, whole ? 13 : 8, col, { life: 0.3, stripes: g.shape === 'stripe' ? 1 : 0, dry: 0.2 });
-    r[power](x, y, 1.5, col);
-  }));
 }
 
 /** 필살 × 무기 — 그 무기의 속성이 필살 큰 획에 얹히는 두 가지 꼴(wazaShow가 weaponAlong · weaponBloom으로 부른다) */

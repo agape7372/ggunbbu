@@ -8,7 +8,7 @@
 import type { FallingStack, Floor, GameState, LandmarkId, LandmarkSt, LandmarkState, Material } from './types';
 import { LANDMARK, PLAYER, SCORE, SPECIAL, STAGE, VIEW, GUARD_GAUGE } from '../config';
 import { makeFloor, makeStack } from './building';
-import { addScore, attackRange, guardBounced, hurtPlayer, registerHit } from './combat';
+import { addScore, attackRange, guardBounced, hurtPlayer, nextCombo, registerHit } from './combat';
 import { guardActive } from './player';
 import { reachOf } from './perks';
 
@@ -181,10 +181,10 @@ export function tryHitLandmark(s: GameState): boolean {
   if (b.y < lo || b.y > hi) return false;
   const mat = b.floors[0].mat;
   if (damageBody(s, lm, 1)) {
-    s.events.push({ kind: 'floorCollapse', y: b.y, mat, combo: s.combo + 1 });
+    s.events.push({ kind: 'floorCollapse', y: b.y, mat, combo: nextCombo(s) });
     registerHit(s, { scoreBonus: SCORE.FLOOR_BONUS, collapse: true });
   } else {
-    s.events.push({ kind: 'hit', y: b.y, mat, combo: s.combo + 1 });
+    s.events.push({ kind: 'hit', y: b.y, mat, combo: nextCombo(s) });
     registerHit(s);
   }
   return true;

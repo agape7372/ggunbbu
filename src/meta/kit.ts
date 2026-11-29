@@ -58,6 +58,9 @@ export function addItems(items: Items, add: KitPick): void {
   for (const id of KIT_IDS) items[id] = Math.min(ITEM_MAX, items[id] + (add[id] ?? 0));
 }
 
+/** 더해도 하나도 안 들어가나 — addItems가 자르는 상한(ITEM_MAX)과 같은 판정. 상점 품절(soldOut)이 읽는다 */
+export const itemsFull = (items: Items, add: KitPick): boolean => KIT_IDS.every((id) => !add[id] || items[id] >= ITEM_MAX);
+
 /** 궤도조각으로 하나 산다. 모자라면 false, 지갑 불변 */
 export function buyKit(inv: { orbit: number; items: Items }, id: KitId): boolean {
   const def = kitDef(id);

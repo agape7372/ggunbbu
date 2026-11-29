@@ -82,3 +82,36 @@ describe('일일 미션 풀 — 닿은 구역 (C6)', () => {
     expect(def.desc).not.toContain('버틴다');
   });
 });
+
+describe('판 중 미션 알림 — 새로 찬 칸', () => {
+  const fresh = () => ({
+    dateKey: 'k',
+    items: [
+      { id: 'destroy_15', count: 13, claimed: false },
+      { id: 'combo_50', count: 0, claimed: false },
+    ],
+  });
+
+  it('칸이 차는 사건에 한 번만 돌려주고, 이미 찬 칸은 다시 안 돌려준다', () => {
+    const d = fresh();
+    const ach = initAchieveProgress();
+    expect(applyMissionEvent(d, ach, { kind: 'stackDestroy' })).toEqual([]); // 14/15
+    expect(applyMissionEvent(d, ach, { kind: 'stackDestroy' })).toEqual(['destroy_15']); // 15/15
+    expect(applyMissionEvent(d, ach, { kind: 'stackDestroy' })).toEqual([]); // 이미 찼다
+    expect(applyMissionEvent(d, ach, { kind: 'hit', combo: 49 })).toEqual([]);
+    expect(applyMissionEvent(d, ach, { kind: 'hit', combo: 50 })).toEqual(['combo_50']);
+    expect(applyMissionEvent(d, ach, { kind: 'hit', combo: 80 })).toEqual([]);
+  });
+
+  it('보상 수령(claimed)과 무관하다 — 받은 칸도 받기 전 칸도 다시 안 돌려준다', () => {
+    const d = fresh();
+    const ach = initAchieveProgress();
+    d.items[0].count = 15;
+    expect(applyMissionEvent(d, ach, { kind: 'stackDestroy' })).toEqual([]);
+    claim(d.items[0], defById('destroy_15')!, false);
+    expect(d.items[0].claimed).toBe(true);
+    expect(applyMissionEvent(d, ach, { kind: 'stackDestroy' })).toEqual([]);
+    // 실적 쪽 사건(일일 칸 없음)은 빈 배열
+    expect(applyMissionEvent(d, ach, { kind: 'act2Enter' })).toEqual([]);
+  });
+});

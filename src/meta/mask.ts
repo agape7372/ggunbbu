@@ -131,7 +131,9 @@ export function hexHsl(hex: string): [number, number, number] {
 /** 이웃 4칸 채우기 — 같은 값으로 이어진 칸을 color로. 새 배열 */
 export function floodFill(cells: ArrayLike<number>, x: number, y: number, color: number): Uint32Array {
   const out = Uint32Array.from(cells as ArrayLike<number>);
-  if (x < 0 || y < 0 || x >= MASK_N || y >= MASK_N) return out;
+  x = Math.floor(x); // 칸 좌표는 정수 — 소수면 같은 칸을 끝없이 민다
+  y = Math.floor(y);
+  if (!(x >= 0 && y >= 0 && x < MASK_N && y < MASK_N)) return out;
   const from = out[y * MASK_N + x];
   if (from === color) return out;
   const stack = [y * MASK_N + x];
@@ -151,6 +153,8 @@ export function floodFill(cells: ArrayLike<number>, x: number, y: number, color:
 /** 두 칸 사이 칸들(브레젠험, 양 끝 포함) — 손가락이 빨리 지나가도 선이 끊기지 않게 */
 export function cellLine(x0: number, y0: number, x1: number, y1: number): [number, number][] {
   const pts: [number, number][] = [];
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return pts; // 끝 칸에 못 닿는 값 — 끝나지 않는다
+  [x0, y0, x1, y1] = [Math.floor(x0), Math.floor(y0), Math.floor(x1), Math.floor(y1)];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
   const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
   let err = dx + dy;
@@ -205,7 +209,9 @@ export const MASK_NAME_MAX = 10;
 /** 옛 저장 한 장이 받는 이름 */
 export const MASK_OLD_NAME = '내 마스크';
 
-const ID_RE = /^m(\d{1,3})$/;
+// 번호는 네 자리까지 읽는다(옛 판은 세 자리라 만든 m1000이 다음 실행에 사라졌다). 만들기는 ID_TOP을 넘기지 않는다(createMask)
+const ID_RE = /^m(\d{1,4})$/;
+const ID_TOP = 9999;
 const idNo = (id: string): number => Number(ID_RE.exec(id)?.[1] ?? 0);
 
 /** 이름 정리 — 조작 문자 빼고 앞뒤 공백을 걷고 10글자로 자른다. 비면 「마스크 N」(N = id 번호) */
@@ -275,7 +281,9 @@ export function createMask(s: MaskSave, name: unknown, art: string): MaskEntry |
   if (s.blanks <= 0 || s.masks.length >= MASK_MAX) return null;
   s.blanks -= 1;
   if (!s.owned.includes('mask')) s.owned = [...s.owned, 'mask'];
-  const no = Math.max(0, ...s.masks.map((m) => idNo(m.id))) + 1;
+  const used = s.masks.map((m) => idNo(m.id));
+  let no = Math.max(0, ...used) + 1;
+  if (no > ID_TOP) { no = 1; while (used.includes(no)) no += 1; } // 끝 번호에 닿으면 가장 작은 빈 번호(장 수가 MASK_MAX 밑이라 늘 있다)
   const m: MaskEntry = { id: `m${no}`, name: cleanMaskName(name, no), art };
   s.masks = [...s.masks, m];
   // 그림이 있으면 바로 고르고 쓴다. 빈 판이면 지금 쓰는 가면을 안 바꾼다(첫 가면일 때만 고른다)

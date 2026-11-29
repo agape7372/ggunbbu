@@ -2,8 +2,6 @@
 // 톤: 짧은 평서문. 아무도 칭찬받지 않는다. 담당자는 끝까지 안 나온다(docs/STAGES_2026-10-31.md §10).
 // 화면에 보이는 말은 이 파일 한 곳에서 고친다.
 
-import { STAGES } from '../core/stages';
-
 export const STAGE_MODE = {
   title: '작업 지시서',
   /** 모드 표지 — 처음 열 때 한 번 */
@@ -156,12 +154,6 @@ export function stageOutro(id: string, o: { secret: boolean; finishSpecial: bool
   if (o.secret) return t.secret;
   if (o.finishSpecial && t.special) return t.special;
   return t.cut;
-}
-
-/** 판 id → 지역 글 */
-export function regionOf(id: string): RegionText {
-  const d = STAGES.find((x) => x.id === id);
-  return REGIONS[d?.region ?? 0];
 }
 
 /** 틱 → 「1:23.45」 */

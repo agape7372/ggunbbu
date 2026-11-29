@@ -96,7 +96,7 @@ const stagePathFiles = coreFiles.filter((f) => basename(f) !== 'spawner.ts');
 // 판이 안 지나는 줄(아케이드 분기)은 줄 내용으로 예외를 둔다. 줄을 고치면 예외가 안 맞아 다시 보게 된다
 const STAGE_MATH_EXEMPT = [
   // stackPhysics 1막 낙하 곡선 — 판은 위의 `s.mode === 'stage'` 줄에서 돌아간다
-  /^src\/core\/building\.ts:\d+: const vterm = STACK\.ACT1_VTERM\[0\] \+ .*Math\.pow\(p, 0\.7\);$/,
+  /^src\/core\/building\.ts:\d+: const vterm = STACK\.ACT1_VTERM\[0\] \+ .*Math\.pow\(p, s\.mode === ' *' && s\.gimmick === ' *' \? ACT1\.VTERM_EXP : 0\.7\);$/,
 ];
 
 describe('불변 규칙 정적 가드', () => {
@@ -179,5 +179,96 @@ describe('가드 판정 함수가 실제로 문다', () => {
     expect(out.split('\n')).toHaveLength(2);
     expect(out).toContain('https://x.y');
     expect(out).not.toContain('Math.random');
+  });
+});
+
+// ── 고친 버그 → 정적 속성(2026-11-29 · tests/props-bugs.test.ts 머리 표의 정적 묶음) ─────────────
+// B01(글꼴 서브셋) = tests/font-glyphs.test.mjs · B04 중 「매니페스트 ↔ 실물」 = tests/image-assets.test.mjs 가 이미 전수로 본다.
+// 여기선 그 밖: U06 data-el 하나 · U11 글 크기 하한 · U12 금칙어 · 이름 겹침 · M06 그림 경로 · B04 소비처.
+
+const srcTs = walk(join(ROOT, 'src'), /\.(ts|html)$/);
+const cssFiles = walk(join(ROOT, 'src'), /\.css$/);
+
+// U06: data-el 이름 정의는 소스 전체에서 하나 — `$()`가 첫 일치를 잡아 엉뚱한 자리에 그렸다
+export function dataElDupes(files) {
+  const seen = new Map();
+  for (const f of files) for (const m of read(f).matchAll(/data-el="([^"$]+)"/g)) seen.set(m[1], [...(seen.get(m[1]) ?? []), rel(f)]);
+  return [...seen].filter(([, at]) => at.length > 1).map(([k, at]) => `${k}: ${at.join(' · ')}`);
+}
+
+// U11: font-size · font 줄임 선언의 px 값 — 13.5 밑을 찾는다(CLAUDE.md 15 「작은 글 13.5px 밑 금지」)
+export function smallFonts(css, min = 13.5) {
+  return stripCode(css).split('\n').flatMap((l, i) => {
+    const m = /font(?:-size)?\s*:[^;}]*?(\d+(?:\.\d+)?)px/.exec(l);
+    return m && Number(m[1]) < min ? [`${i + 1}: ${l.trim()}`] : [];
+  });
+}
+// 판 위 HUD(집행기 체력 띠 · 무대 배율 밖 규칙)는 메타 화면 규칙(15) 밖이다
+const HUD_SMALL = /^\s*\.boss-(mk|end)\b/;
+
+// U12: 사용자 글의 금칙어(학생 전제 · 환불 문구) — 주석은 걷고 문자열만 본다
+const BANNED = /학점|졸업|수업|숙제|성적|환불 불가/;
+export function bannedWords(src) {
+  return lines(stripCode(src), BANNED);
+}
+
+// M06: 인라인 style의 CSS 변수에 상대 경로 url — 변수를 쓰는 스타일시트(assets/) 기준으로 풀려 404가 난다
+export function relVarUrls(src) {
+  return lines(src, /--[\w-]+\s*:\s*url\(\s*(&quot;|['"])?\.{0,2}\/(?!\/)/);
+}
+
+describe('고친 버그 → 정적 속성', () => {
+  it('U06: data-el 이름은 소스 전체에서 정의가 하나뿐이다', () => {
+    expect(dataElDupes(srcTs)).toEqual([]);
+  });
+
+  it('U11: CSS 글 크기는 13.5px 이상(판 위 HUD .boss-* · 아래 새 반례 두 파일 빼고 전수)', () => {
+    const hits = cssFiles.filter((f) => !/(shop|maskEditor)\.css$/.test(f))
+      .flatMap((f) => smallFonts(read(f)).filter((h) => !HUD_SMALL.test(h.replace(/^\d+: /, ''))).map((h) => `${rel(f)}:${h}`));
+    expect(hits).toEqual([]);
+  });
+
+  it.fails('새 반례 U11-n6: 상점(shop.css)과 그 위 도트판(maskEditor.css)도 13.5px 밑 글이 없다', () => {
+    // 지금: shop.css:134 `.sh-stampw .seal small` 13px(673e452가 넣고 0ed9e60 정리가 놓침) ·
+    //       maskEditor.css:56 · 127 · 147 · 200 12.5px · :151 11px. 둘 다 메타 화면(상점)에서 여는 화면이다(CLAUDE.md 15)
+    const hits = cssFiles.filter((f) => /(shop|maskEditor)\.css$/.test(f)).flatMap((f) => smallFonts(read(f)).map((h) => `${rel(f)}:${h}`));
+    expect(hits).toEqual([]);
+  });
+
+  it('U12: 사용자 글(주석 밖 문자열)에 금칙어가 없고, 장비 이름과 아이템 이름이 서로 겹치지 않는다', async () => {
+    expect(srcTs.flatMap((f) => bannedWords(read(f)).map((h) => `${rel(f)}:${h}`))).toEqual([]);
+    const { KITS } = await import('../src/meta/kit.ts');
+    const { ITEM_COPY } = await import('../src/content/world.ts');
+    const names = [...KITS.map((k) => k.name), ...Object.values(ITEM_COPY).map((c) => c.name)];
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it('M06: 인라인 CSS 변수에 상대 경로 url이 없고, 「오늘의 철거 대상」 현장 테마마다 층 그림이 있다', async () => {
+    expect(srcTs.flatMap((f) => relVarUrls(read(f)).map((h) => `${rel(f)}:${h}`))).toEqual([]);
+    const { DEMO_SITES } = await import('../src/meta/progress.ts');
+    expect(DEMO_SITES.length).toBeGreaterThan(0);
+    for (const s of DEMO_SITES) expect(statSync(join(ROOT, 'public/img/floors', `${s.theme}.png`)).isFile(), s.theme).toBe(true);
+  });
+
+  it('B04: 매니페스트 그림 키마다 소비처가 있다(글자 그대로 또는 `접두-${…}` 꼴 + 꼬리 낱말이 소스에 있다)', () => {
+    const manifest = JSON.parse(read(join(ROOT, 'src/assets/manifest.json')));
+    const code = walk(join(ROOT, 'src'), /\.ts$/).map(read).join('\n');
+    const lost = Object.keys(manifest.images).filter((k) => {
+      if (new RegExp(`['"\`]${k}['"\`]`).test(code)) return false;
+      const cut = k.indexOf('-');
+      if (cut < 0) return true;
+      const [head, tail] = [k.slice(0, cut + 1), k.slice(cut + 1)];
+      return !(code.includes(`\`${head}\${`) && new RegExp(`['"]${tail}['"]`).test(code));
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it('판정 함수가 문다: 중복 · 작은 글 · 금칙어 · 상대 경로 변수 예시는 걸리고 정상 예시는 안 걸린다', () => {
+    expect(smallFonts('.a { font: 700 12.5px/1 x; }\n.b { font-size: 13.5px; }\n/* font-size: 9px */')).toEqual(['1: .a { font: 700 12.5px/1 x; }']);
+    expect(bannedWords("const a = '수업 시작'; // 졸업")).toHaveLength(1);
+    expect(bannedWords('// 졸업 금지')).toEqual([]);
+    expect(relVarUrls(`style="--src:url('./img/a.png')"`)).toHaveLength(1);
+    expect(relVarUrls(`style="background-image:url('./img/a.png')"`)).toEqual([]);
+    expect(relVarUrls('style="--art:url(&quot;${url}&quot;)"')).toEqual([]);
   });
 });

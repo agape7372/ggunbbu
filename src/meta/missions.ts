@@ -6,7 +6,6 @@ import type { DailyState, MissionDef, MissionProgress } from './types';
 import { ORBIT_MISSION_BASE, ORBIT_PER_AD, applyAdBoost } from './economy';
 
 export type { DailyState, MissionDef, MissionProgress };
-export type MissionKind = MissionDef['kind'];
 
 /** 진행 트랙. applyMissionEvent가 id 대신 이 키로 묶는다. */
 export type MissionTrack =
@@ -393,12 +392,19 @@ export function mergeAchieves(saved: readonly MissionProgress[]): MissionProgres
  * + moonClear / act2Enter / butterPerfect / pinEscape / revive
  * + zoneSurvive / runStart(부활 런 리셋) / supply(보급 상자)  (clingSlash는 08-30 cling 삭제와 함께 제거)
  * + guardBounce·guardAirBounce / stageClear / bareAct2 / bareMoon
+ * Returns the daily ids this event just filled (not ready before, ready now). Claimed ones never come back.
  */
 export function applyMissionEvent(
   daily: DailyState,
   achieves: MissionProgress[],
   event: MissionEvent,
-): void {
+): string[] {
+  const was = new Set(daily.items.filter(isReady).map((p) => p.id));
+  applyOne(daily, achieves, event);
+  return daily.items.filter((p) => isReady(p) && !was.has(p.id)).map((p) => p.id);
+}
+
+function applyOne(daily: DailyState, achieves: MissionProgress[], event: MissionEvent): void {
   const kind = event.kind;
   if (kind === 'runStart') {
     resetUnclaimedTrack(achieves, 'revive');
