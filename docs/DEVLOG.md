@@ -2700,3 +2700,41 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 굽기: `VITE_OTA_BASE=… npm --prefix shell run web:build` → `npx cap sync android` → `gradlew bundleRelease -PallowDevWeb -PallowTestAds`. 새 워크트리는 `shell/android/local.properties`(`sdk.dir=D:/android-toolchain/sdk`, 슬래시)가 없으면 멈춘다.
 - 산출물 `D:\gunbbu-builds\gunbbu-1.0.1-code2-testads.aab` 12,542,441 B · sha256 `75d5c4e219ec283d14a88e0cd393d756e58f8b5e19a5c96edbdd18d2b2cf6fb2` · `jar verified` · 지문 업로드 키와 같음 · `.so` 0 · 시험 1302 통과.
 - 매니페스트는 아직 없다(404) → 「AAB 구우면 OTA도 발행」(§1-1) 다운그레이드 위험 없음. 첫 OTA는 12-07 뒤.
+
+## 2026-11-29 (2) — 불변 115개 시험화 · 반례 고침 · 버그 62건 속성 시험 · 아케이드 재미 셋 · 죽은 코드 삭제 (`feat/x100-1129` `c02ba27`)
+- 사용자(`/fobrain 건뿌`): 「이걸 100배 더 재밌고 풍부하고 좋게 만들어 • 아무것도 깨지지 않게 코드베이스의 절반을 삭제해 • 지금까지 고친 모든 버그를 속성 테스트로 바꿔 • 모든 암묵적 불변 조건을 찾아서 형식적으로 증명하거나 반례를 찾아」
+- 워크트리 `D:\gunbbu-x100` · 밑 = origin/main `661387a` · 커밋 `c02ba27`(38파일 +3803 −207). 본 레포 `C:\Users\agape\Desktop\코딩\gunbbu`(가지 `feat/impact-overhaul`)는 건드리지 않았다.
+
+### 불변 115개 (정본 = `docs/INVARIANTS_2026-11-29.md`)
+- 찾은 암묵 불변 115개(core 69 · 메타 46). 「증명」은 유한 입력 전수 열거뿐이다. 「속성(M회)」은 씨앗 난수 표본이라 증명이 아니다. 정리 증명기는 쓰지 않았다.
+- `tests/inv-core.test.ts` 38개 = 증명 17 · 속성 13 · 반례 재현 8. `tests/inv-meta.test.ts` 46개 = 증명 20 · 속성 18 · 구성 1 · 재현/지킴 7(결제 전이 96조합 전수 포함).
+- 도구 `tests/prop.ts`(32줄): `gen(seed)` · `forAll(runs, body, seed)`. 줄이기(shrink)는 없고, 떨어지면 회차 · 씨앗을 메시지에 박는다. fast-check는 안 들였다(devDeps = vite · typescript · vitest 셋 고정, 불변 6).
+- 고친 반례(core): 이벤트 `combo` 1000(`combat.ts` `nextCombo`) · 한 틱 목숨 이중 손실 `lives = -1`(`loseLife` · `hurtPlayer`에 `s.over` 가드) · 보스 `hp` 음수(`boss.ts` `Math.max(0, …)`) · `bonus.ticksLeft` 음수 · 사거리가 머리 높이보다 짧은 퍽 조합(`PERK_RUN.REACH_MIN = PLAYER.H`) · 공중 부활 뒤 허공 지면 가드(`grantMercyLife` 자세) · 부활 · 깔림 탈출 뒤 남은 입력 버퍼가 저절로 나감(`sim.ts` `clearBuffers`, 일곱 군데) · `types.ts` 머리 주석 정정(JSON 왕복은 같은 미래가 아니다, `structuredClone`은 같다).
+- 고친 반례(메타 · 결제 · 저장 · UI): `economy.ts` `grant`가 환불 빚을 적립 한 번에 0으로 지움 · 토큰 목록 밖으로 밀린 같은 결제 토큰 재지급(`catalog.ts` `paidFor`, 거둔 1회 상품 줄 제외) · 장비가 다 상한인데 장비만 주는 상품 판매(`kit.ts` `itemsFull` → `soldOut`) · 가면 `m1000`이 다음 실행에 사라짐(`mask.ts` `ID_RE` 네 자리 · `ID_TOP` 9999) · `floodFill` · `cellLine` 소수 · 비유한 좌표에서 안 끝남 · 저장 진행 `count` 비유한(1e999) · `validateSalary` `adUntil` 왕복 불일치 · `ui/html.ts` `brushNum`이 `&#39;`의 39까지 감쌈.
+- 보류: C02-n1 · C02-n2(몸 순간이동, `it.fails`) · U11-n6(13.5px 밑 글, `it.fails`) · 보스판 가드만 쥐면 72000틱 안 끝남(시간 제한은 설계 판단) · 깔림 → pinned → 같은 틱 번개 이중 손실(`act2.ts:163-169`) · 관찰 48(깬 뒤 점수 · 콤보 오름) · 메타 C5 · C6(환불 뒤 단골 보상 · 월급 몫 남음, 저장 칸을 더해야 고침) · I1 · S6 · P2 · P4 · U3/T1 · X3. 튜토리얼 4과 멈춤은 결함이 아니라고 보고 속성으로 남겼다.
+
+### 버그 62건 → 속성 시험
+- `tests/props-bugs.test.ts`(약 1250줄, 시험 39개, 머리에 62건 대응표). 속성 40건(증명 8 · 표본 32) · 다른 시험 파일 몫 14 · 속성 불가 8(C15 · C31 · U02 · U04 · U05 · U09 · U10 · B05, DOM · 브라우저 실측이 필요하거나 src를 갈라야 함).
+- 정적 가드 5건은 `tests/invariants-static.test.mjs`에 덧붙였다(U06 · U11 · U12 · M06 · B04). 기존 사례 시험은 안 지웠다. 불변 규칙들이 그 시험 파일을 가드로 가리킨다.
+- 속성 시험이 새로 찾은 반례 6건: C05-n3 · C05-n4 · U08-n5(고침) · C02-n1 · C02-n2 · U11-n6(보류).
+
+### 아케이드 재미 셋
+- 「100배」는 잴 수 없어 잰 수치만 적는다. 잣대 = 사용자 대역 `userBot` 27판, 해금 시간은 기본 봇.
+- ① 기믹 없는 아케이드 판 낙하 끝속도 곡선 지수 `ACT1.VTERM_EXP` 0.7 → 0.9(작전 · 토코톤은 0.7 그대로) ② 첫 현장 조건 쪽지를 건물 10채 뒤 한 번(`PERK_RUN.FIRST: 10`, 판당 상한 3 그대로) ③ 판 중 일일 미션이 차면 그 자리에서 자막 「미션 · <이름>」(자막 줄이 비었을 때, 실적 자막 먼저).
+- 한 판 길이 3.47분 → 4.53분 · 끝 구역 1.33 → 1.74 · 쪽지 본 판 33% → 100% · 첫 쪽지 3.21분 → 0.89분 · 2막 해금(기본 봇) 9.63분 → 9.95분(+3.3%).
+- 지수: 1 · 0.85는 `tests/act1curve.test.ts` 「10분 실측」 하한 700,000 밑이라 뺐다(1은 seed 99에서 697,590). 시험 띠는 안 고쳤다. 0.9는 7시드(1 · 2 · 3 · 7 · 42 · 99 · 123) 최소 703,870 = 여유 0.6%(★얇다). 0.8은 여유 2.3% · 판 4.31분.
+- 뺀 것: 안전모 고비 낮추기 · 쓴 채 게이지 +25(지시서 판 결정성 · 화면 글과 부딪힘).
+- ★11-22 사용자 「플레이타임이 너무 길어」(해금 점수 9,999,999 → 1,500,000)와의 관계: 해금 시간은 +3.3%로 묶었고, 길어진 것은 지기 전까지 버티는 시간이다. 그래도 한 판이 1분쯤 길어져 폰 판정이 필요하다.
+- 다시 재기: `ARCADE=1 npx vitest run --no-cache tests/arcade-measure.test.ts`.
+
+### 죽은 코드 삭제 (절반은 안 함)
+- 지움(동작 불변): `drawGreatsword` · `content/stages.ts` `regionOf` · `tierOf` · `MissionKind` · `bladeFx.weaponBurst` · `weaponFx.toolBurst` · `WEAPON_FX.WAZA` · 죽은 플래그 `SCORE.GROUND_ROCK_COMBO`(false) · `CARRY_COMBO_TO_ACT2`(true) · `src/ui/touchLayer.ts`(다시 내보내기 4줄) · 헛줄 `grant(save, 0, 0)` · `docs/icon/bake-icon.mjs` 69줄 · `assets/ref/frames/stick-idle-attack-air.svg` · `assets/ref/pose-check-2026-08-22.png`. 코드 약 60줄 + 파일 넷.
+- `CLAUDE.md` 불변 13의 `weaponBurst` 문장을 지금 코드(`weaponAlong` · `weaponBloom`)에 맞췄다. 그 뒤 「예외 둘」 문장이 지금 코드와 맞는지는 확인하지 않았다.
+- 절반을 안 지운 까닭: 동작을 안 바꾸고 지울 줄은 「안전」 83줄(0.12%), 옛 문서 · 확인 필요까지 다 더해도 2,749줄(4.0%)이다. `tsconfig` noUnused*가 이미 켜져 있다. 절반(약 34,000줄)은 기능을 버려야 닿는다(전설 무기 그림 9,203 · 상점/결제 4,932 · 명물 4,235 · 스테이지 모드 3,265 · 소리 2,010 · 미션/진행 1,914 · 2막/보스 1,832 · 도트판/마스크 1,788).
+- 안 지우고 남긴 후보: 옛 문서 915줄(`AUDIT_2026-09-05` · `STAGELINE_2026-09-05` · `INK_FX` §12) · `assets/icon-drafts` 5.4MB.
+
+### 관문 · 함정
+- 관문: 고침 전 `npm test` 95파일 1302 통과 / 12 건너뜀 · 9.3초 → 뒤 98파일 1436 통과 / 14 건너뜀 · 약 11~13초 · `tsc --noEmit` 깨끗 · `npm run build` 성공.
+- 작업 지시서 판 지문 234줄(13판 × 난이도 3 × 봇 6)이 고침 전후 한 글자도 같다 = 불변 14 기계 확인. core를 바꾸면 지문부터: `OUT=tmp/x100/digest/<이름>.txt npx vitest run --no-cache --config tmp/x100/digest/vitest.config.ts` → `diff tmp/x100/digest/base.txt …`가 비어야 한다(도구는 git 밖).
+- src `.ts` 주석 · 문자열에 새 한글 글자를 넣으면 `tests/font-glyphs.test.mjs`가 깨진다(이 워크트리엔 글꼴 원본이 없다). 시험을 돌리면 `tests/__snapshots__/fx-approved.test.ts.snap`이 줄 끝만 바뀐다 → `git checkout --`.
+- 미푸시 · 미합침 · 미배포. 남음(사용자): main 합침 · 승격 승인. 폰 판정(아케이드 한 판이 약 1분 길어진 느낌 · 건물 10채 뒤 첫 쪽지 · 미션 자막). 기능 덩어리를 버려 절반까지 지울지. 정리 거리 `D:\gunbbu-x100\tmp\x100\`(조사 원본 · 지문 · `mutant/` src 사본, git 밖).
