@@ -269,10 +269,10 @@ export function wonAlready(s: GameState): boolean {
   return s.stage?.phase === 'done' || s.boss?.st === 'defeated' || s.lm?.st === 'down';
 }
 
-/** 플레이어 피격 공통 처리 (무적 중이면 무시) */
+/** 플레이어 피격 공통 처리 (무적 · 깔림 중이면 무시 — 깔림은 stepPinned 가 PIN_REPEAT 마다 따로 깎는다. 12-01 이중 손실 고침) */
 export function hurtPlayer(s: GameState): boolean {
   const p = s.player;
-  if (s.over || p.invulnTicks > 0 || p.pose === 'special' || wonAlready(s)) return false; // 끝난 판(같은 틱에 먼저 죽었다)은 더 안 깎는다
+  if (s.over || p.invulnTicks > 0 || p.pose === 'special' || p.pose === 'pinned' || wonAlready(s)) return false; // 끝난 판(같은 틱에 먼저 죽었다)은 더 안 깎는다
   s.lives -= 1;
   p.invulnTicks = PLAYER.HIT_IFRAMES;
   breakCombo(s);
