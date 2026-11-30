@@ -14,6 +14,7 @@ import { emptyMask, isMaskArt, loadMaskBook } from './meta/mask';
 import type { MaskEntry } from './meta/types';
 import { isOpGrade, isOpId, type OpGrade, type OpId } from './meta/ops';
 import { validateStageRecords, type StageRecord } from './meta/stageRecord';
+import { TODAY_EMPTY, validateToday, type TodaySave } from './meta/today';
 import { toJob, type JobId } from './ui/homeLogic';
 
 export interface SaveSettings {
@@ -72,6 +73,7 @@ export interface SaveData {
   regular: Regular; // 단골 도장 (무버전 추가 키)
   firstGift: boolean; // 첫 결제 선물을 받았나 (무버전 추가 키)
   coffee: string; // 공짜 커피를 받은 날 (무버전 추가 키)
+  today: TodaySave; // 오늘의 현장 — meta/today.ts (무버전 추가 키)
   homeJob: JobId; // 홈에서 마지막에 고른 일감 — ui/homeLogic.ts (무버전 추가 키)
 }
 
@@ -137,6 +139,7 @@ export const DEFAULT_SAVE: SaveData = {
   regular: { stamps: 0, got: 0 },
   firstGift: false,
   coffee: '',
+  today: { ...TODAY_EMPTY },
   homeJob: 'arcade',
 };
 
@@ -234,6 +237,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     regular: validateRegular(data.regular),
     firstGift: data.firstGift === true,
     coffee: typeof data.coffee === 'string' ? data.coffee : '',
+    today: validateToday(data.today),
   };
 }
 

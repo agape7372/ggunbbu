@@ -344,6 +344,7 @@ function badShape(s: SaveData): string | null {
     ['maskId', s.maskId === '' || s.masks.some((m) => m.id === s.maskId)],
     ['nonneg', [s.blanks, s.items.life, s.items.waza, s.items.dust2x, s.rookie, s.regular.stamps, s.salary.left, s.attend.step].every((x) => x >= 0)],
     ['owned', s.owned.every((x) => sanitizeOwned([x]).length === 1)],
+    ['today', Number.isInteger(s.today.tier) && s.today.tier >= 0 && s.today.tier <= 4 && typeof s.today.done === 'boolean' && (s.today.key === '' ? s.today.tier === 0 && !s.today.done : /^\d{4}-\d{2}-\d{2}$/.test(s.today.key))],
   ];
   for (const [k, v] of ok) if (!v) return `칸 ${k}`;
   return null;
