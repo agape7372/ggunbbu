@@ -25,6 +25,13 @@ export function stageDef(id: string): StageDef {
   return d;
 }
 
+/** 정적 13판 밖의 판(오늘의 현장 묶음)을 id 로 등록한다 — 판 중 조회(stageDef · stageScript)가 그대로 돈다. 정적 판 id 는 덮지 않는다 */
+export function registerStage(def: StageDef): void {
+  if (STAGES.some((d) => d.id === def.id)) throw new Error(`정적 판 덮기 금지: ${def.id}`);
+  DEFS.set(def.id, def);
+  SCRIPTS.delete(def.id);
+}
+
 export function stageScript(id: string): ScriptStep[] {
   let steps = SCRIPTS.get(id);
   if (!steps) {

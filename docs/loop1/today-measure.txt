@@ -1,0 +1,28 @@
+today-1-1 기본0:30.73 숙련0:28.93 par 2400 master 1740 | 사용자 55/55 100% 평균 0:34.37 | www wwwww wwwwww mmwwwwww hwwwwww whmhhww . mwwww~
+today-1-2 기본0:33.30 숙련0:32.83 par 2610 master 1980 | 사용자 55/55 100% 평균 0:37.62 | www wmwmww wwwwww wwmwwww . mwwww~ whmhhww hhhwhhww
+today-1-3 기본0:33.63 숙련0:33.43 par 2640 master 2010 | 사용자 55/55 100% 평균 0:36.33 | wwwww wwwwww . hmwww~ wmwwwww mmwwwwww mwwmwww hhhwhhww
+today-1-4 기본0:32.08 숙련0:31.90 par 2520 master 1920 | 사용자 55/55 100% 평균 0:34.73 | www wwwww wwmwwww hwwwwww wmwwwww mmwwwwww . hhmwww~
+today-1-5 기본0:31.78 숙련0:32.25 par 2490 master 1920 | 사용자 55/55 100% 평균 0:33.57 | www wwwww . hhmwww~ wmwmww wmwwwww hwwwwww mwwmwww
+today-1-6 기본0:31.00 숙련0:33.13 par 2430 master 1860 | 사용자 55/55 100% 평균 0:36.87 | www wwwww . hmwww~ wwmwwww mwwmwww hhhwhhww whmhhww
+today-1-7 기본0:33.62 숙련0:33.42 par 2640 master 2010 | 사용자 55/55 100% 평균 0:36.62 | wwwww wmwmww . hmwww~ wmwwwww wwmwwww hwwwwww hhhwhhww
+today-2-1 기본0:25.20 숙련0:25.55 par 1980 master 1530 | 사용자 55/55 100% 평균 0:43.98 | wmwww wwwwww whmww . >wmwww wwmwwww wmwwwww . mww~
+today-2-2 기본0:28.73 숙련0:31.15 par 2250 master 1740 | 사용자 55/55 100% 평균 0:54.18 | wwwwww hmww mmwww . >wmwww . mmww! hmwww hhhwhhww
+today-2-3 기본0:24.37 숙련0:24.18 par 1920 master 1470 | 사용자 49/55 89% 평균 0:38.55 | www wwww mwwww wwwwww . mwwww! . mwwww~ mwwmwww
+today-2-4 기본0:28.33 숙련0:30.33 par 2220 master 1710 | 사용자 54/55 98% 평균 0:53.95 | wwwww mwwww . >mmwww! . www! hwwwwww hhhwhhww mmwwwwww
+today-2-5 기본0:27.47 숙련0:30.90 par 2160 master 1650 | 사용자 54/55 98% 평균 0:47.33 | wmwww hmww . >mmwww! wwmwwww wmwwwww . mww~ mmwwwwww
+today-2-6 기본0:24.27 숙련0:25.97 par 1920 master 1470 | 사용자 55/55 100% 평균 0:46.58 | www mwwww hmwww wmmwww hwwwwww . >mmwww! . >wmwww!
+today-2-7 기본0:27.05 숙련0:30.00 par 2130 master 1650 | 사용자 55/55 100% 평균 0:47.47 | wwww . >mmwww! hmww hmwww mmwwwwww whmww . >wmwww
+today-3-1 기본0:27.07 숙련0:25.67 par 2130 master 1560 | 사용자 38/55 69% 평균 0:33.65 | www . www+R . wmwwww+R wmww . mwwww~ hwwwwww mmwwwwww
+today-3-2 기본0:27.02 숙련0:26.02 par 2130 master 1590 | 사용자 50/55 91% 평균 0:48.57 | wmww . >mhwmm mmwww hwwwwww . www! mmwwwwww . mwww!
+today-3-3 기본0:25.45 숙련0:25.23 par 2010 master 1530 | 사용자 37/55 67% 평균 0:34.38 | mwwww hmww wwwmw . mwww+R . hmwww~ hwwwwww . wwwww!
+today-3-4 기본0:29.20 숙련0:27.23 par 2280 master 1650 | 사용자 40/55 73% 평균 0:38.32 | www . R3 wwwww wwmww wwwwww . R hmww . www+R mmwww
+today-3-5 기본0:29.30 숙련0:30.15 par 2310 master 1770 | 사용자 38/55 69% 평균 0:40.82 | wwwww mwwww wwmww . www+R . R2 hmwww whmhhww . >wwww!
+today-3-6 기본0:29.97 숙련0:29.67 par 2340 master 1800 | 사용자 38/55 69% 평균 0:38.05 | www wwwww whmww . R4 wwmww . wmwwww+R mwwmwww . mmww!
+today-3-7 기본0:27.68 숙련0:29.40 par 2160 master 1680 | 사용자 35/55 64% 평균 0:38.67 | wwmww mwwww . wmwm+R . mwww+R . hmw~ hmwww hhhwhhww
+today-4-1 기본0:24.58 숙련0:25.88 par 1920 master 1500 | 사용자 41/55 75% 평균 0:32.78 | www . wmww+Z . wmwm+R hmww wwmwwww mwmmw . wwww+Z
+today-4-2 기본0:25.47 숙련0:29.97 par 2010 master 1530 | 사용자 40/55 73% 평균 0:37.73 | www . wwww+Z . wmwwww+R wmwww . wmwww! wwmwwww whmhhww
+today-4-3 기본0:25.07 숙련0:26.43 par 1980 master 1530 | 사용자 41/55 75% 평균 0:32.53 | mwww . hmww+Z2 wwwmw . wwmww+Z2 . hww~ wmwmw wmwwwww
+today-4-4 기본0:26.13 숙련0:25.95 par 2040 master 1560 | 사용자 38/55 69% 평균 0:33.00 | www . hmwww!+Z hmww wmwmw wwmwwww . mwww! . wmwwww+R
+today-4-5 기본0:29.45 숙련0:31.00 par 2310 master 1770 | 사용자 41/55 75% 평균 0:38.35 | wwww mwww . Z2 wwmww . hww~ mmwww hhhwhhww . wmwwww+Z2
+today-4-6 기본0:24.62 숙련0:25.03 par 1950 master 1500 | 사용자 30/55 55% 평균 0:28.92 | wwwww wwwmw wmwww . wwww+Z . hmwww~ wmmwww . wmwww!
+today-4-7 기본0:25.30 숙련0:26.00 par 1980 master 1530 | 사용자 41/55 75% 평균 0:32.82 | wwww wmww mwww wmwww . Z mmwww . wmwwww+Z2 . www+R
