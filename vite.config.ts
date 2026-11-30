@@ -13,5 +13,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.{ts,mjs}'],
     environment: 'node',
+    // 12-01: 속성 · 퍼즈 시험(단독 0.3~7초)이 다른 세션 관문과 겹친 부하에서 기본 5초를 넘겨 번갈아 깨졌다. 단언은 그대로, 시간 한도만
+    testTimeout: 30_000,
   },
 });

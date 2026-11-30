@@ -16,7 +16,7 @@ import type { GameState, InputFrame, Material, WazaId, WeaponId } from '../../sr
 type Draft = Partial<Recipe>;
 type Crop = [w: number, h: number, top: number];
 /** after = 이 틱까지의 사건은 건너뛴다(hit은 첫 타격 1틱을 넘기고 둘째 16틱을 잡는다) */
-/** hurt = 1틱에 다친다(피격 무적 표시 판정) — 계측은 무기 조각 대신 졸라맨 먹 화소 */
+/** hurt = 2틱에 다친다(피격 무적 표시 판정) — 계측은 무기 조각 대신 졸라맨 먹 화소 */
 interface Scene { floors: Material[] | null; total?: number; y?: number; gauge?: boolean; hurt?: boolean; kind: string; after?: number; off: number[]; crop: Crop; k: number }
 interface Cell { label: string; cv: HTMLCanvasElement | null }
 /** gap = 이 줄 위에 더 띄울 틈(띠를 접을 때 구간 사이) */
@@ -102,7 +102,7 @@ function run(line: Line, sc: Scene, input: (t: number) => Partial<InputFrame>, o
     let at = -1;
     for (let t = 1; t <= maxT; t++) {
       advance(s, { ...IN, ...input(t) });
-      if (sc.hurt && t === 1) hurtPlayer(s);
+      if (sc.hurt && t === 2) hurtPlayer(s); // 2틱 — 맞기 전 한 장을 그려야 몸 연기(moveBody 움찔)가 목숨 줄어듦을 본다
       s.stackSpawnCd = Math.max(s.stackSpawnCd, 9999);
       const hit = at < 0 && t > (sc.after ?? 0) && s.events.some((e) => e.kind === sc.kind);
       frame(s);

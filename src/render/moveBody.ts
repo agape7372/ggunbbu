@@ -498,6 +498,18 @@ const G_GROUND = guard([0, -44], [0, -18], [9, 0], [-9, 0]);
 const G_AIR = guard([0, -48], [0, -23], [8, -10], [-5, -9]);
 const G_BREAK = pose([-6, -45], [0, -22], [6, 0], [-10, -2], 0.35, PI + 0.35, 1.05);
 
+/** 몸 꺾임 — 맞은 순간 머리가 숙여지며 뒤로 젖고 무릎이 꺾인다(12원칙 과장 · 히트 리액션, 12-01 루프 1).
+ *  2틱에 확 들어가고(빠른 진입) 3틱 버틴 뒤 16틱에 천천히 선다(slow-out). 서 있을 때만 — 베기 · 가드 · 점프는 바로 덮는다 */
+export const FLINCH_TICKS = 16;
+function flinchOf(st: Body): Body {
+  const m = (p: Pt, dx: number, dy: number): Pt => [p[0] + dx, p[1] + dy];
+  return { ...st, head: m(st.head, -4, 8), hip: m(st.hip, -2, 5), hF: m(st.hF, -2, 6), hB: m(st.hB, -2, 6), sa: st.sa + 0.25 };
+}
+export function flinch(st: Body, dt: number): Body {
+  const f = flinchOf(st);
+  return play([[0, st], [2, f, out], [5, f], [FLINCH_TICKS, st]], dt);
+}
+
 /** 대기 숨 — 80틱에 한 번 천천히 가라앉고 칼끝이 따라 흔들린다 */
 function breathe(st: Body, tick: number): Body {
   const u = (1 - Math.cos((2 * PI * tick) / 80)) / 2;
@@ -523,12 +535,16 @@ let atkEnd = -99; // 마지막으로 베기 자세였던 틱
 let atkTick = 0; // 그때의 poseTick
 let drawn: Body | null = null; // 직전에 그린 몸
 let from: Body | null = null; // 자세가 바뀐 순간의 몸
+let lives = -1; // 직전에 본 목숨 — 줄면 몸 꺾임(부활로 늘 땐 아님)
+let hurtAt = -99;
 
 /** 판 졸라맨의 평소 몸 — 깔림 · 사망(납작한 구운 프레임)과 필살(wazaBody)은 null */
 export function moveBody(s: GameState): Body | null {
   const p = s.player;
-  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; } // 새 판
+  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; lives = -1; hurtAt = -99; } // 새 판
   last = s.tick;
+  if (lives >= 0 && s.lives < lives) hurtAt = s.tick;
+  lives = s.lives;
   // 새 베기 — 자세가 베기로 바뀌었거나, 그리지 못한 틱 사이에 다음 베기가 시작됐다(poseTick이 되감김)
   if (p.pose === 'attack') {
     if (cur !== 'attack' || p.poseTick < atkTick) swing = s.tick - atkEnd <= CHAIN ? swing + 1 : 0;
@@ -548,9 +564,11 @@ export function moveBody(s: GameState): Body | null {
     case 'guardBreak': b = play([[0, G_BREAK], [3, sink(G_BREAK, 2), out], [PLAYER.GUARD_BREAK_STUN, G_BREAK]], p.poseTick); break;
     case 'idle':
       // 착지 — 주저앉았다 일어선다
-      b = (prev === 'jump' || prev === 'guardA') && dt < 15
-        ? play([[0, J_LAND], [3, sink(J_LAND, 1.5), out], [15, st]], dt)
-        : breathe(st, s.tick);
+      b = s.tick - hurtAt < FLINCH_TICKS
+        ? flinch(st, s.tick - hurtAt)
+        : (prev === 'jump' || prev === 'guardA') && dt < 15
+          ? play([[0, J_LAND], [3, sink(J_LAND, 1.5), out], [15, st]], dt)
+          : breathe(st, s.tick);
       break;
     default: drawn = from = null; return null;
   }
