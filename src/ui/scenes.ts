@@ -6,7 +6,8 @@
 import type { GameState, GimmickId, StageDiff } from '../core/types';
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
-import { judgeStage, stageScript, stageSeed, startStage } from '../core/stage';
+import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
+import { TODAY_REWARD, claimToday, enterToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VIEW, WAZA_GAUGE } from '../config';
@@ -27,6 +28,7 @@ import {
   STORY,
   SCREENS,
   butterChallengeEnd,
+  EVENT_STAGES,
   type EventId,
   hudModeLabel,
   phaseBanner,
@@ -34,7 +36,7 @@ import {
   ENDING_FULL_COMBO,
 } from '../content';
 import { introFor } from '../content/story';
-import { STAGE_MODE, STAGE_TEXT } from '../content/stages';
+import { STAGE_MODE, setStageText, stageText } from '../content/stages';
 import { diffUnlocked, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
 import { bossName, endView, newHintMemo, nextHint, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
 import { HERO, OPERATIONS, WEAPON_COPY } from '../content/world';
@@ -154,7 +156,9 @@ export function createApp(
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
   // 작업 지시서 한 판. null = 지시서 판 아님
-  let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean } | null = null;
+  let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean; today?: string } | null = null;
+  let todayBack = false; // 오늘의 현장에서 나왔다 — 지시서 목록 대신 이벤트 목록으로(toStageList 한 곳에서 돌린다). goTitle 이 지운다
+  let todayPaid = false; // 오늘의 현장 보상을 막 받았다 — 이벤트 목록으로 돌아가면 보상 연출
   let pendingStage: StageEndView | null = null; // 철거 보고서 — 게임오버 카드와 같은 박자로 늦춘다
   let stageEnd: StageEndView | null = null; // 떠 있는 보고서(단추가 읽는다)
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
@@ -222,7 +226,7 @@ export function createApp(
     const v = titleViewFromSave(save, homeJob, debugOpen());
     homeFacts = v.facts;
     homeChapter = v.chapter;
-    return { ...v, note: homeNote(f) };
+    return { ...v, note: homeNote(f), todaySite: todaySiteView() };
   }
 
   /** 이전 · 다음 일감 — 고르는 즉시 저장한다(다음에 홈에 오면 그 일감) */
@@ -483,6 +487,7 @@ export function createApp(
 
   /** show = false — 홈을 거치지 않고 바로 다른 화면(작전 목록 · 상점)으로 간다. 베는 칼이 결과 화면에서 바로 넘어가게 */
   function goTitle(show = true): void {
+    todayBack = false;
     resultGate = null;
     gameoverDelay = 0;
     pendingOver = null;
@@ -890,8 +895,54 @@ export function createApp(
 
   /** 홈을 거치지 않고 지시서 목록(또는 그 판의 지시서 한 장)으로 — 베는 칼이 보고서에서 바로 넘어가게 */
   function toStageList(detail?: string): void {
+    const fromToday = todayBack;
     goTitle(false);
+    if (fromToday) { // 오늘의 현장에서 나온 길은 전부 여기를 지난다(다음 · 목록 · 게임오버 · 보고서 · 멈춤 나가기) — 이벤트 목록으로
+      overlay.showEvents(titleView());
+      if (todayPaid) { todayPaid = false; void showReward({ tier: 'm', title: SCREENS.today.reward, reward: TODAY_REWARD }); }
+      return;
+    }
     overlay.showStages(stageOpts(), detail);
+  }
+
+  /** 오늘 날짜 키 — 미션 탭 「오늘의 철거 대상」과 같은 키(ensureDaily 가 시계 되감기에도 앞선 날을 쥔다) */
+  function todayKey(): string {
+    save.daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
+    return save.daily.dateKey;
+  }
+
+  /** 이벤트 목록 「오늘의 현장」 단추 — 보기만(저장은 판을 시작할 때) */
+  function todaySiteView(): { open: boolean; sub: string } {
+    const t = enterToday(save.today, todayKey(), debugOpen() ? 4 : todayTier(save.stages));
+    if (!todayDef(t)) return { open: false, sub: SCREENS.today.locked };
+    const site = todayName(t);
+    return { open: true, sub: t.done ? SCREENS.today.done(site) : SCREENS.today.open(site) };
+  }
+
+  /** 이벤트 「오늘의 현장」 — 그날 쥔 판을 정규 · 맨몸으로. 기록은 save.today 하나(지시서 업적 · 신입 단계 · 일일 셈에 안 들어감) */
+  function startTodayRun(): void {
+    beacon('stage');
+    const dev = debugOpen();
+    save.today = enterToday(save.today, todayKey(), dev ? 4 : todayTier(save.stages));
+    const def = todayDef(save.today);
+    if (!def) { playSfx('uiDeny'); return; }
+    saveSave(save);
+    registerStage(def);
+    const site = todayName(save.today);
+    const twin = STAGES.find((d) => d.secret === def.secret); // 특기 사항 수수께끼는 같은 특기 사항을 가진 정적 판 것
+    setStageText(def.id, { name: site, order: SCREENS.today.order(site), riddle: twin ? stageText(twin.id)?.riddle ?? '' : '' });
+    lastRun = startTodayRun; // 「다시」도 그날 키를 새로 읽는다(05:00 넘김)
+    runLabel = EVENT_STAGES.find((e) => e.id === 'today')!.name;
+    runExempt = true; // 아케이드 영구 기록은 안 건드린다
+    state = makeState({ seed: stageSeed(def.id) });
+    applyRunMeta(state);
+    butterChallenge = false;
+    armCaps('op');
+    startStage(state, { id: def.id, diff: 1, weapon: save.loadout.weapon, waza: save.loadout.waza }); // 마지막
+    stageRun = { id: def.id, diff: 1, fromBoss: false, memo: newHintMemo(), bossShown: false, today: save.today.key };
+    goPlay();
+    todayBack = true;
+    hud.note(site);
   }
 
   /** 지시서 한 판. fromBoss = 보스 연습(기록 없음). 진짜 판은 시작 때 착수 +1 */
@@ -906,6 +957,7 @@ export function createApp(
     // 정규 · 외주 · 보스 연습은 맨몸 — 기록이 장비로 흔들리지 않게 시트를 안 띄운다
     if (diff === 0 && !fromBoss && askKit(() => startStageRun(id, diff, fromBoss), false)) return;
     lastRun = () => startStageRun(id, diff, fromBoss);
+    todayBack = false;
     runLabel = STAGE_MODE.title;
     runExempt = true; // 아케이드 영구 기록(최고 점수 · 구역 · 최고 콤보)은 안 건드린다. 재화 지급만 유지
     if (!fromBoss) {
@@ -922,7 +974,7 @@ export function createApp(
     if (!fromBoss) hud.note(`${id} ${stageName(id)}`);
   }
 
-  const stageName = (id: string): string => STAGE_TEXT[id]?.name ?? '';
+  const stageName = (id: string): string => stageText(id)?.name ?? '';
 
   /** 한 틱마다 — 판 이름 · 명물 이름 도장, 종 힌트(판을 세우지 않는 자막) */
   function stageTick(s: GameState, run: NonNullable<typeof stageRun>): void {
@@ -947,7 +999,17 @@ export function createApp(
     const kind = run.fromBoss ? 'practice' : 'real';
     let news: RecordNews | null = null;
     let rec: StageRecord | null = null;
-    if (kind === 'real') {
+    if (kind === 'real' && run.today) {
+      // 오늘의 현장 — save.stages 에 안 쓴다. 보고서 모양만 빈 기록에 얹어 만들고, 보상은 시작 때 쥔 날로만(05:00 넘김 · 시계)
+      const m = mergeResult(recordOf({}, run.id), result, kstDate(Date.now()));
+      rec = m.rec;
+      if (result.cleared && !debugOpen() && claimToday(save.today, run.today)) {
+        giveReward(save, TODAY_REWARD);
+        todayPaid = true;
+        news = m.news;
+      }
+      saveSave(save);
+    } else if (kind === 'real') {
       const m = mergeResult(recordOf(save.stages, run.id), result, kstDate(Date.now()));
       save.stages[run.id] = m.rec;
       if (result.cleared) noteKind('stageClear');
@@ -961,8 +1023,9 @@ export function createApp(
     pendingStage = endView({
       kind, result, lifeLost: st.tally.lifeLost, finishSpecial: st.tally.finishSpecial,
       step: w.done, total: w.total, phase: st.phase, news, rec,
-      nextId: kind === 'real' && result.cleared && nx && (debugOpen() || stageUnlocked(save.stages, nx.id)) ? nx.id : null,
+      nextId: kind === 'real' && !run.today && result.cleared && nx && (debugOpen() || stageUnlocked(save.stages, nx.id)) ? nx.id : null,
     });
+    if (run.today) pendingStage = { ...pendingStage, mode: runLabel };
     bgm(null);
     playSfx(result.cleared ? 'stamp' : 'runEnd', { delay: result.cleared ? 0 : AUDIO.RUN_END_DELAY });
     if (result.cleared) playSfx('checkpoint', { delay: AUDIO.RUN_END_DELAY }); // 도장 뒤 맑은 차임 한 번 — 완료가 0.1초 도장 하나로 끝나지 않게(감사 feel-05)
@@ -1294,6 +1357,7 @@ export function createApp(
   function openEvent(id: EventId): void {
     switch (id) {
       case 'butter': overlay.showButterPick(butterTier(homeFactsFromSave(save, debugOpen()))); break;
+      case 'today': startTodayRun(); break;
     }
   }
 

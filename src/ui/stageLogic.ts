@@ -2,7 +2,7 @@
 // 규칙 · 기록은 core/stage.ts · meta/stageRecord.ts가 이미 갖고 있다. 여기는 그 값을 화면에 놓을 모양으로만 바꾼다.
 
 import { BOSS_NAME } from '../content';
-import { REJECT, STAGE_MODE, STAGE_TEXT, fmtGap, fmtStageTime, stageOutro } from '../content/stages';
+import { REJECT, STAGE_MODE, stageText, fmtGap, fmtStageTime, stageOutro } from '../content/stages';
 import { ACT1, BOSS, LANDMARK, STAGE } from '../config';
 import { lmAct } from '../core/landmark';
 import { stageDef, stageScript, type StageResult } from '../core/stage';
@@ -41,12 +41,12 @@ export function stageSteps(s: GameState): { done: number; total: number } {
 
 /** 판 위 띠 가운데 — 첫 줄 「1-1 회랑 3번지」 · 둘째 줄 시계 「0:12.34」. 걸음 수는 띠 밑 가로 게이지(stageBar)가 보인다 */
 export function stageHudLine(o: { id: string; ticks: number }): { head: string; line: string } {
-  return { head: `${o.id} ${STAGE_TEXT[o.id]?.name ?? ''}`.trim(), line: fmtStageTime(o.ticks) };
+  return { head: `${o.id.startsWith('today-') ? '' : o.id} ${stageText(o.id)?.name ?? ''}`.trim(), line: fmtStageTime(o.ticks) };
 }
 
 /** 명물 이름 — 집행기는 자기 이름이 따로 있다 */
 export function bossName(id: string): string {
-  return stageDef(id).boss === 'executor' ? BOSS_NAME : (STAGE_TEXT[id]?.name ?? '');
+  return stageDef(id).boss === 'executor' ? BOSS_NAME : (stageText(id)?.name ?? '');
 }
 
 /** 위 막대 한 칸 — n = 금 그을 칸 수(0이면 통 막대), end = 막대 끝 이름표(없으면 '') */
@@ -178,6 +178,8 @@ export interface StageEndView {
   kind: StageEndKind;
   id: string;
   name: string;
+  /** 보고서 머리 이름표 — 지시서가 아닌 판(오늘의 현장)만 넣는다 */
+  mode?: string;
   diff: StageDiff;
   cleared: boolean;
   /** 큰 글자 — 깼으면 시간, 못 깼으면 걸음 진척 */
@@ -225,7 +227,7 @@ export function endView(o: {
   return {
     kind: o.kind,
     id: r.id,
-    name: STAGE_TEXT[r.id]?.name ?? '',
+    name: stageText(r.id)?.name ?? '',
     diff: r.diff,
     cleared: r.cleared,
     time: r.cleared ? fmtStageTime(r.ticks) : progressText({ id: r.id, step: o.step, total: o.total, phase: o.phase }),
@@ -234,7 +236,7 @@ export function endView(o: {
     reason: regular || !r.cleared ? pickReason(r, o.lifeLost) : '',
     master: regular && r.cleared ? masterLine(r.ticks, def.master) : '',
     masterBeat: !!news && hasStamp(news.newStamps, 'master'),
-    riddle: STAGE_TEXT[r.id]?.riddle ?? '',
+    riddle: stageText(r.id)?.riddle ?? '',
     firstClear: !!news?.firstClear,
     newBest: !!news?.newBest,
     tally: o.kind === 'practice' ? '' : `${STAGE_MODE.peakCombo} ${r.peakCombo.toLocaleString('ko-KR')}`,

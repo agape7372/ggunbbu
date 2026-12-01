@@ -78,6 +78,8 @@ export interface TitleView {
   todayTotal: number;
   /** 회차별 최고 점수 (회차 고르기 단추) */
   butterBest: Readonly<Record<number, number>>;
+  /** 이벤트 「오늘의 현장」 단추 — 열림 · 밑줄 글(그날 곳 · 완수 · 잠김) */
+  todaySite?: { open: boolean; sub: string };
   /** 철거 자격 칭호 — 홈 머리 쪽지 */
   rank: string;
   /** 홈 뿌뿌 그림(장착 그대로) */
@@ -233,7 +235,8 @@ export interface OverlayApi {
   showStory(lines: readonly string[], opts?: StoryOpts): void;
   showPause(v: PauseView): void;
   showSettings(s: SaveSettings, fromPause: boolean): void;
-  showEvents(): void;
+  /** v = 새 보기 값(판에서 돌아올 때 — 오늘의 현장 완수 글) */
+  showEvents(v?: TitleView): void;
   showButterPick(tier: number): void;
   showGameOver(v: GameOverView): void;
   showOpsEnd(v: OpsEndView): void;
@@ -804,9 +807,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   }
 
   function paintEvents(): void {
-    $('event-list').innerHTML = EVENT_STAGES.map((e, i) =>
-      `<button type="button" class="stroke s${i + 1}" style="--i:${i}" data-act="event" data-event="${e.id}">`
-      + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(e.sub)}</span></button>`).join('');
+    $('event-list').innerHTML = EVENT_STAGES.map((e, i) => {
+      const t = e.id === 'today' ? titleView?.todaySite : undefined; // 오늘의 현장 — 잠김이면 버터바 회차처럼 옅은 칸
+      const open = !t || t.open;
+      return `<button type="button" class="stroke s${i + 1}" style="--i:${i}"${open ? ` data-act="event" data-event="${e.id}"` : ' disabled'}>`
+        + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(t?.sub ?? e.sub)}</span></button>`;
+    }).join('');
   }
 
   function paintButter(tier: number): void {
@@ -1226,7 +1232,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         $('training-row').hidden = fromPause; // 수습 교육도 홈에서만 — 판 도중에 새 판을 열지 않는다
       });
     },
-    showEvents(): void { enter('events', paintEvents); },
+    showEvents(v?: TitleView): void { if (v) titleView = v; enter('events', paintEvents); },
     showButterPick(tier: number): void { enter('butter', () => paintButter(tier)); },
     showGameOver(v: GameOverView): void {
       enter('gameover', () => {
@@ -1276,7 +1282,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     showStageEnd(v): void {
       enter('stageend', () => {
         const r = stageReport(v);
-        bindFlip(paintRp('stageend', { mode: STAGE_MODE.title, stamp: r.stamp || undefined, body: r.html }));
+        bindFlip(paintRp('stageend', { mode: v.mode ?? STAGE_MODE.title, stamp: r.stamp || undefined, body: r.html }));
       });
     },
     showMissions(v): void {

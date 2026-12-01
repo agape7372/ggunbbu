@@ -137,6 +137,11 @@ export const STAGE_TEXT: Readonly<Record<string, StageText>> = {
   HQ: { name: '본사', order: R[4].boss, riddle: '마지막 한 수는 아껴 둔 것.' },
 };
 
+/** 정적 13판 밖에서 건 판(오늘의 현장)의 글 — core registerStage 와 짝. 글은 stageText 한 곳에서 찾는다 */
+const EXTRA_TEXT = new Map<string, StageText>();
+export function setStageText(id: string, t: StageText): void { EXTRA_TEXT.set(id, t); }
+export const stageText = (id: string): StageText | undefined => STAGE_TEXT[id] ?? EXTRA_TEXT.get(id);
+
 /** 보스판 퇴장 대사 — 2판 기믹 > 특기 사항 > 필살 마무리 > 베기 마무리 순으로 하나 */
 const OUTROS: Readonly<Record<string, { cut: readonly string[]; special?: readonly string[]; secret: readonly string[]; extra?: readonly string[] }>> = {
   '1-B': { cut: ['종탑은 시간을 알렸다.', '이제 아무도 안 늦는다.'], special: ['종이 한 번에 울렸다.', '정각은 아니었다.'], secret: ['종은 끝까지 종이었다.'], extra: ['13시였다.'] },

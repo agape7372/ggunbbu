@@ -251,7 +251,7 @@ function stampRows(v: StageEndView): string {
 export function stageReport(v: StageEndView): { html: string; stamp: string } {
   const diff = STAGE_MODE.diffs[v.diff];
   const prog = !v.cleared && /^\d+\/\d+$/.test(v.time);
-  const name = `<p class="st-rname"><span class="st-id">${esc(v.id)}</span> ${esc(v.name)} <small>${diff}</small></p>`;
+  const name = `<p class="st-rname">${v.id.startsWith('today-') ? '' : `<span class="st-id">${esc(v.id)}</span> `}${esc(v.name)} <small>${diff}</small></p>`;
   const time = `<p class="st-time${v.cleared ? '' : ' miss'}">${prog ? `<small>${STAGE_MODE.progress}</small> ` : ''}${esc(v.time)}</p>`;
   if (v.kind === 'practice') {
     return {

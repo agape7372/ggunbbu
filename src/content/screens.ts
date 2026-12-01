@@ -79,6 +79,15 @@ export const SCREENS = {
     rounds: ['1회차 · 얇은 겹', '2회차 · 세 겹', '3회차 · 100겹 타워'] as const,
   },
 
+  /** 이벤트 「오늘의 현장」 — 미션 탭 「오늘의 철거 대상」을 실제로 부수러 간다(meta/today.ts) */
+  today: {
+    open: (site: string) => `${site} · 날마다 바뀐다`,
+    done: (site: string) => `${site} · 오늘 완수`,
+    locked: '종탑을 깨면 열린다',
+    order: (site: string) => ['오늘의 현장.', `${site}.`, '하루짜리 일이다.'] as const,
+    reward: '오늘의 현장 완수',
+  },
+
   /** 홈 일감 「이벤트 스테이지」 — 들어가면 EVENT_STAGES 목록에서 고른다 */
   events: {
     title: '이벤트 스테이지',
@@ -312,5 +321,6 @@ export function butterChallengeEnd(score: number): readonly string[] {
 /** 이벤트 스테이지 목록 — 위에서부터 그 순서로 보인다. 새 이벤트는 여기 한 줄 + scenes `openEvent`의 들어가는 길 */
 export const EVENT_STAGES = [
   { id: 'butter', name: '버터바 챌린지', sub: '세 회차 · 30초 안에 다 베기' },
+  { id: 'today', name: '오늘의 현장', sub: '날마다 바뀌는 한 판' },
 ] as const;
 export type EventId = (typeof EVENT_STAGES)[number]['id'];
