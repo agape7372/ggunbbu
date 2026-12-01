@@ -32,6 +32,50 @@ const SCALE = 4; // 상점은 1.5배까지 키워 보인다 — 고밀도 화면
 const DISPLAY = '"Black Han Sans", sans-serif';
 
 const cache = new Map<string, string>();
+/** 미뤄 굽기 중이면 굽는 일을 여기 모은다(withDeferredArt) */
+let deferred: Map<string, () => string> | null = null;
+
+/** fn 안에서 부른 그림 중 캐시에 없는 것은 굽지 않고 같은 비율의 빈 그림(키는 #lz= 조각)을 돌려준다.
+ *  모인 굽기는 lazyArt가 화면에 들 때 한다 — 상점 첫 열기에 칸 수십 장을 한꺼번에 굽느라 멈추지 않게 */
+export function withDeferredArt(fn: () => string): { html: string; pending: Map<string, () => string> } {
+  const pending = new Map<string, () => string>();
+  deferred = pending;
+  try { return { html: fn(), pending }; } finally { deferred = null; }
+}
+
+let artIo: IntersectionObserver | null = null;
+/** 빈 그림을 굽는다. 다음 프레임 직전에 화면 가까이(위아래 200px) 있는 것은 그 자리에서, 나머지는 스크롤해 다가올 때.
+ *  굽기는 졸라맨 전역 상태를 바꾸니 한 묶음 뒤 after(장착 상태로 되돌리기) */
+export function lazyArt(root: HTMLElement, pending: Map<string, () => string>, after: () => void): void {
+  artIo?.disconnect();
+  artIo = null;
+  if (!pending.size || typeof requestAnimationFrame === 'undefined') return;
+  const keyOf = (img: HTMLImageElement): string => decodeURIComponent((img.getAttribute('src') ?? '').split('#lz=')[1] ?? '');
+  const bake = (img: HTMLImageElement): void => { const make = pending.get(keyOf(img)); if (make) img.src = make(); };
+  requestAnimationFrame(() => {
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('img[src*="#lz="]')].filter((i) => i.isConnected);
+    if (!imgs.length) return;
+    let box: Element | null = root;
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
+      let n = 0;
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io!.unobserve(e.target);
+        if (e.target.isConnected) { bake(e.target as HTMLImageElement); n++; }
+      }
+      if (n) after();
+    }, { root: box, rootMargin: '200px 0px' });
+    const view = box?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+    let n = 0;
+    for (const img of imgs) {
+      const r = img.getBoundingClientRect();
+      if (!io || (r.bottom > view.top - 200 && r.top < view.bottom + 200)) { bake(img); n++; } else io.observe(img);
+    }
+    if (n) after();
+    artIo = io;
+  });
+}
 
 function colorOf(kind: 'body' | 'blade' | 'letters', id: string): string {
   const table = COSMETIC_COLORS[kind];
@@ -43,6 +87,10 @@ function colorOf(kind: 'body' | 'blade' | 'letters', id: string): string {
 function snap(key: string, h: number, draw: (ctx: CanvasRenderingContext2D) => void, usesFont: boolean | string = false, w = ART_W, scale = SCALE): string {
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
+  if (deferred) {
+    deferred.set(key, () => snap(key, h, draw, usesFont, w, scale));
+    return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'/%3E#lz=${encodeURIComponent(key)}`;
+  }
   const cv = typeof document === 'undefined' ? null : document.createElement('canvas');
   const ctx = cv?.getContext('2d');
   if (!cv || !ctx) return '';

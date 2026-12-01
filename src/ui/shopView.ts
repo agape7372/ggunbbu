@@ -22,7 +22,7 @@ import { armFuses, lazyScenes, packHtml, stopScenes, resetPackTab, setPackTab, t
 import { escapeHtml } from './html';
 import { ICON } from './icons';
 import { auraSvg, countTo, flashSvg, fmt, glyph, reduceMotion, swordSvg } from './ink';
-import { lettersArt, maskedArt, playerArt, restoreLook, wazaArt } from './shopArt';
+import { lazyArt, lettersArt, maskedArt, playerArt, restoreLook, wazaArt, withDeferredArt } from './shopArt';
 
 type Pay = 'dust' | 'orbit';
 type Slot = keyof Loadout;
@@ -257,7 +257,7 @@ export function paintShop(
   const from = fresh && lastWallet ? lastWallet : inv;
   const wasFocus = (document.activeElement as HTMLElement | null)?.dataset?.sel;
 
-  root.innerHTML = `<div class="sh${sel ? ' sel' : ''}">
+  const { html, pending } = withDeferredArt(() => `<div class="sh${sel ? ' sel' : ''}">
     <header class="sh-top meta-band">
       <h2 class="meta-title sh-title">상점</h2>
       <p class="sh-wallet meta-wallet">
@@ -284,7 +284,9 @@ export function paintShop(
     ${looks()}
     <h3 class="sh-grp">${SCREENS.license.heading} <small>${escapeHtml(licenseTitle(inv.license))}</small></h3>
     ${exam()}`}
-  </div>`;
+  </div>`);
+  root.innerHTML = html;
+  lazyArt(root, pending, () => restoreLook(l));
 
   restoreLook(l); // 찍기가 바꾼 졸라맨 전역 상태를 장착대로 — 뒤 화면 졸라맨이 미리보기 색을 입고 남지 않게
   if (fresh && lastWallet) {
