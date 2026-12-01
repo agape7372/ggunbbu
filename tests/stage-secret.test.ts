@@ -1,5 +1,5 @@
 // 특기 사항 도장은 실제로 닿는다 — 홈 지시서 쪽지가 도장 빈 판을 가리키므로(homeLogic nextGoal) 못 찍는 판이 있으면 쪽지가 거기 멈춘다.
-// 봇 길이 있는 열하나를 박는다. 2-B 일곱 번(장치 시험만 landmark.test) · 3-B 기와 0 은 노린 봇이 아직 없다(docs/LOOP1.md §5).
+// 봇 길이 있는 열둘을 박는다. 3-B 기와 0 은 노린 봇이 아직 없다(docs/LOOP1.md §5).
 import { describe, expect, it } from 'vitest';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
 import { WAZA_GAUGE } from '../src/config';
@@ -34,8 +34,18 @@ const pile3: P = (() => {
   };
 })();
 
+// 2-B 일곱 번 — 좌판을 공중에서 가드로 받는다(땅 가드는 날숨에 역풍이 탑으로 날려 셈이 끊긴다). 일곱을 넘기면 기본 봇
+const stall7: P = (s) => {
+  const lm = s.lm;
+  const st = s.stack;
+  if (lm?.id !== 'wind' || lm.st !== 'play' || !st || lm.k >= 7) return base(s);
+  if (s.player.y <= 0 && st.vy < 0 && st.y < 200 && s.player.pose !== 'pinned') return { ...EMPTY_INPUT, jump: true };
+  if (s.player.y > 0 && st.y - s.player.y < 90) return { ...EMPTY_INPUT, guard: true };
+  return EMPTY_INPUT;
+};
+
 const CASES: [string, P][] = [
-  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['3-1', pile3], ['3-2', quad], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
+  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['2-B', stall7], ['3-1', pile3], ['3-2', quad], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
 ];
 
 describe('특기 사항 도장은 정규로 닿는다', () => {

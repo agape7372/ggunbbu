@@ -695,7 +695,7 @@ describe('속성 — 모드 전부', () => {
   const TICKS = BIG ? 4000 : 1500;
   it(`속성(${SCNS.length * PER}회) 모드 ${SCNS.length}종 × 무기 ${WEAPONS.length} × 필살 ${WAZAS.length} × 입력 ${GEN_NAMES.length}종, 판당 ${TICKS}틱 — 틱마다 범위 · 단조 · 이벤트 계약 · 상태 기계 · 묶음 3`, () => {
     forAll(SCNS.length * PER, (g, i) => runChecked(SCNS[i % SCNS.length], g, g.pick(GEN_NAMES), TICKS), 11);
-  });
+  }, 60_000); // 혼자 돌면 수 초 · 전체 시험 부하에서 20초 기본 제한을 넘은 적이 둘(12-01)
 
   it(`속성(${BIG ? 160 : 24}회) 결정성 — 같은 씨앗 · 같은 입력이면 같은 상태, 이벤트를 안 비워도 같은 상태`, () => {
     forAll(BIG ? 160 : 24, (g, i) => {
