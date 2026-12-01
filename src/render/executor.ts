@@ -22,7 +22,8 @@ const ease = (n: number): number => { const t = clamp(n); return t * t * (3 - 2 
 const FX_HIT = 3;      // 지터 틱
 const FX_FLASH = 2;    // 아이보리 얹는 틱
 const FX_JAW = 6;      // 턱 덜컥 틱
-const bossFx = { hit: 0, flash: 0, jaw: 0 };
+const FX_RISE = 8;     // 티어 전이 — 시뮬은 한 틱에 높은 곳으로 옮기니, 그린 몸은 그 틱 전 자리에서 이만큼 걸쳐 솟는다(3판 6)
+const bossFx = { hit: 0, flash: 0, jaw: 0, rise: 0, from: 0, lastY: NaN };
 
 /** 본체를 맞았다 — clunk면 이번 타에 턱이 한 번 덜컥 벌어진다(10타마다). */
 export function bossBodyHit(clunk: boolean): void {
@@ -30,13 +31,20 @@ export function bossBodyHit(clunk: boolean): void {
   bossFx.flash = FX_FLASH;
   if (clunk) bossFx.jaw = FX_JAW;
 }
+/** 티어 전이(포효 시작) — 마지막으로 그린 높이에서 솟기 시작한다 */
+export function bossTierRise(): void {
+  if (!Number.isFinite(bossFx.lastY)) return;
+  bossFx.from = bossFx.lastY;
+  bossFx.rise = FX_RISE;
+}
 export function stepBossFx(): void {
+  if (bossFx.rise > 0) bossFx.rise -= 1;
   if (bossFx.hit > 0) bossFx.hit -= 1;
   if (bossFx.flash > 0) bossFx.flash -= 1;
   if (bossFx.jaw > 0) bossFx.jaw -= 1;
 }
 export function resetBossFx(): void {
-  bossFx.hit = 0; bossFx.flash = 0; bossFx.jaw = 0;
+  bossFx.hit = 0; bossFx.flash = 0; bossFx.jaw = 0; bossFx.rise = 0; bossFx.lastY = NaN;
 }
 
 /** 준비 → 내려찍기 → 가드 반동을 같은 전투 시계로 그린다. 렌더 프레임 수와 무관. */
@@ -215,7 +223,9 @@ function drawIntroFloor(ctx: CanvasRenderingContext2D, b: BossState, cy: number)
 export function drawExecutor(ctx: CanvasRenderingContext2D, b: BossState, groundY: number): void {
   const pose = executorPose(b);
   const x = VIEW.W / 2;
-  const cy = groundY - b.y + pose.lift;
+  const y = bossFx.rise > 0 ? b.y + (bossFx.from - b.y) * ease(bossFx.rise / FX_RISE) : b.y;
+  bossFx.lastY = y;
+  const cy = groundY - y + pose.lift;
   const bodyTop = BOSS.BODY_BOTTOM - BOSS.BODY_H;
   const dead = b.st === 'defeated';
   const cue = b.st === 'telegraph' || b.st === 'descend';

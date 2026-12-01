@@ -35,7 +35,7 @@ import {
 } from './wazaShow';
 import { kitOf, moveBody, slashOf } from './moveBody';
 import { wazaBody } from './wazaBody';
-import { bossBodyHit, introFloorTop, resetBossFx, stepBossFx } from './executor';
+import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } from './executor';
 import { addTrauma, defeatSlow, kickPx, pickHaptic, shakePx, shakeSample, type HapticCounters } from './feel';
 import * as fx from './screenfx';
 
@@ -218,8 +218,8 @@ function reactFlash(e: JuiceEvent): void {
     case 'bossDefeat': // 아이보리 12틱 감쇠(옛 판) — 반전이 같이 서면 반전이 대신한다
       fx.flash({ color: PALETTE.BG, a: 0.85, ticks: 12 });
       return;
-    case 'phaseClear': // 티어 포효 — 공사 테이프 두 줄(번쩍 없이)
-      if ((e.n ?? 0) >= 100) fx.startTape();
+    case 'phaseClear': // 티어 포효 — 공사 테이프 두 줄(번쩍 없이) · 몸은 그 자리에서 솟는다
+      if ((e.n ?? 0) >= 100) { fx.startTape(); bossTierRise(); }
       return;
     default:
       // 11-01 먹 개편 — 화면 전체를 칠하는 번쩍은 다침 · 사망(정보)뿐이다. 격파 · 가드 · 번개 · 그 밖의 무게는

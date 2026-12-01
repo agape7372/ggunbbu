@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOSS, VIEW } from '../src/config';
 import { initBoss } from '../src/core/boss';
 import { img } from '../src/render/assets';
-import { bossBodyHit, drawExecutor, introFloorTop, resetBossFx, stepBossFx } from '../src/render/executor';
+import { bossBodyHit, bossTierRise, drawExecutor, introFloorTop, resetBossFx, stepBossFx } from '../src/render/executor';
 
 vi.mock('../src/render/assets', async (orig) => ({
   ...await orig<typeof import('../src/render/assets')>(),
@@ -102,5 +102,30 @@ describe('입장 층 위치', () => {
     const a = introFloorTop(b, VIEW.GROUND_Y);
     b.stTick = BOSS.INTRO.BREAK;
     expect(introFloorTop(b, VIEW.GROUND_Y)).toBeGreaterThan(a);
+  });
+});
+
+describe('티어 전이 솟기(3판 6)', () => {
+  const bodyY = (b: ReturnType<typeof initBoss>): number => {
+    const ys: number[] = [];
+    const ctx = new Proxy({ translate: (_x: number, y: number) => ys.push(y) } as Record<string, unknown>, {
+      get: (t, k: string) => t[k] ?? (() => undefined),
+      set: (t, k: string, v) => { t[k] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    drawExecutor(ctx, b, VIEW.GROUND_Y);
+    return ys[0]; // 본체 중심 translate(x, cy)
+  };
+  it('시뮬이 한 틱에 높이 옮겨도 그린 몸은 그 전 자리에서 솟고, 8틱 뒤엔 시뮬 높이 그대로', () => {
+    const b = initBoss();
+    b.st = 'idle';
+    b.y = BOSS.HOVER_LOW;
+    const low = bodyY(b);
+    b.st = 'roar'; b.stTick = 0; b.y = BOSS.HOVER_HIGH;
+    bossTierRise();
+    const path = [bodyY(b)];
+    for (let i = 0; i < 8; i++) { stepBossFx(); path.push(bodyY(b)); }
+    expect(Math.abs(path[0] - low)).toBeLessThanOrEqual(2); // 숨쉬기 lift 몫만 다르다
+    for (let i = 1; i < path.length; i++) expect(path[i]).toBeLessThanOrEqual(path[i - 1] + 1); // 화면 위로만 간다(포효 기울임 몫 허용)
+    expect(path[8]).toBeCloseTo(VIEW.GROUND_Y - BOSS.HOVER_HIGH, 0);
   });
 });
