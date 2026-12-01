@@ -249,6 +249,13 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_l3', kind: 'achieve', title: '1급 자격', desc: '철거 자격을 딴다.', goal: 3, rewardDust: 300, rewardOrbit: 80, line: '자격', stat: 'license' },
   { id: 'bare_act2', kind: 'achieve', title: '맨손 2막', desc: '예비 목숨 · 필살 충전 없이 2막에 들어간다.', goal: 1, rewardDust: 80, rewardOrbit: 25, line: '맨손' },
   { id: 'bare_moon', kind: 'achieve', title: '맨손 격파', desc: '예비 목숨 · 필살 충전 없이 집행기를 쓰러뜨린다.', goal: 1, rewardDust: 200, rewardOrbit: 60, line: '맨손' },
+  // 3판 4 — 끝에 붙인다(기존 도장 자리가 안 밀리게). 실적 도장 격자 3열 × 6줄 = 18줄
+  { id: 'ach_t7', kind: 'achieve', title: '출장 7일', desc: '오늘의 현장을 7일 끝낸다.', goal: 7, rewardDust: 60, rewardOrbit: 15, rewardItems: { waza: 1 }, line: '출장', stat: 'todays' },
+  { id: 'ach_t30', kind: 'achieve', title: '출장 30일', desc: '오늘의 현장을 30일 끝낸다.', goal: 30, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '출장', stat: 'todays' },
+  { id: 'ach_t100', kind: 'achieve', title: '출장 100일', desc: '오늘의 현장을 100일 끝낸다.', goal: 100, rewardDust: 300, rewardOrbit: 80, line: '출장', stat: 'todays' },
+  { id: 'ach_k10', kind: 'achieve', title: '장비 10판', desc: '평생 누적.', goal: 10, rewardDust: 40, rewardOrbit: 12, rewardItems: { life: 1 }, line: '장비', stat: 'kitRuns' },
+  { id: 'ach_k50', kind: 'achieve', title: '장비 50판', desc: '평생 누적.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { waza: 2 }, line: '장비', stat: 'kitRuns' },
+  { id: 'ach_k200', kind: 'achieve', title: '장비 200판', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { life: 2, waza: 2 }, line: '장비', stat: 'kitRuns' },
 ];
 
 export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {

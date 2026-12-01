@@ -467,7 +467,7 @@ describe('출근부 · 일당 · 월급', () => {
 });
 
 function facts(over: Partial<Facts> = {}): Facts {
-  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
+  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
 }
 
 describe('신입 과제', () => {
@@ -499,6 +499,7 @@ describe('실적', () => {
   it('마흔 개를 넘고 id가 안 겹치며 기존 id가 남아 있다', () => {
     expect(ACHIEVES.length).toBeGreaterThanOrEqual(40);
     expect(new Set(ACHIEVES.map((d) => d.id)).size).toBe(ACHIEVES.length);
+    expect(achieveLines([]).length % 3, '실적 도장 격자 3열(meta.css .ms-seals) — 끝 줄이 짧지 않게').toBe(0);
     for (const id of ['first_act2', 'moon_clear', 'combo_100', 'combo_500', 'combo_999', 'butter_perfect', 'pin_escape', 'revive_3']) {
       expect(ACHIEVES.some((d) => d.id === id)).toBe(true);
     }
@@ -542,7 +543,7 @@ describe('실적', () => {
 describe('평생 값', () => {
   it('저장에서 지시서 · 무기 · 도감 수를 읽는다', () => {
     const f = factsOf({
-      stats: { buildings: 1, runs: 2, specials: 3, guards: 4, bosses: 5, kitRuns: 6 },
+      stats: { buildings: 1, runs: 2, specials: 3, guards: 4, bosses: 5, kitRuns: 6, todays: 7 },
       stages: { '1-1': { lamp: 1, stamps: 5 }, '1-2': { lamp: 0, stamps: 31 } },
       owned: ['hammer', 'amber'],
       license: 1,
@@ -571,7 +572,7 @@ describe('저장', () => {
     mem.set(SAVE_KEY, JSON.stringify({ v: 1, dust: 500, orbit: 50, stats: { buildings: 7, runs: 3 }, achieves: [{ id: 'combo_100', count: 100, claimed: true }] }));
     const s = loadSave();
     expect(s.dust).toBe(500);
-    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0 });
+    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0 });
     expect(s.items).toEqual(emptyItems());
     expect(s.achieves.find((p) => p.id === 'combo_100')?.claimed).toBe(true);
     expect(s.achieves.length).toBe(ACHIEVES.length);

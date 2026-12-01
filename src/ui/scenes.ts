@@ -1005,6 +1005,7 @@ export function createApp(
       rec = m.rec;
       if (result.cleared && !debugOpen() && claimToday(save.today, run.today)) {
         giveReward(save, TODAY_REWARD);
+        save.stats.todays += 1;
         todayPaid = true;
         news = m.news;
       }

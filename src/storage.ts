@@ -85,6 +85,8 @@ export interface SaveStats {
   bosses: number;
   /** 시작 장비를 들고 들어간 판 수 */
   kitRuns: number;
+  /** 오늘의 현장을 끝낸 날 수(하루 한 번 · claimToday와 같은 날 키) */
+  todays: number;
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -114,7 +116,7 @@ export const DEFAULT_SAVE: SaveData = {
   achieves: initAchieveProgress(),
   howtoSeen: false,
   guardTaught: false,
-  stats: { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0 },
+  stats: { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0 },
   license: 0,
   opsGrade: {},
   maskArt: emptyMask(),
@@ -281,7 +283,7 @@ function validateDayCount(v: unknown): DayCount {
 function validateStats(v: unknown): SaveData['stats'] {
   const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
   const n = (x: unknown): number => num(x, 0, 99_999_999);
-  return { buildings: n(o.buildings), runs: n(o.runs), specials: n(o.specials), guards: n(o.guards), bosses: n(o.bosses), kitRuns: n(o.kitRuns) };
+  return { buildings: n(o.buildings), runs: n(o.runs), specials: n(o.specials), guards: n(o.guards), bosses: n(o.bosses), kitRuns: n(o.kitRuns), todays: n(o.todays) };
 }
 
 /** 알려진 작전 id × 알려진 도장만 살린다 — 나머지는 버린다 */
