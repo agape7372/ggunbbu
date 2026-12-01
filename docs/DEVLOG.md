@@ -2742,3 +2742,8 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 시험판: 배포 전 라이브 = 지난 판 `index-BJg7B04w`(로컬 `D:\gunbbu-preview`와 같음) 확인 뒤 `77b649d`에서 `VITE_TESTER=1` 빌드 → `D:\gunbbu-preview` 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-p5otM8Bh.js`(`main-BYyannJG.js`에 같은 표지). `7c87e31`은 시험 파일만 바꿔 묶음이 같다. OTA(첫 발행 12-07 뒤) · AAB · `release/play-1.0.1`은 손대지 않았다.
 - 사용자 판정(11-29): 한 판이 1분쯤 길어진 것 유지 = 예. 기능 덩어리를 버려 절반까지 지우기 = 아니오.
 - 함정: 소스 원문을 떼어 `new Function`으로 돌리는 시험은 줄 끝에 따라 결과가 갈린다. 로컬 Windows 통과가 CI 통과는 아니다. 떼어 붙일 땐 본문 뒤에 줄을 바꾼다.
+
+## 2026-12-01 — 자체 루프 1 · 2판 (`feat/loop1-1201` `2b17310..d52ec38`) · 승격
+- 정본 = `docs/LOOP1.md`(대기열 · 반론 · 판정 · 발견). 1판: 깔린 몸 이중 손실 · 움찔(12원칙 히트 리액션, 사용자 「좋아」) · 오늘의 현장(이벤트 둘째) · 다 깬 뒤 도장 쪽지 · 특기 사항 도달 시험. 2판: 특기 사항 13종 모두 봇 길(3-B 기와 0 = 발 위 100 안에서 벰) · 깨진 날짜 키 거름(S6) · 광고 칸 걷은 자리 채움(P4) · 몸 순간이동(C02-n1 · n2, 지문 diff 0) · 환불 회수가 단골 단계 · 받은 월급 몫까지(C5 · C6, Opus 반론 · 보안 검토).
+- 승격(12-01, 사용자 「합치고 앱승격까지」): 올리기 전 라이브 = x100 판(Pages `index-CysB8-GZ` · 시험판 `index-p5otM8Bh`)으로 다른 세션 판 없음. LF 사본(`git archive` → 줄 끝 LF로)에서 npm test 1521 통과 확인 뒤 main · release/1.0 `a745d22..d52ec38` 앞감기 push → Pages run 46606386253 성공 · 라이브 `index-BUNBvoMM.js`. 시험판 `VITE_TESTER=1` 빌드 → `D:\gunbbu-preview` 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-C0HHLMmB.js`. 두 곳 브라우저 콘솔 오류 0.
+- OTA · AAB · `release/play-1.0.1`은 손대지 않았다(첫 OTA는 처리방침 시행 12-07 뒤 · 11-29 항목).
