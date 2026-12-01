@@ -292,3 +292,17 @@ N=6000 T=4000 OUT=fuzz npx vitest run --config tmp/x100/inv-core/vitest.config.t
 - `platform/ads.ts` 네이티브 경로 · `native.ts` 진동 · `beacon.ts`는 순수 판정이 거의 없어 제외.
 - `ui/stageLogic.ts`(GameState를 받는 함수)는 core 상태가 필요해 홈/결과만 봤다.
 - 환불 서버(`ota/api/refund.ts`)와 Play 실제 동작(3일 자동 환불 · 미소비 재구매 거절)은 모형으로만 가정.
+
+## 12-01 상태 갱신 (자체 루프 2 · 3판 · 위 표보다 이 절이 앞선다)
+| 줄 | 지금 | 근거 |
+|---|---|---|
+| C02-n1 · n2 | 고침 | `landmark.ts` headBelow · `player.ts` contactWithStack ① · `props-bugs.test.ts` it |
+| C5 · C6 | 고침(특근 칸 몫 · 그린 가면 칸은 한계) | `catalog.ts` revokePaid · takeBack · 장부 줄 steps · `meta-monetize` C5 · C6 |
+| S6 · P4 | 고침 | `progress.ts` dayKey · `missions.ts` ensureDaily |
+| X3 | 결함 아님 | 화면 buySku가 fresh로 거른다 |
+| C8 · S4 | 이미 닫혀 있었음(표가 낡음) | `catalog.ts` soldOut 장비 상한 줄 · `storage.ts` progressOf `Number.isFinite` |
+| U3 · T1 | 고침(3판) | `resultLogic.ts` rollAt · `stages.ts` fmtGap 유한 가드 · `tests/nan-guards.test.ts` |
+| 48 | 그대로 둠 | 깬 뒤 점수 동결은 결과 점수를 바꾸는 판 설계 — 판 수치는 안 건드린다(자체 루프 규칙) |
+| I1 | 알려진 한계로 둠 | IndexedDB 없으면 소비를 미루는 안은 그 기기에서 같은 상품을 다시 못 사게 해 더 나쁘다. 안드로이드 WebView에는 있다 |
+| P2 | 설계로 둠 | 월급 몰아 받기 — 총량은 left로 묶여 손해 없음 |
+| 68 · 69 | 결함 아님(판정) | LOOP1 대기열 2 · inv-core 주석 |

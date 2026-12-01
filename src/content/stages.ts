@@ -173,7 +173,7 @@ export function fmtStageTime(ticks: number): string {
 
 /** 틱 차이 → 「1.8」(초, 소수 한 자리). 0.05초 미만은 두 자리 — 「0.0초 늦음」이 안 나게 */
 export function fmtGap(ticks: number): string {
-  const v = Math.max(0, ticks) / 60;
+  const v = Number.isFinite(ticks) ? Math.max(0, ticks) / 60 : 0; // 유한 값이 아니면 0초(INVARIANTS T1)
   return v > 0 && v < 0.05 ? v.toFixed(2) : v.toFixed(1);
 }
 

@@ -140,6 +140,8 @@ export interface RollFrame { score: number; dust: number; mark: boolean; done: b
  * mark = 점수가 판 전 최고 기록을 넘었다(인장 찍는 순간). 건너뛰기 = rollAt(Infinity, …)
  */
 export function rollAt(e: number, to: number, prevBest: number, dustTo: number): RollFrame {
+  if (!Number.isFinite(to)) to = 0; // 유한 값이 아니면 0으로 센다(INVARIANTS U3)
+  if (!Number.isFinite(dustTo)) dustTo = 0;
   const p = Math.min(1, Math.max(0, e / ROLL.SCORE_MS));
   const score = Math.round(to * (1 - (1 - p) ** 3));
   const q = dustTo > 0 ? Math.min(1, Math.max(0, (e - ROLL.SCORE_MS - ROLL.DUST_GAP) / ROLL.DUST_MS)) : 1;
