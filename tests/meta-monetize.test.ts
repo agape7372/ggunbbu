@@ -208,8 +208,8 @@ describe('상품 지급', () => {
   });
 
   it('광고 없음 날짜는 저장을 지나도 남고, 옛 저장엔 없다', () => {
-    expect(validateSalary({ left: 3, key: 'a', adUntil: '2026-12-02' })).toEqual({ left: 3, key: 'a', adUntil: '2026-12-02' });
-    expect(validateSalary({ left: 3, key: 'a' })).toEqual({ left: 3, key: 'a' });
+    expect(validateSalary({ left: 3, key: '2026-11-30', adUntil: '2026-12-02' })).toEqual({ left: 3, key: '2026-11-30', adUntil: '2026-12-02' });
+    expect(validateSalary({ left: 3, key: '2026-11-30' })).toEqual({ left: 3, key: '2026-11-30' });
     expect(salaryAdFree({ left: 3, key: 'a' }, '2026-11-02')).toBe(false);
   });
 

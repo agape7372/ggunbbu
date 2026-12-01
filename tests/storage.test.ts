@@ -17,6 +17,25 @@ afterEach(() => {
   delete (globalThis as Record<string, unknown>).localStorage;
 });
 
+describe('날짜 키 칸은 날짜 꼴만 (INVARIANTS S6)', () => {
+  it('깨진 키는 빈칸 · 일일은 다시 만든다 · 바른 키는 그대로', () => {
+    const d = { ...structuredClone(DEFAULT_SAVE) } as Record<string, unknown>;
+    d.attend = { step: 2, key: 'zzzz' };
+    d.wage = { key: '~', got: 1 };
+    d.salary = { left: 3, key: '9999-99', adUntil: 'zz' };
+    d.coffee = '9999-99';
+    d.adDay = { key: '~', n: 2 };
+    d.exchangeDay = { key: '2026-12-01', n: 2 };
+    d.daily = { dateKey: 'zzz', items: [] };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    const s = loadSave();
+    expect([s.attend.key, s.wage.key, s.salary.key, s.coffee, s.adDay.key]).toEqual(['', '', '', '', '']);
+    expect(s.salary.adUntil).toBeUndefined();
+    expect(s.exchangeDay).toEqual({ key: '2026-12-01', n: 2 });
+    expect(s.daily).toBeNull();
+  });
+});
+
 describe('저장 마이그레이션 사다리', () => {
   it('왕복: save → load 동일', () => {
     const d = { ...structuredClone(DEFAULT_SAVE), bestArcade: 123456, dust: 7 };

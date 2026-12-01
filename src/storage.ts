@@ -8,7 +8,7 @@ import { KIT_IDS, emptyItems, validateItems, type Items } from './meta/kit';
 import { PAID_MAX, SKU_IDS, skuById, validateRegular, type PaidLine, type Regular } from './meta/catalog';
 import { emptyOffers, validateOffers, type Offers } from './meta/offers';
 import { emptySeason, validateSeason, type Season } from './meta/season';
-import { ROOKIE, validateAttend, validateSalary, validateWage, type Attend, type Salary, type Wage } from './meta/progress';
+import { ROOKIE, dayKey, validateAttend, validateSalary, validateWage, type Attend, type Salary, type Wage } from './meta/progress';
 import { LICENSE_EXAMS, type DayCount } from './meta/economy';
 import { emptyMask, isMaskArt, loadMaskBook } from './meta/mask';
 import type { MaskEntry } from './meta/types';
@@ -236,7 +236,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     season: validateSeason(data.season),
     regular: validateRegular(data.regular),
     firstGift: data.firstGift === true,
-    coffee: typeof data.coffee === 'string' ? data.coffee : '',
+    coffee: dayKey(data.coffee),
     today: validateToday(data.today),
   };
 }
@@ -274,7 +274,7 @@ function strList(v: unknown): string[] {
 
 function validateDayCount(v: unknown): DayCount {
   const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-  return { key: typeof o.key === 'string' ? o.key : '', n: num(o.n, 0, 99) };
+  return { key: dayKey(o.key), n: num(o.n, 0, 99) };
 }
 
 function validateStats(v: unknown): SaveData['stats'] {
@@ -333,9 +333,9 @@ const progressList = (v: unknown[]): MissionProgress[] => v.map(progressOf).filt
 function dailyOf(v: unknown): DailyState | null {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
-  if (typeof o.dateKey !== 'string' || !Array.isArray(o.items)) return null;
+  if (!dayKey(o.dateKey) || !Array.isArray(o.items)) return null;
   const items = progressList(o.items);
-  return items.length === o.items.length ? { dateKey: o.dateKey, items } : null;
+  return items.length === o.items.length ? { dateKey: dayKey(o.dateKey), items } : null;
 }
 
 /**

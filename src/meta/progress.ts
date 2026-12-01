@@ -296,20 +296,21 @@ export const TITLE_TOTAL = TITLES.length + 1;
 
 // ── 저장 검증 ──────────────────────────────────────────────────
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : 0);
-const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+/** 날짜 키(kstDateKey 꼴 YYYY-MM-DD)가 아니면 빈칸 — 깨진 저장의 'zzzz' 같은 값이 오늘보다 커서 하루 칸을 잠그지 않게(INVARIANTS S6) */
+export const dayKey = (x: unknown): string => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
 const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
 export function validateAttend(v: unknown): Attend {
   const o = rec(v);
-  return { step: Math.min(num(o.step), ATTEND.length - 1), key: str(o.key) };
+  return { step: Math.min(num(o.step), ATTEND.length - 1), key: dayKey(o.key) };
 }
 
 export function validateWage(v: unknown): Wage {
   const o = rec(v);
-  return { key: str(o.key), got: Math.min(num(o.got), WAGE_STEPS.length) };
+  return { key: dayKey(o.key), got: Math.min(num(o.got), WAGE_STEPS.length) };
 }
 
 export function validateSalary(v: unknown): Salary {
   const o = rec(v);
-  return { left: num(o.left), key: str(o.key), ...(str(o.adUntil) ? { adUntil: str(o.adUntil) } : {}) };
+  return { left: num(o.left), key: dayKey(o.key), ...(dayKey(o.adUntil) ? { adUntil: dayKey(o.adUntil) } : {}) };
 }
