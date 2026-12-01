@@ -287,7 +287,7 @@ const spawnedUnderBody: Check = (b, s) => {
 };
 
 describe('묶음 2 몸과 밑면 기하', () => {
-  it.fails('새 반례 C02-n1 속성(명물 판 1-B · 2-B · 4-B × 난이도 셋): 종 · 좌판 · 짐이 뛰어오른 몸 밑에 생겨도 몸이 그것을 뚫고 순간이동하지 않는다', () => {
+  it('새 반례 C02-n1 속성(명물 판 1-B · 2-B · 4-B × 난이도 셋): 종 · 좌판 · 짐이 뛰어오른 몸 밑에 생겨도 몸이 그것을 뚫고 순간이동하지 않는다', () => {
     // 최소 재현: 짐이 없을 때 계속 뛰기만 한다. 4-B 정규 틱 154 — 몸 530 · 짐 밑면 369(꼭대기 505) → 다음 틱 몸 324(206px 아래)
     // 원인 추정: landmark.ts stepCrane(짐 y = C.LOWER_TOP - stackH) · stepBell(종 y = 탑 밑면 - 한 층) · 바람탑 좌판이 몸 높이를 안 보고 생기고,
     // player.ts contactWithStack ②가 몸이 건물 위에 있어도 밑면 밑으로 붙인다(p.y = headroom)
@@ -308,7 +308,7 @@ describe('묶음 2 몸과 밑면 기하', () => {
     }, 200);
   });
 
-  it.fails('새 반례 C02-n2 속성(40회): 머리 높이 밑에서 떠오르는 밑면(깔림 탈출 직후) 속으로 뛰어도 몸이 건물 속에 들어갔다가 순간이동하지 않는다', () => {
+  it('새 반례 C02-n2 속성(40회): 머리 높이 밑에서 떠오르는 밑면(깔림 탈출 직후) 속으로 뛰어도 몸이 건물 속에 들어갔다가 순간이동하지 않는다', () => {
     // 최소 재현(act1 망치 · 씨앗 965643261 틱 4952~4960): 깔림 Z 탈출로 밑면 13.7이 820px/s로 뜨는 동안 점프 →
     // 틱 4959 몸 87.7 · 밑면 63.4(몸이 건물 속 79px) → 4960 몸 8.4(79px 순간이동 · headBonk). 76px 버그(C02)와 같은 꼴
     // 원인 추정: player.ts contactWithStack ①의 `headroom > 0` — 밑면이 머리 높이 밑인 동안엔 올라가는 몸을 안 막아 몸이 밑면을 지나친다
@@ -817,6 +817,9 @@ describe('묶음 7 하루 상한', () => {
         const withAd = ensureDaily(null, ms, true, reached);
         const later = ensureDaily(withAd, ms + 3_600_000, false, reached);
         expect(later.items.filter((p) => TRACK_BY_ID[p.id] === 'ad').map((p) => p.id), `${key} 같은 날 광고 꺼짐`).toEqual([]);
+        // P4: 걷은 자리는 채운다 — 칸 수가 그대로라 일당 둘째 단계(4개)에 닿는다 · 같은 미션이 둘 들지 않는다
+        expect(later.items.length, `${key} 칸 수`).toBe(withAd.items.length);
+        expect(new Set(later.items.map((p) => p.id)).size, `${key} 겹침`).toBe(later.items.length);
       }
     }
   });

@@ -352,8 +352,15 @@ export function ensureDaily(state: DailyState | null, nowMs: number, allowAd = t
   const dateKey = kstDateKey(nowMs);
   if (state && state.dateKey >= dateKey) {
     // 광고 경로가 사라진 환경에서 이미 뽑힌 광고 미션은 그날 안에 영구 미달성 — 그 항목만 걷어낸다
+    // 걷은 자리는 광고 없는 같은 날 뽑기에서 아직 없는 것으로 채운다 — 칸이 줄면 일당 둘째 단계에 못 닿는다(INVARIANTS P4)
     if (!allowAd && state.items.some((p) => TRACK_BY_ID[p.id] === 'ad')) {
-      return { dateKey: state.dateKey, items: state.items.filter((p) => TRACK_BY_ID[p.id] !== 'ad') };
+      const spare = pickDailyIds(state.dateKey, false, reached).filter((id) => !state.items.some((p) => p.id === id));
+      const items = state.items.flatMap((p) => {
+        if (TRACK_BY_ID[p.id] !== 'ad') return [p];
+        const id = spare.shift();
+        return id ? [blankProgress(id)] : [];
+      });
+      return { dateKey: state.dateKey, items };
     }
     return state;
   }
