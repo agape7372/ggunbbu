@@ -1,5 +1,5 @@
 // 특기 사항 도장은 실제로 닿는다 — 홈 지시서 쪽지가 도장 빈 판을 가리키므로(homeLogic nextGoal) 못 찍는 판이 있으면 쪽지가 거기 멈춘다.
-// 봇 길이 있는 열둘을 박는다. 3-B 기와 0 은 노린 봇이 아직 없다(docs/LOOP1.md §5).
+// 열셋 모두 봇 길이 있다.
 import { describe, expect, it } from 'vitest';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
 import { WAZA_GAUGE } from '../src/config';
@@ -44,8 +44,17 @@ const stall7: P = (s) => {
   return EMPTY_INPUT;
 };
 
+// 3-B 기와 0 — 기와가 발 위 100 안으로 내려오면 땅에서 벤다(128에서 휘두르면 놓친다 · 12-01 잼). 기와가 없을 때만 탑을 친다
+const tileZero: P = (s) => {
+  if (s.entities.some((e) => e.kind === 'rock' && !e.remnant)) {
+    const near = s.entities.some((e) => e.kind === 'rock' && !e.remnant && e.y <= s.player.y + 100);
+    return near && s.tick % 2 === 0 ? { ...EMPTY_INPUT, attack: true } : EMPTY_INPUT;
+  }
+  return base(s);
+};
+
 const CASES: [string, P][] = [
-  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['2-B', stall7], ['3-1', pile3], ['3-2', quad], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
+  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['2-B', stall7], ['3-1', pile3], ['3-2', quad], ['3-B', tileZero], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
 ];
 
 describe('특기 사항 도장은 정규로 닿는다', () => {
