@@ -167,12 +167,17 @@ function open(o: RewardShow): Promise<void> {
     else later(endAt, finish);
 
     const opened = performance.now();
+    // 닫으면 초점을 돌려줄 자리 — 받기가 목록을 먼저 다시 그려 단추가 없어지면(열 때 이미 BODY) 떠 있는 화면(overlay show와 같은 자리)
+    const back = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const backScreen = (back ?? document.querySelector('.ov-screen:not([hidden])'))?.closest<HTMLElement>('.ov-screen') ?? null;
     const close = (): void => {
       timers.forEach(clearTimeout);
       closeNow = null;
       el.remove();
       syncBehind();
       done();
+      const to = back?.isConnected ? back : backScreen;
+      if (to?.isConnected && !to.closest('[inert],[hidden]')) to.focus({ preventScroll: true });
     };
     closeNow = close;
     el.addEventListener('click', (e) => {
