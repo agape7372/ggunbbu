@@ -1,6 +1,6 @@
 // 홈 현장: 일감 순서 · 「착수」 동작과 키 얼굴이 같은 판단 · 마지막 일감 저장 · 넓은 화면 키 밀기
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { JOBS, butterTier, confirmLabel, homeFactsOf, homeFaces, jobAction, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
+import { JOBS, butterTier, confirmLabel, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
 import { EVENT_STAGES } from '../src/content';
 import { STAGES } from '../src/core/stages';
 import { emptyRecord, type StageRecord } from '../src/meta/stageRecord';
@@ -34,10 +34,18 @@ describe('일감 순서', () => {
 });
 
 describe('확인 동작', () => {
-  it('작업 지시서: 못 깬 첫 판을 바로, 다 깼으면 지도', () => {
+  it('작업 지시서: 못 깬 첫 판을 바로 → 다 깼으면 도장이 빈 첫 판 정규 → 다 찍었으면 지도', () => {
     expect(nextStage({})).toBe(STAGES[0].id);
     expect(jobAction('stage', facts({ stages: cleared(4) }))).toEqual({ k: 'stage', id: STAGES[4].id, diff: 1 });
-    expect(jobAction('stage', facts({ stages: cleared(STAGES.length) }))).toEqual({ k: 'stageMap' });
+    // 다 깼지만 도장 0 — 첫 판 정규(고른 난이도가 외주여도 도장은 정규에서만)
+    expect(jobAction('stage', facts({ stages: cleared(STAGES.length), diffPick: 2, allOpen: true }))).toEqual({ k: 'stage', id: STAGES[0].id, diff: 1 });
+    const full = (n: number) => Object.fromEntries(Object.entries(cleared(STAGES.length)).map(([id, r], i) => [id, { ...r, stamps: i < n ? 31 : 15 }]));
+    expect(nextGoal(full(3))).toEqual({ id: STAGES[3].id, missing: ['master'] });
+    // 전임자는 맨 뒤 — 앞 판이 전임자만 비고 뒤 판에 다른 도장이 비면 뒤 판부터
+    const mixed = { ...full(STAGES.length), [STAGES[0].id]: { ...full(1)[STAGES[0].id], stamps: 15 }, [STAGES[5].id]: { ...full(1)[STAGES[0].id], stamps: 27 } };
+    expect(nextGoal(mixed)).toEqual({ id: STAGES[5].id, missing: ['inTime'] });
+    expect(jobAction('stage', facts({ stages: full(STAGES.length) }))).toEqual({ k: 'stageMap' });
+    expect(nextGoal(full(STAGES.length))).toBeNull();
   });
   it('작업 지시서 난이도: 고른 난이도가 그 판에서 잠겼으면 정규', () => {
     expect(jobAction('stage', facts({ diffPick: 2 }))).toMatchObject({ diff: 1 });

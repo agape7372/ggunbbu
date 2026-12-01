@@ -18,12 +18,12 @@ import { isDevUnlocked } from '../platform/devUnlock';
 import { nativeAppVersion } from '../platform/native';
 import { paintOps, type OpsOpts } from './opsView';
 import { bindFlip, createStageUi, lastDiffPick, stageReport, type StageListOpts, type StageUi } from './stageView';
-import type { StageEndView } from './stageLogic';
+import { stampTotals, type StageEndView } from './stageLogic';
 import { STAGE_MODE, STAGE_TEXT, fmtStageTime } from '../content/stages';
 import { STAGES } from '../core/stages';
 import type { Theme } from '../core/types';
-import { recordOf } from '../meta/stageRecord';
-import { JOBS, homeFactsOf, jobBuilding, nextStage, slipLabel, stepJob, type HomeFacts, type JobId } from './homeLogic';
+import { STAMP_KEYS, recordOf } from '../meta/stageRecord';
+import { JOBS, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobId } from './homeLogic';
 import { paintHang } from './homeArt';
 import type { StageDiff } from '../core/types';
 import { paintMissions, type MissionView, type TakeKind } from './missionView';
@@ -692,12 +692,20 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         break;
       case 'stage': {
         const done = STAGES.filter((d) => recordOf(f.stages, d.id).lamp > 0).length;
-        top = `<span>${STAGE_MODE.title}</span> <b class="n">${done}/${STAGES.length}</b>`;
-        const def = STAGES.find((d) => d.id === nextStage(f.stages));
+        const goal = nextGoal(f.stages);
+        // 13판을 다 깨면 머리 셈이 도장 수로 넘어간다 — 쪽지는 도장이 빈 첫 판을 가리킨다
+        const hunt = done === STAGES.length;
+        const tot = stampTotals(f.stages);
+        top = hunt
+          ? `<span>${STAGE_MODE.stampTotal}</span> <b class="n">${tot.stamps}/${tot.stampMax}</b>`
+          : `<span>${STAGE_MODE.title}</span> <b class="n">${done}/${STAGES.length}</b>`;
+        const def = STAGES.find((d) => d.id === goal?.id);
         if (!def) { nm = ''; break; }
         const rec = recordOf(f.stages, def.id);
         nm = `<b class="n">${def.id}</b> <b>${escapeHtml(STAGE_TEXT[def.id].name)}</b>${def.boss ? ` <span class="tag ink">${STAGE_MODE.bossTag}</span>` : ''}`;
-        st = `다음 차례 · ${rec.best > 0 ? `${STAGE_MODE.myBest} <b class="n">${fmtStageTime(rec.best)}</b>` : '기록 없음'}`;
+        st = goal && goal.missing.length
+          ? `${STAGE_MODE.stampsLeft} · ${goal.missing.length > 1 ? `<b class="n">${goal.missing.length}</b>` : goal.missing.map((k) => STAGE_MODE.stamps[STAMP_KEYS.indexOf(k)]).join(' · ')}`
+          : `다음 차례 · ${rec.best > 0 ? `${STAGE_MODE.myBest} <b class="n">${fmtStageTime(rec.best)}</b>` : '기록 없음'}`;
         break;
       }
       case 'ops': break;

@@ -23,6 +23,8 @@ export const STAGE_MODE = {
   par: '기한',
   master: '전임자',
   myBest: '내 기록',
+  /** 13판을 다 깬 뒤 홈 지시서 쪽지 — 남은 도장 줄(머리 셈은 stampTotal) */
+  stampsLeft: '남은 도장',
   peakCombo: '최고 콤보',
   none: '없음',
   /** 전임자 도장을 처음 찍은 날 */

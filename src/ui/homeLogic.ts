@@ -4,7 +4,7 @@
 import { STAGES } from '../core/stages';
 import { parseScript } from '../core/script';
 import type { Material, StageDiff, Theme } from '../core/types';
-import { diffUnlocked, recordOf, type StageRecord } from '../meta/stageRecord';
+import { STAMP_KEYS, diffUnlocked, hasStamp, recordOf, type StageRecord } from '../meta/stageRecord';
 import type { KeyFace, KeyFaces } from '../input/touch';
 
 export const JOBS = ['arcade', 'stage', 'ops', 'tokoton', 'event'] as const;
@@ -64,8 +64,10 @@ export function jobAction(job: JobId, f: HomeFacts): JobGo {
   switch (job) {
     case 'arcade': return { k: 'arcade' };
     case 'stage': {
-      const id = nextStage(f.stages);
-      if (!id) return { k: 'stageMap' };
+      const g = nextGoal(f.stages);
+      if (!g) return { k: 'stageMap' };
+      const id = g.id;
+      if (g.missing.length) return { k: 'stage', id, diff: 1 }; // 도장 사냥 — 도장은 정규에서만
       const diff = f.allOpen || diffUnlocked(recordOf(f.stages, id), f.diffPick) ? f.diffPick : 1;
       return { k: 'stage', id, diff };
     }
@@ -96,9 +98,20 @@ const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
 const TOKOTON_FLOORS: readonly Material[] = ['hard', 'mid', 'hard', 'hard', 'mid', 'hard'];
 const BUTTER_FLOORS: readonly Material[] = Array<Material>(6).fill('butter');
 
-/** 다음 차례 판 정의(다 깼으면 마지막 판) */
-export function nextStageDef(recs: Readonly<Record<string, StageRecord>>) {
+/** 지시서 쪽지가 고르는 판 — 못 깬 첫 판 → (다 깼으면) 전임자 말고 빈 도장이 있는 첫 판 → 전임자만 빈 첫 판 → (다 찍었으면) null.
+ *  전임자는 봇 기록 0.5초 안쪽이라 맨 뒤(한 판에 묶여 다른 판 쉬운 도장을 못 보게 하지 않는다).
+ *  missing = 아직 안 찍힌 도장(STAMP_KEYS 순서). 도장은 정규에서만 찍힌다 */
+export type StageGoal = { id: string; missing: (typeof STAMP_KEYS)[number][] } | null;
+export function nextGoal(recs: Readonly<Record<string, StageRecord>>): StageGoal {
   const id = nextStage(recs);
+  if (id) return { id, missing: [] };
+  const gaps = STAGES.map((d) => ({ id: d.id, missing: STAMP_KEYS.filter((k) => !hasStamp(recordOf(recs, d.id).stamps, k)) }));
+  return gaps.find((g) => g.missing.some((k) => k !== 'master')) ?? gaps.find((g) => g.missing.length > 0) ?? null;
+}
+
+/** 쪽지가 가리키는 판 정의(다 찍었으면 마지막 판) */
+export function nextStageDef(recs: Readonly<Record<string, StageRecord>>) {
+  const id = nextGoal(recs)?.id;
   return STAGES.find((d) => d.id === id) ?? STAGES[STAGES.length - 1];
 }
 
