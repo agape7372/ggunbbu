@@ -29,11 +29,8 @@ export const SCREENS = {
   },
 
   tabs: {
-    play: '플레이',
     missions: '미션',
-    custom: '장비',
     shop: '상점',
-    more: '설정',
   },
 
   /** 결과 카드. 엔딩 씬 짧은 표기. */
@@ -137,7 +134,6 @@ export const SCREENS = {
   /** 철거 자격 (C4) */
   license: {
     heading: '철거 자격',
-    lead: '건물을 부수고 응시료를 내면 자격이 열린다.',
     exam: '응시',
     progress: (have: number, need: number) => `건물 ${have.toLocaleString('ko-KR')}/${need.toLocaleString('ko-KR')}채`,
     needBuildings: (n: number) => `건물 ${n.toLocaleString('ko-KR')}채 더`,
