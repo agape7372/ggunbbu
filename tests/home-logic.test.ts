@@ -44,6 +44,9 @@ describe('확인 동작', () => {
     // 전임자는 맨 뒤 — 앞 판이 전임자만 비고 뒤 판에 다른 도장이 비면 뒤 판부터
     const mixed = { ...full(STAGES.length), [STAGES[0].id]: { ...full(1)[STAGES[0].id], stamps: 15 }, [STAGES[5].id]: { ...full(1)[STAGES[0].id], stamps: 27 } };
     expect(nextGoal(mixed)).toEqual({ id: STAGES[5].id, missing: ['inTime'] });
+    // 특기 사항도 기본 도장 뒤 — 앞 판이 특기 사항만 비고 뒤 판에 기한 내가 비면 뒤 판부터
+    const sec = { ...full(STAGES.length), [STAGES[1].id]: { ...full(1)[STAGES[0].id], stamps: 23 }, [STAGES[7].id]: { ...full(1)[STAGES[0].id], stamps: 27 } };
+    expect(nextGoal(sec)).toEqual({ id: STAGES[7].id, missing: ['inTime'] });
     expect(jobAction('stage', facts({ stages: full(STAGES.length) }))).toEqual({ k: 'stageMap' });
     expect(nextGoal(full(STAGES.length))).toBeNull();
   });

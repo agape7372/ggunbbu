@@ -98,15 +98,22 @@ const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
 const TOKOTON_FLOORS: readonly Material[] = ['hard', 'mid', 'hard', 'hard', 'mid', 'hard'];
 const BUTTER_FLOORS: readonly Material[] = Array<Material>(6).fill('butter');
 
-/** 지시서 쪽지가 고르는 판 — 못 깬 첫 판 → (다 깼으면) 전임자 말고 빈 도장이 있는 첫 판 → 전임자만 빈 첫 판 → (다 찍었으면) null.
- *  전임자는 봇 기록 0.5초 안쪽이라 맨 뒤(한 판에 묶여 다른 판 쉬운 도장을 못 보게 하지 않는다).
+/** 지시서 쪽지가 고르는 판 — 못 깬 첫 판 → (다 깼으면) 기본 도장(접수 · 이상 없음 · 기한 내)이 빈 첫 판
+ *  → 특기 사항이 빈 첫 판 → 전임자가 빈 첫 판 → (다 찍었으면) null.
+ *  어려운 도장을 뒤로 — 특기 사항은 손재주(봇이 못 받는 판이 여섯), 전임자는 봇 기록 0.5초 안쪽이라
+ *  한 판에 묶여 다른 판 쉬운 도장을 못 보게 하지 않는다.
  *  missing = 아직 안 찍힌 도장(STAMP_KEYS 순서). 도장은 정규에서만 찍힌다 */
 export type StageGoal = { id: string; missing: (typeof STAMP_KEYS)[number][] } | null;
 export function nextGoal(recs: Readonly<Record<string, StageRecord>>): StageGoal {
   const id = nextStage(recs);
   if (id) return { id, missing: [] };
   const gaps = STAGES.map((d) => ({ id: d.id, missing: STAMP_KEYS.filter((k) => !hasStamp(recordOf(recs, d.id).stamps, k)) }));
-  return gaps.find((g) => g.missing.some((k) => k !== 'master')) ?? gaps.find((g) => g.missing.length > 0) ?? null;
+  const tier = (k: string): number => (k === 'master' ? 2 : k === 'secret' ? 1 : 0);
+  for (let i = 0; i <= 2; i++) {
+    const g = gaps.find((x) => x.missing.some((k) => tier(k) === i));
+    if (g) return g;
+  }
+  return null;
 }
 
 /** 쪽지가 가리키는 판 정의(다 찍었으면 마지막 판) */
