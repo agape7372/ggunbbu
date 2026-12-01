@@ -228,7 +228,7 @@ describe('고친 버그 → 정적 속성', () => {
     expect(hits).toEqual([]);
   });
 
-  it.fails('새 반례 U11-n6: 상점(shop.css)과 그 위 도트판(maskEditor.css)도 13.5px 밑 글이 없다', () => {
+  it('새 반례 U11-n6: 상점(shop.css)과 그 위 도트판(maskEditor.css)도 13.5px 밑 글이 없다', () => {
     // 지금: shop.css:134 `.sh-stampw .seal small` 13px(673e452가 넣고 0ed9e60 정리가 놓침) ·
     //       maskEditor.css:56 · 127 · 147 · 200 12.5px · :151 11px. 둘 다 메타 화면(상점)에서 여는 화면이다(CLAUDE.md 15)
     const hits = cssFiles.filter((f) => /(shop|maskEditor)\.css$/.test(f)).flatMap((f) => smallFonts(read(f)).map((h) => `${rel(f)}:${h}`));

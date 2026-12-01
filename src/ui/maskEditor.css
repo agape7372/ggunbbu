@@ -53,7 +53,7 @@
 }
 
 .mk-view canvas { display: block; }
-.mk-view figcaption { font: 700 12.5px/1.2 var(--body); color: var(--ink2); }
+.mk-view figcaption { font: 700 13.5px/1.2 var(--body); color: var(--ink2); }
 
 /* 판 — 먹 테두리 */
 .mk-board { border: 3px solid var(--ink); margin-right: 6px; }
@@ -124,7 +124,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 4px;
-  font: 700 12.5px/1 var(--body);
+  font: 700 13.5px/1 var(--body);
   white-space: nowrap;
 }
 
@@ -133,7 +133,7 @@
 /* 십자 단추 — 가운데 = 지금 도구로 그 칸에(찍기·지우기는 켜 두면 옮길 때마다 칠한다). 누르고 있으면 계속 간다 */
 .mk-pad {
   display: grid;
-  grid-template-columns: repeat(3, 38px);
+  grid-template-columns: 38px 50px 38px;
   grid-template-rows: repeat(3, 38px);
   grid-template-areas: ". up ." "left ink right" ". down .";
   gap: 3px;
@@ -144,11 +144,11 @@
   display: grid;
   place-items: center;
   padding: 0;
-  font: 700 12.5px/1 var(--body);
+  font: 700 13.5px/1 var(--body);
   white-space: nowrap;
 }
 
-.mk-pad [data-mk="ink"] { grid-area: ink; font-size: 11px; } /* 「채우기」 세 글자가 38 칸 안쪽 32에 — 이 한 칸만 12.5 아래 */
+.mk-pad [data-mk="ink"] { grid-area: ink; } /* 가운데 칸만 넓힌다 — 「채우기」 세 글자 13.5px가 안쪽에 들어가게 */
 .mk-pad [data-mk-move="up"] { grid-area: up; }
 .mk-pad [data-mk-move="down"] { grid-area: down; }
 .mk-pad [data-mk-move="left"] { grid-area: left; }
@@ -197,7 +197,7 @@
 
 .mk-pick-sw i { display: block; }
 
-.mk-slide { display: grid; gap: 4px; font: 700 12.5px/1.2 var(--body); color: var(--ink); }
+.mk-slide { display: grid; gap: 4px; font: 700 13.5px/1.2 var(--body); color: var(--ink); }
 
 .mk-slide input {
   -webkit-appearance: none;

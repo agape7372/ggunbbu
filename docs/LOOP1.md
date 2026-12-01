@@ -52,3 +52,9 @@
 | 6 | C5 · C6 환불 뒤 단골 보상 · 월급 몫 거두기(설계 + 반론 + security-review) | 끝 | 반론 6건: 수용 5 · 기각 1(장비 999 잘린 몫 — 0 밑으로 안 내림). 보안 검토 2건: 수용 1(중간 — 계정 바꿈으로 목록에서 잠깐 빠진 1회 상품도 단골 보상을 거둠 → 같은 결제가 돌아오면 장부 줄 steps만큼 다시 줌) · 기록 1(낮음 — 그린 가면 칸은 못 거두는데 단계는 내려감, 진짜 환불 되풀이에만 닿음 · ponytail 주석). `catalog.ts` takeBack · revokePaid · grantSku · `storage.ts` steps 검증 · 시험 meta-monetize C5 둘 · C6 하나(고치기 전 실패 확인) · inv-meta C7 모형 갱신 · FUZZ_BIG 119 통과 · npm test 1521 · build. ⚠ 월급 실기기 회수는 환불 확인 서버 있을 때만 |
 
 - ★승격(12-01): main · release/1.0 `a745d22..d52ec38` · Pages run 46606386253 · 라이브 `index-BUNBvoMM` · 시험판 `index-C0HHLMmB` · OTA는 12-07 뒤(DEVLOG). 이후 바퀴는 가지에 쌓고 끝 보고에서 다시 합치기를 묻는다.
+
+## 7. 3판 대기열 (12-01 승격 뒤 · /obrain)
+| 차례 | 조각 | 상태 | 증거 |
+|---|---|---|---|
+| 1 | INVARIANTS 열린 줄 맞대기(Sonnet) → U3 · T1 표시 함수 NaN 방어 · 상태 갱신 절 | 끝 | `e84fb5f` · C8 · S4는 이미 닫혀 있었음 · 48 · I1 · P2는 근거 적고 그대로 |
+| 2 | U11-n6 상점 도장 · 가면 도트판 글 13.5px | 끝 | Sonnet 구현 · 본세션 캡처 확인(`tmp/loop/cap/u11/cmp-mask.png`). 십자 단추 가운데 열 38 → 50px로 「채우기」가 한 줄. 넘침 측정 360 · 416 폭 0 · it.fails → it |

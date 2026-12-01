@@ -131,7 +131,7 @@
 /* 보유 · 장착 작은 도장. 먹 튐은 도장 밖에 둔다(도장은 clip-path라 안에 두면 잘린다) */
 .sh-stampw { position: relative; display: inline-block; flex: none; }
 .sh-stampw .seal { width: 36px; height: 36px; rotate: 8deg; filter: none; }
-.sh-stampw .seal small { font-size: 13px; }
+.sh-stampw .seal small { font-size: 13.5px; }
 .sh-own .seal { width: 40px; height: 40px; rotate: -6deg; }
 .sh-fresh .seal { animation: stamp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .sh-fresh .spl { animation: splat 0.32s cubic-bezier(0.1, 0.8, 0.3, 1) 0.12s both; }
