@@ -5,7 +5,7 @@ import {
 } from './meta/loadout';
 import { initAchieveProgress, mergeAchieves, type DailyState, type MissionProgress } from './meta/missions';
 import { KIT_IDS, emptyItems, validateItems, type Items } from './meta/kit';
-import { PAID_MAX, SKU_IDS, skuById, validateRegular, type PaidLine, type Regular } from './meta/catalog';
+import { PAID_MAX, REGULAR_STEPS, SKU_IDS, skuById, validateRegular, type PaidLine, type Regular } from './meta/catalog';
 import { emptyOffers, validateOffers, type Offers } from './meta/offers';
 import { emptySeason, validateSeason, type Season } from './meta/season';
 import { ROOKIE, dayKey, validateAttend, validateSalary, validateWage, type Attend, type Salary, type Wage } from './meta/progress';
@@ -263,6 +263,7 @@ function validatePaid(v: unknown): PaidLine[] {
       t: o.t, id, at: n(o.at), day: typeof o.day === 'string' ? o.day : '', ...(typeof o.order === 'string' ? { order: o.order } : {}),
       orbit: n(o.orbit), dust: n(o.dust), blanks: n(o.blanks), items, owns: strList(o.owns), stamps: n(o.stamps),
       ...(o.gift === true ? { gift: true } : {}), ...(o.gone === true ? { gone: true } : {}),
+      ...(typeof o.steps === 'number' && Number.isFinite(o.steps) && o.steps >= 1 ? { steps: Math.min(REGULAR_STEPS.length, Math.floor(o.steps)) } : {}),
     });
   }
   return out.slice(-PAID_MAX);

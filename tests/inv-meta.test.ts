@@ -14,8 +14,8 @@
 // C2 특근 품절 ................... 증명 「C2」
 // C3 상품 · 꾸미기 id ............ 증명 「C3」
 // C4 환불 빚 남음 ................ 고침 · 증명 「C4 grant 바닥」 + 속성 「C7 재화 보존」
-// C5 환불 뒤 단골 보상 잔존 ........ 안 건다 — 보고만(장부 칸 추가가 필요)
-// C6 월급 · 특근 몫 잔존 ........... 안 건다 — 보고만(catalog.ts revokePaid ponytail, 장부 칸 추가가 필요)
+// C5 환불 뒤 단골 보상 잔존 ........ 고침 — revokePaid가 내려간 단계 보상을 거둔다(meta-monetize 「C5」 · 이 파일 속성 C7 모형)
+// C6 월급 · 특근 몫 잔존 ........... 월급 고침(meta-monetize 「C6」) · 특근 칸 몫은 안 건다(catalog.ts revokePaid ponytail)
 // C7 토큰당 지급 ≤ 1 · 장부 = 증감 . 속성 「C7」
 // C8 줄 것이 없으면 안 판다 ........ 고침 · 증명 「C8 품절 ⇔ 지급 0」
 // C9 지출 바닥 ................... 증명 「C9」
@@ -535,7 +535,9 @@ describe('지급 · 환불', () => {
           const gift = !b.firstGift;
           const want = { orbit: orbitOf(sku, b.bought) + (gift ? FIRST_GIFT.orbit : 0), dust: dustOf(sku, b.bought) };
           const mayGrant = !b.iapTokens.includes(t) && !(sku.once && b.bought.includes(id)) && (!last || (!!last.gone && !!sku.once));
+          const got = b.regular.got;
           const ok = grantSku(b, id, t, '2026-11-29', undefined, 1_000_000 + s);
+          for (let i = got; i < b.regular.got; i++) model.orbit += REGULAR_STEPS[i].reward.orbit ?? 0; // C5: 돌아온 1회 결제는 거둔 단골 단계를 다시 준다
           if (ok !== mayGrant) return `grantSku(${id}, ${t}) = ${ok}, 기대 ${mayGrant} (장부 ${JSON.stringify(last)?.slice(0, 80)})`;
           if (ok) {
             skuOf.set(t, id);
@@ -547,12 +549,16 @@ describe('지급 · 환불', () => {
           if (b.paid!.filter((x) => x.t === t && !x.gone).length > 1) return `토큰 ${t} 살아 있는 지급 둘`;
         } else if (op === 4 && skuOf.size) {
           const t = g.pick([...skuOf.keys()]);
+          const got = b.regular.got;
           const e = revokePaid(b, t);
           if (e) { model.orbit -= e.orbit; model.dust -= e.dust; }
+          for (let i = b.regular.got; i < got; i++) model.orbit -= REGULAR_STEPS[i].reward.orbit ?? 0; // C5: 내려간 단골 단계 보상도 거둔다
           if (revokePaid(b, t)) return `같은 토큰 두 번 회수 ${t}`;
         } else if (op === 5) {
           const held = new Set([...skuOf.keys()].filter(() => g.bool(0.7)));
+          const got = b.regular.got;
           for (const e of revokeMissingOnce(b, held)) { model.orbit -= e.orbit; model.dust -= e.dust; }
+          for (let i = b.regular.got; i < got; i++) model.orbit -= REGULAR_STEPS[i].reward.orbit ?? 0;
         } else if (op === 6) {
           const r = takeRegular(b.regular);
           if (r) { giveReward(b, r); model.orbit += r.orbit ?? 0; }

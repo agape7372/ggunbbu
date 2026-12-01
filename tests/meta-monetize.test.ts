@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advance, applyStartKit, makeState } from '../src/core/sim';
 import { PLAYER, WAZA_GAUGE } from '../src/config';
 import { addItems, buyKit, clampPick, emptyItems, isBare, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
-import { dustOf, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, SKUS, SKU_IDS, skuById, soldOut, TOKEN_KEEP, type Buyer } from '../src/meta/catalog';
+import { REGULAR_STEPS, SALARY_DAYS, takeRegular, dustOf, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, SKUS, SKU_IDS, skuById, soldOut, TOKEN_KEEP, type Buyer } from '../src/meta/catalog';
 import { armOffers, clockOf, emptyOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, validateOffers } from '../src/meta/offers';
 import {
   ACHIEVES, DAILY_POOL, DAILY_PICK, TRACK_BY_ID, applyMissionEvent, ensureDaily, initAchieveProgress, kstDateKey, mergeAchieves, nextRollover, pickDailyIds,
@@ -647,6 +647,57 @@ describe('결제 장부 · 환불 회수', () => {
     expect(b.paid).toEqual([expect.objectContaining({ t: 't1', id: 'orbit_l', order: 'GPA.1', at: T0, orbit: b.orbit })]);
     expect(b.paid![0]!.orbit).toBe(840 + 100);
     expect(liveTokens(b)).toEqual(['t1']);
+  });
+
+  it('C5 환불로 도장이 단골 단계 밑으로 내려가면 받은 단계 보상도 거둔다 · 다시 차면 다시 받는다', () => {
+    const b = ledgered();
+    grantSku(b, 'king_set', 'K1', '2026-11-18', undefined, T0);
+    for (let r = takeRegular(b.regular); r; r = takeRegular(b.regular)) giveReward(b, r);
+    expect(b.regular.got).toBe(2);
+    expect(b.owned).toContain('apron');
+    const orbit = b.orbit;
+    revokePaid(b, 'K1');
+    expect(b.regular).toEqual({ stamps: 0, got: 0 });
+    expect(b.owned).not.toContain('apron');
+    expect(orbit - b.orbit).toBe(b.paid![0]!.orbit + REGULAR_STEPS[0].reward.orbit! + REGULAR_STEPS[1].reward.orbit!);
+  });
+
+  it('C5 보유 목록에서 잠깐 빠졌다 돌아온 1회 상품은 거둔 단골 단계를 다시 준다(계정 바꿈 · 환불 아님)', () => {
+    const b = ledgered();
+    grantSku(b, 'king_set', 'K1', '2026-11-18', undefined, T0);
+    for (let r = takeRegular(b.regular); r; r = takeRegular(b.regular)) giveReward(b, r);
+    const was = { orbit: b.orbit, owned: [...b.owned].sort(), regular: { ...b.regular } };
+    expect(revokeMissingOnce(b, new Set())).toHaveLength(1);
+    expect(b.regular.got).toBe(0);
+    expect(grantSku(b, 'king_set', 'K1', '2026-11-18', undefined, T0)).toBe(true);
+    expect(b.regular).toEqual(was.regular);
+    expect([...b.owned].sort()).toEqual(was.owned);
+    expect(b.orbit).toBe(was.orbit);
+    expect(b.paid!.find((x) => x.t === 'K1' && x.gone)?.steps).toBeUndefined();
+  });
+
+  it('C6 월급 봉투 환불 — 받은 날 몫을 거둔다 · 봉투가 둘이면 남은 봉투가 받은 날을 덮는다', () => {
+    const day = (i: number): string => new Date(Date.UTC(2026, 10, 18 + i)).toISOString().slice(0, 10);
+    const claimAll = (b: Buyer, from: number): void => {
+      for (let i = 0; i < SALARY_DAYS; i++) { const r = claimSalary(b.salary, day(from + i)); if (r) giveReward(b, r); }
+    };
+    const one = ledgered();
+    grantSku(one, 'salary', 'S1', day(0), undefined, T0);
+    claimAll(one, 0);
+    expect(one.items).toEqual({ life: 30, waza: 30, dust2x: 30 });
+    revokePaid(one, 'S1');
+    expect(one.orbit).toBe(0);
+    expect(one.items).toEqual({ life: 0, waza: 0, dust2x: 0 });
+
+    const two = ledgered();
+    grantSku(two, 'salary', 'S1', day(0), undefined, T0);
+    claimAll(two, 0);
+    grantSku(two, 'salary', 'S2', day(SALARY_DAYS), undefined, T0);
+    const before = { orbit: two.orbit, items: { ...two.items } };
+    revokePaid(two, 'S1');
+    expect(two.salary.left).toBe(0);
+    expect(two.items).toEqual(before.items);
+    expect(before.orbit - two.orbit).toBe(two.paid![0]!.orbit);
   });
 
   it('반복 상품 환불 — 써 버린 궤도조각은 음수로 남고, 첫 구매 두 배는 다시 안 열린다', () => {

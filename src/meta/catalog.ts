@@ -212,6 +212,8 @@ export interface PaidLine {
   /** 이 결제로 첫 결제 선물이 나갔다 — 거두면 선물 표시도 되돌린다(다시 받을 때 한 번 더 나간다) */
   gift?: boolean;
   gone?: boolean;
+  /** 이 결제를 거둘 때 내려간 단골 단계 수 — 같은 결제가 다시 오면(보유 목록에서 잠깐 빠졌던 1회 상품) 그만큼 다시 준다 */
+  steps?: number;
 }
 
 /** 장부를 남기는 날수 · 줄 수. Play 환불은 보통 몇 주 안이다 */
@@ -277,6 +279,7 @@ export function grantSku(b: Buyer, id: SkuId, token: string, dateKey = '', order
   b.regular.stamps += stampsOf(sku.krw);
   if (!b.bought.includes(id)) b.bought = [...b.bought, id];
   b.iapTokens = [...b.iapTokens, token].slice(-TOKEN_KEEP);
+  const back = b.paid?.find((x) => x.t === token && x.gone && x.steps);
   if (b.paid) {
     const items: Partial<Items> = {};
     for (const k of KIT_IDS) if (b.items[k] > was.items[k]) items[k] = b.items[k] - was.items[k];
@@ -286,6 +289,17 @@ export function grantSku(b: Buyer, id: SkuId, token: string, dateKey = '', order
       owns: b.owned.filter((x) => !was.owned.has(x)), stamps: b.regular.stamps - was.stamps, ...(was.gift ? { gift: true } : {}),
     };
     b.paid = [...b.paid.filter((x) => now - x.at < PAID_KEEP_MS), line].slice(-PAID_MAX);
+  }
+  // 장부 줄을 적은 뒤에 준다 — 이 몫은 결제 몫이 아니라 거둔 단골 보상을 되돌린 것이다
+  if (back) {
+    for (let i = back.steps!; i > 0; i--) {
+      const r = takeRegular(b.regular);
+      if (!r) break;
+      b.orbit += r.orbit ?? 0;
+      if (r.owns) b.owned = [...new Set([...b.owned, ...r.owns])];
+      b.blanks += r.masks ?? 0;
+    }
+    delete back.steps;
   }
   return true;
 }
@@ -302,7 +316,9 @@ export const liveTokens = (b: Pick<Buyer, 'paid'>): string[] => livePaid(b).map(
  * 1회 상품은 산 기록과 토큰을 지운다 — 목록에서 잠깐 빠졌던(계정 바꿈 등) 같은 토큰이 다시 오면 grantSku가 다시 준다.
  * 반복 상품은 토큰을 남겨(서버가 환불이라 한 것) 같은 토큰으로 두 번 못 받게 하고, 산 기록도 두어 첫 구매 두 배를 다시 못 받게 한다.
  * 이 결제로 첫 결제 선물이 나갔으면 선물도 거두고 표시를 되돌린다 → 다음 결제(또는 다시 받는 같은 결제)에 한 번 나간다.
- * ponytail: 받은 월급 봉투 · 특근 칸 몫은 장부에 없어 안 거둔다. 문제가 되면 장부에 더한다
+ * 도장이 줄어 받은 단골 단계 밑으로 내려가면 그 단계 보상도 거둔다(다시 차면 다시 받는다).
+ * 월급 봉투는 남은 날보다 더 받은 날 몫(봉투 한 장 - 남은 날)을 거둔다 — 남은 봉투가 받은 날을 먼저 덮는다.
+ * ponytail: 특근 칸 몫은 장부에 없어 안 거둔다. 문제가 되면 장부에 더한다
  */
 export function revokePaid(b: Buyer, token: string): PaidLine | null {
   const e = b.paid?.find((x) => x.t === token && !x.gone);
@@ -314,6 +330,12 @@ export function revokePaid(b: Buyer, token: string): PaidLine | null {
   for (const k of KIT_IDS) b.items[k] = Math.max(0, b.items[k] - (e.items[k] ?? 0));
   if (e.owns.length) b.owned = b.owned.filter((x) => !e.owns.includes(x));
   b.regular.stamps = Math.max(0, b.regular.stamps - e.stamps);
+  const got = b.regular.got;
+  while (b.regular.got > 0 && b.regular.stamps < REGULAR_STEPS[b.regular.got - 1].at) {
+    b.regular.got -= 1;
+    takeBack(b, REGULAR_STEPS[b.regular.got].reward);
+  }
+  if (got > b.regular.got) e.steps = got - b.regular.got;
   if (sku.once) {
     b.bought = b.bought.filter((x) => x !== e.id);
     b.iapTokens = b.iapTokens.filter((x) => x !== token);
@@ -321,12 +343,22 @@ export function revokePaid(b: Buyer, token: string): PaidLine | null {
   if (e.gift) b.firstGift = false;
   if (sku.noAds) b.noAds = SKUS.some((s) => s.noAds && b.bought.includes(s.id));
   if (sku.salary) {
+    takeBack(b, SALARY_DAILY, Math.max(0, SALARY_DAYS - b.salary.left));
     b.salary = { ...b.salary, left: Math.max(0, b.salary.left - SALARY_DAYS) };
     if (b.salary.adUntil) b.salary.adUntil = addDays(b.salary.adUntil, -SALARY_DAYS);
   }
   if (sku.pass && e.day.slice(0, 7) === b.season.key) b.season.pass = false;
   e.gone = true;
   return e;
+}
+
+/** 받은 보상을 n번 거둔다(progress giveReward의 반대). 궤도조각은 음수로 남고, 칸 · 장비는 0에서 멈춘다.
+ *  ponytail: 이미 그린 가면은 못 거두는데 단골 단계는 내려가서, 환불하고 다시 사기를 되풀이하면 셋째 단계 칸이 는다. 진짜 돈 환불을 되풀이해야 닿아 그대로 둔다 */
+function takeBack(b: Buyer, r: { orbit?: number; owns?: readonly string[]; masks?: number; items?: KitPick }, n = 1): void {
+  b.orbit -= (r.orbit ?? 0) * n;
+  if (r.owns?.length) b.owned = b.owned.filter((x) => !r.owns!.includes(x));
+  b.blanks = Math.max(0, b.blanks - (r.masks ?? 0) * n);
+  for (const k of KIT_IDS) b.items[k] = Math.max(0, b.items[k] - (r.items?.[k] ?? 0) * n);
 }
 
 /** Play 보유 목록(조회 성공분)에 없는 1회 상품 결제 = 환불 · 취소. 거둔 줄을 돌려준다 */
