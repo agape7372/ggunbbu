@@ -793,6 +793,8 @@ export const JUICE_SYS = {
   FLASH_LEVEL_MUL: [0, 0.5, 1] as const,
   // 몸 반응(발 기준 눌림) — 착지는 세로, 점프는 가로
   SQUASH_TICKS: 3, SQUASH_LAND_Y: 0.9, SQUASH_JUMP_X: 0.92,
+  // 건물 더미(밑면 기준 세로 배율 · 가로는 반만큼 반대로) — 맞음 · 층 붕괴는 눌리고 가드 튕김은 늘어난다. TICKS 동안 1로 돌아온다(3판 4)
+  STACK_SQ: { HIT: 0.97, COLLAPSE: 0.93, BOUNCE: 1.05, TICKS: 4 },
   LAND_DUST: 4,
   // 종이 오려내기 후광 — 오프스크린 캐시는 기본 HALO_SS배(졸라맨 프레임 후광은 프레임 배율을 따른다)
   HALO_PX: 1.75, HALO_SS: 2,

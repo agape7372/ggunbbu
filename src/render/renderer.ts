@@ -73,6 +73,13 @@ let jumpT = 0;
 let hitFlashT = 0;
 /** 새 건물 양옆 낙하 선 남은 틱 */
 let dropT = 0;
+/** 건물 더미 눌림 — 남은 틱 · 세기(세로 배율 - 1, 음수 = 눌림). 겹치면 큰 쪽 */
+let stackSqT = 0;
+let stackSqA = 0;
+function kickStack(sy: number): void {
+  if (stackSqT <= 0 || Math.abs(sy - 1) >= Math.abs(stackSqA)) stackSqA = sy - 1;
+  stackSqT = JUICE_SYS.STACK_SQ.TICKS;
+}
 /** 층 붕괴 때 시뮬이 뿌린 잔해에 그 층 그림 한 조각을 입힌다 — 시뮬 잔해는 크기만 안다(렌더 전용) */
 interface DebrisSkin { tile: HTMLCanvasElement; sx: number; sy: number; sw: number; sh: number; x0: number }
 const debrisSkin = new WeakMap<DebrisPiece, DebrisSkin>();
@@ -149,6 +156,8 @@ function resetRunState(): void {
   landT = 0;
   jumpT = 0;
   hitFlashT = 0;
+  stackSqT = 0;
+  stackSqA = 0;
   dropT = 0;
   razed = 0;
   lastStack = null;
@@ -219,8 +228,8 @@ function reactBody(e: JuiceEvent): void {
     case 'jump': jumpT = JUICE_SYS.SQUASH_TICKS; return;
     case 'land': if (e.lane === undefined) landT = JUICE_SYS.SQUASH_TICKS; return;
     case 'guardBounce':
-    case 'guardAirBounce': fx.startGroundLine(); return;
-    case 'hit': if (e.mat) hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; return; // 재질이 있으면 건물 층을 친 것
+    case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); return;
+    case 'hit': if (e.mat) { hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT); } return; // 재질이 있으면 건물 층을 친 것
     case 'bossHit':
       // n = 본체 남은 HP(드론·대포 격파엔 없다). 10타마다 턱이 한 번 덜컥.
       if (e.n !== undefined) bossBodyHit(e.n % 10 === 0);
@@ -242,6 +251,7 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
     st = releasing.ghost ? null : releasing.before;
     i = releasing.cut++;
   } else if (!st || st.floors.length <= (s.stack?.floors.length ?? 0)) return;
+  else if (s.stack?.floors.length) kickStack(JUICE_SYS.STACK_SQ.COLLAPSE); // 남은 층이 무게를 받는다
   const f = st?.floors[i];
   if (!st || !f || typeof document === 'undefined') return;
   const tile = floorTile(f.mat, st.theme, i, st.floors.length, s.gimmick);
@@ -552,6 +562,14 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       const hx = hastyShakeX(s);
       ctx.save();
       if (hx !== 0) ctx.translate(hx, 0);
+      if (stackSqT > 0) {
+        const k = (stackSqT / JUICE_SYS.STACK_SQ.TICKS) * stackSqA;
+        const bx = VIEW.LANE_X[0];
+        const by = g - s.stack.y;
+        ctx.translate(bx, by);
+        ctx.scale(1 - k * 0.5, 1 + k);
+        ctx.translate(-bx, -by);
+      }
       drawStack(ctx, s.stack, g, s.gimmick);
       drawHitFlash(ctx, s.stack, g);
       ctx.restore();
@@ -658,6 +676,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (landT > 0) landT -= 1;
   if (jumpT > 0) jumpT -= 1;
   if (hitFlashT > 0) hitFlashT -= 1;
+  if (stackSqT > 0) stackSqT -= 1;
   if (dropT > 0) dropT -= 1;
   // 층 배열은 복사해 둔다 — 올려베기는 층을 하나씩 splice한 뒤 건물을 지워서, 참조만 쥐면 유령이 빈 건물이 된다
   lastStack = s.stack ? { ...s.stack, floors: s.stack.floors.slice() } : null;
