@@ -32,7 +32,7 @@ const SCALE = 4; // 상점은 1.5배까지 키워 보인다 — 고밀도 화면
 const DISPLAY = '"Black Han Sans", sans-serif';
 
 const cache = new Map<string, string>();
-/** 미뤄 굽기 중이면 굽는 일을 여기 모은다(withDeferredArt) */
+/** 굽기를 미루는 중이면 굽는 일을 여기 모은다(withDeferredArt) */
 let deferred: Map<string, () => string> | null = null;
 
 /** fn 안에서 부른 그림 중 캐시에 없는 것은 굽지 않고 같은 비율의 빈 그림(키는 #lz= 조각)을 돌려준다.
