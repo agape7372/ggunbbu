@@ -794,7 +794,9 @@ export const JUICE_SYS = {
   // 몸 반응(발 기준 눌림) — 착지는 세로, 점프는 가로
   SQUASH_TICKS: 3, SQUASH_LAND_Y: 0.9, SQUASH_JUMP_X: 0.92,
   // 건물 더미(밑면 기준 세로 배율 · 가로는 반만큼 반대로) — 맞음 · 층 붕괴는 눌리고 가드 튕김은 늘어난다. TICKS 동안 1로 돌아온다(3판 4)
-  STACK_SQ: { HIT: 0.97, COLLAPSE: 0.93, BOUNCE: 1.05, TICKS: 4 },
+  STACK_SQ: { HIT: 0.97, COLLAPSE: 0.93, BOUNCE: 1.05, LAND: 0.92, TICKS: 4 },
+  // 종탑의 종 — 맞으면 고리 축으로 흔들리다 잦아든다(rad · 틱 · 한 번 오가는 틱, 3판 5)
+  BELL_SWING: { A: 0.12, TICKS: 14, PERIOD: 7 },
   LAND_DUST: 4,
   // 종이 오려내기 후광 — 오프스크린 캐시는 기본 HALO_SS배(졸라맨 프레임 후광은 프레임 배율을 따른다)
   HALO_PX: 1.75, HALO_SS: 2,

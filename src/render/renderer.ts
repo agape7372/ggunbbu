@@ -76,6 +76,9 @@ let dropT = 0;
 /** 건물 더미 눌림 — 남은 틱 · 세기(세로 배율 - 1, 음수 = 눌림). 겹치면 큰 쪽 */
 let stackSqT = 0;
 let stackSqA = 0;
+/** 건물이 땅에 닿은 뒤 흐른 틱(기울임을 이어 준다) · 종 흔들림 남은 틱 */
+let restN = 0;
+let bellT = 0;
 function kickStack(sy: number): void {
   if (stackSqT <= 0 || Math.abs(sy - 1) >= Math.abs(stackSqA)) stackSqA = sy - 1;
   stackSqT = JUICE_SYS.STACK_SQ.TICKS;
@@ -158,6 +161,8 @@ function resetRunState(): void {
   hitFlashT = 0;
   stackSqT = 0;
   stackSqA = 0;
+  restN = 0;
+  bellT = 0;
   dropT = 0;
   razed = 0;
   lastStack = null;
@@ -229,7 +234,7 @@ function reactBody(e: JuiceEvent): void {
     case 'land': if (e.lane === undefined) landT = JUICE_SYS.SQUASH_TICKS; return;
     case 'guardBounce':
     case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); return;
-    case 'hit': if (e.mat) { hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT); } return; // 재질이 있으면 건물 층을 친 것
+    case 'hit': if (e.mat) { hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT); if (e.mat === 'bell') bellT = JUICE_SYS.BELL_SWING.TICKS; } return; // 재질이 있으면 건물 층을 친 것
     case 'bossHit':
       // n = 본체 남은 HP(드론·대포 격파엔 없다). 10타마다 턱이 한 번 덜컥.
       if (e.n !== undefined) bossBodyHit(e.n % 10 === 0);
@@ -556,12 +561,25 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (s.stack) {
     drawStackShadow(ctx, s.stack, g);
     drawDropStreaks(ctx, s.stack, g, cam);
-    if (isBellStack(s.stack)) drawBell(ctx, s.stack, g, hitFlashAlpha()); // 종탑의 종 — 층 블록이 아니라 종 모양
-    else {
+    if (isBellStack(s.stack)) {
+      // 종탑의 종 — 층 블록이 아니라 종 모양. 맞으면 맨 위 고리를 축으로 흔들린다
+      ctx.save();
+      if (bellT > 0) {
+        const B = JUICE_SYS.BELL_SWING;
+        const a = B.A * (bellT / B.TICKS) * Math.sin((2 * Math.PI * (B.TICKS - bellT + 1)) / B.PERIOD);
+        const top = g - s.stack.y - s.stack.floors.reduce((n, f) => n + f.h, 0) + 6;
+        ctx.translate(VIEW.LANE_X[0], top);
+        ctx.rotate(a);
+        ctx.translate(-VIEW.LANE_X[0], -top);
+      }
+      drawBell(ctx, s.stack, g, hitFlashAlpha());
+      ctx.restore();
+    } else {
       // 급한 집(대본 「~」) — 최하층 HP 1이 쌓이는 동안 가로로 떨린다(급락 예고)
       const hx = hastyShakeX(s);
       ctx.save();
       if (hx !== 0) ctx.translate(hx, 0);
+      if (s.stack.resting && restN === 0) kickStack(JUICE_SYS.STACK_SQ.LAND); // 땅에 닿은 첫 틱 — 무게로 눌린다
       if (stackSqT > 0) {
         const k = (stackSqT / JUICE_SYS.STACK_SQ.TICKS) * stackSqA;
         const bx = VIEW.LANE_X[0];
@@ -570,7 +588,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
         ctx.scale(1 - k * 0.5, 1 + k);
         ctx.translate(-bx, -by);
       }
-      drawStack(ctx, s.stack, g, s.gimmick);
+      const rk = Math.min(1, restN / JUICE_SYS.STACK_SQ.TICKS);
+      drawStack(ctx, s.stack, g, s.gimmick, 1 - (1 - rk) ** 2);
       drawHitFlash(ctx, s.stack, g);
       ctx.restore();
     }
@@ -677,6 +696,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (jumpT > 0) jumpT -= 1;
   if (hitFlashT > 0) hitFlashT -= 1;
   if (stackSqT > 0) stackSqT -= 1;
+  if (bellT > 0) bellT -= 1;
+  restN = s.stack?.resting ? Math.min(JUICE_SYS.STACK_SQ.TICKS, restN + 1) : 0;
   if (dropT > 0) dropT -= 1;
   // 층 배열은 복사해 둔다 — 올려베기는 층을 하나씩 splice한 뒤 건물을 지워서, 참조만 쥐면 유령이 빈 건물이 된다
   lastStack = s.stack ? { ...s.stack, floors: s.stack.floors.slice() } : null;

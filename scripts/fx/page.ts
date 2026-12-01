@@ -23,7 +23,7 @@ interface Cell { label: string; cv: HTMLCanvasElement | null }
 interface Row { name: string; cells: Cell[]; gap?: number }
 /** 한 줄 = 무기 하나(초안이 있으면 「지금」 + 초안마다 한 줄 · --invuln이면 무적 표시 두 안) */
 interface Line { name: string; w: WeaponId; draft?: Draft; look?: InvulnLook }
-export interface Opts { scale?: number; gray?: boolean; waza?: WazaId; frames?: number; every?: number; cols?: number; from?: number; flash?: boolean; invuln?: boolean }
+export interface Opts { only?: string[]; scale?: number; gray?: boolean; waza?: WazaId; frames?: number; every?: number; cols?: number; from?: number; flash?: boolean; invuln?: boolean }
 
 // 장면 사전 — off = 사건 뒤 틱, crop = [폭, 높이, 위](논리 px), k = 시트 배율
 export const S: Record<string, Scene> = {
@@ -34,6 +34,9 @@ export const S: Record<string, Scene> = {
   whiff: { floors: null, kind: 'slash', off: [0, 2, 4, 7, 10], crop: [170, 170, 450], k: 1.2 },
   special: { floors: ['mid', 'mid', 'mid', 'mid'], y: 140, gauge: true, kind: 'special', off: [10, 14, 18, 24, 34, 44], crop: [360, 560, 60], k: 0.42 },
   hurt: { floors: null, hurt: true, kind: 'hurt', off: [0, 1, 2, 3, 30, 60, 89, 90], crop: [130, 150, 475], k: 1.3 },
+  // 건물이 땅에 닿는다(공격 없음 → 깔림 hurt가 그 틱) · 종탑의 종을 한 번 친다(깡 = hit) — 건물 · 종 몸 반응(3판 5)
+  land: { floors: ['mid', 'mid'], y: 60, kind: 'hurt', off: [0, 1, 2, 3, 4, 6, 10, 16], crop: [200, 240, 350], k: 0.9 },
+  bell: { floors: ['bell'], y: 60, kind: 'hit', off: [0, 2, 4, 6, 8, 10, 12, 14], crop: [200, 240, 350], k: 0.9 },
 };
 
 // ── 가짜 시계 · 캔버스 ───────────────────────────────────────
@@ -117,7 +120,7 @@ function run(line: Line, sc: Scene, input: (t: number) => Partial<InputFrame>, o
 
 /** 장면 입력 — 본보기와 같다(hit은 둘째 타격 16틱을 잡는다) */
 const inputOf = (name: string) => (t: number): Partial<InputFrame> => ({
-  attack: name !== 'special' && name !== 'aura' && name !== 'hurt' && (t === 1 || (name === 'hit' && t === 16)),
+  attack: name !== 'special' && name !== 'aura' && name !== 'hurt' && name !== 'land' && (t === 1 || (name === 'hit' && t === 16)),
   special: name === 'special' && t === 4,
 });
 const sceneOf = (name: string): Scene => {
@@ -353,6 +356,10 @@ export function movieFrames(weapons: WeaponId[], draftNames: string[], opts: Opt
       run(l, sceneOf(name), (t) => ({ attack: attackAt.includes(t) }), (_s, t) => { snap(cap); return t >= ticks; }, opts);
     if (opts.invuln) { // 무적 표시 두 안 — 다친 뒤 무적 내내 서 있다가 베고, 끝나고 조금 더
       seg('hurt', '피격 무적', 120, [40, 56, 72]);
+      return { name: l.name, frames };
+    }
+    if (opts.only) { // 고른 장면만 — 땅에 닿기 · 종처럼 기본 순서에 없는 몸 반응을 영상으로 볼 때
+      for (const n of opts.only) seg(n, n, 80, n === 'land' ? [] : [4]);
       return { name: l.name, frames };
     }
     seg('aura', '서 있기', 70, []);

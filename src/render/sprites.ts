@@ -1671,7 +1671,7 @@ export function playerBlade(pose: PlayerPose, animTick: number): Seg | null {
  *  단일 레인이라 층은 세그먼트 1개 — 일반 variant는 건물 폭(LANE_W=270) 중앙 정렬,
  *  butterbar는 좁은 폭(BUTTER_W=90)으로 같은 자리에 그린다. */
 export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, groundY: number,
-  gimmick: GimmickId = 'none'): void {
+  gimmick: GimmickId = 'none', tilt = 1): void {
   initSprites();
   const isButter = stack.variant === 'butterbar';
   const totalW = isButter ? VIEW.BUTTER_W : VIEW.LANE_W;
@@ -1682,7 +1682,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   if (stack.resting) {
     const pivotX = baseX + totalW / 2;
     ctx.translate(pivotX, bottomY);
-    ctx.rotate((3 * Math.PI) / 180); // 접지 후 살짝 기울임
+    ctx.rotate((3 * tilt * Math.PI) / 180); // 접지 후 살짝 기울임 — tilt = 닿은 뒤 이어 기우는 몫(0~1, 렌더러가 몇 틱에 걸쳐 준다)
     ctx.translate(-pivotX, -bottomY);
   }
 
