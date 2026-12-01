@@ -542,6 +542,8 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   let titleView: TitleView | null = null;
   let quitArmed = 0;
   let resetArmed = false;
+  /** 창을 열 때 초점이 있던 요소 — 닫으면 거기로 돌려준다(AUDIT 11-12 §6: 닫은 뒤 BODY로 떨어짐) */
+  let modalFrom: HTMLElement | null = null;
   let howtoFirst = false;
   let scoreToken = 0;
   // 지금 떠 있는 시작 장비 시트 · 예 · 아니오 창의 할 일
@@ -855,6 +857,10 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     // 누를 것(시작 · 지우기)은 주홍, 돈을 내는 것은 금, 나머지는 테두리. 닫는 길도 같은 크기다
     const cls = (k: ModalAction['kind']): string => (k === 'cta' || k === 'danger' ? ' cta' : k === 'pay' ? ' pay' : '');
     $('modal-actions').innerHTML = o.actions.map((a) => `<button type="button" class="btn${cls(a.kind)}" data-act="${a.act}">${a.label}</button>`).join('');
+    if ($('modal').hidden) {
+      const a = document.activeElement;
+      modalFrom = a instanceof HTMLElement && a !== document.body ? a : null;
+    }
     $('modal').hidden = false;
     syncBehind();
     root.classList.add('is-open'); // 플레이 중(오버레이 닫힘)에도 뜰 수 있게
@@ -873,6 +879,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     askOk = null;
     if (screen === 'none') root.classList.remove('is-open');
     if (howtoFirst) { howtoFirst = false; h.onHowtoDone(start); }
+    const from = modalFrom;
+    modalFrom = null;
+    if (from?.isConnected && !from.closest('[inert],[hidden]')) from.focus({ preventScroll: true });
   }
 
   function openDoc(title: string, src: string): void {
