@@ -29,6 +29,11 @@ function stackH(floors: readonly Floor[]): number {
   return h;
 }
 
+/** 던질 밑면 y가 머리 위인가 — 뛰어오른 몸 속에 생기면 밑면 접촉이 몸을 밑면 밑으로 순간이동시킨다. 아니면 던지지 않고 기다린다 */
+function headBelow(s: GameState, y: number): boolean {
+  return s.player.y + PLAYER.H <= y;
+}
+
 function setSt(lm: LandmarkState, st: LandmarkSt): void {
   lm.st = st;
   lm.t = 0;
@@ -289,11 +294,10 @@ function stepBell(s: GameState, lm: LandmarkState, evStart: number): void {
   const left = hours - lm.n;
   const block = act === 2 && d >= 1 && lm.k >= hours * B.BLOCK_PACE && left >= 2;
   const floors = floorsOf(block ? left : 1, 999, 'bell');
+  const y = block ? Math.max(b.y - stackH(floors), 200) : b.y - VIEW.FLOOR_H;
+  if (!headBelow(s, y)) return;
   const fall = STAGE.DIFF[d].fall;
-  s.stack = makeStack({
-    variant: 'building', theme: 'europe', floors, specialImmune: true,
-    y: block ? Math.max(b.y - stackH(floors), 200) : b.y - VIEW.FLOOR_H, vy: 0,
-  });
+  s.stack = makeStack({ variant: 'building', theme: 'europe', floors, specialImmune: true, y, vy: 0 });
   s.stage!.fallG = B.G * fall;
   s.stage!.fallV = B.VTERM * fall;
   s.events.push({ kind: 'boltCue', lane: 0 });
@@ -416,6 +420,7 @@ function stepWind(s: GameState, lm: LandmarkState, evStart: number): void {
   if (s.stackSpawnCd > 0) { s.stackSpawnCd -= 1; return; }
   const kinds = W.STALLS[lm.n % W.STALLS.length];
   const floors = [...kinds].map((c) => makeFloor(MAT[c]));
+  if (!headBelow(s, lm.body!.y - stackH(floors))) return;
   s.stack = makeStack({ variant: 'building', theme: 'asia', floors, y: lm.body!.y - stackH(floors), vy: 0 });
   lm.n += 1;
   lm.k = 0;
@@ -556,6 +561,7 @@ function stepCrane(s: GameState, lm: LandmarkState, evStart: number): void {
     // 갈고리가 다음 짐을 내린다
     const [kinds, cargoBand] = C.CARGO[lm.wave % C.CARGO.length];
     const floors = [...kinds].map((c) => makeFloor(MAT[c]));
+    if (!headBelow(s, C.LOWER_TOP - stackH(floors))) return;
     s.stack = makeStack({ variant: 'building', theme: 'modern', floors, y: C.LOWER_TOP - stackH(floors), vy: -C.LOWER_V });
     st.fallG = 0;
     st.fallV = C.LOWER_V;

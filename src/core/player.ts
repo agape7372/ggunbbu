@@ -219,8 +219,9 @@ function contactWithStack(s: GameState, p: PlayerState): void {
   if (p.y + PLAYER.H <= st.y) return; // 아직 안 닿았다
 
   // ① 올라가다 부딪힘 — 그 높이에서 멈춘다
-  if (p.vy > 0 && headroom > 0) {
-    p.y = headroom;
+  // 밑면이 머리 높이 밑이어도 막는다(설 자리가 없으면 땅으로) — 안 막으면 몸이 건물 속에 들어갔다가 순간이동했다
+  if (p.vy > 0) {
+    p.y = Math.max(0, headroom);
     p.vy = 0;
     if (!airHang(s, p)) s.events.push({ kind: 'headBonk' }); // 베며 오르는 중엔 베기가 반응이다
     return;
