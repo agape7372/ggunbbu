@@ -7,7 +7,8 @@ import type { StageDef } from '../core/stages';
 import type { Theme } from '../core/types';
 import { hash32 } from './missions';
 import { demoSite, type Reward } from './progress';
-import type { StageRecord } from './stageRecord';
+import type { StageResult } from '../core/stage';
+import { STAMP_KEYS, emptyRecord, mergeResult, type RecordNews, type StageRecord } from './stageRecord';
 
 export interface TodaySave {
   /** 이 기록의 날(KST 05:00 경계). '' = 한 번도 안 옴 */
@@ -16,9 +17,13 @@ export interface TodaySave {
   tier: number;
   /** 그날 판을 깨고 보상을 받았다 */
   done: boolean;
+  /** 그날 찍은 정규 도장 비트(STAMP_KEYS 순서) — 같은 날 다시 하면 쌓인다 */
+  stamps: number;
+  /** 그날 정규 최고 시간(틱). 0 = 아직 */
+  best: number;
 }
 
-export const TODAY_EMPTY: TodaySave = { key: '', tier: 0, done: false };
+export const TODAY_EMPTY: TodaySave = { key: '', tier: 0, done: false, stamps: 0, best: 0 };
 /** 그날 처음 깨면 한 번 — 커피(30) · 일당 1단계(40)와 같은 급 */
 export const TODAY_REWARD: Reward = { dust: 30 };
 /** 깬 명물 수 = 단계. 종탑을 깨야 열린다 */
@@ -30,7 +35,7 @@ export function todayTier(stages: Readonly<Record<string, StageRecord>>): number
 
 /** 이벤트를 열 때. 새 날(dateKey > key)이면 단계를 묶고 done 을 비운다. 같은 날 · 시계가 뒤로 간 날은 쥔 기록 그대로 */
 export function enterToday(t: TodaySave, dateKey: string, tier: number): TodaySave {
-  if (dateKey > t.key) return { key: dateKey, tier, done: false };
+  if (dateKey > t.key) return { key: dateKey, tier, done: false, stamps: 0, best: 0 };
   if (t.tier === 0 && tier > 0) return { ...t, tier }; // 오늘 잠김으로 들어왔다가 같은 날 종탑을 깼다
   return t;
 }
@@ -52,11 +57,25 @@ export function claimToday(t: TodaySave, runKey: string): boolean {
   return true;
 }
 
+/** 판이 끝났을 때 — 지시서와 같은 셈(mergeResult)으로 보고서 기록 · 소식을 낸다.
+ *  시작 때 쥔 날(runKey)이 지금 기록의 날일 때만 그날 도장 · 최고 시간을 남기고 소식(첫 철거 · 새 도장 · 새 기록)을 준다.
+ *  claimToday 보다 먼저 부른다(받기 전이어야 첫 철거로 센다) */
+export function settleToday(t: TodaySave, runKey: string, r: StageResult, date: string): { rec: StageRecord; news: RecordNews | null } {
+  if (runKey !== t.key) return { rec: mergeResult(emptyRecord(), r, date).rec, news: null };
+  const m = mergeResult({ ...emptyRecord(), stamps: t.stamps, best: t.best, first: t.done ? t.key : '' }, r, date);
+  t.stamps = m.rec.stamps;
+  t.best = m.rec.best;
+  return m;
+}
+
 /** 저장 칸 검증 — 모양이 틀리면 빈 기록 */
 export function validateToday(x: unknown): TodaySave {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { ...TODAY_EMPTY };
   const o = x as Record<string, unknown>;
   const key = typeof o.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.key) ? o.key : '';
   const tier = typeof o.tier === 'number' && Number.isInteger(o.tier) && o.tier >= 0 && o.tier <= 4 ? o.tier : 0;
-  return key ? { key, tier, done: o.done === true } : { ...TODAY_EMPTY };
+  const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
+  return key
+    ? { key, tier, done: o.done === true, stamps: int(o.stamps, (1 << STAMP_KEYS.length) - 1), best: int(o.best, Number.MAX_SAFE_INTEGER) }
+    : { ...TODAY_EMPTY };
 }

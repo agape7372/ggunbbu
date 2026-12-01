@@ -82,7 +82,7 @@ export const SCREENS = {
   /** 이벤트 「오늘의 현장」 — 미션 탭 「오늘의 철거 대상」을 실제로 부수러 간다(meta/today.ts) */
   today: {
     open: (site: string) => `${site} · 날마다 바뀐다`,
-    done: (site: string) => `${site} · 오늘 완수`,
+    done: (site: string, stamps: number, total: number) => `${site} · 오늘 완수 · 도장 ${stamps}/${total}`,
     locked: '종탑을 깨면 열린다',
     order: (site: string) => ['오늘의 현장.', `${site}.`, '하루짜리 일이다.'] as const,
     reward: '오늘의 현장 완수',

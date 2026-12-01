@@ -1,6 +1,8 @@
 // 오늘의 현장 기록 · 보상(src/meta/today.ts) — 시계를 오가도 같은 날 보상 두 번 없음 · 하루 안 단계 고정 · 판은 날로 정해짐.
 import { describe, it, expect } from 'vitest';
-import { TODAY_EMPTY, claimToday, enterToday, todayDef, todayName, todayTier, validateToday, type TodaySave } from '../src/meta/today';
+import { TODAY_EMPTY, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, validateToday, type TodaySave } from '../src/meta/today';
+import { hasStamp } from '../src/meta/stageRecord';
+import type { StageResult } from '../src/core/stage';
 import { demoSite } from '../src/meta/progress';
 import { TODAY_POOL } from '../src/core/todaySites';
 import { forAll } from './prop';
@@ -10,11 +12,11 @@ const day = (n: number): string => { const d = new Date(Date.UTC(2026, 11, 1 + n
 describe('오늘의 현장 — 판 고르기', () => {
   it('잠김(단계 0 · 빈 날)이면 판이 없다', () => {
     expect(todayDef(TODAY_EMPTY)).toBeNull();
-    expect(todayDef({ key: day(0), tier: 0, done: false })).toBeNull();
+    expect(todayDef({ ...TODAY_EMPTY, key: day(0) })).toBeNull();
   });
   it('같은 날 · 단계면 같은 판, 테마 · 이름은 미션 탭 「오늘의 철거 대상」과 같다', () => {
     for (let n = 0; n < 60; n++) for (const tier of [1, 2, 3, 4]) {
-      const t = { key: day(n), tier, done: false };
+      const t = { ...TODAY_EMPTY, key: day(n), tier };
       const a = todayDef(t)!;
       expect(todayDef({ ...t })).toEqual(a);
       expect(TODAY_POOL[tier as 1].some((d) => d.id === a.id)).toBe(true);
@@ -66,6 +68,35 @@ describe('오늘의 현장 — 기록 · 보상', () => {
       const v = validateToday(x);
       expect(validateToday(JSON.parse(JSON.stringify(v)))).toEqual(v);
     }
-    expect(validateToday({ key: '2026-12-01', tier: 3, done: true })).toEqual({ key: '2026-12-01', tier: 3, done: true });
+    expect(validateToday({ key: '2026-12-01', tier: 3, done: true })).toEqual({ key: '2026-12-01', tier: 3, done: true, stamps: 0, best: 0 }); // 옛 저장
+    expect(validateToday({ key: '2026-12-01', tier: 3, done: true, stamps: 5, best: 1800 })).toMatchObject({ stamps: 5, best: 1800 });
+    for (const bad of [-1, 1.5, '3', NaN, null]) expect(validateToday({ key: '2026-12-01', tier: 1, stamps: bad, best: bad })).toMatchObject({ stamps: 0, best: 0 });
+    expect(validateToday({ key: '2026-12-01', tier: 1, stamps: 32 }).stamps).toBe(0); // 도장 다섯 칸 밖
+  });
+
+  it('같은 날 다시 하면 도장 · 최고 시간이 쌓이고 소식은 지시서 셈 · 날이 바뀌면 비운다 · 지난 날 판은 안 남긴다', () => {
+    const r = (ticks: number, safe: boolean, master = false, cleared = true): StageResult => ({
+      id: 'today-1-1', diff: 1, cleared, ticks, score: 1, peakCombo: 1,
+      stamps: { done: cleared, safe, inTime: true, secret: false, master }, splits: [], extra: false,
+    });
+    const t = enterToday({ ...TODAY_EMPTY }, day(0), 1);
+    const a = settleToday(t, t.key, r(2000, false), day(0));
+    expect(a.news).toMatchObject({ firstClear: true, newBest: true });
+    expect(claimToday(t, t.key)).toBe(true);
+    const b = settleToday(t, t.key, r(2200, true), day(0)); // 느리지만 무사고
+    expect(b.news).toMatchObject({ firstClear: false, newBest: false });
+    expect(hasStamp(b.news!.newStamps, 'safe')).toBe(true);
+    expect(hasStamp(b.news!.newStamps, 'inTime')).toBe(false); // 이미 찍힌 도장은 새것이 아니다
+    expect(settleToday(t, t.key, r(1500, false, true), day(0)).news).toMatchObject({ newBest: true, prevBest: 2000 });
+    expect(settleToday(t, t.key, r(900, false, false, false), day(0)).news?.newBest).toBe(false); // 못 깬 판은 기록 그대로
+    expect(t).toMatchObject({ best: 1500, done: true });
+    expect(['done', 'safe', 'inTime', 'master'].every((k) => hasStamp(t.stamps, k as 'done'))).toBe(true);
+    expect(validateToday(JSON.parse(JSON.stringify(t)))).toEqual(t); // 저장 왕복
+    const old = { ...t };
+    const next = enterToday(t, day(1), 1);
+    expect(next).toMatchObject({ stamps: 0, best: 0, done: false });
+    const late = settleToday(next, old.key, r(800, true, true), day(1)); // 어제 시작한 판이 05:00 넘어 끝남
+    expect(late.news).toBeNull();
+    expect(next).toMatchObject({ stamps: 0, best: 0 });
   });
 });

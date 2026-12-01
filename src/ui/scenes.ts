@@ -7,7 +7,7 @@ import type { GameState, GimmickId, StageDiff } from '../core/types';
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
-import { TODAY_REWARD, claimToday, enterToday, todayDef, todayName, todayTier } from '../meta/today';
+import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VIEW, WAZA_GAUGE } from '../config';
@@ -37,7 +37,7 @@ import {
 } from '../content';
 import { introFor } from '../content/story';
 import { STAGE_MODE, setStageText, stageText } from '../content/stages';
-import { diffUnlocked, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
+import { STAMP_KEYS, diffUnlocked, hasStamp, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
 import { bossName, endView, newHintMemo, nextHint, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
 import { HERO, OPERATIONS, WEAPON_COPY } from '../content/world';
 import { MASK_MAX, createMask, deleteMask, ownedMasks, updateMask, wearMask, wornMaskId } from '../meta/mask';
@@ -916,7 +916,8 @@ export function createApp(
     const t = enterToday(save.today, todayKey(), debugOpen() ? 4 : todayTier(save.stages));
     if (!todayDef(t)) return { open: false, sub: SCREENS.today.locked };
     const site = todayName(t);
-    return { open: true, sub: t.done ? SCREENS.today.done(site) : SCREENS.today.open(site) };
+    const n = STAMP_KEYS.filter((k) => hasStamp(t.stamps, k)).length;
+    return { open: true, sub: t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site) };
   }
 
   /** 이벤트 「오늘의 현장」 — 그날 쥔 판을 정규 · 맨몸으로. 기록은 save.today 하나(지시서 업적 · 신입 단계 · 일일 셈에 안 들어감) */
@@ -1000,14 +1001,12 @@ export function createApp(
     let news: RecordNews | null = null;
     let rec: StageRecord | null = null;
     if (kind === 'real' && run.today) {
-      // 오늘의 현장 — save.stages 에 안 쓴다. 보고서 모양만 빈 기록에 얹어 만들고, 보상은 시작 때 쥔 날로만(05:00 넘김 · 시계)
-      const m = mergeResult(recordOf({}, run.id), result, kstDate(Date.now()));
-      rec = m.rec;
+      // 오늘의 현장 — save.stages 에 안 쓴다. 그날 도장 · 최고 시간은 save.today 에, 보상은 시작 때 쥔 날로만(05:00 넘김 · 시계)
+      ({ rec, news } = settleToday(save.today, run.today, result, kstDate(Date.now())));
       if (result.cleared && !debugOpen() && claimToday(save.today, run.today)) {
         giveReward(save, TODAY_REWARD);
         save.stats.todays += 1;
         todayPaid = true;
-        news = m.news;
       }
       saveSave(save);
     } else if (kind === 'real') {
