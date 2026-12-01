@@ -1,5 +1,5 @@
 // 특기 사항 도장은 실제로 닿는다 — 홈 지시서 쪽지가 도장 빈 판을 가리키므로(homeLogic nextGoal) 못 찍는 판이 있으면 쪽지가 거기 멈춘다.
-// 봇 길이 있는 열을 박는다. 2-B 일곱 번(장치 시험만 landmark.test) · 3-1 셋 쌓기 · 3-B 기와 0 은 노린 봇이 아직 없다(docs/LOOP1.md §5).
+// 봇 길이 있는 열하나를 박는다. 2-B 일곱 번(장치 시험만 landmark.test) · 3-B 기와 0 은 노린 봇이 아직 없다(docs/LOOP1.md §5).
 import { describe, expect, it } from 'vitest';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
 import { WAZA_GAUGE } from '../src/config';
@@ -22,8 +22,20 @@ const airBolt: P = (s) => {
   return base(s);
 };
 
+// 3-1 셋 쌓기 — 기와를 가드로 받아 더미 셋을 쌓고(땅에서 친 공격은 더미가 먼저 받는다 · sim.ts 우선순위), 더미는 필살로 치운다
+const pile3: P = (() => {
+  let got = false;
+  return (s: GameState) => {
+    if (s.tick === 0) got = false;
+    if (s.groundRocks >= 3) got = true;
+    if (!got && s.entities.some((e) => e.kind === 'rock' && !e.remnant) && s.player.pose !== 'pinned') return { ...EMPTY_INPUT, guard: true };
+    if (s.groundRocks > 0 && s.wazaGauge >= WAZA_GAUGE.COST && s.player.pose !== 'special') return { ...EMPTY_INPUT, special: true };
+    return base(s);
+  };
+})();
+
 const CASES: [string, P][] = [
-  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['3-2', quad], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
+  ['1-1', noGuard], ['1-2', noGuard], ['1-B', base], ['2-1', base], ['2-2', base], ['3-1', pile3], ['3-2', quad], ['4-1', airBolt], ['4-2', base], ['4-B', base], ['HQ', finisher],
 ];
 
 describe('특기 사항 도장은 정규로 닿는다', () => {
