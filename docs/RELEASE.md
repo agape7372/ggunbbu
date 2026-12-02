@@ -197,7 +197,7 @@ Android 12+ 시스템 스플래시와 androidx 호환 경로(API 24~30)가 같�
 
 > ★2026-11-29: **1.0.1(code 2)에서 켰다.** 호스트 = Vercel 프로젝트 `gunbbu-ota`(jirings-projects) · `https://gunbbu-ota.vercel.app`, 배포 = `npx vercel deploy --prod --scope jirings-projects --cwd ota`.
 > 굽기 = `VITE_OTA_BASE=https://gunbbu-ota.vercel.app npm --prefix shell run web:build`. 매니페스트 서명(키 둘, `D:\keys\gunbbu\ota-sign.pem`)은 이미 들어가 있어 아래 「아직 없는 것 — 출처 서명」 줄은 낡았다.
-> 처리방침 개정(업데이트 확인 · 놀이 횟수, 시행 2026-12-07) 전에는 `src/main.ts`가 `initOta()`를 부르지 않는다(`BEACON_FROM`). 첫 OTA는 12-07 뒤 `1.0.1.1` 이상.
+> 처리방침 개정(업데이트 확인 · 놀이 횟수, 시행 2026-12-07) 전에는 `src/main.ts`가 `initOta()`를 부르지 않는다(`BEACON_FROM`). 첫 OTA는 12-07 뒤 `1.0.1.1` 이상. → ★12-02 첫 OTA `1.0.2` 발행(사용자 「지금빨리해」 · 앱은 12-07 0시부터 확인하니 받는 건 그때부터). `1.0.1.1`은 `ota-release` 비교가 세 자리만 봐 1.0.1과 같다고 막는다 → 세 자리로 올린다. `ota/`는 `vercel link --project gunbbu-ota`가 없으면 폴더 이름 `ota`로 새 프로젝트를 만든다(12-02 실제로 생김).
 > 놀이 횟수 = `src/platform/beacon.ts` — 판 시작(training · arcade · op · stage · tokoton · butter)과 끝(gameover · ending) 이름을 `/e/<이름>`으로 보낸다(정적 `ota/e.txt` rewrite, 서버 로직 없음).
 > 세기: `vercel metrics vercel.request.count --scope jirings-projects -p gunbbu-ota --since 7d -f "startswith(request_path, '/e/')" --group-by request_path`.
 

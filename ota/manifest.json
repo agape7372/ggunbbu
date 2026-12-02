@@ -1,0 +1,9 @@
+{
+  "version": "1.0.2",
+  "url": "https://gunbbu-ota.vercel.app/bundles/1.0.2.zip",
+  "checksum": "0e0fa6ae3c5e8c2ec352747ec09462e704b4f0057a68f1fa41067f5d3a65dee6",
+  "size": 4100299,
+  "releasedAt": "2026-12-02T08:41:17.917Z",
+  "minNative": "1.0",
+  "sig": "NjHDtrRmpVZQax2Z2PGNGzLr2eN8nlX+66XL7+p/msoCwW6ZhGpt+4I3PetySuGsAUNUshwpafi2kkhCk/n+Wg=="
+}

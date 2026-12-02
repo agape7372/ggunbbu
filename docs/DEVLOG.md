@@ -2759,3 +2759,4 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 실수: 5판 2 첫 커밋이 글꼴 글자 시험 실패를 못 보고 나갔다(주석의 「뤄」) → 바로 잇는 커밋으로 고침. 그 뒤로 시험 결과 줄을 보고 커밋.
 - 미합침 · 미배포. 게임 수치 · 판 설계는 안 건드림.
 - 승격(12-02, 사용자 「앱승격하고 안쓰는파일들은 정리」): 올리기 전 라이브 = 1 · 2판(Pages `index-BUNBvoMM` · 시험판 `index-C0HHLMmB`)으로 다른 세션 판 없음. LF 사본에서 npm test 1526 통과 → main · release/1.0 `18fd3a6..bd8d79a` 앞감기 → Pages run 46760644062 성공 · 라이브 `index-CwNhueKQ.js`. 시험판 `VITE_TESTER=1` → `D:gunbbu-preview` → `vercel deploy --prod` · 라이브 `index-Um4OP7Dy.js`. 두 곳 콘솔 오류 0 · 상점 칸 31. OTA · AAB는 손대지 않음(12-07 뒤). 움직임 손맛(건물 눌림 · 종)은 판정 없이 함께 나감.
+- 첫 OTA(12-02, 사용자 「지금빨리해」): `1.0.2` 발행 · `gunbbu-ota.vercel.app` 매니페스트 · 번들 200 · 해시 일치 · 서명 검증 통과. 놀이 횟수 · 업데이트 확인은 코드에서 12-07 0시부터라 폰은 그때 받는다. 실수: 첫 배포가 연결 없는 `ota` 폴더라 새 Vercel 프로젝트 `ota`(ota-amber-six)가 생겼다 → gunbbu-ota로 다시 연결해 배포. 남은 `ota` 프로젝트는 지울지 물음.
