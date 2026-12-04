@@ -780,6 +780,12 @@ export const JUICE: Record<string, JuiceSpec> = {
   bossRoar:       { hitstop: 0, shake: 10, flash: 0, particles: 0 },   // 티어 포효 시작(phaseClear n>=100)
   bossSplit:      { hitstop: 0, shake: 8, flash: 0, particles: 0 },   // 격파 몸체가 갈라지기 시작
 };
+/** 위 막대(보스 · 집행기 체력 등) 피해 잔상 — 0.2초 버티기 → 0.25초 smoothstep(health-bar-feel §4). 깜빡임 없음, 줄 때만 */
+export const BAR_GHOST = {
+  HOLD: 0.2,    // 초 — 채움이 줄어든 뒤 잔상이 옛 자리에서 버티는 시간
+  CHASE: 0.25,  // 초 — 버틴 뒤 새 채움까지 따라오는 시간(smoothstep)
+} as const;
+
 export const JUICE_SYS = {
   SHAKE_MAX_AMP: 18,
   SHAKE_HALF_LIFE_F: 8,

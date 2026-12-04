@@ -2760,3 +2760,8 @@ tsc 클린 · **118 green** · build 통과 · Pages CI green.
 - 미합침 · 미배포. 게임 수치 · 판 설계는 안 건드림.
 - 승격(12-02, 사용자 「앱승격하고 안쓰는파일들은 정리」): 올리기 전 라이브 = 1 · 2판(Pages `index-BUNBvoMM` · 시험판 `index-C0HHLMmB`)으로 다른 세션 판 없음. LF 사본에서 npm test 1526 통과 → main · release/1.0 `18fd3a6..bd8d79a` 앞감기 → Pages run 46760644062 성공 · 라이브 `index-CwNhueKQ.js`. 시험판 `VITE_TESTER=1` → `D:gunbbu-preview` → `vercel deploy --prod` · 라이브 `index-Um4OP7Dy.js`. 두 곳 콘솔 오류 0 · 상점 칸 31. OTA · AAB는 손대지 않음(12-07 뒤). 움직임 손맛(건물 눌림 · 종)은 판정 없이 함께 나감.
 - 첫 OTA(12-02, 사용자 「지금빨리해」): `1.0.2` 발행 · `gunbbu-ota.vercel.app` 매니페스트 · 번들 200 · 해시 일치 · 서명 검증 통과. 놀이 횟수 · 업데이트 확인은 코드에서 12-07 0시부터라 폰은 그때 받는다. 실수: 첫 배포가 연결 없는 `ota` 폴더라 새 Vercel 프로젝트 `ota`(ota-amber-six)가 생겼다 → gunbbu-ota로 다시 연결해 배포. 남은 `ota` 프로젝트는 지울지 물음.
+
+## 2026-12-04 — 위 막대 피해 잔상
+- 위 가로 막대(`.hud-boss`: 보스 · 집행기 체력 · 명물 남은 몸)에 피해 잔상을 붙였다. 줄어들 때만 옛 자리에 옅은 먹(`--ink3`) 조각이 0.2초 버티다 0.25초 smoothstep으로 따라온다. 그동안 채움은 새 값으로 바로 간다. 깜빡임 없음(불변 13).
+- 이동 중 또 맞으면 잔상 현재 위치에서 다시 시작. 늘어나는 막대(진행도)는 잔상 없음. 수치 `config.ts` `BAR_GHOST` · 계산 `src/ui/ghostBar.ts`(순수) · 시간은 판 틱이라 멈춤에 같이 멎는다 · 가드 `tests/ghost-bar.test.ts`.
+- 참고: 가드 · 필살 게이지 잔상(`chaseGhost`)은 옛 가지에만 있고 main에는 없다. 이번에 건드리지 않았다.

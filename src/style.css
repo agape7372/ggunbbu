@@ -578,6 +578,10 @@ img { display: block; -webkit-user-drag: none; }
 .hud:has(> .hud-boss:not([hidden])) > .hud-line { display: none; }
 .boss-bar { position: relative; flex: 1 1 0; min-width: 0; height: 12px; background: var(--paper); }
 .boss-bar .fill { position: absolute; inset: 1px; background: var(--ink); transform: scaleX(var(--f, 0)); transform-origin: 0 50%; will-change: transform; transition: transform .28s cubic-bezier(.2, 1, .4, 1); }
+/* 피해 잔상 = 옛 자리에 남는 옅은 먹 조각(hud.ts · ghostBar.ts가 --g를 굴린다). 줄어드는 동안만 보이고, 그동안 채움은 새 값으로 바로 간다 */
+.boss-bar .ghost { position: absolute; inset: 1px; background: var(--ink3); transform: scaleX(var(--g, 0)); transform-origin: 0 50%; display: none; }
+.boss-bar.chasing .ghost { display: block; }
+.boss-bar.chasing .fill { transition: none; }
 .boss-bar svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; filter: url(#rough2); } /* 테가 채움 · 칸 금 위 — 거친 테 안쪽에 한지 실금이 안 비친다 */
 .boss-bar svg path { fill: none; stroke: var(--ink); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
 /* 칸 금 = 한지 틈 속 먹 실선 — 찬 칸에선 틈으로, 빈 칸에선 실선으로 보인다 */

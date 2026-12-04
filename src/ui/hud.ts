@@ -3,12 +3,13 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, PerkId } from '../core/types';
-import { ACT2, CAPTION_MS, PERK, PLAYER } from '../config';
+import { ACT2, CAPTION_MS, PERK, PLAYER, TICK } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
 import { mountGuide, type GuideView } from './hudGuide';
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
+import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
 /** 띠 가운데 둘째 줄 — head가 있으면 구역 이름 대신 첫 줄에 선다(지시서: 「1-1 회랑 3번지」 + 시계) */
 export interface HudOp { head?: string; line: string }
@@ -70,7 +71,7 @@ export function mountHud(
       </div>
       <svg class="hud-line" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 Q150 -1 296 3.5 L306 6 L294 8.5 Q150 11 0 11 Z"/></svg>
       <div class="hud-boss" data-el="boss" role="img" hidden>
-        <div class="boss-bar" data-el="boss-bar"><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
+        <div class="boss-bar" data-el="boss-bar"><i class="ghost"></i><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
         <span class="boss-mk" data-el="boss-label"></span>
         <b class="boss-end" data-el="boss-end" hidden></b>
       </div>
@@ -140,6 +141,11 @@ export function mountHud(
   let lastFloor = '';
   let lastBonus = '';
   let lastBoss = '';
+  // 막대 피해 잔상 — 줄 때만 옛 자리에 옅은 먹 조각이 남았다 따라온다(ghostBar.ts)
+  let ghost: GhostMove | null = null;
+  let ghostKind = '';
+  let ghostFill = 0;
+  let lastG = '';
 
   /** 2막 번개 · 바위 단계의 셈(단계 이름은 첫 줄 구역 칸이 말한다) — 층 칸 대신 띠 가운데 둘째 줄에 선다 */
   function phaseCount(s: GameState): string {
@@ -252,6 +258,30 @@ export function mountHud(
           bossEnd.hidden = !bar.end;
           bossEnd.textContent = bar.end;
         }
+      }
+
+      // 피해 잔상 — 채움이 줄면 옛 자리에서 버티다 따라온다. 시간은 판 틱이라 멈춤에 같이 멎는다
+      if (!bar) {
+        ghost = null;
+        ghostKind = '';
+      } else {
+        const now = s.tick * TICK;
+        const kind = `${bar.n}|${bar.end}`;
+        if (!ghost || kind !== ghostKind) {
+          ghostKind = kind;
+          ghost = nextGhost(null, bar.fill, bar.fill, now);
+        } else if (bar.fill !== ghostFill) {
+          ghost = nextGhost(ghost, ghostFill, bar.fill, now);
+        }
+        ghostFill = bar.fill;
+        const chasing = !ghostDone(ghost, now) && ghost.from !== ghost.to;
+        const g = chasing ? ghostAt(ghost, now) : bar.fill;
+        const gs = g.toFixed(3);
+        if (gs !== lastG) {
+          lastG = gs;
+          bossWrap.style.setProperty('--g', gs);
+        }
+        bossBar.classList.toggle('chasing', chasing);
       }
 
       if (s.mode === 'bonus' && s.bonus) {
