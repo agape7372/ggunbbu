@@ -349,7 +349,7 @@ export function deadRefs(md, exists) {
 }
 
 const CANON_MAX = 68; // 12-05 실측(src · tests의 「[정본」 줄 수, 이 파일 뺌). 딱지를 걷으면 이 수도 내린다
-const CLAUDE_MD_MAX = 5000; // 바이트. 12-05 감사에서 38.6KB → 4.2KB. 늘리려면 무엇을 시험으로 못 옮기는지부터 적는다
+const CLAUDE_MD_MAX = 3200; // 바이트. 12-05 감사 · 제거 평가에서 38.6KB → 3.0KB. 늘리려면 무엇을 시험으로 못 옮기는지부터 적는다
 
 describe('루트 지침 → 가드', () => {
   it('devDependencies는 vite · typescript · vitest 셋뿐이다', () => {

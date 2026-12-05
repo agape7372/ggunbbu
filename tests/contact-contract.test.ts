@@ -1,7 +1,7 @@
 // 접촉 처리 계약: 떠오르는 몸은 어떻게 떠 있게 됐든 건물 속에 남지 않는다.
 // 왜: C02-n2 속성은 땅에서 점프하는 길만 본다. 점프 입력만 막는 고침도 통과해 버려서
 // (12-05 제거 평가에서 6판 중 3판이 그 꼴), contactWithStack 자체를 건다.
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
 import { EMPTY_INPUT } from '../src/core/types';
