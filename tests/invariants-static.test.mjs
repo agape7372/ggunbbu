@@ -307,6 +307,11 @@ const CSS_SOFT_OK = [
   /^--track: linear-gradient\(to right, hsl\(0/, // 도트판 색상 슬라이더 길(색 고르기)
   /^\.mk-sw\[aria-pressed="true"\] \{.*box-shadow: inset/, // 도트판 고른 색 안쪽 테
 ];
+const WEAPON_BRANCH = /\bweapon(Id)?\s*[!=]==?\s*['"]|switch\s*\(\s*(\w+\.)?weapon(Id)?\s*\)/;
+export function weaponIdBranches(src) {
+  return lines(stripCode(src), WEAPON_BRANCH);
+}
+
 export function softCss(css) {
   return lines(stripCode(css), CSS_SOFT).filter((h) => !CSS_SOFT_OK.some((re) => re.test(h.replace(/^\d+: /, ''))));
 }
@@ -356,6 +361,10 @@ describe('루트 지침 → 가드', () => {
     expect(hits, '네이티브 접근은 src/platform/의 window.Capacitor.Plugins 런타임 조회뿐. 플러그인 패키지는 shell/에만 둔다').toEqual([]);
   });
 
+  it('src/core에 무기 id 분기가 없다', () => {
+    expect(scanFiles(coreFiles, weaponIdBranches), '무기 고유 규칙은 core에서 무기 id로 가르지 말고 WeaponSpec의 선택 칸(src/config.ts)으로 넣는다').toEqual([]);
+  });
+
   it('[정본] 딱지는 늘지 않는다', () => {
     const files = [...walk(join(ROOT, 'src'), /\.ts$/), ...walk(join(ROOT, 'tests'), /\.(ts|mjs)$/)].filter((f) => basename(f) !== 'invariants-static.test.mjs');
     const n = files.reduce((a, f) => a + read(f).split('\n').filter((l) => l.includes('[정본')).length, 0);
@@ -397,5 +406,6 @@ describe('루트 지침 → 가드', () => {
     expect(roughBorders('@media (x) { .tog { filter: url(#rough); } }')).toEqual(['.tog']);
     expect(smallBrush('.a { font: 400 22px/1 var(--brush); }\n.b { font: 400 25px/1 var(--brush); }')).toEqual(['.a font: 400 22px']);
     expect(deadRefs('`src/x.ts` · `tmp/cap/a.mjs` · `npm test` · `tests/y.test.ts`', (p) => p === 'tests/y.test.ts')).toEqual(['src/x.ts', 'tmp/cap/a.mjs (git 밖)']);
+    expect(weaponIdBranches("if (s.weapon === 'sword') {}\nswitch (s.weapon) {}\n// s.weapon === 'x'\nif (w.weapon === other) {}")).toHaveLength(2);
   });
 });
