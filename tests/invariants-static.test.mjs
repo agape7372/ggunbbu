@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -212,6 +212,12 @@ export function bannedWords(src) {
   return lines(stripCode(src), BANNED);
 }
 
+// U12b: 같은 것은 같은 이름(CLAUDE.md 18) — 무기(연장 아님) · 안전모(모자 아님) · 게이지(막대 아님). 「모자라다」는 뺀다
+const GLOSSARY = /막대|연장|(?<![가-힣])모자(?![라란랄람랐])/;
+export function glossaryHits(src) {
+  return lines(stripCode(src), GLOSSARY);
+}
+
 // M06: 인라인 style의 CSS 변수에 상대 경로 url — 변수를 쓰는 스타일시트(assets/) 기준으로 풀려 404가 난다
 export function relVarUrls(src) {
   return lines(src, /--[\w-]+\s*:\s*url\(\s*(&quot;|['"])?\.{0,2}\/(?!\/)/);
@@ -237,6 +243,8 @@ describe('고친 버그 → 정적 속성', () => {
 
   it('U12: 사용자 글(주석 밖 문자열)에 금칙어가 없고, 장비 이름과 아이템 이름이 서로 겹치지 않는다', async () => {
     expect(srcTs.flatMap((f) => bannedWords(read(f)).map((h) => `${rel(f)}:${h}`))).toEqual([]);
+    expect(srcTs.flatMap((f) => glossaryHits(read(f)).map((h) => `${rel(f)}:${h}`)),
+      '같은 것은 같은 이름: 무기(연장 아님) · 안전모(모자 아님) · 게이지(막대 아님). 글을 바꾸면 quips · stage-ui · font-glyphs 시험도 본다').toEqual([]);
     const { KITS } = await import('../src/meta/kit.ts');
     const { ITEM_COPY } = await import('../src/content/world.ts');
     const names = [...KITS.map((k) => k.name), ...Object.values(ITEM_COPY).map((c) => c.name)];
@@ -270,5 +278,124 @@ describe('고친 버그 → 정적 속성', () => {
     expect(relVarUrls(`style="--src:url('./img/a.png')"`)).toHaveLength(1);
     expect(relVarUrls(`style="background-image:url('./img/a.png')"`)).toEqual([]);
     expect(relVarUrls('style="--art:url(&quot;${url}&quot;)"')).toEqual([]);
+    expect(glossaryHits("const a = '나무 막대';")).toHaveLength(1);
+    expect(glossaryHits("const a = '창고가 모자란다';")).toEqual([]);
+  });
+});
+
+// ── 루트 지침 산문 → 가드(2026-12-05 지침 감사) ─────────────────────────────────────────
+// CLAUDE.md에 산문으로만 있던 규칙 중 기계로 잴 수 있는 것을 옮겼다. 실패 메시지가 곧 규칙 설명이다 —
+// 매 세션 컨텍스트에 싣지 않고 어긴 순간에만 보인다.
+
+// devDeps 셋 고정(불변 6 후반). fast-check도 이 규칙 때문에 tests/prop.ts로 직접 짰다
+export function extraDevDeps(pkgText, allowed = ['typescript', 'vite', 'vitest']) {
+  return Object.keys(JSON.parse(pkgText).devDependencies ?? {}).filter((k) => !allowed.includes(k));
+}
+
+// 네이티브는 src/platform/에서만 · window.Capacitor 런타임 조회만(bare import = 웹 번들 오염 · WebView 무음 null)
+export function capacitorLeaks(relPath, src) {
+  const hits = lines(stripCode(src), /from\s+['"]@capacitor|import\(\s*['"]@capacitor|require\(\s*['"]@capacitor/);
+  if (!relPath.startsWith('src/platform/')) hits.push(...lines(stripCode(src, { blankStrings: true }), /\bCapacitor\b/));
+  return hits;
+}
+
+// 화면 「먹 한 획」(불변 10): 그라데이션 · 흐림 · 그림자 칸 없음. 지금 있는 기능용 넷만 줄 내용으로 묶어 둔다
+const CSS_SOFT = /gradient\(|box-shadow|blur\(|backdrop-filter|text-stroke/;
+const CSS_SOFT_OK = [
+  /var\(--fr-field, transparent\), transparent\)/, // style.css 무대 가장자리 페이드(창 밖 칠)
+  /^background: repeating-linear-gradient\(90deg/, // 보스 게이지 칸 금
+  /^--track: linear-gradient\(to right, hsl\(0/, // 도트판 색상 슬라이더 길(색 고르기)
+  /^\.mk-sw\[aria-pressed="true"\] \{.*box-shadow: inset/, // 도트판 고른 색 안쪽 테
+];
+export function softCss(css) {
+  return lines(stripCode(css), CSS_SOFT).filter((h) => !CSS_SOFT_OK.some((re) => re.test(h.replace(/^\d+: /, ''))));
+}
+
+// 블록 단위(선택자 · 본문)로 CSS를 훑는다. @media 속 블록은 마지막 { 를 본다
+function cssBlocks(css) {
+  return stripCode(css).split('}').flatMap((b) => {
+    const i = b.lastIndexOf('{');
+    return i < 0 ? [] : [{ sel: b.slice(0, i).split(/[{;\n]/).pop().trim(), body: b.slice(i + 1) }];
+  });
+}
+// 테두리 칸(.inkseal · .seg · .tog)엔 거친 필터 금지(불변 10, 11-14 사용자 반려 두 번)
+export function roughBorders(css) {
+  return cssBlocks(css).filter((b) => /\.(inkseal|seg|tog)\b/.test(b.sel) && /url\(#rough/.test(b.body)).map((b) => b.sel);
+}
+// 붓글씨(--brush)는 25px 이상(불변 10: 작으면 2가 Z로 · S가 5로 읽힌다)
+export function smallBrush(css, min = 25) {
+  return cssBlocks(css).flatMap((b) => {
+    if (!/var\(--brush\)/.test(b.body)) return [];
+    const m = /font(?:-size)?\s*:[^;]*?(\d+(?:\.\d+)?)px/.exec(b.body);
+    return m && Number(m[1]) < min ? [`${b.sel} ${m[0]}`] : [];
+  });
+}
+
+// CLAUDE.md가 가리키는 레포 경로는 있어야 한다. git 밖 tmp/는 워크트리마다 없으니 가리키지 않는다
+export function deadRefs(md, exists) {
+  const out = [];
+  for (const [, t] of md.matchAll(/`([^`\n]+)`/g)) {
+    const p = t.split(/[\s(:]/)[0];
+    if (!/^[\w.-]+(\/[\w.-]+)+\.(ts|mjs|js|css|md|json|svg|html)$/.test(p)) continue;
+    if (p.startsWith('tmp/')) out.push(`${p} (git 밖)`);
+    else if (!exists(p)) out.push(p);
+  }
+  return out;
+}
+
+const CANON_MAX = 68; // 12-05 실측(src · tests의 「[정본」 줄 수, 이 파일 뺌). 딱지를 걷으면 이 수도 내린다
+const CLAUDE_MD_MAX = 5000; // 바이트. 12-05 감사에서 38.6KB → 4.2KB. 늘리려면 무엇을 시험으로 못 옮기는지부터 적는다
+
+describe('루트 지침 → 가드', () => {
+  it('devDependencies는 vite · typescript · vitest 셋뿐이다', () => {
+    expect(extraDevDeps(read(join(ROOT, 'package.json'))), '새 도구를 들이지 말고 직접 짠다(속성 시험 = tests/prop.ts)').toEqual([]);
+  });
+
+  it('Capacitor는 src/platform/에서만, bare import 없이 만난다', () => {
+    const hits = walk(join(ROOT, 'src'), /\.(ts|mjs|js)$/).flatMap((f) => capacitorLeaks(rel(f), read(f)).map((h) => `${rel(f)}:${h}`));
+    expect(hits, '네이티브 접근은 src/platform/의 window.Capacitor.Plugins 런타임 조회뿐. 플러그인 패키지는 shell/에만 둔다').toEqual([]);
+  });
+
+  it('[정본] 딱지는 늘지 않는다', () => {
+    const files = [...walk(join(ROOT, 'src'), /\.ts$/), ...walk(join(ROOT, 'tests'), /\.(ts|mjs)$/)].filter((f) => basename(f) !== 'invariants-static.test.mjs');
+    const n = files.reduce((a, f) => a + read(f).split('\n').filter((l) => l.includes('[정본')).length, 0);
+    expect(n, '[정본] 딱지는 원작 명시 수치가 아니다(계획서 유래 · 원작 exe 대조 없음). 새로 붙이지 말고 [튜닝] · [검증요]로 쓴다. 원작 대조 정본 = docs/ORIGINAL_BENCHMARK_2026-08-30.md §3').toBeLessThanOrEqual(CANON_MAX);
+  });
+
+  it('화면 CSS에 그라데이션 · 흐림 · 그림자가 새로 없고, 거친 가장자리 변수는 none이다', () => {
+    const hits = cssFiles.flatMap((f) => softCss(read(f)).map((h) => `${rel(f)}:${h}`));
+    expect(hits, '화면은 「먹 한 획」(정본 = src/style.css 머리말): 그라데이션 · 흐림 · 그림자 칸 없음(사용자 11-01 「그림자지는칸 컨셉좀 버려」)').toEqual([]);
+    for (const re of CSS_SOFT_OK) expect(cssFiles.some((f) => lines(stripCode(read(f)), CSS_SOFT).some((h) => re.test(h.replace(/^\d+: /, '')))), `낡은 예외 ${re}`).toBe(true);
+    const css = stripCode(read(join(ROOT, 'src/style.css')));
+    for (const v of ['--sealclip', '--sealclip2', '--cutclip']) {
+      expect(new RegExp(`${v}\\s*:\\s*([^;]+);`).exec(css)?.[1].trim(), `${v} — 잘라 낸 거친 가장자리는 사용자가 반려(11-14 「버튼 울퉁불퉁프레임이별로임」 · 「흐린테두리도쓰지마」)`).toBe('none');
+    }
+  });
+
+  it('테두리 칸엔 거친 필터가 없고, 붓글씨는 25px 이상이다', () => {
+    const rough = cssFiles.flatMap((f) => roughBorders(read(f)).map((s) => `${rel(f)}: ${s}`));
+    expect(rough, '.inkseal · .seg · .tog엔 filter: url(#rough*)를 걸지 않는다. 먹 맛은 채운 인장 · 컷 틀 · 붓 획 · 도장에만').toEqual([]);
+    const brush = cssFiles.flatMap((f) => smallBrush(read(f)).map((s) => `${rel(f)}: ${s}`));
+    expect(brush, '붓글씨(동해독도)는 25px 이상만 — 작으면 2가 Z로, S가 5로 읽힌다. 등급 글자는 본문 굵게').toEqual([]);
+  });
+
+  it('CLAUDE.md는 있는 파일만 가리키고 크기 예산 안이다', () => {
+    const md = read(join(ROOT, 'CLAUDE.md'));
+    expect(deadRefs(md, (p) => existsSync(join(ROOT, p))), 'CLAUDE.md가 없는 파일을 가리킨다 — 문장을 고치거나 지운다').toEqual([]);
+    expect(Buffer.byteLength(md), 'CLAUDE.md는 매 세션 통째로 실린다. 기계가 못 잡는 판단만 두고, 사례 · 이력 · 수치는 DEVLOG · 해당 문서 · 시험 메시지로 옮긴다').toBeLessThanOrEqual(CLAUDE_MD_MAX);
+  });
+
+  it('판정 함수가 문다', () => {
+    expect(extraDevDeps('{"devDependencies":{"vite":"1","fast-check":"3"}}')).toEqual(['fast-check']);
+    expect(capacitorLeaks('src/ui/a.ts', "import { App } from '@capacitor/app';")).toHaveLength(1);
+    expect(capacitorLeaks('src/ui/a.ts', 'const p = window.Capacitor?.Plugins;')).toHaveLength(1);
+    expect(capacitorLeaks('src/platform/a.ts', 'const p = window.Capacitor?.Plugins;')).toEqual([]);
+    expect(capacitorLeaks('src/ui/a.ts', "const why = 'Capacitor 없음'; // Capacitor")).toEqual([]);
+    expect(softCss('.a { box-shadow: 0 2px 4px #000; }\n.b { background: linear-gradient(red, blue); }')).toHaveLength(2);
+    expect(softCss('/* gradient( 금지 */ .a { color: red; }')).toEqual([]);
+    expect(roughBorders('.x .inkseal { filter: url(#rough2); }\n.seal { filter: url(#rough); }')).toEqual(['.x .inkseal']);
+    expect(roughBorders('@media (x) { .tog { filter: url(#rough); } }')).toEqual(['.tog']);
+    expect(smallBrush('.a { font: 400 22px/1 var(--brush); }\n.b { font: 400 25px/1 var(--brush); }')).toEqual(['.a font: 400 22px']);
+    expect(deadRefs('`src/x.ts` · `tmp/cap/a.mjs` · `npm test` · `tests/y.test.ts`', (p) => p === 'tests/y.test.ts')).toEqual(['src/x.ts', 'tmp/cap/a.mjs (git 밖)']);
   });
 });

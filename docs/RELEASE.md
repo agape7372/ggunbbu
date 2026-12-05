@@ -20,6 +20,10 @@ npm run build         # vite build → dist/
 npm run dev           # 웹 확인 (Chrome 모바일 뷰포트)
 ```
 
+시험판(https://gunbbu-preview.vercel.app, 2026-12-05 `CLAUDE.md`에서 옮김): `VITE_TESTER=1 npm run build` → `dist/.`를 `D:\gunbbu-preview`에 덮어쓰기 →
+`vercel deploy --prod --yes --cwd D:/gunbbu-preview`. 디버그 도구(로고 7연타 → 전해금)는 이 판에만 실리고, `GUNBBU_RELEASE=1` 빌드는
+`check-release`가 막는다(셸 env와 `.env*` 값을 같이 본다). 올리기 전에 라이브 `index-*.js`가 내가 마지막에 올린 판인지 본다.
+
 ## 1-1. ★APK/AAB를 새로 구우면 OTA도 같이 발행한다 (levain 2026-08-24 실사고)
 
 > ★2026-10-25: 1.0은 OTA가 꺼져 있어(§8) 이 절은 **OTA를 켠 뒤부터** 적용한다. 그 전까지 `src/version.ts`(웹 번들 버전,

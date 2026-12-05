@@ -29,5 +29,8 @@ it('every non-ASCII character in the source is inside the font subset', () => {
       if (ch.codePointAt(0) > 127 && !have.has(ch)) missing.set(ch, f.slice(root.length));
     }
   }
-  expect([...missing.entries()]).toEqual([]);
+  expect([...missing.entries()],
+    '서브셋 밖 글자다(주석도 센다 · CSS 주석은 안 본다). 싼 길 = 그 주석 · 문구를 서브셋 안 말로 고친다. ' +
+    '새 글자가 꼭 필요하면 원본 TTF 7개(Black Han Sans · IBM Plex Sans KR 500/700 · IBM Plex Mono 700 · 동해독도 · 고운바탕 400/700, ' +
+    'Google Fonts 저장소)를 tmp/fonts-src/에 받아 python scripts/subset-fonts.py tmp/fonts-src 로 다시 굽는다').toEqual([]);
 });
