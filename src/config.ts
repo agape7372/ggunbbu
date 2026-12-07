@@ -747,7 +747,7 @@ export interface JuiceSpec {
 //   아래 `보스 연출 · 렌더 전용` 키(bossBreak·bossRoar·bossSplit)는 이벤트가 아니라 렌더가 상태를 읽어 쓰는 값이다.
 export const JUICE: Record<string, JuiceSpec> = {
   slash:          { hitstop: 0, shake: 0, flash: 0, particles: 0 },
-  hit:            { hitstop: 2, shake: 2, flash: 2, particles: 5 },
+  hit:            { hitstop: 2, shake: 0, flash: 2, particles: 5 }, // 시안 12-07: 평타 흔들림 0 — 흔들림은 층 붕괴 · 완파 몫
   floorCollapse:  { hitstop: 3, shake: 5, flash: 2, particles: 10 },
   // 완파는 층수(e.n)로 키운다 — JUICE_SYS.STACK_K_*. 이 값은 k=1(2층) 기준.
   stackDestroy:   { hitstop: 6, shake: 8, flash: 0, particles: 24 },
@@ -825,7 +825,7 @@ export const JUICE_SYS = {
   // 흔들림: 같은 크기가 겹치면 큰 쪽 + 작은 쪽의 STACK배만 더한다(연타가 끝없이 쌓이지 않게). 회전은 진폭 비율의 제곱.
   SHAKE_STACK: 0.35, SHAKE_ROT_MAX: 0.035,
   // 방향 킥(px) — 아래에서 위로 베니 화면이 위로 툭 튀었다 용수철로 돌아온다
-  KICK_PX: { hit: 3, floorCollapse: 5, stackDestroy: 7, butterCollapse: 3, bossHit: 2 } as Record<string, number>,
+  KICK_PX: { hit: 1, floorCollapse: 5, stackDestroy: 7, butterCollapse: 3, bossHit: 2 } as Record<string, number>,
   // 쥔 채 반복 타격(드릴류 · 이벤트 grind) — 흔들림 · 킥과 타격 그림 크기에 곱한다(갈아 내는 작은 먹 튐)
   GRIND: 0.4,
   KICK_SPRING: 0.3, KICK_DAMP: 0.45,

@@ -10,8 +10,8 @@ import type { JuiceEvent } from '../src/core/types';
 const ev = (kind: JuiceEvent['kind'], o: Partial<JuiceEvent> = {}): JuiceEvent => ({ kind, ...o });
 
 describe('흔들림 곡선 — 사다리', () => {
-  it('목표 진폭(파괴 연출 2판): 타격 2 · 층붕괴 5 · 피격 8 · 필살 16 · 격파 18', () => {
-    expect(shakePx(ev('hit'))).toBe(2);
+  it('목표 진폭(12-07 시안): 타격 0 · 층붕괴 5 · 피격 8 · 필살 16 · 격파 18', () => {
+    expect(shakePx(ev('hit'))).toBe(0);
     expect(shakePx(ev('floorCollapse'))).toBe(5);
     expect(shakePx(ev('hurt'))).toBe(8);
     expect(shakePx(ev('special'))).toBe(16);
@@ -19,7 +19,7 @@ describe('흔들림 곡선 — 사다리', () => {
   });
 
   it('예전 제곱 곡선은 타격을 0.06px로 눌렀다 — 이제 1px 아래로 내려가지 않는다', () => {
-    expect(shakePx(ev('hit'))).toBeGreaterThanOrEqual(1);
+    expect(shakePx(ev('floorCollapse'))).toBeGreaterThanOrEqual(1);
     expect(shakePx(ev('bossHit'))).toBeGreaterThanOrEqual(1);
   });
 
@@ -33,7 +33,8 @@ describe('흔들림 곡선 — 사다리', () => {
   });
 
   it('무기 배율은 타격·층붕괴만 탄다(오함마 묵직, 그라인더 가볍게)', () => {
-    expect(shakePx(ev('hit'), WEAPON.hammer.shake)).toBeCloseTo(2 * 1.6);
+    expect(shakePx(ev('hit'), WEAPON.hammer.shake)).toBe(0);
+    expect(shakePx(ev('floorCollapse'), WEAPON.hammer.shake)).toBeCloseTo(5 * 1.6);
     expect(shakePx(ev('floorCollapse'), WEAPON.grinder.shake)).toBeCloseTo(5 * 0.8);
     expect(shakePx(ev('hurt'), WEAPON.hammer.shake)).toBe(8);
     expect(shakePx(ev('stackDestroy', { n: 3 }), WEAPON.hammer.shake)).toBe(shakePx(ev('stackDestroy', { n: 3 })));

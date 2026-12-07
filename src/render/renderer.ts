@@ -716,7 +716,7 @@ function drawHitFlash(ctx: CanvasRenderingContext2D, st: FallingStack, g: number
   const w = st.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = PALETTE.BG; // 시안 12-07: 순백 대신 종이색(궤도 번쩍과 같은 색)
   ctx.fillRect(VIEW.LANE_X[0] - w / 2, g - st.y - f.h, w, f.h);
   ctx.restore();
 }
