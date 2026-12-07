@@ -1,9 +1,9 @@
 {
-  "version": "1.0.2",
-  "url": "https://gunbbu-ota.vercel.app/bundles/1.0.2.zip",
-  "checksum": "0e0fa6ae3c5e8c2ec352747ec09462e704b4f0057a68f1fa41067f5d3a65dee6",
-  "size": 4100299,
-  "releasedAt": "2026-12-02T08:41:17.917Z",
+  "version": "1.0.3",
+  "url": "https://gunbbu-ota.vercel.app/bundles/1.0.3.zip",
+  "checksum": "5b492788355de54f71dbfbe2c626891491c93aeb6487da1ed8f403030dbc2b8d",
+  "size": 4100595,
+  "releasedAt": "2026-12-07T09:10:26.899Z",
   "minNative": "1.0",
-  "sig": "NjHDtrRmpVZQax2Z2PGNGzLr2eN8nlX+66XL7+p/msoCwW6ZhGpt+4I3PetySuGsAUNUshwpafi2kkhCk/n+Wg=="
+  "sig": "pzLhtzdAvKHygalFC7Mw9jvBbgTYk74XP6jN4izqVt6MAvN/rbn8ukdbfBSLmsnoxZ780CY2FNN7jQJUr0Jcow=="
 }
