@@ -118,7 +118,7 @@ export function stepBoss(s: GameState): void {
           && p.invulnTicks <= 0 && p.pose !== 'special'
         ) {
           // [정본] 영거리 돌진은 점프 회피 불가 — 지면가드/필살 무적만
-          hurtPlayer(s);
+          hurtPlayer(s, 'boss');
           if (b.pattern === 'multiCharge' && b.step < BOSS.MULTI_CHARGE.COUNT - 1) {
             b.step += 1;
             setSt(b, 'telegraph');

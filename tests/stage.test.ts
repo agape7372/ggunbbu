@@ -149,10 +149,10 @@ describe('판정', () => {
     const s = makeState({ seed: 3 });
     startStage(s, { id: 'HQ', diff: 1, weapon: 'sword', waza: 'tenchi' });
     s.stage!.phase = 'done';
-    expect(hurtPlayer(s)).toBe(false);
+    expect(hurtPlayer(s, 'shot')).toBe(false);
     expect(s.lives).toBe(makeState({ seed: 3 }).lives);
     const a = makeState({ seed: 3 });
-    expect(hurtPlayer(a)).toBe(true);
+    expect(hurtPlayer(a, 'shot')).toBe(true);
   });
 
   it('화산탄 격파를 센다 — 공격은 판 진행보다 먼저 돈다', () => {

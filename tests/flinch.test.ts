@@ -27,7 +27,7 @@ describe('움찔 감지 — 그리는 순서대로 moveBody 를 부른다', () =
     s.stackSpawnCd = 99999;
     for (let t = 0; t < 30; t++) { advance(s, EMPTY_INPUT); moveBody(s); }
     const calm = moveBody(s)!.head[1];
-    advance(s, EMPTY_INPUT); hurtPlayer(s);
+    advance(s, EMPTY_INPUT); hurtPlayer(s, 'shot');
     expect(s.player.pose).toBe('idle');
     const heads: number[] = [];
     for (let t = 0; t < FLINCH_TICKS + 4; t++) { heads.push(moveBody(s)!.head[1]); advance(s, EMPTY_INPUT); }

@@ -2,7 +2,7 @@
 // 스택 물리/접지 → 가드 바운스 → 공격 판정 → 모드 진행(스폰·챕터·보너스·막 전환).
 // act2/보스 스테핑은 act2.ts/boss.ts (M4/M5)에서 이 파일에 연결된다.
 
-import type { GameState, InputFrame } from './types';
+import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
 import { stackPhysics, stepStack, damageStack } from './building';
@@ -126,7 +126,7 @@ export function advance(s: GameState, input: InputFrame): void {
   if (s.player.y <= 0 && s.player.pose !== 'pinned' && s.player.pose !== 'dead'
     && s.stack?.resting && s.player.invulnTicks <= 0 && s.player.pose !== 'special'
     && s.mode !== 'bonus') {
-    onPlayerCrushed(s);
+    onPlayerCrushed(s, 'crush');
   }
 
   // [정본] 화산탄 더미 위 착지 = 깔림 — 공중이면 무해, 착지 순간에만.
@@ -136,7 +136,7 @@ export function advance(s: GameState, input: InputFrame): void {
     && s.player.pose !== 'pinned' && s.player.pose !== 'dead'
     && s.player.invulnTicks <= 0 && s.player.pose !== 'special'
     && s.mode !== 'bonus') {
-    onPlayerCrushed(s);
+    onPlayerCrushed(s, 'pile');
   }
 
   // ── 방어 게이지 회복 (가드를 놓고 있을 때만) ──
@@ -464,7 +464,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
   p.pinTick += 1;
   if (p.pinTick >= PLAYER.PIN_REPEAT_TICKS) {
     p.pinTick = 0;
-    loseLife(s);
+    loseLife(s, 'pinTime');
     if (s.over) return;
     s.events.push({ kind: 'hurt', y: 0 }); // 화면·진동·둔탁음 — lifeLost 단독은 JUICE 항목이 없다
     if (byStack && stack) {
@@ -513,7 +513,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
       p.invulnTicks = PLAYER.PIN_ESCAPE_IFRAMES_ATK;
       s.events.push({ kind: 'pinEscape' });
     } else {
-      loseLife(s);
+      loseLife(s, 'pinZ');
       if (s.over) return;
       s.events.push({ kind: 'hurt', y: 0 }); // 시간초과 분기와 같이 — lifeLost 단독은 JUICE 항목이 없다
       stack.vy = STACK.PIN_MERCY_V; // 자비 바운스
@@ -553,11 +553,11 @@ function clearBuffers(p: GameState['player']): void {
   p.bufGuard = 0;
 }
 
-function loseLife(s: GameState): void {
+function loseLife(s: GameState, why: LossWhy): void {
   if (s.over) return; // 같은 틱에 먼저 끝났다(combat.ts hurtPlayer와 같은 꼴)
   if (s.mode === 'training') return; // 수습 교육판은 목숨이 안 준다 — 깔림 · 피격 연출(hurt)은 호출부가 그대로 낸다
   s.lives -= 1;
-  s.events.push({ kind: 'lifeLost', n: s.lives });
+  s.events.push({ kind: 'lifeLost', n: s.lives, why });
   if (s.lives <= 0) {
     s.player.pose = 'dead';
     s.over = 'gameover';
@@ -600,11 +600,11 @@ function onStackGrounded(s: GameState): void {
     return;
   }
 
-  onPlayerCrushed(s);
+  onPlayerCrushed(s, 'crush');
 }
 
 /** 깔림 진입 [정본: 접지 = 라이프 1 손실]. 안전모를 쓰고 있으면 모자가 대신 받는다 */
-function onPlayerCrushed(s: GameState): void {
+function onPlayerCrushed(s: GameState, why: 'crush' | 'pile'): void {
   if (wonAlready(s)) return; // 안전모도 안 깨진다 — 깬 뒤 모자가 깨지면 「이상 없음」 도장을 잃는다
   if (s.hat) {
     absorbWithHat(s);
@@ -616,7 +616,7 @@ function onPlayerCrushed(s: GameState): void {
     absorbWithHat(s, 'pinSave');
     return;
   }
-  loseLife(s);
+  loseLife(s, why);
   if (s.over) return;
   // 공사중 대검: 목숨을 실제로 잃고 판이 이어질 때만 필살 게이지(gaugeFull이 버튼을 켠다). 튜토리얼은 목숨이 안 준다
   if (s.mode !== 'training') addGauge(s, WEAPON[s.weapon].pinGauge ?? 0);

@@ -375,7 +375,13 @@ export interface JuiceEvent {
   pts?: number;
   /** supply: 상자에서 나온 것 */
   item?: ItemId;
+  /** lifeLost: 목숨을 잃은 원인 — 결과 비고 줄이 고른다(content/screens QUIP_RULES) */
+  why?: LossWhy;
 }
+
+/** 목숨을 잃은 원인. crush = 건물에 깔림(진입) · pinTime = 깔린 채 시간 초과 · pinZ = 깔린 채 공격이 단단한 층에 막힘 ·
+ *  pile = 돌더미에 내려앉아 깔림 · bolt = 번개 · rock = 화산탄 · shot = 전기탄 · 대포탄 · boss = 집행기 돌진 · landmark = 명물(종 내려찍기) */
+export type LossWhy = 'crush' | 'pinTime' | 'pinZ' | 'pile' | 'bolt' | 'rock' | 'shot' | 'boss' | 'landmark';
 
 
 export interface BonusState {

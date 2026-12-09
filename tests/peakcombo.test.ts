@@ -66,7 +66,7 @@ describe('peakCombo — 이번 판 최고 콤보', () => {
     // 라이프를 다 소진시켜 gameover 로 보낸다
     for (let i = 0; i < 10 && !s.over; i++) {
       s.player.invulnTicks = 0;
-      hurtPlayer(s);
+      hurtPlayer(s, 'shot');
     }
     expect(s.over).toBe('gameover');
     expect(s.combo).toBe(0);          // 죽는 히트가 끊은 상태 — 결과화면이 이걸 읽으면 0이 뜬다
@@ -77,7 +77,7 @@ describe('peakCombo — 이번 판 최고 콤보', () => {
     const s = makeState();
     s.combo = 7;                      // 타격 직후 같은 틱에 피격당하는 상황을 직접 구성
     s.player.invulnTicks = 0;
-    hurtPlayer(s);                    // 내부에서 breakCombo
+    hurtPlayer(s, 'shot');                    // 내부에서 breakCombo
     expect(s.combo).toBe(0);
     expect(s.peakCombo).toBe(7);
   });

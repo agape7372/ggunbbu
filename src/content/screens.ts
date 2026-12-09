@@ -3,7 +3,7 @@
 import { OPERATION, QUIP_STREAK_FROM } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
 import { BOSS_NAME } from './world';
-import type { Mode } from '../core/types';
+import type { LossWhy, Mode } from '../core/types';
 
 /** 버티기 작전(값 = 버틴 초)인가, 건물 작전(값 = 부순 채 수)인가 */
 const isSeconds = (id: OpId): boolean => OPERATION[id].metric === 'seconds';
@@ -224,7 +224,20 @@ export interface QuipCtx {
   streak: number;
   /** 줄 고르기 시드 — 점수 + 틱 */
   seed: number;
+  /** 마지막 목숨을 잃은 원인(core lifeLost.why) — 사고 경위서 */
+  why?: LossWhy;
 }
+
+/** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
+ *  명물(landmark)은 지시서 판이라 반려 사유가 따로 있다 — 그 셋은 줄이 없다 */
+const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
+  crush: ['건물에 깔렸습니다. 가드로 튕기세요', '머리 위를 못 비웠습니다. 먼저 베세요', '내려오는 건물은 베거나 가드로 받습니다'],
+  pinTime: ['깔리면 가드 키가 탈출입니다', '구조대는 안 옵니다. 셀프 탈출입니다'],
+  pinZ: ['단단한 층은 가드로 탈출하세요', '깔린 채 공격은 도박입니다. 탈출하세요'],
+  pile: ['돌더미에 착지했습니다. 뛰지 마세요', '돌이 쌓이면 점프 착지에 깔립니다'],
+  bolt: ['번개는 가드로 못 막습니다. 베세요', '번개를 맞았습니다. 내려오면 베세요'],
+  rock: ['화산탄을 맞았습니다. 가드로 받으세요', '돌은 가드로 받으면 쌓이기만 합니다'],
+};
 
 export interface QuipRule {
   id: string;
@@ -258,6 +271,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '출근만 했습니다. 철거는 내일입니다',
     ],
   },
+  ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => c.why === why, lines: lines! })),
   {
     id: 'hat',
     when: (c) => c.hatBroke,

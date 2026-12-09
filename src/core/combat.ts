@@ -10,7 +10,7 @@
 //   유지: 헛스윙 / 점프 가드 / 점프 / 시간 경과 / 1막→2막 / 필살기 발동·터짐 / 가드 브레이크
 //         / 안전모가 대신 받은 깔림(items.ts absorbWithHat — ②에서 빠진다).
 
-import type { FallingStack, GameState, Lane } from './types';
+import type { FallingStack, GameState, Lane, LossWhy } from './types';
 import { arcadeRule, damageStack } from './building';
 import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, STACK, WEAPON } from '../config';
 import { VIEW } from '../config';
@@ -270,13 +270,13 @@ export function wonAlready(s: GameState): boolean {
 }
 
 /** 플레이어 피격 공통 처리 (무적 · 깔림 중이면 무시 — 깔림은 stepPinned 가 PIN_REPEAT 마다 따로 깎는다. 12-01 이중 손실 고침) */
-export function hurtPlayer(s: GameState): boolean {
+export function hurtPlayer(s: GameState, why: LossWhy): boolean {
   const p = s.player;
   if (s.over || p.invulnTicks > 0 || p.pose === 'special' || p.pose === 'pinned' || wonAlready(s)) return false; // 끝난 판(같은 틱에 먼저 죽었다)은 더 안 깎는다
   s.lives -= 1;
   p.invulnTicks = PLAYER.HIT_IFRAMES;
   breakCombo(s);
-  s.events.push({ kind: 'hurt' }, { kind: 'lifeLost', n: s.lives });
+  s.events.push({ kind: 'hurt' }, { kind: 'lifeLost', n: s.lives, why });
   if (s.lives <= 0) {
     p.pose = 'dead';
     s.over = 'gameover';

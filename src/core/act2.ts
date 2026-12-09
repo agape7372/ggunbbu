@@ -165,7 +165,7 @@ export function stepEntities(s: GameState): void {
       e.y += e.vy * TICK;
       if (e.y <= 0) {
         // 낙뢰 [정본: 가드 불가]. 단일 레인이라 회피 불가 — 존 16f 창에서 베는 것이 유일 해법.
-        hurtPlayer(s);
+        hurtPlayer(s, 'bolt');
         s.events.push({ kind: 'boltStrike', lane: e.lane });
         remove.push(i);
       }
@@ -186,7 +186,7 @@ export function stepEntities(s: GameState): void {
           // pinned 면제는 08-30 검증 발견: 깔림 진입이 무적 0이라 후속 돌이 직격해
           // 방치 시 ~2초 전멸하던 신규 경로 봉인 — 깔린 몸 위 돌은 쌓이기만 한다.
           if (s.player.y <= 4 && !guardActive(s.player) && s.player.pose !== 'pinned') {
-            hurtPlayer(s);
+            hurtPlayer(s, 'rock');
           }
           if (s.groundRocks < ACT2.ROCK_STACK_MAX) s.groundRocks += 1;
           s.events.push({ kind: 'land', lane: e.lane });
@@ -199,7 +199,7 @@ export function stepEntities(s: GameState): void {
       const px = VIEW.LANE_X[s.player.lane];
       if (Math.abs(e.x - px) < 24 && e.y < s.player.y + 48 && e.y > s.player.y - 4) {
         const blocked = e.guardable && guardActive(s.player) !== null;
-        if (!blocked) hurtPlayer(s);
+        if (!blocked) hurtPlayer(s, 'shot');
         remove.push(i);
         continue;
       }

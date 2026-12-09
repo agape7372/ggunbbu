@@ -3,7 +3,7 @@
 // core는 씬을 모른다 — 씬이 advance 호출 여부·상태 전이를 관장한다.
 // 타이틀·HUD·일시정지·결과는 DOM(overlay/hud). 캔버스는 필드만.
 
-import type { GameState, GimmickId, StageDiff } from '../core/types';
+import type { GameState, GimmickId, LossWhy, StageDiff } from '../core/types';
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
@@ -153,6 +153,7 @@ export function createApp(
   let missionQ: string[] = [];
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
+  let runLoss: LossWhy | undefined; // 이번 판에 마지막으로 목숨을 잃은 원인 — 결과 비고 줄(사고 경위서)
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
   // 작업 지시서 한 판. null = 지시서 판 아님
@@ -410,6 +411,7 @@ export function createApp(
     runDust = 0;
     dustCarry = 0;
     runHatBreaks = 0;
+    runLoss = undefined;
     missionQ = [];
     noteHold = 0;
     butterRoundNo = 0;
@@ -1925,6 +1927,7 @@ export function createApp(
       }
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
       if (e.kind === 'hatBreak') runHatBreaks += 1;
+      if (e.kind === 'lifeLost') runLoss = e.why;
       if (e.kind === 'lifeLost' && !s.over && !save.guardTaught) {
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
@@ -1989,6 +1992,7 @@ export function createApp(
       boss: s.act2Phase === 'moon',
       streak: deathStreak,
       seed: s.score + s.tick,
+      why: runLoss,
     }, lastQuip);
     lastQuip = line;
     if (best) deathStreak = 0;

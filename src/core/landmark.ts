@@ -320,7 +320,7 @@ function stepSlam(s: GameState, lm: LandmarkState): void {
       guardBounced(s, true);
       s.events.push({ kind: 'guardBounce', y: 0 });
     } else if (p.y < L.BELL.SLAM_HIT_H) {
-      hurtPlayer(s);
+      hurtPlayer(s, 'landmark');
     }
   }
   if (b.y <= 0) {
