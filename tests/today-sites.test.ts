@@ -19,6 +19,14 @@ describe('오늘의 현장 묶음 — 대본 규칙', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(STAGES.some((d) => d.id === id)).toBe(false);
   });
+  it('단계마다 14판(id today-<단계>-1 ~ 14) · 56판 대본이 서로 안 겹친다 · 둘째 묶음 특기 사항은 넷이 고르게(단계마다 1~2판)', () => {
+    for (const t of TIERS) {
+      expect(TODAY_POOL[t].map((d) => d.id)).toEqual(Array.from({ length: 14 }, (_, i) => `today-${t}-${i + 1}`));
+      const sec = TODAY_POOL[t].slice(7).map((d) => d.secret);
+      for (const s of ['noGuard', 'noBreak', 'noJump', 'noSpecial']) expect(sec.filter((x) => x === s).length, `${t} ${s}`).toBeGreaterThanOrEqual(1);
+    }
+    expect(new Set(ALL.map((x) => x.d.script)).size).toBe(56);
+  });
   for (const { t, d } of ALL) {
     it(`${d.id}: 깬 지역 토큰만 · 첫 걸음은 평범 · 기믹 셋까지 · 보스 없음`, () => {
       expect(() => parseScript(d.script)).not.toThrow();

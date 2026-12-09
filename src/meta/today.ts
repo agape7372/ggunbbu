@@ -40,11 +40,27 @@ export function enterToday(t: TodaySave, dateKey: string, tier: number): TodaySa
   return t;
 }
 
+/** 날 번호 순환이 시작되는 날(TODAY_SITE.md §9). 그 전 날은 옛 식(앞 7판 · hash32) 그대로 — TodaySave 에 판 id 가 없어
+ *  식이 바뀌면 그날 기록(done · stamps · best)이 다른 판에 붙는다. 게시가 이 날을 넘기면 상수를 게시 다음 날 이후로 올린다 */
+export const TODAY_ROTATE_FROM = '2026-12-14';
+/** 순환 전 묶음 크기(첫 묶음) */
+const OLD_N = 7;
+
+/** 그날 · 그 단계의 묶음 순번. 순환 뒤 = (날 번호 + 단계 × 4) % 판 수 — 어느 연속 판 수 날도 다 다르고, 단계끼리 같은 날 순번이 엇갈린다 */
+export function todayIndex(key: string, tier: number, n: number): number {
+  if (key < TODAY_ROTATE_FROM) return hash32(`today${key}`) % OLD_N;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m) return 0;
+  const day = Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86_400_000);
+  return (((day + tier * 4) % n) + n) % n;
+}
+
 /** 쥔 날의 판 — 잠김(단계 0)이면 null. id 는 묶음 id 그대로, 테마만 그날 곳의 것(그림 전용) */
 export function todayDef(t: TodaySave): StageDef | null {
   if (t.tier < 1 || !t.key) return null;
-  const pool = TODAY_POOL[Math.min(4, t.tier) as TodayTier];
-  const def = pool[hash32(`today${t.key}`) % pool.length];
+  const tier = Math.min(4, t.tier) as TodayTier;
+  const pool = TODAY_POOL[tier];
+  const def = pool[todayIndex(t.key, tier, pool.length)];
   return { ...def, theme: demoSite(t.key).theme as Theme };
 }
 

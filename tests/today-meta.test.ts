@@ -1,6 +1,7 @@
 // 오늘의 현장 기록 · 보상(src/meta/today.ts) — 시계를 오가도 같은 날 보상 두 번 없음 · 하루 안 단계 고정 · 판은 날로 정해짐.
 import { describe, it, expect } from 'vitest';
-import { TODAY_EMPTY, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, validateToday, type TodaySave } from '../src/meta/today';
+import { TODAY_EMPTY, TODAY_ROTATE_FROM, claimToday, enterToday, settleToday, todayDef, todayIndex, todayName, todayTier, validateToday, type TodaySave } from '../src/meta/today';
+import { hash32 } from '../src/meta/missions';
 import { hasStamp } from '../src/meta/stageRecord';
 import type { StageResult } from '../src/core/stage';
 import { demoSite } from '../src/meta/progress';
@@ -23,6 +24,30 @@ describe('오늘의 현장 — 판 고르기', () => {
       expect(a.theme).toBe(demoSite(day(n)).theme);
       expect(todayName(t)).toBe(demoSite(day(n)).name);
     }
+  });
+  it('순환(§9): 2026-12-14 ~ 2027-12-31 어느 연속 14일도 단계마다 14판이 다 다르고, 같은 날 단계끼리 순번이 다르다', () => {
+    expect(TODAY_ROTATE_FROM).toBe('2026-12-14');
+    const from = day(13);
+    const keys: string[] = [];
+    for (let n = 13; day(n) <= '2027-12-31'; n++) keys.push(day(n));
+    expect(keys[0]).toBe(from);
+    for (const tier of [1, 2, 3, 4] as const) {
+      expect(TODAY_POOL[tier].length).toBe(14);
+      const ids = keys.map((key) => todayDef({ ...TODAY_EMPTY, key, tier })!.id);
+      for (let i = 0; i + 14 <= ids.length; i++) expect(new Set(ids.slice(i, i + 14)).size, `${tier} ${keys[i]}`).toBe(14);
+    }
+    for (const key of keys) expect(new Set([1, 2, 3, 4].map((tier) => todayIndex(key, tier, 14))).size, key).toBe(4);
+  });
+  it('순환 전 날(2026-11-01 ~ 12-13)은 옛 식 그대로 — 앞 7판 · hash32(today+key) % 7', () => {
+    const old = (key: string, tier: 1 | 2 | 3 | 4) => TODAY_POOL[tier][hash32(`today${key}`) % 7].id; // 순환 전 todayDef 의 식
+    for (let n = -30; n <= 12; n++) for (const tier of [1, 2, 3, 4] as const) {
+      expect(todayDef({ ...TODAY_EMPTY, key: day(n), tier })!.id, day(n)).toBe(old(day(n), tier));
+    }
+    expect(day(-30)).toBe('2026-11-01');
+    expect(day(12)).toBe('2026-12-13');
+  });
+  it('날 키가 깨진 꼴이면 0번', () => {
+    for (const key of ['bad', '2027-1-5', '2027/01/05', '9999-99-99x']) expect(todayIndex(key, 2, 14)).toBe(0);
   });
   it('단계 = 깬 명물 수', () => {
     const rec = (lamp: 0 | 1 | 2 | 3) => ({ lamp, stamps: 0, best: 0, score: 0, combo: 0 }) as never;
