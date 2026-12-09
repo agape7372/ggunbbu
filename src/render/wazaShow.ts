@@ -689,8 +689,10 @@ function drawShow(ctx: CanvasRenderingContext2D, sh: Show, s: GameState, top: nu
 /**
  * 상점 필살 칸 — 판에서 그리는 그 연출의 한 장면을 k배로(상점용으로 지어낸 그림 없음). (x, y) = 졸라맨 발.
  * 판의 연출 상태는 건드리지 않는다(장면마다 가짜 Show 하나 · 박자 · 무기 이펙트 없음). 암전 하늘은 칸 밖으로 번져서 뺀다.
+ * lock = 도감 못 가진 칸 — 불투명한 건물 · 달 원판을 빼고 졸라맨 + 먹 연출만 남겨, 그 둘이 칸(x ± x, 위 4 ~ y)을 채우게 키운다
+ * (알파를 마스크로 쓰는 옅은 먹 실루엣이 사각 · 원 덩어리가 되지 않게). 기본값(false)의 그림은 그대로다.
  */
-export function drawWazaShot(ctx: CanvasRenderingContext2D, id: WazaId, x: number, y: number, k = 0.25, weapon: WeaponId = 'sword'): void {
+export function drawWazaShot(ctx: CanvasRenderingContext2D, id: WazaId, x: number, y: number, k = 0.25, weapon: WeaponId = 'sword', lock = false): void {
   const g = VIEW.GROUND_Y;
   const B = expectedBurst(id) || P;
   const h1 = P - 1 + WAZA_RUN.dalmuri.hits[0];
@@ -700,34 +702,88 @@ export function drawWazaShot(ctx: CanvasRenderingContext2D, id: WazaId, x: numbe
     mukjul: [B + 3, [], B], dalmuri: [h1 + 4, [h1], -1],
     nakgwan: [B + 3, [B - 9, B - 6, B - 3], B], baram: [36, [24, 34], -1],
   };
-  const [f, hits, burst] = pick[id];
+  // 잠금 십이연참은 도장(속이 찬 네모) 전 — 열두 획이 긋혀 나가는 순간만
+  const [f, hits, burst]: [number, number[], number] = lock && id === 'nakgwan' ? [P + 27, WAZA_RUN.nakgwan.hits.map((t) => P - 1 + t), -1] : pick[id];
   // 판 화면을 그대로 줄인다 — 떨어지던 4층 건물 · 필살 자세 졸라맨 · 그 연출(무음일섬은 갈라진 건물)
   const st = makeStack({ variant: 'building', theme: 'europe', floors: (['mid', 'weak', 'mid', 'mid'] as const).map((m) => makeFloor(m)), y: 130 });
-  const bottom = g - st.y;
   const h = st.floors.reduce((a, fl) => a + fl.h, 0);
+  // 잠금 칸은 건물이 없다 — 베는 줄 · 열두 획이 졸라맨 몸 높이에서 나오게 건물 바닥을 끌어내린다(키우면 졸라맨이 작은 점이 되지 않게)
+  const bottom = lock && id === 'mukjul' ? g - 70 + h * 0.5 : lock && id === 'nakgwan' ? g - 20 : g - st.y;
   const sh: Show = {
     id, f, seed: 5, x: VIEW.LANE_X[0], foot: g, bottom, h, hits: hits.map((t) => ({ f: t, y: bottom })), burst, end: CAP,
     weapon, ink: pointInk(weapon), free: false, todo: [], // 상점 칸도 장착한 무기의 포인트 색(판과 같은 모습)
   };
   const s = { player: { lane: 0, y: 0 } } as unknown as GameState;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  ctx.translate(-VIEW.LANE_X[0], -g);
-  if (typeof document !== 'undefined') { // 건물 · 졸라맨 그림은 캔버스가 있어야 굽는다(시험 환경은 연출만)
-    const cut = burst >= 0 ? cutOf(sh) : null;
-    if (cut) drawHalves(ctx, st, cut, f - burst + 4, 'none', g);
-    else drawStack(ctx, st, g, 'none');
+  const top = g - y / k; // 연출이 닿는 하늘 — 건물 있는 그림과 같은 높이로 재서 둘이 같은 장면이 되게
+  const dom = typeof document !== 'undefined'; // 건물 · 졸라맨 그림은 캔버스가 있어야 굽는다(시험 환경은 연출만)
+  /** (ox, oy) = 졸라맨 발, kk배 */
+  const paint = (c: CanvasRenderingContext2D, ox: number, oy: number, kk: number): void => {
+    c.save();
+    c.translate(ox, oy);
+    c.scale(kk, kk);
+    c.translate(-VIEW.LANE_X[0], -g);
+    if (dom && !lock) {
+      const cut = burst >= 0 ? cutOf(sh) : null;
+      if (cut) drawHalves(c, st, cut, f - burst + 4, 'none', g);
+      else drawStack(c, st, g, 'none');
+    }
+    if (id === 'dalmuri') {
+      if (!lock) dalNight(c, sh, top, false);
+      else { // 달 · 밤을 빼고 세로 칼선과 튄 방울만 — 칼선은 졸라맨 머리 위 조금까지
+        c.fillStyle = INK;
+        vblade(c, sh.x, g - 150, g, 9, 0, grow(f, h1, 3), 40);
+        spatter(c, sh.x, g - 70, 7, 0, sh.seed + 3, 4);
+        spatter(c, sh.x, g - 100, 7, Math.PI, sh.seed + 6, 4);
+      }
+    }
+    if (dom) {
+      // 졸라맨도 그 프레임의 몸 연기 자세(판과 같은 시간표)
+      setLiveBody(wazaBodyAt(viewOf(sh), kitOf(weapon)));
+      drawPlayer(c, 'special', 0, VIEW.LANE_X[0], g);
+      setLiveBody(null);
+    }
+    if (lock && id === 'mukjul') { // 화면을 가로지르는 줄은 졸라맨 둘레만 — 폭이 칸을 납작하게 만들지 않게
+      const lx = VIEW.LANE_X[0];
+      c.beginPath(); // 양 끝이 뾰족한 렌즈 — 네모 띠가 되지 않게
+      c.moveTo(lx - 66, g - 70);
+      c.quadraticCurveTo(lx, g - 70 - 130, lx + 66, g - 70);
+      c.quadraticCurveTo(lx, g - 70 + 130, lx - 66, g - 70);
+      c.clip();
+    }
+    drawShow(c, sh, s, top, g);
+    c.restore();
+  };
+  if (lock && dom) {
+    const r = lockFit(paint, x, y);
+    if (r) { paint(ctx, r[0], r[1], r[2]); return; }
   }
-  if (id === 'dalmuri') dalNight(ctx, sh, g - y / k, false);
-  if (typeof document !== 'undefined') {
-    // 졸라맨도 그 프레임의 몸 연기 자세(판과 같은 시간표)
-    setLiveBody(wazaBodyAt(viewOf(sh), kitOf(weapon)));
-    drawPlayer(ctx, 'special', 0, VIEW.LANE_X[0], g);
-    setLiveBody(null);
+  paint(ctx, x, y, k);
+}
+
+/** 잠금 칸 자리 맞춤 — 1배로 한 번 그려 먹이 닿은 상자를 재고, 그 상자를 칸 가운데에 꽉 차게 하는 [발 x, 발 y, 배율]. 아무것도 안 그려지면 null */
+function lockFit(paint: (c: CanvasRenderingContext2D, ox: number, oy: number, kk: number) => void, x: number, y: number): [number, number, number] | null {
+  const W = 480, H = 640, FX = 240, FY = 560; // 졸라맨 발을 (240, 560)에 — 왼 · 오른 · 위로 넉넉히
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const pc = cv.getContext('2d');
+  if (!pc) return null;
+  paint(pc, FX, FY, 1);
+  const d = pc.getImageData(0, 0, W, H).data;
+  let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let i = 3; i < d.length; i += 4) {
+    if (d[i] <= 24) continue;
+    const j = (i - 3) / 4;
+    const px = j % W, py = (j - px) / W;
+    if (px < x0) x0 = px;
+    if (px > x1) x1 = px;
+    if (py < y0) y0 = py;
+    if (py > y1) y1 = py;
   }
-  drawShow(ctx, sh, s, g - y / k, g);
-  ctx.restore();
+  if (x1 < 0) return null;
+  const bw = 2 * x - 8, bh = y - 4; // 칸 안쪽 상자(여백 4) — 발 y는 칸 아래에서 4 위
+  const s = Math.min(bw / (x1 - x0 + 1), bh / (y1 - y0 + 1), 3.2);
+  return [x + (FX - (x0 + x1 + 1) / 2) * s, y - bh / 2 + (FY - (y0 + y1 + 1) / 2) * s, s];
 }
 
 function drawSplit(ctx: CanvasRenderingContext2D, g: number): void {

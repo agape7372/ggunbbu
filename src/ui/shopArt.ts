@@ -170,12 +170,12 @@ export function lettersArt(id: string): string {
   }, true);
 }
 
-/** 필살 그림 — 판 화면을 줄인 한 장면: 건물 · 필살 자세 졸라맨(장착한 칼 · 색) · 그 필살의 먹 연출(여섯이 다 다르다). 글자 딱지 없음(11-01) */
-export function wazaArt(id: string, look: Omit<Look, 'pose'>): string {
-  return snap(`w|${id}|${look.weapon}|${look.body}|${look.blade}`, WAZA_H, (ctx) => {
+/** 필살 그림 — lock(도감 못 가진 칸)이면 건물 · 달 없이 졸라맨 + 먹 연출만 키운 판. 판 화면을 줄인 한 장면: 건물 · 필살 자세 졸라맨(장착한 칼 · 색) · 그 필살의 먹 연출(여섯이 다 다르다). 글자 딱지 없음(11-01) */
+export function wazaArt(id: string, look: Omit<Look, 'pose'>, lock = false): string {
+  return snap(`w|${id}|${look.weapon}|${look.body}|${look.blade}${lock ? '|lock' : ''}`, WAZA_H, (ctx) => {
     setPlayerWeapon(look.weapon);
     setPlayerCosmetics(colorOf('body', look.body), colorOf('blade', look.blade));
-    drawWazaShot(ctx, id as WazaId, ART_W / 2, WAZA_H - 4, 0.24, look.weapon);
+    drawWazaShot(ctx, id as WazaId, ART_W / 2, WAZA_H - 4, 0.24, look.weapon, lock);
   });
 }
 

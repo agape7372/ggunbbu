@@ -246,6 +246,8 @@ describe('weaponAlong · weaponBloom 기본 판(waza 없음)', () => {
     for (const waza of WAZA_IDS as readonly WazaId[]) {
       drawWazaShot(sink, waza, 40, 74);
       expect(liveBits(), waza).toHaveLength(0);
+      drawWazaShot(sink, waza, 40, 74, 0.25, 'sword', true); // 도감 잠금 판도 같다
+      expect(liveBits(), waza).toHaveLength(0);
     }
   });
 });

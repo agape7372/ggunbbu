@@ -142,7 +142,7 @@ const ITEM_ICON: Readonly<Record<ItemId, string>> = { hat: ICON.hat, coffee: ICO
 function artUrl(e: BookEntry, c: Ctx): string {
   const look3 = { weapon: c.loadout.weapon, body: c.loadout.body, blade: c.loadout.blade };
   switch (e.slot) {
-    case 'waza': return wazaArt(e.id, look3);
+    case 'waza': return wazaArt(e.id, look3, !e.has); // 못 가진 칸은 건물 · 달 없는 잠금 판(실루엣이 덩어리가 안 되게)
     case 'mask': return maskedArt(look3, e.has ? wornMask(e.art ?? c.maskArt) : SAMPLE_MASK);
     case 'body': return playerArt({ ...look3, body: e.id, pose: 'idle' });
     case 'blade': return playerArt({ ...look3, blade: e.id, pose: 'special' });
