@@ -5,14 +5,14 @@
 // ★박자: consumeEvents는 시뮬 틱마다, drawGame은 틱이 돈 프레임마다 한 번(main.ts) — draw마다 줄어드는 값은
 // 틱마다 줄어드는 값으로 읽는다.
 
-import type { DebrisPiece, FallingStack, GameState, JuiceEvent } from '../core/types';
+import type { Cannon, DebrisPiece, FallingStack, GameState, JuiceEvent } from '../core/types';
 import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { onomatoFor, ITEM_COPY, destroyedCaption } from '../content';
 import {
-  initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot,
+  initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
   drawGroundRocks, drawStackShadow, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { maskColors, wornMask } from '../meta/mask';
@@ -24,12 +24,13 @@ import { cameraClamp } from '../core/camera';
 import { spawnCueCd } from '../core/landmark';
 import { vibrate } from '../platform/native';
 import {
-  drawBackEffects, drawEffects, pointInk, resetEffects, setSlashColor, spawnBellClang, spawnBossBreak, spawnFloorShatter, spawnFromEvent, spawnStackShatter, tickEffects,
+  drawBackEffects, drawEffects, pointInk, resetEffects, setSlashColor, spawnBellClang, spawnBossBreak, spawnCannonBreak, spawnFloorShatter, spawnFromEvent, spawnStackShatter, tickEffects,
 } from './effects';
 import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
+import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
 } from './wazaShow';
@@ -79,6 +80,8 @@ let stackSqA = 0;
 /** 건물이 땅에 닿은 뒤 흐른 틱(기울임을 이어 준다) · 종 흔들림 남은 틱 */
 let restN = 0;
 let bellT = 0;
+/** 명물 몸 맞음 눌림 남은 틱 — 몸을 친 hit은 레인이 없다(landmark.ts tryHitLandmark) */
+let bodySqT = 0;
 function kickStack(sy: number): void {
   if (stackSqT <= 0 || Math.abs(sy - 1) >= Math.abs(stackSqA)) stackSqA = sy - 1;
   stackSqT = JUICE_SYS.STACK_SQ.TICKS;
@@ -163,6 +166,7 @@ function resetRunState(): void {
   stackSqA = 0;
   restN = 0;
   bellT = 0;
+  bodySqT = 0;
   dropT = 0;
   razed = 0;
   lastStack = null;
@@ -173,6 +177,18 @@ function resetRunState(): void {
   mark = null;
   shards = null;
   hatFx = null;
+  lastCannons = [];
+}
+
+/** 지난 프레임의 대포들 — 베여 부서진 대포는 core가 그 틱에 지운다(boss.ts tryHitBoss). 사라짐 + 포구 높이 bossHit = 부서짐 */
+let lastCannons: Cannon[] = [];
+function watchCannons(s: GameState): void {
+  const now = s.entities.filter((e): e is Cannon => e.kind === 'cannon');
+  if (lastCannons.length > now.length && s.events.some((e) => e.kind === 'bossHit' && e.y === BOSS.CANNON.MUZZLE_Y)) {
+    // 포구(판정 높이) 위 포탑 언저리 — 몸 가운데쯤에서 부서진다
+    for (const c of lastCannons) if (!now.includes(c)) spawnCannonBreak(c.x, VIEW.GROUND_Y - BOSS.CANNON.MUZZLE_Y - 14, CANNON_IRON);
+  }
+  lastCannons = now;
 }
 
 export function initRenderer(): void {
@@ -234,7 +250,13 @@ function reactBody(e: JuiceEvent): void {
     case 'land': if (e.lane === undefined) landT = JUICE_SYS.SQUASH_TICKS; return;
     case 'guardBounce':
     case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); return;
-    case 'hit': if (e.mat) { hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT); if (e.mat === 'bell') bellT = JUICE_SYS.BELL_SWING.TICKS; } return; // 재질이 있으면 건물 층을 친 것
+    case 'hit': // 재질이 있으면 건물 층을 친 것 · 레인이 없으면 명물 몸을 친 것
+      if (e.mat) {
+        hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT);
+        if (e.mat === 'bell') bellT = JUICE_SYS.BELL_SWING.TICKS;
+        if (e.lane === undefined) bodySqT = JUICE_SYS.STACK_SQ.TICKS;
+      }
+      return;
     case 'bossHit':
       // n = 본체 남은 HP(드론·대포 격파엔 없다). 10타마다 턱이 한 번 덜컥.
       if (e.n !== undefined) bossBodyHit(e.n % 10 === 0);
@@ -452,6 +474,7 @@ export function consumeEvents(s: GameState): void {
   if (s.tick < lastTick) resetRunState();
   lastTick = s.tick;
   watchBoss(s);
+  watchCannons(s);
   stepWazaShow(s);
   if (prelude) {
     prelude.left -= 1;
@@ -557,7 +580,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   drawOrbitBeam(ctx, s, cam);
 
   const g = VIEW.GROUND_Y;
-  drawLandmarkBack(ctx, s, g, hitFlashAlpha()); // 명물 몸 · 장식 — 던진 것 뒤
+  drawLandmarkBack(ctx, s, g, hitFlashAlpha(), (bodySqT / JUICE_SYS.STACK_SQ.TICKS) * (JUICE_SYS.STACK_SQ.HIT - 1)); // 명물 몸 · 장식 — 던진 것 뒤
   if (s.stack) {
     drawStackShadow(ctx, s.stack, g);
     drawDropStreaks(ctx, s.stack, g, cam);
@@ -580,8 +603,9 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       ctx.save();
       if (hx !== 0) ctx.translate(hx, 0);
       if (s.stack.resting && restN === 0) kickStack(JUICE_SYS.STACK_SQ.LAND); // 땅에 닿은 첫 틱 — 무게로 눌린다
-      if (stackSqT > 0) {
-        const k = (stackSqT / JUICE_SYS.STACK_SQ.TICKS) * stackSqA;
+      const ch = chillPhase(s.stack, s.tick); // 고드름이 얼린 건물 — 풀리면 한 번 늘었다 돌아온다
+      const k = (stackSqT > 0 ? (stackSqT / JUICE_SYS.STACK_SQ.TICKS) * stackSqA : 0) + (ch ? chillPress(ch[1]) - 1 : 0);
+      if (k !== 0) {
         const bx = VIEW.LANE_X[0];
         const by = g - s.stack.y;
         ctx.translate(bx, by);
@@ -591,6 +615,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       const rk = Math.min(1, restN / JUICE_SYS.STACK_SQ.TICKS);
       drawStack(ctx, s.stack, g, s.gimmick, 1 - (1 - rk) ** 2);
       drawHitFlash(ctx, s.stack, g);
+      if (ch) chillArt.draw(ctx, s.stack, g, ch[0], ch[1]);
       ctx.restore();
     }
   }
@@ -697,6 +722,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (hitFlashT > 0) hitFlashT -= 1;
   if (stackSqT > 0) stackSqT -= 1;
   if (bellT > 0) bellT -= 1;
+  if (bodySqT > 0) bodySqT -= 1;
   restN = s.stack?.resting ? Math.min(JUICE_SYS.STACK_SQ.TICKS, restN + 1) : 0;
   if (dropT > 0) dropT -= 1;
   // 층 배열은 복사해 둔다 — 올려베기는 층을 하나씩 splice한 뒤 건물을 지워서, 참조만 쥐면 유령이 빈 건물이 된다

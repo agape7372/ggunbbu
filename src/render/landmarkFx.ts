@@ -944,9 +944,10 @@ function drawTally(ctx: CanvasRenderingContext2D, s: GameState, lm: LandmarkStat
 
 /**
  * 명물의 몸과 장식 — 던진 것(s.stack)보다 뒤에 그린다. 몸(층) · 마스트 · 차양 · 시계 · 깃발 · 지브 · 케이블 · 띠 · 인장.
- * flash = 맞은 층 흰 번쩍 세기(0이면 없음).
+ * flash = 맞은 층 흰 번쩍 세기(0이면 없음). sq = 맞음 눌림(세로 배율 - 1, 밑면 축 · 일반 건물 kickStack과 같은 꼴).
+ * 종탑은 맞으면 던진 종이 진자로 흔들려 몸 눌림을 겹치지 않는다.
  */
-export function drawLandmarkBack(ctx: CanvasRenderingContext2D, s: GameState, g: number, flash = 0): void {
+export function drawLandmarkBack(ctx: CanvasRenderingContext2D, s: GameState, g: number, flash = 0, sq = 0): void {
   if (s.tick < lastTick) resetLandmarkFx();
   lastTick = s.tick;
   const lm = s.lm;
@@ -965,14 +966,19 @@ export function drawLandmarkBack(ctx: CanvasRenderingContext2D, s: GameState, g:
       kind: 'stack', variant: 'building', theme: BODY_THEME[lm.id], floors: b.floors, y: b.y, vy: 0,
       specialImmune: true, resting: false, totalFloors: b.floors.length,
     };
+    ctx.save();
+    if (sq !== 0 && lm.id !== 'bell') {
+      ctx.translate(CX, base);
+      ctx.scale(1 - sq * 0.5, 1 + sq);
+      ctx.translate(-CX, -base);
+    }
     drawStack(ctx, body, g, 'none');
     if (flash > 0.02) {
-      ctx.save();
       ctx.globalAlpha = flash;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(CX - HALF, base - b.floors[0].h, VIEW.LANE_W, b.floors[0].h);
-      ctx.restore();
     }
+    ctx.restore();
   }
   if (fall !== null) {
     ctx.save();

@@ -510,6 +510,23 @@ export function flinch(st: Body, dt: number): Body {
   return play([[0, st], [2, f, out], [5, f], [FLINCH_TICKS, st]], dt);
 }
 
+/** 일어서기 — 깔림 · 사망에서 풀린 틱부터. 무릎을 굽혀 웅크린 몸이 3틱 더 가라앉아 힘을 모으고(예비),
+ *  다리를 펴며 빨리 솟았다가 천천히 대기 몸에 닿는다(slow-out). 발은 땅에 그대로. 무적 점멸(6틱 중 2틱 꺼짐)이 몇 장을 빼도 꼴이 읽히는 길이 */
+export const GETUP_TICKS = 14;
+function lowOf(st: Body, L: number): Body {
+  const m = (p: Pt, dx: number, dy: number): Pt => [p[0] + dx, p[1] + dy];
+  const hF = m(st.hF, 4, 15);
+  const reach = L * st.sl;
+  // 내려 든 칼끝이 땅 밑으로 들어가면 앞으로 눕혀 땅 위에 둔다
+  const sa = hF[1] + Math.sin(st.sa) * reach > -3 ? Math.asin(Math.min(1, (-3 - hF[1]) / reach)) : st.sa; // 예비로 2 더 가라앉아도 -1
+  return { ...st, head: m(st.head, 8, 22), hip: m(st.hip, -3, 13), fF: [st.fF[0] + 3, 0], fB: [st.fB[0] - 4, 0], hF, hB: m(st.hB, 4, 15), sa };
+}
+/** st = 다 선 뒤의 몸(대기 숨까지 얹은 것) · L = 칼 길이 */
+export function getUp(st: Body, dt: number, L: number = SWORD_L): Body {
+  const low = lowOf(st, L);
+  return play([[0, low], [3, sink(low, 2)], [GETUP_TICKS, st, out]], dt);
+}
+
 /** 대기 숨 — 80틱에 한 번 천천히 가라앉고 칼끝이 따라 흔들린다 */
 function breathe(st: Body, tick: number): Body {
   const u = (1 - Math.cos((2 * PI * tick) / 80)) / 2;
@@ -551,7 +568,11 @@ export function moveBody(s: GameState): Body | null {
     atkEnd = s.tick;
     atkTick = p.poseTick;
   }
-  if (p.pose !== cur) { prev = cur; cur = p.pose; at = s.tick; from = drawn; }
+  if (p.pose !== cur) {
+    prev = cur; cur = p.pose; at = s.tick; from = drawn;
+    // 깔림 · 사망에서 풀리면 일어서기가 몸 꺾임보다 먼저다 — 깔릴 때 · 시간 초과 · Z 실패로 준 목숨, 게임오버 동안 멈춘 틱이 몸 꺾임을 남긴다
+    if (prev === 'pinned' || prev === 'dead') hurtAt = -99;
+  }
   const dt = s.tick - at;
   const style = STYLE[s.weapon];
   const st = style.stand;
@@ -563,12 +584,14 @@ export function moveBody(s: GameState): Body | null {
     case 'guardA': b = G_AIR; break;
     case 'guardBreak': b = play([[0, G_BREAK], [3, sink(G_BREAK, 2), out], [PLAYER.GUARD_BREAK_STUN, G_BREAK]], p.poseTick); break;
     case 'idle':
-      // 착지 — 주저앉았다 일어선다
-      b = s.tick - hurtAt < FLINCH_TICKS
-        ? flinch(st, s.tick - hurtAt)
-        : (prev === 'jump' || prev === 'guardA') && dt < 15
-          ? play([[0, J_LAND], [3, sink(J_LAND, 1.5), out], [15, st]], dt)
-          : breathe(st, s.tick);
+      // 깔림 · 사망에서 일어선다 / 착지 — 주저앉았다 일어선다
+      b = (prev === 'pinned' || prev === 'dead') && dt < GETUP_TICKS
+        ? getUp(breathe(st, s.tick), dt, greatLook(s.weapon) ? GREAT_L : SWORD_L)
+        : s.tick - hurtAt < FLINCH_TICKS
+          ? flinch(st, s.tick - hurtAt)
+          : (prev === 'jump' || prev === 'guardA') && dt < 15
+            ? play([[0, J_LAND], [3, sink(J_LAND, 1.5), out], [15, st]], dt)
+            : breathe(st, s.tick);
       break;
     default: drawn = from = null; return null;
   }

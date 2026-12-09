@@ -886,6 +886,11 @@ export function spawnBossBreak(x: number, y: number): void {
   }
 }
 
+/** 베여 부서진 대포(loop6 가4) — 쇳조각 한 튐. 획은 그 베기가 이미 긋는다(bossHit → 무기 획) — 한 사건 = 한 획 + 한 튐이라 획을 더 얹지 않는다. renderer가 「지난 프레임에 있던 대포가 사라짐」을 보고 부른다 */
+export function spawnCannonBreak(x: number, y: number, iron: string): void {
+  shards(x, y, 9, undefined, 0.85, iron);
+}
+
 /**
  * 필살로 사라진 건물을 층 단위로 흩뿌린다 — 예비동작이 끝나는 프레임의 해체.
  * 층마다 그 층 그림을 두세 조각으로 잘라 사방으로(먼지 구름은 같은 묶음의 완파가 낸다).

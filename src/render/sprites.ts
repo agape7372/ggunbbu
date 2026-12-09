@@ -1361,13 +1361,6 @@ function buildRabbitIcon(): HTMLCanvasElement {
   return cv;
 }
 
-function buildCannonIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(24, 28);
-  block(c, 4, 12, 16, 12, '#5a5f64'); // 거치대
-  block(c, 8, 0, 8, 16, '#3a3f44'); // 포신
-  return cv;
-}
-
 /** 번개 예고 표지(공사 표지판) 위치 — 필드 클립 안. 예전 y=20~26은 FIELD_TOP(50) 위라 통째로 잘려 안 보였다. */
 const BOLT_CUE_Y = VIEW.FIELD_TOP + 36;
 
@@ -1462,12 +1455,22 @@ function drawBoltEntity(ctx: CanvasRenderingContext2D, e: Bolt, groundY: number)
   }
 }
 
+/** 화산탄 한 개(24×20) — (x, cy) = 돌 가운데. 공중 돌 · 더미 돌 · 격파 잔해가 모두 이 크기 하나다(loop6 가2: 더미를 2배로 늘려 닿는 틱에 튀던 것) */
+function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: number, flip = false): void {
+  ctx.save();
+  ctx.translate(x, cy);
+  if (rot) ctx.rotate(rot);
+  if (flip) ctx.scale(-1, 1);
+  if (!drawAsset(ctx, entityAssetKey('rock'), 0, 0)) ctx.drawImage(entityCache!.get('rock')!, -12, -10, 24, 20);
+  ctx.restore();
+}
+
+/** 떨어지는 동안 천천히 돈다 — 높이에 비례해 땅(e.y 0)에서 0이 되므로 더미 맨 아래 돌(각 0)과 각이 이어진다 */
+export const ROCK_SPIN = 0.012;
+
 function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
-  const x = VIEW.LANE_X[e.lane];
-  const y = groundY - e.y;
-  if (!drawAsset(ctx, entityAssetKey('rock'), x, y - 10)) {
-    ctx.drawImage(entityCache!.get('rock')!, x - 12, y - 20, 24, 20);
-  }
+  // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다. 키우지 않는다
+  drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - 10, e.y * ROCK_SPIN);
 }
 
 function drawShotEntity(ctx: CanvasRenderingContext2D, e: Shot, groundY: number): void {
@@ -1528,6 +1531,54 @@ function drawRabbitEntity(ctx: CanvasRenderingContext2D, e: Rabbit, groundY: num
   ctx.restore();
 }
 
+// ── 대포 먹 그림(loop6 가4) — 고른 굵기 먹 선 + 쇠 색 한 판. 명암 · 광택 없음(번개 · 탄 · 돌과 같은 결) ──
+export const CANNON_IRON = '#7D766E'; // 화산탄 면(#978F86)보다 한 단 짙은 같은 온도
+const CANNON_LW = 1.3;
+/** 몸 박자(렌더 전용 · 엔티티 칸만 읽는다). core는 −30틱에 지운다(boss.ts stepCannons) — 접힘이 −29에 끝나 사라짐이 튀지 않는다 */
+export const CANNON_POSE = { RISE: 6, FOLD: 6, GONE: -30, KICK: 8, KICK_T: 12 } as const;
+
+/**
+ * age = 처음 보인 뒤 틱, fireTicks = 엔티티 칸 그대로, fired = 이 대포가 쏘는 틱(0)을 지났나(포효로 쏘지 않고 −1로 건너뛴 대포는 아님).
+ * open 0 → 1 = 접힘 → 다 펼침(솟음 6틱 ease-out · 퇴장 6틱 ease-in) · kick = 포신 축(위)으로 물러난 px — 쏜 틱 8 → 12틱 slow-out으로 0
+ */
+export function cannonPose(age: number, fireTicks: number, fired: boolean): { open: number; kick: number } {
+  const P = CANNON_POSE;
+  const rise = 1 - (1 - Math.min(1, (age + 1) / P.RISE)) ** 3;
+  const f = Math.min(1, Math.max(0, (P.GONE + P.FOLD + 1 - fireTicks) / P.FOLD)); // −24 → 1/6 … −29 → 1
+  const v = -fireTicks / P.KICK_T;
+  return { open: Math.min(rise, 1 - f * f), kick: fired && fireTicks <= 0 && v < 1 ? P.KICK * (1 - v) ** 3 : 0 };
+}
+
+/** 대포 하나 — (x, my) = 포구 테 아랫변(= 판정 높이 MUZZLE_Y). 몸은 위로 선다: 포구 테 · 포신 · 목 · 포탑 · 매단 고리 한 획.
+ *  open 앞 절반은 폭이 펴지고 뒤 절반은 포신이 자란다 — 포구는 늘 제자리, 포탑이 그 위로 솟는다 */
+function drawCannonInk(ctx: CanvasRenderingContext2D, x: number, my: number, open: number, kick: number): void {
+  const k = Math.min(1, open * 2);
+  if (k <= 0) return;
+  const bl = 3 + 10 * Math.max(0, open * 2 - 1); // 포신 길이
+  const top = -3 - bl - 4 - 11;                   // 포탑 윗변
+  ctx.save();
+  ctx.translate(x, my - kick);
+  ctx.scale(k, 1);
+  ctx.lineWidth = CANNON_LW;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = CANNON_IRON;
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  ctx.lineTo(0, top - 5);
+  ctx.stroke();
+  for (const part of [[-11, top, 22, 11, 4], [-6, -7 - bl, 12, 4, 0], [-3.5, -3 - bl, 7, bl, 0], [-5, -3, 10, 3, 0]] as const) {
+    ctx.beginPath();
+    ctx.roundRect(part[0], part[1], part[2], part[3], part[4]);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 대포마다 처음 본 fireTicks · 지난번 값 · 쏜 적을 기억한다(엔티티 칸만으로 솟음 · 반동을 낸다) */
+const cannonSeen = new WeakMap<Cannon, { first: number; last: number; fired: boolean }>();
+
 /**
  * 대포 — **월드 패스**에서 그린다. 포구 높이 = 전기탄이 생기는 높이(BOSS.CANNON.MUZZLE_Y)라
  * 탄이 대포에서 나와 떨어지는 것으로 읽힌다. 예전엔 y=20(화면 위 클립 밖)이라 대포가 통째로 안 보였다.
@@ -1551,9 +1602,12 @@ function drawCannonEntity(ctx: CanvasRenderingContext2D, e: Cannon, groundY: num
     ctx.restore();
   }
   // 대포는 좌/중/우로 벌려 설치된다 — 레인이 아니라 e.x가 실제 위치(수직탄·스파크 발생점)
-  if (!drawAsset(ctx, entityAssetKey('cannon'), e.x, y)) {
-    ctx.drawImage(entityCache!.get('cannon')!, e.x - 12, y - 14);
-  }
+  let m = cannonSeen.get(e);
+  if (!m) cannonSeen.set(e, (m = { first: e.fireTicks, last: e.fireTicks, fired: e.fireTicks === 0 }));
+  else if (m.last > 0 && e.fireTicks <= 0 && m.last - e.fireTicks <= 3) m.fired = true; // 1 → 0(프레임이 밀려도 몇 틱 안) — 포효의 −1 건너뜀은 아님
+  m.last = e.fireTicks;
+  const pose = cannonPose(m.first - e.fireTicks, e.fireTicks, m.fired);
+  drawCannonInk(ctx, e.x, y, pose.open, pose.kick);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1588,7 +1642,6 @@ export function initSprites(): void {
   entityCache.set('shotOk', buildShotIcon(true));
   entityCache.set('shotCancel', buildShotIcon(false));
   entityCache.set('rabbit', buildRabbitIcon());
-  entityCache.set('cannon', buildCannonIcon());
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1718,24 +1771,24 @@ export function drawEntity(ctx: CanvasRenderingContext2D, e: Entity, groundY: nu
   }
 }
 
+/** 더미 단마다 돌 둘의 자리 — [아래 dx, 아래 각, 위 dx, 위 각]. 첫 단 아래 돌은 레인 가운데 · 각 0(방금 떨어진 돌이 그대로 앉는다) */
+const PILE_SLOT: ReadonlyArray<readonly [number, number, number, number]> = [[0, 0, -4, 0.1], [4, -0.06, -3, 0.08], [-3, 0.05, 4, -0.09]];
+
 /**
- * 바닥에 쌓인 화산탄 더미. 한 단의 높이 = 판정 높이(ACT2.ROCK_PILE_H) — 그림과 판정이 같은 크기다.
- * (예전엔 12px 간격 소형이라 3단이 40px로 보이는데 판정은 120px까지 먹혔다.) 돌 그림 비율은 24:20 그대로.
+ * 바닥에 쌓인 화산탄 더미. 한 단의 높이 = 판정 높이(ACT2.ROCK_PILE_H 40) — 그림과 판정이 같은 크기다.
+ * 한 단 = 원래 크기(24×20) 돌 둘을 위아래로 얹은 것(loop6 가2). 예전엔 돌 하나를 2배(48×40)로 늘려 닿는 틱에 커지고 흐렸다.
+ * n단 꼭대기 = groundY − n·40.
  */
 export function drawGroundRocks(ctx: CanvasRenderingContext2D, rocks: number, groundY: number): void {
   initSprites();
-  const cv = entityCache!.get('rock')!;
   const count = Math.min(rocks, ACT2.ROCK_STACK_MAX);
   const cx = VIEW.LANE_X[0];
   const h = ACT2.ROCK_PILE_H;
   for (let i = 0; i < count; i++) {
-    const ox = cx + (i % 2 === 0 ? -5 : 5);
-    const cy = groundY - i * h - h / 2;
-    ctx.save();
-    ctx.translate(ox, cy);
-    ctx.scale(h / 20, h / 20); // 돌 그림(24×20)을 단 높이에 맞춘다
-    if (!drawAsset(ctx, entityAssetKey('rock'), 0, 0)) ctx.drawImage(cv, -12, -10, 24, 20);
-    ctx.restore();
+    const [dx0, a0, dx1, a1] = PILE_SLOT[i % PILE_SLOT.length];
+    const base = groundY - i * h;
+    drawRock(ctx, cx + dx0, base - h / 4, a0);
+    drawRock(ctx, cx + dx1, base - (h * 3) / 4, a1, true);
   }
 }
 

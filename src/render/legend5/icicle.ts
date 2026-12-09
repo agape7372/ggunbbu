@@ -10,13 +10,16 @@
 // 갈림: 서리 = 땅 한 점에서 위로 곧게 솟는 가는 가시 부채 · 오닉스 = 사선 누름 획 하나 · 번개 = 내리꽂는 꺾인 줄기. 이쪽은 굵고 각진 결정 여럿이 한쪽으로 기운 덩이 + 산산조각.
 // 문법(불변 13): 먹 + 포인트 색 하나 · 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 원판 + 방사형 띠 · 아이콘 금지.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다. 시험에서 이 파일을 bladeFx보다 먼저 import하지 않는다.
-import { PALETTE, VIEW } from '../../config';
-import { bent, later, line, n01, pool, put, scaled, sgn, type Bit, type Recipe } from '../bladeFx';
+import { PALETTE, VIEW, WEAPON, WEAPON_INK } from '../../config';
+import type { FallingStack } from '../../core/types';
+import { bent, later, line, n01, pool, put, scaled, sgn, strokeTone, type Bit, type Recipe } from '../bladeFx';
+import { brushLine, hs, PRESS } from '../ink';
 import { follow, liteOf, moonPoint, moonPts, pathLen, swingMoon } from './geom';
 
 const TAU = Math.PI * 2;
 const UP = -Math.PI / 2;
 const INK = PALETTE.INK;
+const C_ICE = WEAPON_INK.icicle;
 const G = VIEW.GROUND_Y;
 /** 기우는 각(수직에서) — 대각이지만 화면 위로 키를 벌려고 45°보다 세운다 */
 const TILT = 0.56;
@@ -329,3 +332,77 @@ export const icicle: Recipe = {
     },
   },
 };
+
+// ── 얼린 건물 표시(loop6 가5 · 12-10) ── 가드로 튕긴 건물이 guardFreeze 틱 동안 얼어 선다(core sim). 렌더는 그 동안 건물 겉에 서리 획을 긋고,
+// 풀리면 서리가 꼬리부터 깎여 THAW 틱 안에 0이 되고 건물이 한 번 늘었다 돌아온다(chillPress). 알파로 지우지 않는다(모양으로).
+const FREEZE = WEAPON.icicle.guardFreeze ?? 18;
+/** 풀린 뒤 서리가 다 깎이는 틱 — 이 틱부터 0 */
+export const THAW = 5;
+/** 서리 박자 — left = 얼림 남은 틱(0 = 풀림) · since = 풀린 뒤 틱 · twig = 잔 가지(한 틱 늦게 나고 먼저 진다). 획 길이 몫 0~1 */
+export function frostLen(left: number, since: number, twig = false): number {
+  if (left > 0) {
+    const u = Math.min(1, Math.max(0, FREEZE - left + (twig ? 0 : 1)) / 4); // 앞 4틱에 거의 다 그어지고 버틴다
+    return 1 - (1 - u) ** 3;
+  }
+  const end = twig ? THAW - 2 : THAW;
+  return since >= end ? 0 : (1 - since / end) ** 0.8;
+}
+/** 풀린 뒤 건물 세로 배율 — 1.04로 한 번 늘었다 4틱에 돌아온다(한 봉우리) */
+export const chillPress = (since: number): number => (since >= 1 && since <= 4 ? 1 + (0.04 * (5 - since)) / 4 : 1);
+
+let cold: { st: FallingStack; tick: number } | null = null;
+/** 이 건물의 [얼림 남은 틱, 풀린 뒤 틱] — 얼지도 막 풀리지도 않았으면 null. 틱으로 세어 같은 틱에 여러 번 불러도 같다 */
+export function chillPhase(st: FallingStack, tick: number): [left: number, since: number] | null {
+  const left = st.chill ?? 0;
+  if (left > 0) {
+    cold = { st, tick };
+    return [left, 0];
+  }
+  if (cold?.st !== st) return null;
+  const since = tick - cold.tick;
+  return since <= THAW ? [0, since] : null;
+}
+
+export type ChillPaint = (ctx: CanvasRenderingContext2D, st: FallingStack, g: number, left: number, since: number) => void;
+
+/** 서리 가시 자리(획 위 0~1) — 간격이 고르지 않게 */
+const SPUR = [0.1, 0.22, 0.29, 0.47, 0.61, 0.68, 0.86];
+/**
+ * 서리 테(12-10 초안 A 채택 · B 「건물 면으로 오르는 가지」는 금 · 타격 쐐기와 같게 읽혀 버림) — 밑변 가운데(가드가 받은 자리)에서 두 모서리로,
+ * 두 모서리에서 옆변 위로 기는 먹 머리 → 얼음색 꼬리 획 넷 + 건물 안쪽으로 한쪽만 눕는 짧은 가시. 건물 상자 안 + 가장자리 몇 px.
+ * 풀리면 가시가 먼저, 줄기는 꼬리부터 깎이며 가늘어진다(알파 아님)
+ */
+function rime(ctx: CanvasRenderingContext2D, st: FallingStack, g: number, left: number, since: number): void {
+  const m = frostLen(left, since);
+  if (m <= 0) return;
+  const t = frostLen(left, since, true);
+  const w = st.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
+  const H = st.floors.reduce((n, f) => n + f.h, 0);
+  const cx = VIEW.LANE_X[0];
+  const [x0, x1, yb] = [cx - w / 2, cx + w / 2, g - st.y];
+  const side = Math.min(H * 0.6, 110);
+  // [댄 x, y, 뗀 x, y, 굵기, 안쪽 x, y, seed]
+  const runs = [
+    [cx - 8, yb - 2, x0 + 3, yb - 2, 6, 0, -1, 1],
+    [cx + 5, yb - 2, x1 - 3, yb - 2, 6, 0, -1, 2],
+    [x0 + 2, yb - 5, x0 + 2, yb - side, 5, 1, 0, 3],
+    [x1 - 2, yb - 5, x1 - 2, yb - side * 0.78, 5, -1, 0, 4],
+  ] as const;
+  for (const [ax, ay, bx, by, bw, nx, ny, sd] of runs) {
+    ctx.fillStyle = C_ICE;
+    brushLine(ctx, ax, ay, bx, by, bw * (left > 0 ? 1 : 0.4 + 0.6 * m), 0, m, 0.35, sd, 0, PRESS.flick, strokeTone(ctx, 'icicle', ax, ay, bx, by, sd));
+    if (t <= 0) continue;
+    const [dx, dy] = [bx - ax, by - ay];
+    SPUR.forEach((u, i) => {
+      if (u > m) return;
+      const len = 10 + 12 * hs(sd, i) * (1 - u * 0.4);
+      const a = Math.atan2(ny, nx) - 0.55 * Math.sign(dx * ny - dy * nx || 1); // 안쪽에서 획이 나아가는 쪽으로 눕는다
+      const [px, py] = [ax + dx * u, ay + dy * u];
+      const [qx, qy] = [px + Math.cos(a) * len, py + Math.sin(a) * len];
+      ctx.fillStyle = C_ICE;
+      brushLine(ctx, px, py, qx, qy, 3.6, 0, t, 0.15, sd * 10 + i, 0, PRESS.flick, strokeTone(ctx, 'icicle', px, py, qx, qy, sd * 10 + i));
+    });
+  }
+}
+/** 서리 그리기 — 이펙트 하네스(scripts/fx) 초안이 바꿔 끼운다 */
+export const chillArt: { draw: ChillPaint } = { draw: rime };

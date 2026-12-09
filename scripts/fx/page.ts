@@ -5,24 +5,35 @@ import { consumeEvents, drawGame, initRenderer, setFeedbackOptions, setInvulnLoo
 import { RECIPES, drawBladeFx, pool, resetBladeFx, seedBladeFx, type Recipe } from '../../src/render/bladeFx';
 import { tickEffects } from '../../src/render/effects';
 import { wazaShowState } from '../../src/render/wazaShow';
-import { greatLook } from '../../src/render/sprites';
-import { advance, makeState } from '../../src/core/sim';
+import { drawEntity, drawGroundRocks, greatLook } from '../../src/render/sprites';
+import { chillArt, chillPhase, type ChillPaint } from '../../src/render/legend5/icicle';
+import { advance, grantMercyLife, makeState } from '../../src/core/sim';
+import { startStage } from '../../src/core/stage';
 import { hurtPlayer } from '../../src/core/combat';
+import { enterAct2Phase } from '../../src/core/act2';
+import { tryHitBoss } from '../../src/core/boss';
 import { makeFloor, makeStack } from '../../src/core/building';
 import { cameraClamp } from '../../src/core/camera';
-import { VIEW } from '../../src/config';
-import type { GameState, InputFrame, Material, WazaId, WeaponId } from '../../src/core/types';
+import { PLAYER, VIEW } from '../../src/config';
+import type { Entity, GameState, InputFrame, Material, WazaId, WeaponId } from '../../src/core/types';
 
 type Draft = Partial<Recipe>;
 type Crop = [w: number, h: number, top: number];
 /** after = 이 틱까지의 사건은 건너뛴다(hit은 첫 타격 1틱을 넘기고 둘째 16틱을 잡는다) */
 /** hurt = 2틱에 다친다(피격 무적 표시 판정) — 계측은 무기 조각 대신 졸라맨 먹 화소 */
-interface Scene { floors: Material[] | null; total?: number; y?: number; gauge?: boolean; hurt?: boolean; kind: string; after?: number; off: number[]; crop: Crop; k: number }
+/** 엔티티 장면(loop6 · 화산탄 · 대포): prep = 판 차림 · each = 틱마다 손댐 · hold = 쥐고 있는 입력 · at = 사건 틱 판정(kind 대신)
+ *  ents = 계측 층 — 무기 조각 대신 이 엔티티(rock이면 더미까지)만 투명 캔버스에 그려 잰다 */
+interface Scene {
+  floors: Material[] | null; total?: number; y?: number; gauge?: boolean; hurt?: boolean; kind: string; after?: number; off: number[]; crop: Crop; k: number;
+  prep?(s: GameState): void; each?(s: GameState, t: number): void; hold?: Partial<InputFrame>; at?(s: GameState): boolean; ents?: Entity['kind'][];
+  /** 계측 층 = 얼린 건물 서리(chillArt)만 */
+  frost?: boolean;
+}
 interface Cell { label: string; cv: HTMLCanvasElement | null }
 /** gap = 이 줄 위에 더 띄울 틈(띠를 접을 때 구간 사이) */
 interface Row { name: string; cells: Cell[]; gap?: number }
 /** 한 줄 = 무기 하나(초안이 있으면 「지금」 + 초안마다 한 줄 · --invuln이면 무적 표시 두 안) */
-interface Line { name: string; w: WeaponId; draft?: Draft; look?: InvulnLook }
+interface Line { name: string; w: WeaponId; draft?: Draft; look?: InvulnLook; chill?: ChillPaint }
 export interface Opts { only?: string[]; scale?: number; gray?: boolean; waza?: WazaId; frames?: number; every?: number; cols?: number; from?: number; flash?: boolean; invuln?: boolean }
 
 // 장면 사전 — off = 사건 뒤 틱, crop = [폭, 높이, 위](논리 px), k = 시트 배율
@@ -37,7 +48,78 @@ export const S: Record<string, Scene> = {
   // 건물이 땅에 닿는다(공격 없음 → 깔림 hurt가 그 틱) · 종탑의 종을 한 번 친다(깡 = hit) — 건물 · 종 몸 반응(3판 5)
   land: { floors: ['mid', 'mid'], y: 60, kind: 'hurt', off: [0, 1, 2, 3, 4, 6, 10, 16], crop: [200, 240, 350], k: 0.9 },
   bell: { floors: ['bell'], y: 60, kind: 'hit', off: [0, 2, 4, 6, 8, 10, 12, 14], crop: [200, 240, 350], k: 0.9 },
+  // 화산탄 — 더미 한 단 위(높이 200)에서 돌 하나가 떨어져 둘째 단이 된다(가드로 받음). 사건 = 첫 틱 · 착지는 +23
+  rockland: {
+    floors: null, kind: 'rock', off: [0, 18, 20, 21, 22, 23, 24], crop: [120, 250, 375], k: 1.2, hold: { guard: true }, ents: ['rock'],
+    prep(s) { enterAct2Phase(s, 'rock'); s.groundRocks = 1; s.entities.push({ kind: 'rock', lane: 0, y: 200, vy: -300, hp: 1 }); },
+    at: () => true,
+  },
+  // 대포 하나(x 280) — 사건 = 처음 보인 틱. 솟음 0~5 · 발사 +29 · 퇴장 +53~+59
+  cannon: {
+    floors: null, kind: 'cannon', off: [0, 1, 3, 5, 28, 29, 30, 33, 40, 54, 57, 59], crop: [360, 120, 300], k: 1, hold: { guard: true }, ents: ['cannon'],
+    prep(s) { cannonBoss(s, 2); }, at: (s) => s.entities.some((e) => e.kind === 'cannon'),
+  },
+  // 가운데 대포(x 180)를 처음 보인 뒤 12틱에 두 번 베어 부순다(tryHitBoss 직접 · 점프 없이)
+  cannoncut: {
+    floors: null, kind: 'cannon', off: [0, 10, 11, 12, 13, 14, 16, 20, 26], crop: [200, 120, 300], k: 1.2, hold: { guard: true }, ents: ['cannon'],
+    prep(s) { cannonBoss(s, 1); }, at: (s) => s.entities.some((e) => e.kind === 'cannon'),
+    each(s) {
+      if (cutAt < 0 && s.entities.some((e) => e.kind === 'cannon')) cutAt = s.tick + 12;
+      if (s.tick === cutAt) { tryHitBoss(s, 0, 999); tryHitBoss(s, 0, 999); }
+    },
+  },
+  // 일어서기(loop6 가3) — 건물에 깔린 뒤 10틱에 가드로 탈출 · 깔린 채 시간 초과(목숨 줄며 풀림) · 깔려 죽고 20틱 뒤 부활. 사건 = 일어서는 틱(+0)
+  getup: {
+    floors: ['mid', 'mid'], y: 120, kind: 'pinEscape', off: [0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16], crop: [130, 150, 475], k: 1.3, hold: {},
+    prep() { pinT = -1; },
+    each(s, t) {
+      if (pinT < 0 && s.player.pose === 'pinned') pinT = t;
+      if (t === pinT + 10) s.player.bufGuard = PLAYER.INPUT_BUFFER;
+    },
+  },
+  pintime: {
+    floors: ['mid', 'mid'], y: 120, kind: 'lifeLost', off: [0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16], crop: [130, 150, 475], k: 1.3, hold: {},
+    prep() { pinT = -1; },
+    each(s, t) {
+      if (pinT < 0 && s.player.pose === 'pinned') { pinT = t; s.player.pinTick = PLAYER.PIN_REPEAT_TICKS - 10; }
+    },
+    at: (s) => pinT > 0 && s.player.pose === 'idle',
+  },
+  revive: {
+    floors: ['mid', 'mid'], y: 120, kind: 'revive', off: [0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16], crop: [130, 150, 475], k: 1.3, hold: {},
+    prep(s) { s.lives = 1; pinT = -1; },
+    each(s, t) {
+      if (pinT < 0 && s.over) pinT = t;
+      if (pinT > 0 && t === pinT + 20) grantMercyLife(s);
+    },
+    at: (s) => pinT > 0 && !s.over,
+  },
+  // 명물 몸 맞음(loop6 나5) — 견습 판 명물이 앉은 뒤 한 번 벤다. 사건 = 몸을 친 틱(hit)
+  lmwind: lmScene('2-B'),
+  lmcrane: lmScene('4-B'),
+  lmbell: lmScene('1-B'),
+  // 얼린 건물(loop6 가5) — 고드름 대검이 가드로 튕긴 건물이 18틱 얼어 섰다 풀린다. 사건 = 튕긴 틱 · 풀림 +19 · 오름 +20. 계측 = 서리 층
+  chill: { floors: ['mid', 'mid', 'mid'], y: 330, kind: 'guardBounce', off: [0, 2, 4, 8, 16, 18, 19, 20, 21, 22, 24, 26], crop: [300, 300, 300], k: 0.8, hold: { guard: true }, frost: true },
 };
+let cutAt = -1;
+let pinT = -1;
+function lmScene(id: string): Scene {
+  return {
+    floors: null, kind: 'hit', after: 130, off: [0, 1, 2, 3, 4, 6, 8], crop: [300, 440, 180], k: 0.6, hold: {},
+    prep(s) { startStage(s, { id, diff: 1, weapon: s.weapon, waza: 'tenchi', fromBoss: true }); },
+    each(s, t) {
+      s.player.invulnTicks = 999;
+      if (t === 125 && s.lm) { s.lm.st = 'sit'; s.lm.t = 0; }
+      if (t === 169) s.player.bufAttack = PLAYER.INPUT_BUFFER;
+    },
+  };
+}
+/** 2막 달 — 집행기가 대포 패턴 예고에 들어선 판. step = 몇째 대포부터(0 왼 · 1 가운데 · 2 오른) */
+function cannonBoss(s: GameState, step: number): void {
+  enterAct2Phase(s, 'moon');
+  const b = s.boss!; b.st = 'telegraph'; b.pattern = 'cannons'; b.stTick = 0; b.tier = 2; b.dmg = 160; b.y = 220; b.hittable = false; b.step = step;
+  s.lives = 9; cutAt = -1;
+}
 
 // ── 가짜 시계 · 캔버스 ───────────────────────────────────────
 let fake = 1e7;
@@ -52,6 +134,9 @@ const mctx = mcv.getContext('2d', { willReadFrequently: true })!;
 const IN: InputFrame = { jump: false, guard: false, attack: false, special: false };
 const ORIG = { ...RECIPES };
 const drafts = new Map<string, Draft>();
+/** 초안이 `export const chill`로 낸 서리 그리기 */
+const chills = new Map<string, ChillPaint>();
+const CHILL0 = chillArt.draw;
 // ponytail: renderer의 smoothCam은 export가 아니라 같은 식을 따라 센다. 사망 · 보스 격파의 slowFactor(<1)는 모른다 — 그런 장면을 넣으면 renderer에서 값을 내보내 받는다
 let cam = 0;
 
@@ -75,6 +160,7 @@ function make(w: WeaponId, sc: Scene, waza?: WazaId): GameState {
     if (sc.total) st.totalFloors = sc.total;
     s.stack = st;
   } else s.stack = null;
+  sc.prep?.(s);
   return s;
 }
 
@@ -100,26 +186,29 @@ function run(line: Line, sc: Scene, input: (t: number) => Partial<InputFrame>, o
   const shape = greatLook(line.w)?.shape;
   if (line.draft && !shape) throw new Error('초안 바꿔 끼우기는 RECIPES에 든 대검만');
   if (line.draft && shape) RECIPES[shape] = { ...ORIG[shape], ...line.draft };
+  if (line.chill) chillArt.draw = line.chill;
   try {
     const s = make(line.w, sc, opts.waza);
     let at = -1;
     for (let t = 1; t <= maxT; t++) {
       advance(s, { ...IN, ...input(t) });
-      if (sc.hurt && t === 2) hurtPlayer(s); // 2틱 — 맞기 전 한 장을 그려야 몸 연기(moveBody 움찔)가 목숨 줄어듦을 본다
+      if (sc.hurt && t === 2) hurtPlayer(s, 'shot'); // 2틱 — 맞기 전 한 장을 그려야 몸 연기(moveBody 움찔)가 목숨 줄어듦을 본다
+      sc.each?.(s, t);
       s.stackSpawnCd = Math.max(s.stackSpawnCd, 9999);
-      const hit = at < 0 && t > (sc.after ?? 0) && s.events.some((e) => e.kind === sc.kind);
+      const hit = at < 0 && t > (sc.after ?? 0) && (sc.at ? sc.at(s) : s.events.some((e) => e.kind === sc.kind));
       frame(s);
       if (sc.kind === 'idle' ? t === 1 && at < 0 : hit) at = t;
       if (onTick(s, t, at)) break;
     }
   } finally {
     if (shape) RECIPES[shape] = ORIG[shape];
+    chillArt.draw = CHILL0;
     setInvulnLook('blink');
   }
 }
 
 /** 장면 입력 — 본보기와 같다(hit은 둘째 타격 16틱을 잡는다) */
-const inputOf = (name: string) => (t: number): Partial<InputFrame> => ({
+const inputOf = (name: string) => (t: number): Partial<InputFrame> => S[name]?.hold ?? ({
   attack: name !== 'special' && name !== 'aura' && name !== 'hurt' && name !== 'land' && (t === 1 || (name === 'hit' && t === 16)),
   special: name === 'special' && t === 4,
 });
@@ -184,7 +273,7 @@ function lines(weapons: WeaponId[], draftNames: string[], opts: Opts = {}): Line
   if (weapons.length !== 1) throw new Error('초안을 줄 땐 --weapons에 무기 하나만');
   const w = weapons[0];
   if (!greatLook(w)) throw new Error(`초안 바꿔 끼우기는 RECIPES에 든 대검만(${w}는 대검이 아니다)`);
-  return [{ name: '지금', w }, ...draftNames.map((n) => ({ name: n, w, draft: drafts.get(n)! }))];
+  return [{ name: '지금', w }, ...draftNames.map((n) => ({ name: n, w, draft: drafts.get(n)!, chill: chills.get(n) }))];
 }
 
 // ── 바깥(fx.mjs)이 부르는 것 ─────────────────────────────────
@@ -193,10 +282,11 @@ function lines(weapons: WeaponId[], draftNames: string[], opts: Opts = {}): Line
 export async function loadDrafts(paths: string[]): Promise<string[]> {
   const names: string[] = [];
   for (const p of paths) {
-    const m = (await import(/* @vite-ignore */ '/' + p)) as { default?: Draft };
-    if (!m.default || typeof m.default !== 'object') throw new Error(`초안 ${p}에 export default 레시피가 없다`);
+    const m = (await import(/* @vite-ignore */ '/' + p)) as { default?: Draft; chill?: ChillPaint };
+    if (!m.chill && (!m.default || typeof m.default !== 'object')) throw new Error(`초안 ${p}에 export default 레시피(또는 export const chill)가 없다`);
     const name = p.split('?')[0].split('/').pop()!.replace(/\.[^.]+$/, ''); // ?t=<mtime>은 바깥이 붙인다(고친 초안을 새로 싣게)
-    drafts.set(name, m.default);
+    drafts.set(name, m.default ?? {});
+    if (m.chill) chills.set(name, m.chill);
     names.push(name);
   }
   return names;
@@ -220,6 +310,30 @@ function measure(): { area: number; w: number; h: number } {
   mctx.setTransform(1, 0, 0, 1, 0, 0);
   mctx.clearRect(0, 0, mcv.width, mcv.height);
   drawBladeFx(mctx, cam);
+  const d = mctx.getImageData(0, 0, mcv.width, mcv.height).data;
+  return countBox(d, mcv.width, (i) => d[i + 3] !== 0);
+}
+
+/** 엔티티 층 — 고른 종류만(화산탄이면 바닥 더미까지) 투명 캔버스에 그려 잰다. 화면 흔들림은 빼고 카메라만 */
+function measureEnts(s: GameState, kinds: Entity['kind'][]): { area: number; w: number; h: number } {
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.clearRect(0, 0, mcv.width, mcv.height);
+  mctx.translate(0, cam);
+  if (kinds.includes('rock')) drawGroundRocks(mctx, s.groundRocks, VIEW.GROUND_Y);
+  for (const e of s.entities) if (kinds.includes(e.kind)) drawEntity(mctx, e, VIEW.GROUND_Y);
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  const d = mctx.getImageData(0, 0, mcv.width, mcv.height).data;
+  return countBox(d, mcv.width, (i) => d[i + 3] !== 0);
+}
+
+/** 얼린 건물 서리 층만(풀림 늘어남 · 흔들림은 빼고 카메라만) */
+function measureFrost(s: GameState): { area: number; w: number; h: number } {
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.clearRect(0, 0, mcv.width, mcv.height);
+  mctx.translate(0, cam);
+  const ph = s.stack && chillPhase(s.stack, s.tick);
+  if (ph) chillArt.draw(mctx, s.stack!, VIEW.GROUND_Y, ph[0], ph[1]);
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
   const d = mctx.getImageData(0, 0, mcv.width, mcv.height).data;
   return countBox(d, mcv.width, (i) => d[i + 3] !== 0);
 }
@@ -313,7 +427,7 @@ export function stripPng(weapons: WeaponId[], name: string, draftNames: string[]
       const d = t - at;
       if (d >= F && (d - F) % K === 0) {
         const c = crop(s, sc.crop, 1);
-        shots.push({ cv: c, f: { t: d, ...(sc.hurt ? inkArea(c) : measure()), births: born } });
+        shots.push({ cv: c, f: { t: d, ...(sc.hurt ? inkArea(c) : sc.frost ? measureFrost(s) : sc.ents ? measureEnts(s, sc.ents) : measure()), births: born } });
         born = 0;
       }
       return shots.length >= N;
