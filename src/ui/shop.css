@@ -167,6 +167,9 @@
   height: 158px;
   padding-bottom: 4px;
 }
+/* 누름 — 전환 없이 바로 줄어든다(style.css .btn · .inkseal 관례). 단추에만(같은 이름 div · span 제외) */
+/* scale은 등장 popup(fill both)이 쥐고 있어 transform으로 준다 */
+button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 
 /* 칼 그림 상자 — 희귀는 잔상 사본, 전설은 섬광이 같은 상자 안에서 칼을 가로지른다 */
 .sh-pw { position: relative; flex: 0 1 auto; min-height: 0; width: 44px; height: 110px; margin-bottom: 2px; }
@@ -320,6 +323,7 @@
   color: var(--ink);
 }
 .sh-tabs .sh-tab.on { background: var(--ink); color: var(--paper); }
+.sh-tabs button.sh-tab:active { scale: 0.96; }
 
 /* ── 꾸러미 — 맨 위 고정 묶음 · 그림 탭 줄 · 먹판 패널 · 정사각 칸 격자 · 세로 줄. 둥근 모서리 · 그림자 · 알약 없음 ── */
 .pk { display: flex; flex-direction: column; gap: 12px; padding: 6px 0 8px; font-family: var(--sans); color: var(--ink); }
@@ -366,6 +370,7 @@
 .pk-tab .gd { width: 30px; height: 30px; }
 .pk-tab.on { color: var(--ink); font-weight: 900; }
 .pk-tab.on::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 6px; background: var(--ink); clip-path: var(--sealclip2); }
+button.pk-tab:active { scale: 0.96; }
 .pk-dot { position: absolute; left: calc(50% + 9px); top: 1px; width: 11px; height: 11px; background: var(--seal); clip-path: var(--sealclip2); }
 
 .pk-view { display: flex; flex-direction: column; gap: 10px; }
@@ -451,6 +456,7 @@
 /* 세로 줄 — 왼쪽 그림(값이 클수록 큼) · 가운데 큰 수 · 오른쪽 가격 */
 .pk-rows { display: flex; flex-direction: column; gap: 8px; }
 .pk-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 72px; padding: 5px 14px 5px 10px; border: 0; background: none; color: var(--ink); font-family: var(--sans); text-align: left; }
+button.pk-row:active:not(:disabled) { scale: 0.97; } /* 줄 단추만 — 같은 이름 div(묶음 목록)는 안 줄어든다 */
 .pk-rart { display: flex; align-items: center; justify-content: center; width: 68px; height: 60px; }
 .pk-rart .gd { width: 40px; height: 40px; }
 .pk-row.t2 .pk-rart .gd { width: 48px; height: 48px; }

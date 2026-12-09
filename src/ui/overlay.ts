@@ -791,13 +791,14 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       swap();
       return;
     }
+    hang.style.removeProperty('transition'); // 빠지는 쪽 = style.css .hf-hang 의 ease-in(가속해 나감)
     hang.style.translate = `${-dir * 260}px 0`;
     slideT = window.setTimeout(() => {
       swap();
       hang.style.transition = 'none';
       hang.style.translate = `${dir * 260}px 0`;
       void hang.offsetWidth;
-      hang.style.removeProperty('transition');
+      hang.style.transition = 'translate 80ms ease-out'; // 들어오는 쪽은 감속해 선다(ease-in이면 제자리에서 툭 멈춘다)
       hang.style.translate = '0px 0px';
     }, 80);
   }
@@ -856,7 +857,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     $('modal-x').hidden = o.closable === false;
     // 누를 것(시작 · 지우기)은 주홍, 돈을 내는 것은 금, 나머지는 테두리. 닫는 길도 같은 크기다
     const cls = (k: ModalAction['kind']): string => (k === 'cta' || k === 'danger' ? ' cta' : k === 'pay' ? ' pay' : '');
-    $('modal-actions').innerHTML = o.actions.map((a) => `<button type="button" class="btn${cls(a.kind)}" data-act="${a.act}">${a.label}</button>`).join('');
+    $('modal-actions').innerHTML = o.actions.map((a) => `<button type="button" class="btn${cls(a.kind)}" data-act="${a.act}"${a.kind === 'cta' ? ' data-key-ok' : ''}>${a.label}</button>`).join('');
     if ($('modal').hidden) {
       const a = document.activeElement;
       modalFrom = a instanceof HTMLElement && a !== document.body ? a : null;
@@ -1110,6 +1111,22 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   $('modal').addEventListener('click', (e) => {
     if (e.target === e.currentTarget && !howtoFirst) closeModal();
   });
+
+  // 창 키보드: Enter · Z = 창의 주홍 단추(출근부 받기 · 시작 장비 시작 …). Esc = 닫기(scenes handleBack).
+  // 돈 내기(pay) · 지우기(danger)는 손으로만 — data-key-ok는 cta에만 붙는다. 초점이 다른 단추에 있으면 Enter는 그 단추(브라우저 기본).
+  // 문서 capture에서 받아 멈춘다 — window의 게임 입력(input.ts Z = 공격)이 창이 닫힌 뒤 홈 공격 키로 새지 않게
+  document.addEventListener('keydown', (e) => {
+    const md = $('modal');
+    if (md.hidden || md.inert || (e.code !== 'KeyZ' && e.code !== 'Enter' && e.code !== 'NumpadEnter')) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (t?.closest('input, textarea, [contenteditable="true"]')) return;
+    if (e.code !== 'KeyZ' && t?.closest('button, a, summary')) return;
+    const ok = $('modal-actions').querySelector<HTMLButtonElement>('[data-key-ok]');
+    if (!ok) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) ok.click();
+  }, true);
 
   /** 굴리는 중인 결과 숫자를 끝 값으로 — 누름 · 화면 떠남. 게이트(키 잠금)는 건드리지 않는다 */
   let rollEnd: (() => void) | null = null;

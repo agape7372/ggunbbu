@@ -29,6 +29,11 @@ export interface TouchInput {
    * null = 모두 그대로. 메뉴 얼굴이 떠 있는 동안은 값만 받아 둔다
    */
   setFocus(keys: readonly TouchAction[] | null): void;
+  /**
+   * 거부(필살 게이지 부족 · 가드 게이지 부족 · 가드 깨짐) — 그 키에 일시 클래스 `deny`를 얹는다(얼굴은 안 바꾼다, DECISIONS 16).
+   * 소리 · 진동 · 흔들림을 다 꺼도 보이는 한 봉우리. 메뉴 얼굴이면 무시
+   */
+  deny(action: TouchAction): void;
   /** 필살 게이지 충전 완료 → 마름모 테두리가 굵어지고 글씨가 뒤집힌다 */
   setSpecialReady(ready: boolean): void;
   /** 필살 게이지(0~100) — 마름모 안 먹 높이. 정수가 바뀔 때만 쓴다 */
@@ -77,6 +82,8 @@ const BUTTON_PINNED_LABEL = '탈출';
 /** 같은 탭이 pointer + 호환 mouse로 두 번 들어오는 기기용 */
 const GHOST_MOUSE_MS = 650;
 const DUP_DOWN_MS = 32;
+/** 거부 표시(.tbtn.deny)를 다는 시간 — style.css @keyframes deny 140ms보다 조금 길게 */
+const DENY_MS = 160;
 
 interface PointerBind {
   action: TouchAction;
@@ -102,6 +109,7 @@ export function initTouchLayer(container: HTMLElement): TouchInput {
     jump: [], guard: [], attack: [], special: [],
   };
   const lastDownAt = new Map<string, number>();
+  const denyTimer: Partial<Record<TouchAction, ReturnType<typeof setTimeout>>> = {};
 
   let firstGestureCallback: (() => void) | null = null;
   let firstGestureFired = false;
@@ -375,6 +383,18 @@ export function initTouchLayer(container: HTMLElement): TouchInput {
       hintKey = key;
       hint = keys && keys.length ? keys : null;
       if (!faces) paintHint();
+    },
+
+    deny(action: TouchAction) {
+      if (faces) return;
+      clearTimeout(denyTimer[action]);
+      for (const btn of buttonsByAction[action]) {
+        btn.classList.remove('deny');
+        void btn.offsetWidth; // 연달아 거부되면 봉우리를 처음부터 다시
+        btn.classList.add('deny');
+      }
+      // 동작 줄이기면 애니메이션이 꺼져 animationend가 안 온다 — 시간으로 뗀다(style.css .tbtn.deny 140ms와 짝)
+      denyTimer[action] = setTimeout(() => { for (const btn of buttonsByAction[action]) btn.classList.remove('deny'); }, DENY_MS);
     },
 
     setSpecialReady(next: boolean) {

@@ -167,6 +167,8 @@ export function createApp(
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
   let teachFreeze = 0;
   let teachPulse = 0;
+  let denyKey: 'guard' | 'special' = 'guard'; // 거부 반응을 얹을 키(마지막 필살 · 가드 누름)
+  let denyGuardWas = false;
   let teachDue = false; // 깔린 채 목숨을 잃었다 — 가르침은 깔림이 풀린 첫 틱(가운데 키가 다시 「가드」 얼굴)에
   let trainingSay = ''; // 튜토리얼 담당자가 마지막으로 한 대사 — 바뀌면 무전 소리
   let storyLock = 0; // 이야기 판에 들어선 직후 연타로 넘어가지 않게 잠그는 틱
@@ -1691,9 +1693,10 @@ export function createApp(
     else document.addEventListener('visibilitychange', () => location.reload(), { once: true });
   });
 
-  // 웹에서 폰을 가로로 눕히면 「세로로 돌려 주세요」 판이 덮는다(style.css) — 그 뒤에서 판이 흘러가지 않게 멈춘다
-  window.matchMedia?.('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)')
-    .addEventListener?.('change', (e) => { if (e.matches) enterPause(); });
+  // 웹에서 폰을 가로로 눕히면 「세로로 돌려 주세요」 판이 덮는다(style.css) — 그 뒤에서 판이 흘러가지 않게 멈춘다.
+  // 바뀌는 순간(change)만 보면 이야기 컷 중에 눕힌 채 판으로 넘어갈 때 놓친다 → update()의 story · play도 매 틱 이 값을 본다
+  const sideways = window.matchMedia?.('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+  sideways?.addEventListener?.('change', (e) => { if (e.matches) enterPause(); });
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
@@ -1756,6 +1759,7 @@ export function createApp(
         break;
       }
       case 'story': {
+        if (sideways?.matches) break; // 가로 판에 덮인 동안 컷도 선다 — 세로로 돌리면 남은 컷부터
         if (storyLock > 0) storyLock -= 1;
         overlayTicks -= 1;
         if (overlayTicks <= 0) skipStory();
@@ -1763,6 +1767,7 @@ export function createApp(
         break;
       }
       case 'play': {
+        if (sideways?.matches) { enterPause(); break; } // 가로인 채로 판에 들어왔다(컷이 끝남 · 키보드 재개) — 첫 틱 전에 멈춘다
         const s = state!;
         if (teachFreeze > 0) {
           // 평생 첫 목숨 손실 — 판을 잠깐 세워 가드를 가르친다. 캔버스는 그 장면 그대로 (C1)
@@ -1779,7 +1784,13 @@ export function createApp(
         const wasMode = s.mode;
         const wasPhase = s.act2Phase;
         // 현장 조건 쪽지를 손가락으로 눌렀다 — 그 쪽 키를 누른 것으로 넣는다(결정적 입력 · 손 놓음 셈 그대로)
+        // 거부 사건(guardDenied)은 필살 · 가드가 같은 이름이라 어느 키인지 마지막 누름으로 가린다
+        // ponytail: 마지막 누름 어림 — core 사건에 키가 붙으면(guardDenied.key) 그걸 읽는다
+        if (f.special) denyKey = 'special';
+        else if (f.guard && !denyGuardWas) denyKey = 'guard';
+        denyGuardWas = f.guard;
         advance(s, dk && s.perk?.offer ? { ...f, [dk]: true } : f);
+        if (s.events.some((e) => e.kind === 'guardDenied')) touch?.deny(s.player.pose === 'guardBreak' ? 'guard' : denyKey);
         if (debug && !run) settleDebug(s);
         if (inTraining) trainingTick(s);
         else noteMissions(s); // 교육판은 재화 · 평생 기록 · 미션에 안 센다
