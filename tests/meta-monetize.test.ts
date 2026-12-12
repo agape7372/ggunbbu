@@ -89,7 +89,7 @@ describe('시작 장비', () => {
 describe('상품 지급', () => {
   it('가격은 900원부터 단계로 오른다', () => {
     const prices = [...new Set(SKUS.map((s) => s.krw))].sort((a, b) => a - b);
-    expect(prices).toEqual([900, 1900, 2900, 4900, 9900]);
+    expect(prices).toEqual([900, 1900, 2900, 4900, 9900, 14900]);
   });
 
   it('같은 토큰은 두 번 안 준다', () => {

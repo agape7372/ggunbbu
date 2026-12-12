@@ -241,7 +241,7 @@ describe('값어치 · 효율', () => {
 
   it('따로 파는 것만 더한다 — 전용 꾸미기 · 기본 무기는 값에 안 든다', () => {
     expect(worthWon(skuById('rookie_pack')!)).toBe(5100); // 궤도조각 120 + 장비 225 + 먼지 1,000
-    expect(worthWon(skuById('king_set')!)).toBe(16400); // 궤도조각 500 + 파는 꾸미기 여섯(240) + 마스크 10개 묶음 + 광고 없는 현장. 무기는 없다
+    expect(worthWon(skuById('king_set')!)).toBe(26400); // 궤도조각 500 + 파는 꾸미기 여섯(240) + 마스크 10개 묶음 + 광고 없는 현장. 무기는 없다
   });
 
   it('특근은 갈 수 있는 칸만큼만 값을 말한다', () => {
@@ -266,8 +266,8 @@ describe('값어치 · 효율', () => {
     expect(effPct(skuById('toolbox_sale')!)).toBe(478);
     expect(effPct(skuById('rookie_sale')!)).toBe(567);
     expect(effPct(skuById('toolbox')!)).toBe(226);
-    expect(effPct(skuById('king_set')!)).toBe(166);
-    expect(effPct(skuById('season_pass')!)).toBe(212);
+    expect(effPct(skuById('king_set')!)).toBe(267);
+    expect(effPct(skuById('season_pass')!)).toBe(253);
     expect(effPct(skuById('rookie_pack')!)).toBe(176);
     for (const id of ['no_ads', 'orbit_l', 'dust_l', 'mask_3'] as const) expect(effPct(skuById(id)!)).toBe(0);
   });
@@ -339,12 +339,12 @@ describe('새 꾸미기 저장', () => {
 describe('효율 값 표 — 열일곱 상품 (11-09 재정비)', () => {
   // 실행 출력으로 박은 값(tmp/overhaul/eff.ts). 재화 · 마스크 · 광고 없음 단품은 값 0(인장 없음).
   const TABLE: Record<string, [krw: number, worth: number, eff: number]> = {
-    orbit_s: [900, 0, 0], dust_s: [900, 0, 0], mask_1: [900, 0, 0],
+    orbit_s: [900, 0, 0], dust_s: [900, 0, 0], mask_1: [1900, 0, 0],
     rookie_sale: [900, 5100, 567], toolbox_sale: [900, 4300, 478],
-    toolbox: [1900, 4300, 226], mask_3: [1900, 0, 0],
+    toolbox: [1900, 4300, 226], mask_3: [4900, 0, 0],
     rookie_pack: [2900, 5100, 176], no_ads: [2900, 0, 0], orbit_m: [2900, 0, 0], dust_m: [2900, 0, 0],
-    salary: [4900, 33800, 690], season_pass: [4900, 10400, 212], orbit_l: [4900, 0, 0], dust_l: [4900, 0, 0], mask_10: [4900, 0, 0],
-    king_set: [9900, 16400, 166],
+    salary: [4900, 33800, 690], season_pass: [4900, 12400, 253], orbit_l: [4900, 0, 0], dust_l: [4900, 0, 0], mask_10: [14900, 0, 0],
+    king_set: [9900, 26400, 267],
   };
 
   it('열일곱 상품이 표와 한 줄도 어긋나지 않는다', () => {
@@ -356,11 +356,11 @@ describe('효율 값 표 — 열일곱 상품 (11-09 재정비)', () => {
     }
   });
 
-  it('철거왕 세트 = 파는 꾸미기 여섯(궤도조각 240) + 궤도조각 500 + 마스크 10개 + 광고 없음, 약 166%', () => {
+  it('철거왕 세트 = 파는 꾸미기 여섯(궤도조각 240) + 궤도조각 500 + 마스크 10개 + 광고 없음, 약 267%', () => {
     const orbit = (240 + 500) * ORBIT_WON;
     const mask = 10 * (skuById('mask_10')!.krw / 10);
     expect(worthWon(skuById('king_set')!)).toBe(Math.floor((orbit + mask + skuById('no_ads')!.krw) / 100) * 100);
-    expect(effPct(skuById('king_set')!)).toBe(166);
+    expect(effPct(skuById('king_set')!)).toBe(267);
   });
 });
 
@@ -374,17 +374,17 @@ describe('가진 것은 값에서 뺀다', () => {
   });
 
   it('이미 가진 꾸미기는 그 궤도조각 값(40)을 뺀다. 값이 없는 전용 꾸미기는 그대로', () => {
-    expect(worthWon(king())).toBe(16400);
-    expect(worthWon(king(), RUNGS, { owned: ['amber'] })).toBe(15900); // 740 - 40 = 700개분
-    expect(worthWon(king(), RUNGS, { owned: SOLD_LOOKS })).toBe(13600); // 500개분 + 마스크 + 광고 없음
-    expect(worthWon(king(), RUNGS, { owned: ['crown', 'royal', 'gilt', 'arc', 'rivet', 'coverall'] })).toBe(16400);
+    expect(worthWon(king())).toBe(26400);
+    expect(worthWon(king(), RUNGS, { owned: ['amber'] })).toBe(25900); // 740 - 40 = 700개분
+    expect(worthWon(king(), RUNGS, { owned: SOLD_LOOKS })).toBe(23600); // 500개분 + 마스크 + 광고 없음
+    expect(worthWon(king(), RUNGS, { owned: ['crown', 'royal', 'gilt', 'arc', 'rivet', 'coverall'] })).toBe(26400);
   });
 
   it('이미 받은 광고 없음은 광고 없는 현장 값을 뺀다', () => {
-    expect(worthWon(king())).toBe(16400);
-    expect(worthWon(king(), RUNGS, { noAds: true })).toBe(13500); // 16,400 - 2,900
-    expect(worthWon(king(), RUNGS, { owned: SOLD_LOOKS, noAds: true })).toBe(10700);
-    expect(effPct(king(), RUNGS, { owned: SOLD_LOOKS, noAds: true })).toBe(0); // 108% — 인장 없음(「전용」)
+    expect(worthWon(king())).toBe(26400);
+    expect(worthWon(king(), RUNGS, { noAds: true })).toBe(23500); // 26,400 - 2,900
+    expect(worthWon(king(), RUNGS, { owned: SOLD_LOOKS, noAds: true })).toBe(20700);
+    expect(effPct(king(), RUNGS, { owned: SOLD_LOOKS, noAds: true })).toBe(209); // 20,700 ÷ 9,900 — 마스크 값(8판 ₩14,900 묶음)이 커 가진 걸 빼도 인장이 남는다
   });
 
   it('가진 것이 없는 상품은 안 바뀐다 — 재화 · 월급 · 도구함', () => {
@@ -404,10 +404,10 @@ describe('가진 것은 값에서 뺀다', () => {
     const real = k.krw;
     try {
       const have = { ...buyer(), owned: [...SOLD_LOOKS], noAds: true };
-      expect(soldOut(have, 'king_set')).toBe(false); // 10,700 ≥ 9,900
-      k.krw = 11000; // 가격을 올려 문턱을 넘긴다
+      expect(soldOut(have, 'king_set')).toBe(false); // 20,700 ≥ 9,900
+      k.krw = 21000; // 가격을 올려 문턱을 넘긴다
       expect(soldOut(have, 'king_set')).toBe(true);
-      expect(soldOut({ ...buyer(), owned: [], noAds: false }, 'king_set')).toBe(false); // 16,400 ≥ 11,000
+      expect(soldOut({ ...buyer(), owned: [], noAds: false }, 'king_set')).toBe(false); // 26,400 ≥ 21,000
     } finally {
       k.krw = real;
     }

@@ -63,11 +63,11 @@ const LOOKS_SOLD = ['amber', 'slate', 'rebar', 'crescent', 'stamp', 'orbit', 'co
 export const SKUS: readonly Sku[] = [
   { id: 'orbit_s', krw: 900, title: '궤도조각 소', orbit: 60, firstDouble: true },
   { id: 'dust_s', krw: 900, title: '먼지 한 삽', dust: 600, firstDouble: true },
-  { id: 'mask_1', krw: 900, title: '마스크 1개', masks: 1 },
+  { id: 'mask_1', krw: 1900, title: '마스크 1개', masks: 1 },
   { id: 'rookie_sale', krw: 900, title: '신입 특가', ...ROOKIE, once: true, sale: true },
   { id: 'toolbox_sale', krw: 900, title: '도구함 특가', items: TOOLBOX_ITEMS, sale: true },
   { id: 'toolbox', krw: 1900, title: '현장 도구함', items: TOOLBOX_ITEMS },
-  { id: 'mask_3', krw: 1900, title: '마스크 3개', masks: 3 },
+  { id: 'mask_3', krw: 4900, title: '마스크 3개', masks: 3 },
   { id: 'rookie_pack', krw: 2900, title: '신입 꾸러미', ...ROOKIE, once: true },
   { id: 'no_ads', krw: 2900, title: '광고 없는 현장', noAds: true, once: true },
   { id: 'orbit_m', krw: 2900, title: '궤도조각 중', orbit: 220, firstDouble: true },
@@ -76,7 +76,7 @@ export const SKUS: readonly Sku[] = [
   { id: 'season_pass', krw: 4900, title: '특근 수당', pass: true },
   { id: 'orbit_l', krw: 4900, title: '궤도조각 대', orbit: 420, firstDouble: true },
   { id: 'dust_l', krw: 4900, title: '먼지 한 트럭', dust: 4200, firstDouble: true },
-  { id: 'mask_10', krw: 4900, title: '마스크 10개', masks: 10 },
+  { id: 'mask_10', krw: 14900, title: '마스크 10개', masks: 10 },
   {
     id: 'king_set', krw: 9900, title: '철거왕 세트',
     orbit: 500, owns: LOOKS_SOLD, masks: 10, noAds: true, once: true,
