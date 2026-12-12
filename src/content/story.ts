@@ -14,12 +14,12 @@ export const CHAPTER_LINES: readonly (readonly string[])[] = [
   [
     REGIONS[1].headline + '.',
     `「${BOSS_NAME}」가 던진다.`,
-    '건물이 먼저 떨어진다.',
+    '기와가 먼저 떨어진다.', // 구역 얼굴 — 2구역부터 건물 사이에 기와(7판 나1 · 나2)
   ],
   [
     REGIONS[2].headline + '.',
     `무면허 철거는 ${HERO}.`,
-    '자격증은 없다.',
+    '번개는 막지 말고 벤다.', // 구역 얼굴 — 3구역부터 번개(가드 불가)
   ],
   [
     REGIONS[3].headline + '.',

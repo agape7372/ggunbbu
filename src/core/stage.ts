@@ -12,7 +12,7 @@ import { rngSkip } from './rng';
 import { STAGES, type SecretId, type StageDef } from './stages';
 import { makeFloor, makeStack } from './building';
 import { holdSpawn, spawnTopY } from './camera';
-import { spawnBolt, stepEntities } from './act2';
+import { liveHazard, spawnBolt, stepEntities } from './act2';
 import { initBoss, stepBoss } from './boss';
 import { initLandmark, stepLandmark } from './landmark';
 
@@ -138,8 +138,7 @@ function countKind(s: GameState, kind: 'bolt'): number {
 
 /** 앞 걸음이 아직 판에 있나 — 격파 잔해(remnant)는 무해한 연출이라 안 센다 */
 function busy(s: GameState): boolean {
-  if (s.stack) return true;
-  return s.entities.some((e) => e.kind === 'bolt' || e.kind === 'shot' || (e.kind === 'rock' && !e.remnant));
+  return !!s.stack || liveHazard(s);
 }
 
 function stepScript(s: GameState): void {

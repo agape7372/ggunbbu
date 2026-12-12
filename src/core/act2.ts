@@ -154,6 +154,11 @@ function stepRockSpawner(s: GameState, c: { rocks: number; cd: number; t: number
   c.cd = Math.round(ACT2.ROCK_GAP_START + (ACT2.ROCK_GAP_END - ACT2.ROCK_GAP_START) * k);
 }
 
+/** 판에 아직 위험물이 있나 — 번개 · 전기탄 · 화산탄(격파 잔해는 무해한 연출이라 안 센다) */
+export function liveHazard(s: GameState): boolean {
+  return s.entities.some((e) => e.kind === 'bolt' || e.kind === 'shot' || (e.kind === 'rock' && !e.remnant));
+}
+
 // ── 엔티티 스테핑 (번개/화산탄/전기탄 — 드론·대포는 boss.ts) ────
 export function stepEntities(s: GameState): void {
   const remove: number[] = [];
@@ -188,7 +193,8 @@ export function stepEntities(s: GameState): void {
           if (s.player.y <= 4 && !guardActive(s.player) && s.player.pose !== 'pinned') {
             hurtPlayer(s, 'rock');
           }
-          if (s.groundRocks < ACT2.ROCK_STACK_MAX) s.groundRocks += 1;
+          // 1막(구역 위험물 기와)엔 더미가 안 쌓인다 — 더미가 건물 밑동 베기를 먹어 못 깨고 깔리기를 되풀이했다(7판 나1 반론)
+          if (s.mode !== 'act1' && s.groundRocks < ACT2.ROCK_STACK_MAX) s.groundRocks += 1;
           s.events.push({ kind: 'land', lane: e.lane });
           remove.push(i);
         }

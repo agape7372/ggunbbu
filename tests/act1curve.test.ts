@@ -11,6 +11,8 @@ function act1Policy(s: GameState): InputFrame {
   const i: InputFrame = { ...EMPTY_INPUT };
   const p = s.player;
   if (p.pose === 'pinned') { i.guard = true; return i; }
+  // 구역 위험물 기와(7판 나1) — 건물과 같은 비상 가드. 연타만으론 떨어지는 돌이 공격 틈으로 빠진다
+  if (p.y <= 0 && s.entities.some((e) => e.kind === 'rock' && !e.remnant && e.vy < 0 && e.y < 90)) { i.guard = true; return i; }
   const st = s.stack;
   if (!st) { i.attack = true; return i; }
   if (p.y <= 0 && st.vy < 0 && st.y <= 56 && s.guardGauge >= 25) i.guard = true;

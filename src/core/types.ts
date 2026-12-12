@@ -459,6 +459,8 @@ export interface GameState {
   weapon: WeaponId;
   /** 이번 판 1막·토코톤 완파 수 — 보급 상자 주기 */
   drops: number;
+  /** 건물 사이 번개(7판 나1)를 마지막으로 뽑은 drops — 건물 사이 한 번만 뽑는다 */
+  hazDrops: number;
   /** 안전모를 쓰고 있다 — 다음 깔림 1회를 막는다. 2막에 들어가면 벗는다 */
   hat: boolean;
   /** 무기 pinSave(굴착 드릴)에서 쓰고 아직 다시 안 찬 수 */

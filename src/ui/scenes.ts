@@ -1935,7 +1935,7 @@ export function createApp(
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
       if (e.kind === 'hatBreak') runHatBreaks += 1;
       if (e.kind === 'lifeLost') runLoss = e.why;
-      if (e.kind === 'lifeLost' && !s.over && !save.guardTaught) {
+      if (e.kind === 'lifeLost' && e.why !== 'bolt' && !s.over && !save.guardTaught) { // 번개는 가드로 못 막는다 — 가드 교육을 걸지 않는다
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }

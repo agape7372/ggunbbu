@@ -2,10 +2,11 @@
 
 import type { Floor, GameState, Material, StackVary, Theme } from './types';
 import { makeFloor, makeStack } from './building';
-import { rand } from './rng';
+import { rand, rngNext } from './rng';
+import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { extraFloors } from './perks';
-import { ACT1, ARCADE_VARY, GIMMICK, STAGE } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, STAGE, VIEW } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -71,14 +72,44 @@ export function spawnAct1Building(s: GameState): void {
   if (vary) s.stack.vary = vary;
 }
 
-/** 변종 추첨 — 난수 셋(빠름 · 성급 · 붙어 옴)을 늘 같은 수만큼 뽑는다. 확률은 구역 표 [들머리, 끝]을 구역 안 p로 잇는다 */
-export function rollVary(s: GameState, pc: number): StackVary | undefined {
+/** 구역 index와 구역 안 진행 k(0~1) — 변종 · 위험물 표가 [들머리, 끝]을 k로 잇는다 */
+function zoneAt(pc: number): { ch: number; k: number } {
   const ch = chapterOf(pc);
   const lo = ch === 0 ? 0 : ACT1.CHAPTER_BOUNDS[ch - 1];
   const hi = ch < ACT1.CHAPTER_BOUNDS.length ? ACT1.CHAPTER_BOUNDS[ch] : 1;
-  const k = Math.min(1, Math.max(0, (pc - lo) / (hi - lo)));
+  return { ch, k: Math.min(1, Math.max(0, (pc - lo) / (hi - lo))) };
+}
+const lerp = (x: readonly [number, number], k: number): number => x[0] + (x[1] - x[0]) * k;
+
+/** 구역 위험물이 나오는 판 — 아케이드 1막(기믹 없음) · CALM 뒤 */
+const hazardOn = (s: GameState): boolean => s.mode === 'act1' && s.gimmick === 'none' && s.drops >= ARCADE_VARY.CALM;
+
+/** 구역 위험물 — 건물 사이 첫 틱에 한 번 뽑는다(s.hazDrops). 기와 · 번개 둘 중 하나가 다음 건물보다 먼저 온다.
+ *  건물과 같이 내면 기와가 건물 몸통 안에 겹쳐 떨어졌다 — 타격이 건물보다 기와를 먼저 잡아 밑동을 못 베고 깔렸다(7판 나1).
+ *  본 난수 줄은 읽기만 하고 안 돌린다: 위험물이 있든 없든 건물 · 변종 줄이 같은 차례로 나온다 */
+export function spawnHazard(s: GameState): void {
+  if (!hazardOn(s) || s.hazDrops === s.drops) return;
+  s.hazDrops = s.drops;
+  const { ch, k } = zoneAt(Math.min(s.p, 1));
+  const r = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x9e3779b9)).value;
+  const rock = lerp(ARCADE_HAZARD.RATE[ch].rock, k);
+  if (r < rock) {
+    // 지시서 「R2」 걸음과 같은 간격 · 배율 — 공중에서 베거나 가드로 받는다(1막엔 더미가 안 쌓인다)
+    for (let i = 0; i < ARCADE_HAZARD.ROCKS; i++) {
+      s.entities.push({ kind: 'rock', lane: 0, y: VIEW.H + i * STAGE.ROCK_SPACING, vy: 0, hp: ACT2.ROCK_HP, fall: STAGE.ROCK_FALL[1] });
+    }
+    s.events.push({ kind: 'boltCue', lane: 0 });
+  } else if (r < rock + lerp(ARCADE_HAZARD.RATE[ch].bolt, k)) {
+    const n = k >= ARCADE_HAZARD.BOLT2_FROM ? 2 : 1;
+    for (let i = 0; i < n; i++) spawnBolt(s, 0, i * STAGE.BOLT_STAGGER);
+  }
+}
+
+/** 변종 추첨 — 난수 셋(빠름 · 성급 · 붙어 옴)을 늘 같은 수만큼 뽑는다. 확률은 구역 표 [들머리, 끝]을 구역 안 p로 잇는다 */
+export function rollVary(s: GameState, pc: number): StackVary | undefined {
+  const { ch, k } = zoneAt(pc);
   const r = ARCADE_VARY.RATE[ch];
-  const at = (x: readonly [number, number]) => x[0] + (x[1] - x[0]) * k;
+  const at = (x: readonly [number, number]) => lerp(x, k);
   const fast = rand(s) < at(r.fast);
   const hasty = rand(s) < at(r.hasty);
   const joined = rand(s) < at(r.joined);

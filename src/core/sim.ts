@@ -7,10 +7,10 @@ import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
 import { stackPhysics, stepStack, damageStack } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo } from './combat';
-import { spawnAct1Building, spawnButterbar, chapterOf } from './spawner';
+import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spawner';
 import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
 import type { WazaRunId } from '../config';
-import { stepAct2, enterAct2, tryHitAct2Targets } from './act2';
+import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
 import { absorbWithHat, onBuildingDown } from './items';
 import { specialHitBoss } from './boss';
 import { hastyDue, stepStage, tallyGuard } from './stage';
@@ -53,6 +53,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     waza: 'tenchi',
     weapon: 'sword',
     drops: 0,
+    hazDrops: -1,
     hat: false,
     pinSaved: 0,
     pinDowns: 0,
@@ -672,7 +673,8 @@ function stepAct1(s: GameState): void {
   // 챕터 전환 → 해금 이벤트 + 구역 사이 현장 조건 쪽지. 버터바는 판에 끼지 않는다 — 홈 「이벤트 스테이지」에서만 고른다
   // 특별작전(기믹 판)은 시간제라 경계를 넘어도 그 구역에 머문다 — 난이도만 p를 따라 오른다
   const ch = chapterOf(s.p);
-  if (ch > s.chapter && s.gimmick === 'none' && !s.wazaRun) {
+  // 위험물(번개 · 기와)이 판에 있으면 그것부터 — 전환이 건물만 비워 기와가 홀로 남았다(7판 나1)
+  if (ch > s.chapter && s.gimmick === 'none' && !s.wazaRun && !liveHazard(s)) {
     s.chapter = ch;
     s.events.push({ kind: 'chapterUnlock', n: ch });
     // 새 구역은 새 건물부터(옛 버터바 복귀와 같은 정리). 쪽지는 perk가 있는 판만 · 다음 틱부터 판이 선다
@@ -688,6 +690,7 @@ function stepAct1(s: GameState): void {
     return;
   }
 
+  stepEntities(s); // 구역 위험물(7판 나1) — 2막 · 지시서와 같은 엔티티
   stepVary(s);
   trySpawn(s);
 }
@@ -703,6 +706,9 @@ function stepVary(s: GameState): void {
 function trySpawn(s: GameState): void {
   if (!s.stack) {
     if (holdSpawn(s)) return;
+    // 구역 위험물(기와 · 번개)은 건물 사이 첫 틱에 뽑고, 판에 있는 동안은 다음 건물 대기를 안 센다(지시서 busy와 같은 뜻) — ▼ 예고는 위험물이 끝난 뒤
+    spawnHazard(s);
+    if (liveHazard(s)) return;
     if (s.stackSpawnCd > 0) s.stackSpawnCd -= 1;
     else spawnAct1Building(s);
   }
