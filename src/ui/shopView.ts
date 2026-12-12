@@ -163,6 +163,8 @@ export interface ShopPaths {
 }
 /** 지금 탭 — 다시 그려도 남고, 상점을 새로 열면 장비로 돌아간다(showShop이 정한다) */
 let tab: ShopTab = 'gear';
+/** 탭마다 내려 둔 자리 — 장비 → 꾸러미 → 장비로 와도 보던 곳으로(8판). 상점을 새로 열면 비운다 */
+const tabTop: Partial<Record<ShopTab, number>> = {};
 
 export function paintShop(
   root: HTMLElement,
@@ -173,7 +175,7 @@ export function paintShop(
   h: ShopHandlers,
   openTab?: ShopTab,
 ): void {
-  if (openTab) { tab = openTab; resetPackTab(); }
+  if (openTab) { tab = openTab; resetPackTab(); for (const k of Object.keys(tabTop) as ShopTab[]) delete tabTop[k]; }
   const fresh = pendingBuy;
   pendingBuy = null;
   const sel = selecting;
@@ -241,7 +243,7 @@ export function paintShop(
       <div class="sh-art"><img src="${maskedArt(look3, SAMPLE_MASK)}" alt="" draggable="false"></div>
       <p class="sh-name">새 마스크</p>
       <p class="sh-price">${glyph('dust')}${fmt(MASK_DUST_COST)}</p>
-      <div class="sh-acts sh-col"><button type="button" class="stroke s3 sh-act" data-equip-slot="mask-buy" data-equip-id="new" aria-label="마스크 1개 사기, 먼지 ${fmt(MASK_DUST_COST)}"${inv.dust < MASK_DUST_COST ? ' disabled' : ''}><b>사기</b></button>${packLink}</div>
+      <div class="sh-acts sh-col"><button type="button" class="stroke s3 sh-act" data-equip-slot="mask-buy" data-equip-id="new" aria-label="마스크 1개 사기, 먼지 ${fmt(MASK_DUST_COST)}"${inv.dust < MASK_DUST_COST ? ' disabled' : ''}><b>사기</b>${inv.dust < MASK_DUST_COST ? `<span>${fmt(MASK_DUST_COST - inv.dust)} 더</span>` : ''}</button>${packLink}</div>
     </div>`;
   const mask = (): string => masks.map(maskCard).join('') + newCard() + cell(NO_MASK, playerArt({ ...look3, pose: 'idle' }));
   const looks = (): string => LOOKS.map((g) => `<p class="sh-sub">${g.title}</p><div class="sh-grid">${g.items.filter((it) => !it.how || has(it.id)).map((it) => cell(it, lookArt(it, l))).join('')}</div>`).join('');
@@ -304,8 +306,10 @@ export function paintShop(
     const next = t.getAttribute('data-shop-tab') as ShopTab | null;
     if (next) {
       if (next === tab) return;
-      paintShop(root, inv, owned, paths, pack, h, next);
-      root.scrollTop = 0;
+      tabTop[tab] = root.scrollTop;
+      tab = next;
+      paintShop(root, inv, owned, paths, pack, h);
+      root.scrollTop = tabTop[next] ?? 0;
       return;
     }
     const sub = t.getAttribute('data-pack-tab');
@@ -488,7 +492,7 @@ function examHtml(inv: ShopInv, takeMain: (ok: boolean) => boolean): string {
   return `<div class="sh-exam">${grade(to)}
     <div class="sh-ebody">
       <p class="sh-ename">${escapeHtml(to)} ${word}</p>
-      <p class="sh-price">${escapeHtml(SCREENS.license.progress(Math.min(inv.buildings, exam.buildings), exam.buildings))} · ${glyph('dust')}${fmt(exam.fee)}</p>
+      <p class="sh-price">${escapeHtml(SCREENS.license.progress(Math.min(inv.buildings, exam.buildings), exam.buildings))} · <span class="cur">${glyph('dust')}${fmt(exam.fee)}</span></p>
     </div>
     ${act}</div>`;
 }

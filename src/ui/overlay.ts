@@ -365,7 +365,9 @@ function levelOf(el: HTMLElement): 0 | 1 | 2 {
  *  왼쪽부터 홈 · 미션 · 상점 · 도감 자리, 그 화면 자신의 자리(own)엔 장식 도장. own이 없으면(작전) 홈 · 도장 */
 function metaScreen(name: string, frame: string, stamp: string, own?: keyof typeof NAV_TO): string {
   const mark = `<span class="nav-stamp">${stamp}</span>`;
-  const slots = (Object.keys(NAV_TO) as (keyof typeof NAV_TO)[]).map((k) => (k === own ? mark : NAV_TO[k]));
+  // 자기 칸 도장은 누르면 맨 위로(8판 — 상점 장비 탭이 다섯 화면 넘게 길다). 모양은 도장 그대로
+  const top = `<button type="button" class="nav-stamp nav-top" data-act="meta-top" aria-label="${stamp}, 맨 위로">${stamp}</button>`;
+  const slots = (Object.keys(NAV_TO) as (keyof typeof NAV_TO)[]).map((k) => (k === own ? top : NAV_TO[k]));
   const rest = own ? slots.join('') : `${mark}<span></span>`;
   return `<div class="ov-screen ov-meta" data-screen="${name}" hidden>
       ${frame}
@@ -1096,6 +1098,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       case 'hang': h.onJobTap(); break;
       case 'stage-back': if (!stageUi.back()) h.onMetaBack(); break;
       case 'meta-back': h.onMetaBack(); break;
+      case 'meta-top': t.closest('.ov-meta')?.querySelector('.ov-body')?.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); break;
       case 'go-shop': h.onGameOverShop(); break;
       case 'go-missions': h.onGameOverMissions(); break;
       case 'rk': h.onResultKey(t.getAttribute('data-k') as TouchAction); break;
