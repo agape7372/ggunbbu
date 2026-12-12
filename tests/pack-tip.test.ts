@@ -1,4 +1,6 @@
 // 8판(12-13) 사용자 「상점템 누르면 설명」 — 구성 칸마다 설명이 달리고, 특근 시작 장비는 내역을, 광고 없음은 기간을 말한다
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SKUS, skuById } from '../src/meta/catalog';
 import { partsHtml } from '../src/ui/packView';
@@ -28,5 +30,16 @@ describe('구성 칸 설명', () => {
 
   it('꾸미기 칸은 능력치가 안 바뀐다고 말한다 — 상점은 능력치를 팔지 않는다', () => {
     expect(tips(partsHtml(skuById('king_set')!, [])).some((t) => t.includes('능력치는 그대로'))).toBe(true);
+  });
+});
+
+// 8판 결제 검수: 확인 창을 연 채 특가가 끝나면 결제 창으로 가지 않는다 · 정가를 못 팔면 특가(취소선 정가)를 안 낸다
+describe('특가는 진짜로 끝난다', () => {
+  const src = readFileSync(fileURLToPath(new URL('../src/ui/scenes.ts', import.meta.url)), 'utf8');
+  it('구매 확인 창의 결제 단추가 품절 · 끝난 특가를 다시 본다', () => {
+    expect(src).toMatch(/\}, \(\) => \{ if \(blocked\(\)\) \{[^}]*\} void buySku\(sku\.id\); \}\);/);
+  });
+  it('특가는 정가 상품도 팔 수 있을 때만', () => {
+    expect(src).toContain('iap.sellable(o.sku) && iap.sellable(o.regular)');
   });
 });

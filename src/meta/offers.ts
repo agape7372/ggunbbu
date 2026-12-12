@@ -13,9 +13,9 @@ const ROLLBACK_SLOP = 10 * 60_000;
 export interface Offers {
   /** 신입 특가 끝 시각. 0 = 아직 안 열림 */
   rookieUntil: number;
-  /** 고비 특가 끝 시각. 0 = 아직 안 열림 */
+  /** 도구함 특가(고비 — 2막에 닿으면 열림) 끝 시각. 0 = 아직 안 열림 */
   rescueUntil: number;
-  /** 고비 특가를 산 적 있나 */
+  /** 도구함 특가를 산 적 있나 */
   rescueUsed: boolean;
   /** 오퍼 창을 띄운 날(dateKey) — 하루 한 번 */
   popDay: string;
@@ -71,7 +71,7 @@ export function liveOffers(o: Offers, bought: readonly string[], now: number): L
   if (t < o.rescueUntil && !o.rescueUsed) {
     out.push({
       id: 'rescue', sku: 'toolbox_sale', regular: 'toolbox', until: o.rescueUntil,
-      title: '고비 특가', span: RESCUE_HOURS * HOUR,
+      title: '도구함 특가', span: RESCUE_HOURS * HOUR,
     });
   }
   return out;

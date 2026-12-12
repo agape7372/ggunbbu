@@ -314,8 +314,8 @@ export function createApp(
   const adFree = (): boolean => save.noAds || salaryAdFree(save.salary, kstDateKey(Date.now()));
   /** 광고 보상 경로가 있나 — 광고가 꺼진 사람은 광고 없이 받는다 */
   const adPath = (): boolean => ads.ready() || adFree();
-  /** 시간제한 특가 — 결제 경로가 없으면 없는 것으로 친다(타이머도 안 건다) */
-  const offersNow = (now: number) => (iap.available() ? liveOffers(save.offers, save.bought, now).filter((o) => iap.sellable(o.sku)) : []);
+  /** 시간제한 특가 — 결제 경로가 없으면 없는 것으로 친다(타이머도 안 건다). 정가 상품을 못 팔면 취소선 정가가 거짓이 되니 특가도 안 낸다 */
+  const offersNow = (now: number) => (iap.available() ? liveOffers(save.offers, save.bought, now).filter((o) => iap.sellable(o.sku) && iap.sellable(o.regular)) : []);
   /** 특가 남은 시간 — 되돌린 시계가 아니라 본 가장 늦은 시각 기준 */
   const offerLeft = (until: number, now: number): string => leftText(until, offerClock(save.offers, now));
 
@@ -1173,9 +1173,13 @@ export function createApp(
   /** 결제 전 구성 · 가격 · 청약철회 안내를 한 번 보여 준다. 못 사는 상품은 결제 창까지 안 간다(지급 0 실과금 방지) */
   function askBuy(id: string): void {
     const sku = skuById(id);
-    const closed = sku?.sale && !offersNow(Date.now()).some((o) => o.sku === sku.id);
+    // 결제 단추를 누를 때 한 번 더 본다 — 창을 연 채 특가가 끝나거나 품절되면 결제 창으로 안 간다(끝난 특가는 진짜로 끝난다)
+    const blocked = (): boolean => {
+      const closed = !!sku?.sale && !offersNow(Date.now()).some((o) => o.sku === sku.id);
+      return !sku || soldOut(save, sku.id, kstDateKey(Date.now())) || closed || !iap.sellable(sku.id);
+    };
     const key = kstDateKey(Date.now());
-    if (!sku || soldOut(save, sku.id, key) || closed || !iap.sellable(sku.id)) { playSfx('uiDeny'); openShop(); return; }
+    if (!sku || blocked()) { playSfx('uiDeny'); openShop(); return; }
     const fine = sku.pass ? [
       `현장 점수로 칸을 열어요. 지금 ${rungsOpen(save.season.pts)}칸 · 달 끝까지 매일 다 하면 ${rungsReach(save.season, key)}칸이에요.`,
       `${seasonDaysLeft(key)}일 남았어요. 달이 바뀌면 열린 칸은 저절로 받고 못 연 칸은 없어져요. 꾸미기는 석 달 뒤 다시 돌아와요.`,
@@ -1187,7 +1191,7 @@ export function createApp(
       tone: 'gold', art: goods(skuGoods(sku.id)), meta: '구매 확인', title: sku.title, html: partsHtml(sku, save.bought, passGoods(key)),
       fine: [...fine, ...BUY_NOTES],
       no: '닫기', yes: `${priceOf(sku.id)} 결제`, pay: true,
-    }, () => { void buySku(sku.id); });
+    }, () => { if (blocked()) { playSfx('uiDeny'); openShop(); return; } void buySku(sku.id); });
   }
 
   async function buySku(id: SkuId): Promise<void> {

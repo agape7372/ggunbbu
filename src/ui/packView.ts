@@ -378,7 +378,7 @@ function regularHtml(r: Regular): string {
 interface Tab { id: string; name: string; art: GoodsId; dot?: boolean; on: boolean; body: () => string }
 
 function tabsOf(v: PackView): Tab[] {
-  if (!v.iap) return [{ id: 'kit', name: '장비', art: 'life', on: true, body: () => `<div class="pk-fix">${coffeeHtml(v.coffeeOn)}</div>` + kitBody(v) }];
+  if (!v.iap) return [{ id: 'kit', name: '시작 장비', art: 'life', on: true, body: () => `<div class="pk-fix">${coffeeHtml(v.coffeeOn)}</div>` + kitBody(v) }];
   const row = new Map(v.rows.map((r) => [r.sku, r]));
   const has = (...ids: SkuId[]): boolean => ids.some((id) => row.has(id));
   const listed = (ids: readonly SkuId[]): PackRow[] => ids.map((id) => row.get(id)).filter((r): r is PackRow => !!r);
