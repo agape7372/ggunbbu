@@ -16,7 +16,8 @@ import { isNative, nativePlugin } from './native';
 /** 배포처 — manifest.json(서명) + bundles/*.zip 정적 파일과 환불 확인 함수(ota/api/refund.ts). 비어 있으면 OTA를 끈다.
  * ★2026-10-25 기본값을 비웠다. 옛 주소 gunbbu-ota.vercel.app은 한 번도 배포된 적 없는 **주인 없는 이름**이었고,
  * 체크섬도 같은 매니페스트에서 오므로 누가 그 이름을 먼저 차지하면 설치된 앱에 임의 번들을 밀어 넣을 수 있었다.
- * 우리가 소유한 호스트를 세운 뒤에만 빌드 변수 VITE_OTA_BASE로 켠다(docs/RELEASE.md OTA 절). */
+ * 우리가 소유한 호스트를 세운 뒤에만 빌드 변수 VITE_OTA_BASE로 켠다(docs/RELEASE.md OTA 절).
+ * 지금(12-02~)은 그 이름을 우리 Vercel 프로젝트 gunbbu-ota가 쥐고 있고 서명 매니페스트로 켜져 있다 — 위 경고는 기본값을 비운 이유다. */
 const OTA_BASE: string = ((import.meta.env.VITE_OTA_BASE as string | undefined) ?? '').replace(/\/+$/, ''); // 끝 슬래시는 //manifest.json을 만든다
 const MANIFEST_URL = `${OTA_BASE}/manifest.json`;
 const FETCH_TIMEOUT_MS = 6000;

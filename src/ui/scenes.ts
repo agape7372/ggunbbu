@@ -578,8 +578,9 @@ export function createApp(
   }
 
   function startArcade(): void {
-    beacon('arcade');
     if (askKit(startArcade, true)) return;
+    // 놀이 흔적은 잠금 · 시작 장비 창을 지난 뒤 한 번(창을 거치면 두 번 셌다, 7판 가4)
+    beacon('arcade');
     lastRun = startArcade;
     runLabel = '아케이드';
     runExempt = debugOpen();
@@ -858,7 +859,6 @@ export function createApp(
   }
 
   function startOp(id: string): void {
-    beacon('op');
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op) return;
     const allOpen = debugOpen();
@@ -871,6 +871,8 @@ export function createApp(
       return;
     }
     if (askKit(() => startOp(id), false)) return;
+    // 놀이 흔적은 잠금 · 시작 장비 창을 지난 뒤 한 번(창을 거치면 두 번 셌다, 7판 가4)
+    beacon('op');
     lastRun = () => startOp(id);
     runLabel = op.name;
     runExempt = true; // 구역 작전 = 점수·챕터 주입 런 — 영구 기록 비반영 (P1-1)
@@ -926,11 +928,11 @@ export function createApp(
 
   /** 이벤트 「오늘의 현장」 — 그날 쥔 판을 정규 · 맨몸으로. 기록은 save.today 하나(지시서 업적 · 신입 단계 · 일일 셈에 안 들어감) */
   function startTodayRun(): void {
-    beacon('stage');
     const dev = debugOpen();
     save.today = enterToday(save.today, todayKey(), dev ? 4 : todayTier(save.stages));
     const def = todayDef(save.today);
     if (!def) { playSfx('uiDeny'); return; }
+    beacon('stage');
     saveSave(save);
     registerStage(def);
     const site = todayName(save.today);
@@ -952,7 +954,6 @@ export function createApp(
 
   /** 지시서 한 판. fromBoss = 보스 연습(기록 없음). 진짜 판은 시작 때 착수 +1 */
   function startStageRun(id: string, diff: StageDiff, fromBoss: boolean): void {
-    beacon('stage');
     const rec = recordOf(save.stages, id);
     const dev = debugOpen();
     if (!STAGES.some((d) => d.id === id) || !(dev || stageUnlocked(save.stages, id)) || !(dev || diffUnlocked(rec, diff))) {
@@ -961,6 +962,7 @@ export function createApp(
     }
     // 정규 · 외주 · 보스 연습은 맨몸 — 기록이 장비로 흔들리지 않게 시트를 안 띄운다
     if (diff === 0 && !fromBoss && askKit(() => startStageRun(id, diff, fromBoss), false)) return;
+    beacon('stage');
     lastRun = () => startStageRun(id, diff, fromBoss);
     todayBack = false;
     runLabel = STAGE_MODE.title;
@@ -1344,9 +1346,9 @@ export function createApp(
   }
 
   function startTokoton(): void {
-    beacon('tokoton');
     if (!save.act2Cleared && !debugOpen()) return;
     if (askKit(startTokoton, false)) return;
+    beacon('tokoton');
     lastRun = startTokoton;
     runLabel = SCREENS.tokoton.name;
     runExempt = debugOpen();
@@ -1366,9 +1368,9 @@ export function createApp(
   }
 
   function startButterChallenge(round: number): void {
-    beacon('butter');
     const cap = butterTier(homeFactsFromSave(save, debugOpen()));
     if (round < 1 || round > cap) return;
+    beacon('butter');
     lastRun = () => startButterChallenge(round);
     runLabel = SCREENS.butter.short;
     runExempt = debugOpen();
@@ -1700,6 +1702,17 @@ export function createApp(
   const sideways = window.matchMedia?.('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
   sideways?.addEventListener?.('change', (e) => { if (e.matches) enterPause(); });
 
+  // 멈춤 창 키보드: Enter · Z = 계속 부수기(출근부 창 · 보상 창과 같은 키, 7판 가2). 문서 capture에서 멈춰 Z가 판 공격으로 새지 않는다.
+  // 설정 · 그만두기 단추에 초점이 있으면 Enter는 그 단추(브라우저 기본)
+  document.addEventListener('keydown', (e) => {
+    if (scene !== 'pause' || overlay.getScreen() !== 'pause' || overlay.modalOpen() || rewardOpen()) return;
+    if (e.code !== 'KeyZ' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+    if (e.code !== 'KeyZ' && e.target instanceof Element && e.target.closest('button, a, summary')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) resumePause();
+  }, true);
+
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -1750,13 +1763,7 @@ export function createApp(
         }
         if (f.jump) moveJob(-1);
         if (guardEdge) moveJob(1);
-        if (f.special) {
-          save.settings.sound = !save.settings.sound;
-          setSoundOn(save.settings.sound);
-          saveSave(save);
-          overlay.showTitle(titleView());
-          playSfx('uiBlip');
-        }
+        // 필살 키(X)는 홈에서 아무것도 안 한다 — 옛 타이틀의 소리 끄기가 표시 없이 설정을 바꿨다(7판 가3 · 소리는 설정에서)
         if (f.attack) confirmTitle();
         break;
       }
