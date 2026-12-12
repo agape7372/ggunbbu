@@ -265,7 +265,7 @@ button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 [data-screen="shop"].anim .sh:not(.sel) .sh-wallet,
 [data-screen="shop"].anim .sh:not(.sel) .sh-worn { animation: rise 0.25s ease-out 0.1s both; }
 [data-screen="shop"].anim .sh:not(.sel) .sh-grp { animation: wipe 0.26s cubic-bezier(0.87, 0.05, 0.02, 0.97) 0.14s both; }
-[data-screen="shop"].anim .sh:not(.sel) .sh-cell { animation: popup 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.18s + var(--i) * 0.025s) both; }
+[data-screen="shop"].anim .sh:not(.sel) .sh-cell { animation: popup 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.18s + min(var(--i) * 0.025s, 0.3s)) both; }
 [data-screen="shop"].anim .sh:not(.sel) .sh-main { animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.42s both; }
 /* 큰 칼 · 글 — 들어올 때와 칼꽂이를 눌러 고를 때(.sel, 칼꽂이는 가만히) 같은 안무 */
 [data-screen="shop"].anim .sh:not(.sel) .sh-big *,

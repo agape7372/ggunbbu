@@ -805,9 +805,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
 
   /* ── 설정 ── */
   function paintSettings(s: SaveSettings): void {
+    const first = !settings;
     settings = s;
     for (const [act, on] of [['set-sound', s.sound], ['set-bgm', s.bgm], ['set-sfx', s.sfx], ['set-vib', s.vibration], ['set-hand', s.leftHanded]] as const) {
       const t = $(act);
+      // 도장은 방금 누른 토글에만 — 다시 그릴 때마다 켜진 칸이 다 찍혔다(7판 가7). 설정은 제자리에서 바뀌니 이전 값은 칸에서 읽는다
+      t.classList.toggle('just', !first && t.classList.contains('on') !== on);
       t.classList.toggle('on', on);
       t.textContent = on ? '켬' : '끔';
       root.querySelector(`[data-act="${act}"]`)?.setAttribute('aria-pressed', String(on));

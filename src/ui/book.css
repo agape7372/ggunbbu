@@ -151,7 +151,7 @@
 [data-screen="book"].anim .bk-count { animation: rise 0.25s ease-out 0.1s both; }
 [data-screen="book"].anim .bk-grp,
 [data-screen="book"].anim .bk-sub { animation: wipe 0.26s cubic-bezier(0.87, 0.05, 0.02, 0.97) 0.14s both; }
-[data-screen="book"].anim .bk-cell { animation: popup 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.16s + var(--i) * 0.02s) both; }
+[data-screen="book"].anim .bk-cell { animation: popup 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.16s + min(var(--i) * 0.02s, 0.3s)) both; }
 
 /* ── 팝업 — 도감 한 쪽 ── */
 
