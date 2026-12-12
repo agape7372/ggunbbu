@@ -69,7 +69,19 @@ export interface RewardShow {
 
 let host: HTMLElement | null = null;
 /** overlay가 뿌리 칸을 넘긴다 — 무대 배율 안에서 그린다 */
-export const setRewardHost = (el: HTMLElement): void => { host = el; };
+export const setRewardHost = (el: HTMLElement): void => {
+  if (!host) {
+    // 키보드: Enter · Z = 「확인」 누름과 같은 길(첫 누름 = 끝 모습으로 · 다음 = 닫기). 출근부 창(overlay 문서 capture)과 같은 키.
+    // window capture에서 받아 멈춘다 — 창 단추(overlay)와 게임 입력(input.ts Z = 공격)으로 새지 않게(7판 가2)
+    window.addEventListener('keydown', (e) => {
+      if (!pressNow || (e.code !== 'KeyZ' && e.code !== 'Enter' && e.code !== 'NumpadEnter')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) pressNow();
+    }, true);
+  }
+  host = el;
+};
 
 /**
  * 창 · 보상 연출이 떠 있으면 맨 위 하나만 남기고 뒤(화면 · HUD · 조작 키)를 inert로 막는다. 열고 닫을 때마다 부른다.
@@ -91,6 +103,8 @@ export function syncBehind(): void {
 
 let queue: Promise<void> = Promise.resolve();
 let closeNow: (() => void) | null = null;
+/** 떠 있는 창의 「확인」 누름(키보드가 쓴다) */
+let pressNow: (() => void) | null = null;
 /** 보상 연출이 떠 있나 — 떠 있는 동안 홈 메뉴 키를 먹지 않는다(scenes.update) */
 export const rewardOpen = (): boolean => closeNow !== null;
 
@@ -173,6 +187,7 @@ function open(o: RewardShow): Promise<void> {
     const close = (): void => {
       timers.forEach(clearTimeout);
       closeNow = null;
+      pressNow = null;
       el.remove();
       syncBehind();
       done();
@@ -180,6 +195,11 @@ function open(o: RewardShow): Promise<void> {
       if (to?.isConnected && !to.closest('[inert],[hidden]')) to.focus({ preventScroll: true });
     };
     closeNow = close;
+    pressNow = (): void => {
+      if (performance.now() - opened < LOCK_MS) return;
+      if (!ended) finish();
+      else close();
+    };
     el.addEventListener('click', (e) => {
       if (performance.now() - opened < LOCK_MS) return;
       if (!ended) { finish(); return; }
