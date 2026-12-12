@@ -964,7 +964,8 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .rp-next { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-top: 6px; border-top: 2px solid var(--ink); }
 .rp-goal { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; font: 700 15px/1.2 var(--body); white-space: nowrap; }
 .rp-goal .sw { flex: none; width: 13px; height: 32px; rotate: 20deg; }
-.rp-goal .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 두 줄까지 접는다(15px × 1.2 × 2 = 36 < 줄 높이 44 · 보고서 키 그대로) — 한 줄 말줄임이 「첫 판 끝…」을 잘랐다(7판 가6) */
+.rp-goal .t { min-width: 0; overflow: hidden; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rp-mode { margin-left: auto; flex: none; }
 .ov-rp .lb { display: block; flex: none; font: 700 13.5px/1 var(--body); color: var(--ink2); }
 .rp-goal .lb { display: inline; }

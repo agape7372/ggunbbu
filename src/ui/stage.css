@@ -15,12 +15,14 @@
 .mp-back { position: relative; flex: none; height: 42px; padding: 0 12px; border: 2.5px solid var(--ink); background: var(--card); font: 700 15px/1 var(--body); }
 .mp-back::after,
 .mp-log::after { content: ''; position: absolute; inset: -3px; }
+/* 짧은 기기(무대 0.84배)에서도 손가락 48 근처 — 보이는 상자는 그대로, 띠 안 여유만큼 눌림 칸을 넓힌다(7판 가6) */
+.mp-back::after { inset: -8px -4px; }
 .mp-ttl { margin: 0; padding-top: 3px; font: 400 30px/1 var(--brush); white-space: nowrap; }
 .mp-cnt { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
 .mp-cnt small { font: 700 13.5px/1 var(--body); color: var(--ink2); }
 .mp-cnt .n { font: 400 18px/1 var(--black); }
 .mp-log { position: relative; flex: none; }
-.mp-log::after { inset: -11px -3px; }
+.mp-log::after { inset: -14px -4px; }
 
 /* 지도 — 위에서부터 본사 · 4 · 3 · 2 · 1구역. 줄마다 왼쪽 세로 딱지(번호 + 구역 이름) + 터 셋 */
 /* 쪽지를 펼친 동안(inert) 덮인 지도는 가라앉는다 — 불투명도만 */
