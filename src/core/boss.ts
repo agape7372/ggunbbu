@@ -265,10 +265,10 @@ function stepRabbits(s: GameState): void {
   for (let i = 0; i < s.entities.length; i++) {
     const e = s.entities[i];
     if (e.kind !== 'rabbit') continue;
-    // 진입 이동
-    const targetX = e.side === -1 ? 50 : VIEW.W - 50;
-    e.x += (targetX - e.x) * 0.1;
     if (e.leaveTicks < 0) {
+      // 진입 이동 — 쏘기 전까지만 당긴다(퇴장 중에도 당기면 바깥 걸음과 상쇄돼 그 자리에 멈춰 있다가 사라졌다, 7판 가1)
+      const targetX = e.side === -1 ? 50 : VIEW.W - 50;
+      e.x += (targetX - e.x) * 0.1;
       e.fireTicks -= 1;
       if (e.fireTicks <= 0) {
         // 사선 전기총 — 플레이어 현재 위치 조준 [정본]
@@ -290,7 +290,8 @@ function stepRabbits(s: GameState): void {
       }
     } else {
       e.leaveTicks -= 1;
-      e.x += e.side * -80 * TICK; // 퇴장
+      // 퇴장 — 들어온 쪽으로 점점 빨리(ease-in). LEAVE틱 끝엔 그림이 화면 밖이다. 지우는 틱은 그대로(판 지문)
+      e.x += e.side * BOSS.RABBIT.EXIT_A * (BOSS.RABBIT.LEAVE - e.leaveTicks) * TICK;
       if (e.leaveTicks <= 0) remove.push(i);
     }
   }

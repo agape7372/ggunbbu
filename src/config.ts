@@ -574,7 +574,8 @@ export const BOSS = {
   PB_CHARGE: { TELEPORT: 6, TELE: 18, DASH: 8, STAGGER: 45, CHAIN_CHANCE: 0.5 },
   MULTI_CHARGE: { COUNT: 3, REAIM: 20, STAGGER: 75 },
   RISE: { BOLT_GAP_5: 45, WAVE_GAP_9: 60, DOWN_WINDOW: 90 },
-  RABBIT: { COUNT: 5, ENTER_GAP: 30, FIRE_DELAY: 20, LEAVE: 30, HP: 1, SHOT_V: 480 },
+  // EXIT_A = 퇴장 틱마다 더하는 속도(px/s) — 30틱에 약 93px 나가 그림이 화면 밖(7판 가1)
+  RABBIT: { COUNT: 5, ENTER_GAP: 30, FIRE_DELAY: 20, LEAVE: 30, HP: 1, SHOT_V: 480, EXIT_A: 12 },
   CANNON: {
     COUNT: 3, AIM_GAP: 40, AIM_TELE: 30, SHOT_V: 700, HP: 2,
     MUZZLE_Y: 260,               // 포구 높이(px) — 전기탄이 생기는 곳이자 대포의 타격 높이. 렌더도 이 높이에 그린다
