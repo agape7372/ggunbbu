@@ -76,17 +76,83 @@ export const resetPackTab = (): void => { sub = ''; };
 const num = (n: number): string => n.toLocaleString('en-US');
 
 /* ── 구성 칸 — 정사각 칸 안에 그림 + 오른쪽 아래 수량(.qty). 소유로 들어오는 것은 금 테두리. 구매 창 · 특가 창은 칸 아래 이름까지 ── */
-type Cell = [art: GoodsId, name: string, qty: string, own?: boolean];
+type Cell = [art: GoodsId, name: string, qty: string, own?: boolean, desc?: string];
 
-const sqHtml = ([art, , qty, own]: Cell): string =>
-  `<span class="pk-sq${own ? ' own' : ''}">${goods(art)}${qty ? `<b class="qty">${qty}</b>` : ''}</span>`;
+/* 칸 설명 — 칸을 누르면 말풍선(8판 사용자 「상점템 누르면 설명」). 패널에 글을 늘어놓지 않는다는 규칙은 그대로, 누를 때만 보인다.
+   꾸미기는 모양만 — 특근 줄에 능력치를 팔지 않는다는 상점 규칙을 칸에서도 말한다 */
+const LOOK_ONLY = '모양만 바뀌어요. 능력치는 그대로예요.';
+const KIT_TAIL = '판 시작 전에 골라 들고 가요.';
+const kitDesc = (id: KitId): string => `${KITS.find((k) => k.id === id)!.desc}. ${KIT_TAIL}`;
+const MASK_DESC = '새 마스크를 그릴 빈 장이에요. 도트판에 직접 그려 써요.';
+const DESC: Partial<Record<GoodsId, string>> = {
+  orb: '시작 장비와 꾸미기를 사요.',
+  dust: '무기를 사고 궤도조각으로 바꿔요.',
+  life: kitDesc('life'), waza: kitDesc('waza'), dust2x: kitDesc('dust2x'),
+  look: LOOK_ONLY, coverall: `작업복 꾸미기예요. ${LOOK_ONLY}`,
+  mask1: MASK_DESC, mask3: MASK_DESC, mask10: MASK_DESC,
+};
+
+/** 칸 설명 — 칸이 따로 들고 있으면 그것(특근 시작 장비 내역), 아니면 그림으로 */
+function cellDesc([art, , qty, , desc]: Cell): string {
+  if (desc) return desc;
+  if (art === 'noads') return `${qty ? `${qty} 동안 ` : ''}광고를 안 보고 광고 보상을 바로 받아요.`;
+  return DESC[art] ?? '';
+}
+
+/** 칸 하나 — 설명이 있으면 누르는 단추. 낭독은 이름 · 수량, 설명은 말풍선이 연다 */
+function sqHtml(c: Cell): string {
+  const [art, name, qty, own] = c;
+  const inner = `${goods(art)}${qty ? `<b class="qty">${qty}</b>` : ''}`;
+  const desc = cellDesc(c);
+  if (!desc) return `<span class="pk-sq${own ? ' own' : ''}">${inner}</span>`;
+  return `<button type="button" class="pk-sq${own ? ' own' : ''}" data-pk-tip="${escapeHtml(desc)}" data-pk-name="${escapeHtml(`${name} ${qty}`.trim())}" aria-expanded="false" aria-label="${escapeHtml(`${name} ${qty}`.trim())}, 설명">${inner}</button>`;
+}
 
 const gridHtml = (cells: Cell[]): string =>
   `<span class="pk-grid${cells.length === 1 ? ' one' : ''}">${cells.map((c) => `<span class="pk-cell">${sqHtml(c)}<span class="pk-n">${c[1]}</span></span>`).join('')}</span>`;
 
-/** 패널 구성 줄 — 칸만 보이고 낭독은 이름까지 */
-const stripHtml = (cells: Cell[]): string =>
-  `<span class="pk-strip" role="img" aria-label="${escapeHtml(cells.map(([, n, q]) => `${n} ${q}`.trim()).join(', '))}">${cells.map(sqHtml).join('')}</span>`;
+/** 패널 구성 줄 — 칸만 보이고, 누르면 이름 · 설명 */
+const stripHtml = (cells: Cell[]): string => `<span class="pk-strip">${cells.map(sqHtml).join('')}</span>`;
+
+/* ── 말풍선 — 문서에 하나. 칸을 누르면 그 칸 밑에 열고, 같은 칸 · 딴 곳 · Esc면 닫는다. 화면을 다시 그리면 같이 사라진다 ── */
+let tipOpen: HTMLElement | null = null;
+
+function closeTip(): void {
+  document.querySelector('.pk-say')?.remove();
+  tipOpen?.setAttribute('aria-expanded', 'false');
+  tipOpen = null;
+}
+
+function openTip(btn: HTMLElement): void {
+  const box = btn.closest<HTMLElement>('.pk-panel, .pk-parts');
+  if (!box) return;
+  const say = document.createElement('span');
+  say.className = 'pk-say';
+  say.setAttribute('role', 'note');
+  say.innerHTML = `<b>${escapeHtml(btn.dataset.pkName ?? '')}</b><span>${escapeHtml(btn.dataset.pkTip ?? '')}</span>`;
+  box.appendChild(say);
+  // 무대가 배율로 줄어 있어도 맞게 — 화면 px를 상자 px로
+  const b = box.getBoundingClientRect(), c = btn.getBoundingClientRect();
+  const k = b.width / (box.offsetWidth || 1);
+  const cx = (c.left + c.width / 2 - b.left) / k;
+  const w = say.offsetWidth;
+  const left = Math.min(Math.max(8, cx - w / 2), box.offsetWidth - w - 8);
+  say.style.left = `${left}px`;
+  say.style.top = `${(c.bottom - b.top) / k + 10}px`;
+  say.style.setProperty('--x', `${cx - left}px`);
+  btn.setAttribute('aria-expanded', 'true');
+  tipOpen = btn;
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-pk-tip]');
+    const same = !!btn && btn === tipOpen && btn.isConnected;
+    closeTip();
+    if (btn && !same) openTip(btn);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tipOpen) closeTip(); });
+}
 
 // 이름 = 시작 장비 이름(KITS) — 같은 것은 같은 이름(7판 가5 · 꾸러미 칸이 「목숨 · 먼지 2배」라 불렀다)
 const kitName = (id: KitId): string => KITS.find((k) => k.id === id)!.name;
@@ -107,7 +173,8 @@ function passCells(r: Reward): Cell[] {
   if (r.owns?.length) c.push(['look', '꾸미기', String(r.owns.length), true]);
   if (r.orbit) c.push(['orb', '궤도조각', num(r.orbit)]);
   const kit = KIT_IDS.reduce((n, k) => n + (r.items?.[k] ?? 0), 0);
-  if (kit) c.push(['toolbox', '시작 장비', String(kit)]);
+  const list = KIT_IDS.filter((k) => r.items?.[k]).map((k) => `${kitName(k)} ${r.items![k]}`).join(' · ');
+  if (kit) c.push(['toolbox', '시작 장비', String(kit), false, `${list}. ${KIT_TAIL}`]);
   if (r.masks) c.push([maskArt(r.masks), '마스크', `${r.masks}개`]);
   return c;
 }

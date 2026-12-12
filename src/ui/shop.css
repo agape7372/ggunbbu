@@ -421,6 +421,16 @@ button.pk-tab:active { scale: 0.96; }
 .pk-sq .gd { display: block; width: 100%; height: 100%; padding: 5px; }
 .pk-sq .qty { right: -5px; bottom: -6px; } /* 칸 밖으로 비어져 그림을 덮지 않는다 */
 .pk-n { font: var(--t-small); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+/* 설명 칸 — 누르면 말풍선(8판). 보이는 모양은 그대로, 누를 때만 살짝 눌린다 */
+button.pk-sq { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale 90ms ease-out; }
+button.pk-sq:active { scale: 0.92; }
+button.pk-sq[aria-expanded='true'] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pk-panel, .pk-parts { position: relative; }
+.pk-say { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: min(260px, calc(100% - 16px)); padding: 8px 12px 9px; background: var(--ink); color: var(--paper); font-family: var(--sans); text-align: left; transform-origin: var(--x, 50%) -8px; animation: pksay 160ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.pk-say::before { content: ''; position: absolute; left: var(--x, 50%); top: -7px; width: 14px; height: 8px; translate: -50% 0; background: inherit; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pk-say b { font: var(--t-small); font-weight: 800; }
+.pk-say span { font: var(--t-small); line-height: 1.35; }
+@keyframes pksay { from { opacity: 0; scale: 0.9; } }
 
 /* 월급 두 단 — 구매 즉시 · 매일 */
 .pk-tiers { display: flex; flex-direction: column; gap: 10px; }
