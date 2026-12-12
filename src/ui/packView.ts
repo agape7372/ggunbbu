@@ -62,7 +62,7 @@ const SELLER: string = import.meta.env.VITE_SELLER_INFO ?? '';
 /** 결제 전에 꼭 보여야 하는 안내 — 구매 창 · 상점의 안내 단추. 홈 특가 창 · 미션 탭에서 바로 사도 구매 창을 지난다 */
 export const BUY_NOTES: readonly string[] = [
   '구매 후 7일 안에 청약철회할 수 있어요. 받은 먼지 · 궤도조각 · 장비를 쓴 경우에는 철회가 제한될 수 있어요. 환불은 Google Play 절차를 따라요.',
-  '구매 복원은 한 번만 사는 상품만 돼요. 궤도조각\u00a0· 먼지\u00a0· 마스크\u00a0· 특근\u00a0· 월급\u00a0· 단골 도장\u00a0· 첫 결제 선물은 이 기기에만 남아요.', // 붙는 공백 = 줄 맨 앞에 · 가 안 온다
+  '구매 복원은 한 번만 사는 상품만 돼요. 궤도조각\u00a0· 먼지\u00a0· 마스크\u00a0· 시작 장비\u00a0· 특근\u00a0· 월급\u00a0· 단골 도장\u00a0· 첫 결제 선물은 이 기기에만 남아요.', // 붙는 공백 = 줄 맨 앞에 · 가 안 온다
   '미성년자가 법정대리인 동의 없이 결제하면 본인이나 법정대리인이 취소할 수 있어요.',
   '특근 수당과 월급 봉투는 자동 결제가 없어요.',
   ...(SELLER ? [`판매자 · ${SELLER}`] : []),
@@ -88,7 +88,9 @@ const gridHtml = (cells: Cell[]): string =>
 const stripHtml = (cells: Cell[]): string =>
   `<span class="pk-strip" role="img" aria-label="${escapeHtml(cells.map(([, n, q]) => `${n} ${q}`.trim()).join(', '))}">${cells.map(sqHtml).join('')}</span>`;
 
-const ITEM: Record<KitId, [GoodsId, string]> = { life: ['life', '목숨'], waza: ['waza', '필살'], dust2x: ['dust2x', '먼지 2배'] };
+// 이름 = 시작 장비 이름(KITS) — 같은 것은 같은 이름(7판 가5 · 꾸러미 칸이 「목숨 · 먼지 2배」라 불렀다)
+const kitName = (id: KitId): string => KITS.find((k) => k.id === id)!.name;
+const ITEM: Record<KitId, [GoodsId, string]> = { life: ['life', kitName('life')], waza: ['waza', kitName('waza')], dust2x: ['dust2x', kitName('dust2x')] };
 
 /** 소유로 들어오는 것 — 긴 목록은 한 칸으로 줄인다 */
 const OWNS: Partial<Record<SkuId, Cell[]>> = {

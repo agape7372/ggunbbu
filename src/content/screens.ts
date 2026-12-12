@@ -73,7 +73,7 @@ export const SCREENS = {
     short: '버터바',
     best: (n: number) => `최고 ${n.toLocaleString('ko-KR')}`,
     challengeEnd: '버터바 챌린지 끝!',
-    rounds: ['1회차 · 얇은 겹', '2회차 · 세 겹', '3회차 · 100겹 타워'] as const,
+    rounds: ['1회차 · 얇은 겹', '2회차 · 열 겹', '3회차 · 100겹 타워'] as const,
   },
 
   /** 이벤트 「오늘의 현장」 — 미션 탭 「오늘의 철거 대상」을 실제로 부수러 간다(meta/today.ts) */
