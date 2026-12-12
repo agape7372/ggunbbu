@@ -1514,20 +1514,32 @@ function drawShotEntity(ctx: CanvasRenderingContext2D, e: Shot, groundY: number)
   }
 }
 
+/** 쏘기 전 납작하게 웅크림(예비) · 쏜 뒤 늘어나며 바깥으로 튀는 반동(7판 나3) — 렌더만. 쏘기 전엔 아무 기척 없이 탄이 나갔다 */
+const RABBIT_CROUCH = 8;
+const RABBIT_KICK = 6;
+function rabbitPose(e: Rabbit): { sx: number; sy: number; dx: number } {
+  if (e.leaveTicks < 0) {
+    if (e.fireTicks > RABBIT_CROUCH) return { sx: 1, sy: 1, dx: 0 };
+    const t = (RABBIT_CROUCH - e.fireTicks) / RABBIT_CROUCH;
+    return { sx: 1 + 0.1 * t, sy: 1 - 0.14 * t, dx: 0 };
+  }
+  const k = 1 - (BOSS.RABBIT.LEAVE - e.leaveTicks) / RABBIT_KICK;
+  if (k <= 0) return { sx: 1, sy: 1, dx: 0 };
+  return { sx: 1 - 0.08 * k, sy: 1 + 0.12 * k, dx: 4 * k };
+}
+
 function drawRabbitEntity(ctx: CanvasRenderingContext2D, e: Rabbit, groundY: number): void {
   const cv = entityCache!.get('rabbit')!;
   const y = groundY - e.y - 10;
   const cy = y + 10;
+  const foot = cy + 12; // 늘이고 줄이는 축 = 발밑
+  const { sx, sy, dx } = rabbitPose(e);
   ctx.save();
-  if (e.side === -1) {
-    ctx.translate(e.x, 0);
-    ctx.scale(-1, 1);
-    drawAssetHalo(ctx, entityAssetKey('rabbit'), 0, cy);
-    if (!drawAsset(ctx, entityAssetKey('rabbit'), 0, cy)) ctx.drawImage(cv, -14, y);
-  } else {
-    drawAssetHalo(ctx, entityAssetKey('rabbit'), e.x, cy);
-    if (!drawAsset(ctx, entityAssetKey('rabbit'), e.x, cy)) ctx.drawImage(cv, e.x - 14, y);
-  }
+  ctx.translate(e.x + e.side * dx, foot); // 반동은 바깥쪽(퇴장하는 쪽)
+  ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 토끼는 뒤집어 그린다
+  ctx.translate(0, -foot);
+  drawAssetHalo(ctx, entityAssetKey('rabbit'), 0, cy);
+  if (!drawAsset(ctx, entityAssetKey('rabbit'), 0, cy)) ctx.drawImage(cv, -14, y);
   ctx.restore();
 }
 
