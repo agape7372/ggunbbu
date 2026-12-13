@@ -41,7 +41,7 @@
 - 반복 상품 환불 회수는 여전히 꺼짐(서버 `off:true` · 앱 `VITE_REFUND_URL` 없음) — 사용자 몫 설정.
 
 ## 6. 밖으로 나가는 일 (사용자)
-- Play 콘솔 인앱 상품 가격: `mask_1` ₩1,900 · `mask_3` ₩4,900 · `mask_10` ₩14,900. 앱은 Play 가격 문자열을 먼저 쓰고, 단골 도장 수는 코드 값(`krw`)으로 센다 — 콘솔과 코드가 같아야 한다.
+- Play 콘솔 인앱 상품 가격: `mask_1` ₩1,900 · `mask_3` ₩4,900 · `mask_10` ₩14,900. 앱은 Play 가격 문자열을 먼저 쓰고, 단골 도장 수는 코드 값(`krw`)으로 센다 — 콘솔과 코드가 같아야 한다. → 12-13 콘솔 반영 확인
 
 ## 7. 승격 (12-13, 사용자 「게시」)
 - 올리기 전 라이브 = 7판(Pages `index-D83Q2UP6` · 시험판 `index-CqfwRQYj` · OTA 1.0.5)으로 다른 세션 판 없음.
@@ -49,4 +49,4 @@
 - 시험판 `VITE_TESTER=1` → `D:\gunbbu-preview` → `vercel deploy --prod` · 라이브 `index-zcbPc_jf.js`.
 - OTA 1.0.6 발행: `ota/`가 Vercel에 안 묶여 있어 `vercel link --project gunbbu-ota`부터. 매니페스트 1.0.6 · 내려받은 번들 sha256 `bc2c3753…` 일치 · 번들에 `release-build.txt`. 커밋 `d44372c`(main · release/1.0) → Pages run 49035698591 성공 · 라이브 `index-6i7y0r6C.js`.
 - 라이브 세 곳 본체 조각(`main-*.js`)에서 `data-pk-tip` · `meta-top` · `mask_10 krw:14900` · 「도구함 특가」 확인. 앱은 백그라운드 복귀 때 1.0.6을 받는다.
-- 남은 것: Play 콘솔 마스크 가격 셋(§6) · 판정 둘(§4).
+- 남은 것: 판정 둘(§4).
