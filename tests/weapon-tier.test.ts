@@ -42,10 +42,10 @@ describe('무기 등급', () => {
     }
   });
 
-  it('전설 열다섯 = 대검 열둘 + 연장 하나(다이아 드릴) + 점수 무기 둘(제비 · 레미콘)', () => {
+  it('전설 열여섯 = 대검 열둘 + 연장 하나(다이아 드릴) + 점수 무기 셋(제비 · 레미콘 · 막차)', () => {
     const legend = ids.filter((id) => WEAPON_TIER[id] === 'legend');
-    expect(legend.filter((id) => !(GREATSWORD_IDS as readonly string[]).includes(id))).toEqual(['diadrill', 'swallow', 'mixer']);
-    expect(legend.length).toBe(15);
+    expect(legend.filter((id) => !(GREATSWORD_IDS as readonly string[]).includes(id))).toEqual(['diadrill', 'swallow', 'mixer', 'lasttrain']);
+    expect(legend.length).toBe(16);
   });
 
   it('등급이 오를수록 찬 칸 수가 줄지 않는다', () => {

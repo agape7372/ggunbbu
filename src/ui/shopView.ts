@@ -39,6 +39,8 @@ interface Item {
   how?: string;
   /** 점수 무기 — 아케이드 최고 기록이 이 점수를 넘기면 들어온다(팔지 않는다) */
   rec?: number;
+  /** 야근 트랙 점수 무기 — 야근 최고 기록으로 연다 */
+  toko?: boolean;
 }
 
 const GREAT = new Set<string>(GREATSWORD_IDS);
@@ -56,6 +58,7 @@ const WEAPONS: readonly Item[] = WEAPON_IDS.map((id) => ({
   cost: WEAPON_DUST_COST[id] ?? 0,
   pay: 'dust',
   rec: recOf(id),
+  toko: !!SCORE_WEAPONS.find((w) => w.id === id)?.track,
 }));
 
 const WAZA: readonly Item[] = WAZA_IDS.map((id) => ({
@@ -129,6 +132,8 @@ export interface ShopInv {
   blanks?: number;
   /** 아케이드 최고 기록 — 점수 무기까지 남은 점수 */
   best?: number;
+  /** 야근 최고 기록 — 야근 트랙 점수 무기까지 남은 점수 */
+  bestToko?: number;
 }
 
 export interface ShopHandlers {
@@ -398,7 +403,7 @@ function heroHtml(
   const l = inv.loadout;
   const on = l.weapon === it.id;
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '<b>기본</b>' : it.rec ? `기록 <b>${man(it.rec)}</b>부터` : `<b>${fmt(it.cost)}</b> 먼지`;
+  const price = base ? '<b>기본</b>' : it.rec ? `${it.toko ? '야근' : '기록'} <b>${man(it.rec)}</b>부터` : `<b>${fmt(it.cost)}</b> 먼지`;
   const note = st === 'owned' && !on && !base
     ? ownStamp(fresh === it.id, 'sh-own')
     : goal === it.id && st !== 'owned' ? '<span class="sh-goal">다음 목표</span>' : '';
@@ -433,13 +438,13 @@ function heroHtml(
 /** 칼꽂이 칸 — 고르는 단추. 살 수 있음 = 받침 획 · 모자람 = 옅은 먹 + 「N 더」 쪽지 · 보유 · 장착 = 먹 도장 */
 function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boolean, inv: ShopInv, i: number): string {
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '기본' : it.rec ? man(it.rec) : fmt(it.cost);
+  const price = base ? '기본' : it.rec ? `${it.toko ? '야근 ' : ''}${man(it.rec)}` : fmt(it.cost);
   const badge = on ? '<span class="sh-stampw sh-badge"><span class="seal ink"><small>장착</small></span></span>'
     : st === 'owned' && !base ? ownStamp(fresh, 'sh-badge') : '';
   const more = st === 'short' && !it.rec ? `<span class="tag sh-more">${fmt(it.cost - inv.dust)} 더</span>` : '';
   const stand = st === 'ok' ? '<svg class="sh-stand" viewBox="0 0 60 10" aria-hidden="true"><path d="M1 3 Q30 0 59 4 L58 8 Q30 10 2 7 Z"/></svg>' : '';
   const ring = sel ? '<svg class="sh-ring" viewBox="0 0 80 104" aria-hidden="true"><path d="M40 4 C70 2 80 30 76 60 C72 92 40 104 20 96 C2 88 0 50 8 28 C14 12 28 6 44 6"/></svg>' : '';
-  const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `최고 기록 ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${price} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
+  const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `${it.toko ? '야근 최고' : '최고 기록'} ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${price} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
   const tier = WEAPON_TIER[it.id as WeaponId];
   const ghost = tier === 'rare' ? swordSvg(it.id, 'sh-pic sh-gh') : '';
   const flash = tier === 'legend' ? '<svg class="sw sh-cflash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="y" d="M0 100 Q50 56 100 0 Q54 74 0 100 Z"/></svg>' : '';
@@ -458,7 +463,7 @@ function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) =
     return `<button type="button" class="stroke s3 sh-act" data-equip-slot="${it.slot}" data-equip-id="${it.id}"><b>장착</b></button>`;
   }
   if (it.rec) {
-    const left = Math.max(0, it.rec - (inv.best ?? 0));
+    const left = Math.max(0, it.rec - ((it.toko ? inv.bestToko : inv.best) ?? 0));
     return `<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>${man(left >= 10_000 ? Math.ceil(left / 10_000) * 10_000 : left)} 남음</span></button>`;
   }
   const word = it.pay === 'dust' ? '먼지' : '궤도조각';

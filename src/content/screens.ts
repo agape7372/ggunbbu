@@ -64,13 +64,14 @@ export const SCREENS = {
     cut2Line: (n: number) => `두 번 깎은 베기 ${n.toLocaleString('ko-KR')}번`,
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
     scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점을 넘겨 들어왔다.`,
+    scoreWeaponRetroToko: (best: string) => `야근 최고 기록 ${best}점을 넘겨 들어왔다.`,
     scoreWeaponWhere: '상점에서 바로 장착할 수 있다.',
     /** 결과 카드 목표 줄(라벨 「새 대검」 · 신기록 도장이 곁에 있다) */
     scoreWeaponGot: (name: string) => `${name} 들어옴`,
     /** 엔딩 쪽지 — 목표 줄이 없어 어디서 왔는지까지 */
     scoreWeaponGotToast: (name: string) => `최고 기록으로 ${name} 들어옴`,
     /** 문턱 자체를 쓴다 — 남은 점수로 쓰면 이 판 점수에 더할 몫으로 읽힌다(기준은 최고 기록) · 이름은 늘 「대검」이라 「은」 */
-    scoreWeaponNear: (name: string, score: number) => `${name}은 기록 ${Math.round(score / 10_000)}만 점부터`,
+    scoreWeaponNear: (name: string, score: number, toko = false) => `${name}은 ${toko ? '야근 ' : ''}기록 ${Math.round(score / 10_000)}만 점부터`,
     /** 신기록이 아닌 판 — 점수 옆에 최고 기록까지 모자란 점수 */
     toBest: (n: number) => `최고 기록까지 ${n.toLocaleString('ko-KR')}`,
     /** 지난주의 나(9판) — 지난주 최고가 최고 기록보다 가까울 때 그 자리에 */

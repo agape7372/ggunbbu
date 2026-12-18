@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'hitFlame' | 'hitFrost' | 'hitOnyx' | 'hitGold' | 'hitThunder' | 'hitCraneArm' | 'hitSumi' | 'hitDiamond'
-  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade' | 'hitSwallow' | 'hitMixer'
+  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade' | 'hitSwallow' | 'hitMixer' | 'hitLasttrain'
   | 'hit' | 'hitStrong' | 'whiff' | 'floorCollapse' | 'destroy' | 'gorogoro' | 'butterPop'
   | 'guardGround' | 'guardAir' | 'guardBreak' | 'gaugeWarn' | 'comboDrop'
   | 'jump' | 'land' | 'gaugeFull' | 'special'
@@ -781,6 +781,13 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playNoise(ctx, dest, t, 0.3, 0.22, { filterType: 'lowpass', freqStart: 700 * rate, freqEnd: 180 * rate });
     playOsc(ctx, dest, t, 'sine', 92, 0.2, 0.3, rate, { freqEnd: 52, attack: 0.004 });
     playOsc(ctx, dest, t + 0.08, 'triangle', 240, 0.1, 0.1, rate, { freqEnd: 150, attack: 0.01 });
+  },
+  // 막차 — 레일 이음매를 넘는 짧은 쇳소리 둘 + 낮게 우는 차체
+  hitLasttrain: (ctx, dest, t, rate) => {
+    playNoise(ctx, dest, t, 0.22, 0.16, { filterType: 'lowpass', freqStart: 520 * rate, freqEnd: 160 * rate });
+    playOsc(ctx, dest, t, 'square', 310, 0.04, 0.13, rate, { freqEnd: 260, attack: 0.002 });
+    playOsc(ctx, dest, t + 0.09, 'square', 280, 0.04, 0.11, rate, { freqEnd: 230, attack: 0.002 });
+    playOsc(ctx, dest, t, 'sine', 70, 0.18, 0.26, rate, { freqEnd: 48, attack: 0.004 });
   },
 
   // ── 명물 보스 ──

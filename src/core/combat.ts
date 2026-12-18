@@ -170,6 +170,7 @@ function hitDamage(s: GameState): number {
   if (w.hardDouble && f0 && (f0.mat === 'hard' || f0.vault)) return 2;
   if (w.airDouble && s.player.y > 0) return 2;
   if (w.fullDouble && s.wazaGauge >= WAZA_GAUGE.MAX) return 2;
+  if (w.lowDouble !== undefined && f0 && s.stack!.y - s.player.y <= w.lowDouble) return 2;
   return w.comboDouble && (s.combo + 1) % w.comboDouble === 0 ? 2 : 1;
 }
 

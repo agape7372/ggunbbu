@@ -361,6 +361,7 @@ export function createApp(
     }
     // 불러올 때 소급으로 들어온 점수 무기 — 판 결과로 알린 적이 없으니 홈에서 한 번
     const unseen = SCORE_WEAPON_IDS.filter((id) => save.owned.includes(id) && !save.scoreSeen.includes(id));
+    const isToko = (id: string): boolean => !!SCORE_WEAPONS.find((w) => w.id === id)?.track;
     if (unseen.length) {
       save.scoreSeen = [...save.scoreSeen, ...unseen];
       saveSave(save);
@@ -368,10 +369,11 @@ export function createApp(
       overlay.ask({
         tone: 'navy', art: swordSvg(last), meta: SCREENS.gameover.scoreWeaponTag,
         // 여럿이면 제목은 개수 · 이름은 본문(360에서 제목 둘이 꺾여 「· 」가 줄 머리에 온다)
-        title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네'][unseen.length]} 자루`,
+        title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네', '다섯'][unseen.length]} 자루`,
         lines: [
           ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
-          SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade)),
+          ...(unseen.some((id) => !isToko(id)) ? [SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade))] : []),
+          ...(unseen.some(isToko) ? [SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton))] : []),
           SCREENS.gameover.scoreWeaponWhere,
         ], yes: SCREENS.tabs.shop, no: '닫기',
       }, () => { pickShopWeapon(last); openShop('gear'); });
@@ -469,7 +471,8 @@ export function createApp(
     const prevBest = kind === 'tokoton' ? save.bestTokoton
       : kind === 'butter' ? (save.butterBest[butterRoundNo] ?? 0)
         : save.bestArcade;
-    const weapons = kind === 'arcade' ? SCORE_WEAPONS.filter((w) => !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
+    const track = kind === 'tokoton' ? 'tokoton' : undefined;
+    const weapons = kind === 'arcade' || kind === 'tokoton' ? SCORE_WEAPONS.filter((w) => w.track === track && !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
     runWeek = kind === 'arcade' && !runExempt ? { ...rollWeek(save.week, Date.now()) } : null;
@@ -843,6 +846,7 @@ export function createApp(
   function recordView(): RecordView {
     const s = save.stats;
     const nextW = nextScoreWeapon(save.owned);
+    const nextT = nextScoreWeapon(save.owned, 'tokoton');
     return {
       titles: titlesOf(save.achieves, save.rookie),
       titleTotal: TITLE_TOTAL,
@@ -858,6 +862,7 @@ export function createApp(
         ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '다 모음'],
         ['맨손 최고', fmt(save.bestBare)],
         ['야근 최고', fmt(save.bestTokoton)],
+        ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음'],
         ['쓴 필살', fmt(s.specials)],
         ['연 금고', fmt(s.vaults)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
@@ -892,7 +897,7 @@ export function createApp(
     void retryIap(); // 부팅 때 결제 준비가 실패했으면 상점을 열 때 다시 붙는다
     overlay.showShop({
       dust: save.dust, orbit: save.orbit, license: save.license, buildings: save.stats.buildings, loadout: save.loadout,
-      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks, best: save.bestArcade,
+      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks, best: save.bestArcade, bestToko: save.bestTokoton,
     }, ownedSet(), {
       ad: adPath(),
       adLeft: adOrbitLeft(save.adDay, kstDateKey(Date.now())),
@@ -1482,23 +1487,33 @@ export function createApp(
     else goPlay();
   }
 
+  /** 야근 판인가 — 야근 중 버터바 구간(mode 'bonus')도 야근이다. 옛 길은 그 구간에서 나가면 아케이드 최고에 적었다(12-18 11판) */
+  const tokoRun = (s: GameState): boolean => s.mode === 'tokoton' || s.bonus?.returnMode === 'tokoton';
+
+  /** 최고 기록으로 문턱을 넘은 점수 무기를 넣는다. 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다 */
+  function takeScoreWeapons(): void {
+    const due = scoreWeaponsDue(save.owned, save.bestArcade, save.bestTokoton);
+    if (!due.length) return;
+    save.owned = [...save.owned, ...due];
+    save.scoreSeen = [...save.scoreSeen, ...due]; // 결과 카드 · 엔딩 쪽지가 알린다
+    runScoreGot = [...runScoreGot, ...due];
+  }
+
   function persist(): void {
     if (!state) return;
     if (!runExempt) {
       const sc = state.score;
-      if (state.mode === 'tokoton') save.bestTokoton = Math.max(save.bestTokoton, sc);
+      if (tokoRun(state)) {
+        save.bestTokoton = Math.max(save.bestTokoton, sc);
+        takeScoreWeapons();
+      }
       else if (butterChallenge && butterRoundNo > 0) {
         // 챌린지 종료 시점엔 state.bonus가 이미 null이다 — 회차는 시작 때 든 값을 쓴다
         save.butterBest[butterRoundNo] = Math.max(save.butterBest[butterRoundNo] ?? 0, sc);
       } else {
         save.bestArcade = Math.max(save.bestArcade, sc);
         // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
-        const due = scoreWeaponsDue(save.owned, save.bestArcade);
-        if (due.length) {
-          save.owned = [...save.owned, ...due];
-          save.scoreSeen = [...save.scoreSeen, ...due]; // 결과 카드 · 엔딩 쪽지가 알린다
-          runScoreGot = [...runScoreGot, ...due];
-        }
+        takeScoreWeapons();
         save.week = rollWeek(save.week, Date.now());
         save.week.best = Math.max(save.week.best, sc);
         if (isBare(runKit)) save.bestBare = Math.max(save.bestBare, sc);
@@ -2085,10 +2100,11 @@ export function createApp(
     const news = opGoal ? '' : runNews();
     // 점수 무기 — 이번 판에 문턱을 넘었으면 그 소식이 먼저, 아니면 다음 문턱 7할을 넘긴 판에 남은 점수
     const got = runScoreGot[runScoreGot.length - 1];
-    const nextW = nextScoreWeapon(save.owned);
-    const near = !runExempt && (s.mode === 'act1' || s.mode === 'act2') && !butterChallenge && nextW && s.score >= nextW.score * 0.7 ? nextW : null;
+    const toko = tokoRun(s);
+    const nextW = nextScoreWeapon(save.owned, toko ? 'tokoton' : undefined);
+    const near = !runExempt && (s.mode === 'act1' || s.mode === 'act2' || toko) && !butterChallenge && nextW && s.score >= nextW.score * 0.7 ? nextW : null;
     const scoreGoal = opGoal ? '' : got ? SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name)
-      : near && !news ? SCREENS.gameover.scoreWeaponNear(WEAPON_COPY[near.id].name, near.score) : '';
+      : near && !news ? SCREENS.gameover.scoreWeaponNear(WEAPON_COPY[near.id].name, near.score, toko) : '';
     const scoreId = got ?? (scoreGoal ? near?.id : undefined);
     if (scoreGoal && scoreId) pickShopWeapon(scoreId); // 카드의 「상점」이 그 칼을 골라 둔 채 열린다
     return {
@@ -2234,7 +2250,7 @@ export function createApp(
       return;
     }
     if (s.over === 'gameover') {
-      const prevBest = s.mode === 'tokoton' ? save.bestTokoton
+      const prevBest = tokoRun(s) ? save.bestTokoton
         : butterChallenge && butterRoundNo > 0 ? (save.butterBest[butterRoundNo] ?? 0)
           : save.bestArcade;
       persist();
@@ -2242,7 +2258,7 @@ export function createApp(
       scene = 'gameover';
       setChrome('gameover');
       // 카드는 잠깐 뒤에 — 그동안 캔버스가 마지막 장면을 보여 준다
-      pendingOver = gameoverView(s, prevBest, s.mode !== 'tokoton' && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
+      pendingOver = gameoverView(s, prevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
       // 목숨 소리(lifeLost)가 끝난 뒤 판 종료 신호 — 신기록이면 가라앉는 소리 대신 고비 소리(감사 feel-05)
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;

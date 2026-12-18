@@ -339,7 +339,7 @@ export type WazaId = 'tenchi' | 'ageba' | 'mukjul' | 'dalmuri' | 'nakgwan' | 'ba
 export type WeaponId = 'sword' | 'hammer' | 'crowbar' | 'grinder' | ToolId | GreatswordId | ScoreWeaponId;
 
 /** 점수 무기(무기 루프 12-18) — 상점에서 안 판다. 아케이드 최고 기록이 문턱을 넘으면 들어온다(meta/economy SCORE_WEAPONS) */
-export type ScoreWeaponId = 'chain' | 'safe' | 'swallow' | 'mixer';
+export type ScoreWeaponId = 'chain' | 'safe' | 'swallow' | 'mixer' | 'lasttrain';
 
 /** 연장(11-20 다섯 → 맨홀 빼고 드릴 셋). 세 칸에 고유 규칙 하나씩(config WeaponSpec 선택 칸). 대미지 · 프레임은 같다 */
 export type ToolId = 'shovel' | 'pickaxe' | 'jackhammer' | 'pipe' | 'drill' | 'coredrill' | 'auger' | 'diadrill';

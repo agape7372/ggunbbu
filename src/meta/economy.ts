@@ -79,21 +79,23 @@ export function nextDustGoal(
 // ── 점수 무기(무기 루프 12-18) ──────────────────────────────
 /** 아케이드 최고 기록이 이 점수를 넘기면 그 대검이 들어온다. 팔지 않는다(먼지 값이 없다).
  *  문턱 = 사용자 대역 실측(tmp/loop9 score-dist): p10 30만 · 중앙 44만 · 사람 봇 중앙 69만 · 최대 94만 → 30만 · 60만 · 100만 */
-export const SCORE_WEAPONS: readonly { id: ScoreWeaponId; score: number }[] = [
+/** track 'tokoton' = 야근 트랙(12-18 11판) — 야근 최고 기록으로 연다. 문턱 = 야근 분포 실측(tmp/loop11 toko-dist, 15분 상한): 사용자 대역 중앙 77만 · p90 101만 · 사람 봇 중앙 116만 → 100만 */
+export const SCORE_WEAPONS: readonly { id: ScoreWeaponId; score: number; track?: 'tokoton' }[] = [
   { id: 'chain', score: 300_000 },
   { id: 'safe', score: 600_000 },
   { id: 'swallow', score: 1_000_000 },
   { id: 'mixer', score: 1_500_000 },
+  { id: 'lasttrain', score: 1_000_000, track: 'tokoton' },
 ];
 
-/** 최고 기록 best로 열렸는데 아직 없는 점수 무기 — 문턱 낮은 순 */
-export function scoreWeaponsDue(owned: readonly string[], best: number): ScoreWeaponId[] {
-  return SCORE_WEAPONS.filter((w) => best >= w.score && !owned.includes(w.id)).map((w) => w.id);
+/** 아케이드 최고 best · 야근 최고 bestToko로 열렸는데 아직 없는 점수 무기 — 표 순서 */
+export function scoreWeaponsDue(owned: readonly string[], best: number, bestToko = 0): ScoreWeaponId[] {
+  return SCORE_WEAPONS.filter((w) => (w.track ? bestToko : best) >= w.score && !owned.includes(w.id)).map((w) => w.id);
 }
 
-/** 아직 못 연 다음 점수 무기 */
-export function nextScoreWeapon(owned: readonly string[]): { id: ScoreWeaponId; score: number } | null {
-  return SCORE_WEAPONS.find((w) => !owned.includes(w.id)) ?? null;
+/** 그 트랙(없으면 아케이드)에서 아직 못 연 다음 점수 무기 */
+export function nextScoreWeapon(owned: readonly string[], track?: 'tokoton'): { id: ScoreWeaponId; score: number } | null {
+  return SCORE_WEAPONS.find((w) => w.track === track && !owned.includes(w.id)) ?? null;
 }
 
 // ── 철거 자격 (C4) ─────────────────────────────────────────────

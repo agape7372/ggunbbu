@@ -39,8 +39,11 @@ function hand(bot: (s: GameState) => InputFrame): (s: GameState) => InputFrame {
     // 여기서만 안전모를 쓴 판으로 보여 준다(잃으면 여전히 위험 · 얻는 건 비교에서 빠진다)
     const had = s.hat;
     s.hat = true;
-    const f = bot(s);
+    let f = bot(s);
     s.hat = had;
+    // 측정 꼭지: 땅에서 건물이 lowDouble 안까지 내려오기를 기다렸다 베는 판(막차)
+    const low = process.env.LOW === '1' ? WEAPON[s.weapon].lowDouble : undefined;
+    if (low !== undefined && f.attack && p.y === 0 && s.stack && s.stack.y > low) f = { ...f, attack: false };
     return WEAPON[s.weapon].holdRepeat && !f.guard && !f.jump ? { ...f, attackHeld: true } : f;
   };
 }

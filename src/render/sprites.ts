@@ -563,7 +563,7 @@ function circle(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 // 종마다 칼날 모양·색만 다르고 쥐는 자세는 하나(포즈마다 weapon()의 great 좌표). 칼은 졸라맨 키의 절반을 넘는다 —
 // 가는 선 졸라맨이 굵은 칼날을 든 대비가 대검의 맛. 테두리는 몸 색(LINE)이 아니라 잉크: 칼은 따로 선 물건이다.
 type GreatShape = 'plain' | 'saw' | 'stripe' | 'beam' | 'block' | 'strand' | 'pane' | 'wave' | 'crystal' | 'bolt' | 'jag' | 'truss' | 'sumi' | 'royal'
-  | 'wing' | 'surf' | 'volt' | 'icicle' | 'smoke' | 'link' | 'door' | 'fork' | 'drum'; // 점수 무기 넷(12-18) · 11-21 원소 다섯(불새 · 해일 · 고압선 · 고드름 · 그림자) — 레시피는 render/legend5/<무기 id>.ts
+  | 'wing' | 'surf' | 'volt' | 'icicle' | 'smoke' | 'link' | 'door' | 'fork' | 'drum' | 'rail'; // 점수 무기 넷(12-18) · 11-21 원소 다섯(불새 · 해일 · 고압선 · 고드름 · 그림자) — 레시피는 render/legend5/<무기 id>.ts
 export interface GreatLook {
   shape: GreatShape;
   blade: string;  // 칼날
@@ -596,6 +596,7 @@ const GREAT_LOOK: Record<GreatswordId | ScoreWeaponId, GreatLook> = {
   chain: { shape: 'link', blade: '#8E8A80', hi: '#D9D4C6', guard: '#4A4236', w: 2.8 },
   safe: { shape: 'door', blade: '#2F6B4F', hi: '#9CC4AE', guard: '#B8913A', w: 3.6 },
   swallow: { shape: 'fork', blade: '#3346B8', hi: '#8E9CE6', guard: PALETTE.INK, w: 2.6, edge: PALETTE.RED },
+  lasttrain: { shape: 'rail', blade: '#455A64', hi: '#A7BCC6', guard: PALETTE.INK, w: 3, edge: PALETTE.YELLOW },
   mixer: { shape: 'drum', blade: '#C2185B', hi: '#F07AA8', guard: PALETTE.INK, w: 3, edge: PALETTE.RED },
 };
 

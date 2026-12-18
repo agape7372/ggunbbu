@@ -89,7 +89,7 @@ function howOf(slot: BookSlot, id: string): string {
   if (DEFAULT_OWNED_IDS.includes(id)) return '기본';
   if (LOOK_EARNED[id]) return LOOK_EARNED[id].how;
   const rec = SCORE_WEAPONS.find((w) => w.id === id);
-  if (rec) return `기록 ${fmt(rec.score / 10_000)}만 점`; // 아케이드 최고 기록 문턱 · 도감 칸 폭(360에서 73px) 한 줄
+  if (rec) return `${rec.track ? '야근' : '기록'} ${fmt(rec.score / 10_000)}만 점`; // 아케이드 최고 기록 문턱 · 도감 칸 폭(360에서 73px) 한 줄
   if (slot === 'weapon') return `먼지 ${fmt(WEAPON_DUST_COST[id] ?? 0)}`;
   if (slot === 'mask') return `먼지 ${fmt(MASK_DUST_COST)}`;
   if (slot === 'waza') return `궤도조각 ${ORBIT_COSTS[id] ?? WAZA_ORBIT_COST}`;

@@ -1,5 +1,5 @@
-// 점수 무기(무기 루프 12-18) — 아케이드 최고 기록 문턱으로 들어오는 대검 넷.
-// 규칙: 쇠사슬 = 가드로 튕긴 직후 첫 베기 · 금고문 = 단단한 층과 금고 · 제비 = 공중 베기 · 레미콘 = 필살 가득 — 그 베기만 두 번 깎는다(1막 · 토코톤).
+// 점수 무기(무기 루프 12-18) — 아케이드 최고 기록 문턱으로 들어오는 대검 넷 + 야근 최고 기록으로 들어오는 하나(막차, 11판).
+// 규칙: 쇠사슬 = 가드로 튕긴 직후 첫 베기 · 금고문 = 단단한 층과 금고 · 제비 = 공중 베기 · 레미콘 = 필살 가득 · 막차 = 머리 위까지 내려온 건물 — 그 베기만 두 번 깎는다(1막 · 토코톤).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
@@ -65,6 +65,15 @@ describe('점수 무기 규칙', () => {
     expect(chop('sword', 'hard', 'act1', full)).toBe(1);
   });
 
+  it('막차: 밑면이 발에서 lowDouble 안이면 두 번 · 그보다 높으면 1 · 지시서 판은 1', () => {
+    const low = WEAPON.lasttrain.lowDouble!;
+    expect(chop('lasttrain', 'hard', 'act1', undefined, false, low)).toBe(2);
+    expect(chop('lasttrain', 'hard', 'tokoton', undefined, false, low)).toBe(2);
+    expect(chop('lasttrain', 'hard', 'act1', undefined, false, low + 20)).toBe(1);
+    expect(chop('lasttrain', 'hard', 'training', undefined, false, low)).toBe(1);
+    expect(chop('sword', 'hard', 'act1', undefined, false, low)).toBe(1);
+  });
+
   it('맞교환 — 셋 다 철거칼보다 나은 칸과 못한 칸이 함께 있다', () => {
     for (const id of SCORE_WEAPON_IDS) {
       const d = (['reach', 'lift', 'gauge'] as const).map((k) => Math.sign(WEAPON[id][k] - WEAPON.sword[k]));
@@ -90,10 +99,20 @@ describe('점수 무기 지급', () => {
     expect(scoreWeaponsDue([], a.score)).toEqual([a.id]);
     expect(scoreWeaponsDue([a.id], b.score)).toEqual([b.id]);
     expect(scoreWeaponsDue([], c.score)).toEqual([a.id, b.id, c.id]);
-    expect(SCORE_WEAPONS.map((w) => w.score)).toEqual([300_000, 600_000, 1_000_000, 1_500_000]);
+    expect(SCORE_WEAPONS.filter((w) => !w.track).map((w) => w.score)).toEqual([300_000, 600_000, 1_000_000, 1_500_000]);
     expect(scoreWeaponsDue([a.id, b.id, c.id], 1_500_000)).toEqual(['mixer']);
     expect(nextScoreWeapon([a.id])).toEqual(b);
     expect(nextScoreWeapon(SCORE_WEAPON_IDS)).toBeNull();
+  });
+
+  it('야근 트랙: 막차는 야근 최고 기록으로만 · 아케이드 기록은 야근 칼을 안 열고 야근 기록은 아케이드 칼을 안 연다', () => {
+    const toko = SCORE_WEAPONS.filter((w) => w.track === 'tokoton');
+    expect(toko).toEqual([{ id: 'lasttrain', score: 1_000_000, track: 'tokoton' }]);
+    expect(scoreWeaponsDue([], 99_000_000, 0)).not.toContain('lasttrain');
+    expect(scoreWeaponsDue([], 0, 1_000_000)).toEqual(['lasttrain']);
+    expect(scoreWeaponsDue([], 0, 999_999)).toEqual([]);
+    expect(nextScoreWeapon([], 'tokoton')?.id).toBe('lasttrain');
+    expect(nextScoreWeapon([], undefined)?.id).toBe('chain');
   });
 });
 
@@ -116,6 +135,13 @@ describe('점수 무기 소급', () => {
     expect(s.owned).toContain('safe');
     expect(s.owned).not.toContain('swallow');
     expect(s.scoreSeen).toEqual([]); // 홈 창이 한 번 알린다
+  });
+
+  it('야근 최고 기록이 문턱을 넘긴 저장은 막차를 받는다', () => {
+    store.set(SAVE_KEY, JSON.stringify({ ...DEFAULT_SAVE, bestTokoton: 1_000_000 }));
+    expect(loadSave().owned).toContain('lasttrain');
+    store.set(SAVE_KEY, JSON.stringify({ ...DEFAULT_SAVE, bestArcade: 9_000_000, bestTokoton: 10 }));
+    expect(loadSave().owned).not.toContain('lasttrain');
   });
 
   it('알린 점수 무기 칸은 점수 무기 id만 · 겹치지 않게 남는다', () => {

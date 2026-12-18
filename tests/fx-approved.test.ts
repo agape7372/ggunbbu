@@ -11,7 +11,7 @@ import { makeState } from '../src/core/sim';
 import type { GameState, JuiceEvent, JuiceKind, WeaponId } from '../src/core/types';
 
 /** 아직 사용자가 고르지 않은 전설 — 고르면 여기서 빼고 -u(12-18 점수 무기 제비) */
-const PENDING = new Set<string>(['swallow', 'mixer']);
+const PENDING = new Set<string>(['swallow', 'mixer', 'lasttrain']);
 const LEGEND = (Object.keys(WEAPON_LITE) as WeaponId[]).filter((w) => !PENDING.has(w));
 const EVENTS: JuiceKind[] = ['hit', 'floorCollapse', 'stackDestroy', 'slash'];
 /** 사건 뒤 이 프레임들의 그림을 묶는다(터짐 · 펼침 · 마름) */
