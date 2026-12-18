@@ -366,7 +366,7 @@ export function createApp(
       overlay.ask({
         tone: 'navy', art: swordSvg(last), meta: SCREENS.gameover.scoreWeaponTag,
         // 여럿이면 제목은 개수 · 이름은 본문(360에서 제목 둘이 꺾여 「· 」가 줄 머리에 온다)
-        title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세'][unseen.length]} 자루`,
+        title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네'][unseen.length]} 자루`,
         lines: [
           ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
           SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade)),
@@ -852,7 +852,7 @@ export function createApp(
       rows: [
         ['철거 자격', licenseTitle(save.license)],
         // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
-        ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '셋 다 모음'],
+        ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '다 모음'],
         ['맨손 최고', fmt(save.bestBare)],
         ['야근 최고', fmt(save.bestTokoton)],
         ['쓴 필살', fmt(s.specials)],

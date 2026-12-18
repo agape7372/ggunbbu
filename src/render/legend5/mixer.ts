@@ -1,0 +1,101 @@
+// 레미콘 대검(점수 무기 · 아케이드 최고 기록 150만) 레시피 — 도는 통.
+// bladeFx RECIPES가 이어 붙이기만 한다.
+// 꼴: 납작한 타원으로 눌린 나선 획(먹 머리 → 자홍 몸 → 밝은 짝 끝). 완파 땐 위에서 굵은 띠가 쏟아져 땅에 퍼진다.
+// 다른 전설과 갈린다: 불새 = 위로 큰 면 · 해일 = 옆 큰 면 · 고압선 = 꺾인 선 · 고드름 = 덩이 · 그림자 = 땅 촉수 · 제비 = 가는 활 + V.
+// 이쪽은 제자리에서 감기는 나선이다.
+// 문법(불변 13): 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 아이콘 금지.
+// ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다.
+import { PALETTE, VIEW } from '../../config';
+import { bent, later, n01, sgn, type Recipe } from '../bladeFx';
+import { follow, liteOf, moonPts, pathLen, swingMoon } from './geom';
+
+const INK = PALETTE.INK;
+
+/** 나선 점 — (x, y)를 돌며 반지름이 r의 15%에서 r까지 자란다(닫힌 고리로 안 읽히게). 세로는 squash배(통을 옆에서 본 꼴) · 바퀴당 점 16 */
+function spiral(x: number, y: number, r: number, turns: number, a0: number, dir: number, squash = 0.5, n = Math.max(10, Math.round(turns * 16))): number[] {
+  const pts: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const a = a0 + dir * u * turns * Math.PI * 2;
+    const rad = r * (0.15 + 0.85 * u);
+    pts.push(x + Math.cos(a) * rad, y + Math.sin(a) * rad * squash);
+  }
+  return pts;
+}
+
+/** 통 하나 — 먹 나선 위에 자홍 몸이 겹치고 끝 한 토막은 밝은 짝 */
+function coil(x: number, y: number, r: number, turns: number, w: number, c: string, life = 0.42, delay = 0): void {
+  later(delay, () => {
+    const p = spiral(x, y, r, turns, n01() * Math.PI * 2, sgn() > 0 ? 1 : -1);
+    bent(p, w, '', { pr: 3, dry: 0.3, gr: 0.12, life });
+    const h = Math.floor(p.length / 6) * 2; // 몸은 3분의 1부터
+    later(1 / 60, () => bent(p.slice(h), w * 0.8, '', { body: c, pr: 1, dry: 0.25, gr: 0.12, life: life * 0.9 }));
+    const t = p.length - 8;
+    later(2 / 60, () => bent(p.slice(t), Math.max(1, w * 0.5), '', { body: liteOf(c), pr: 1, dry: 0.2, gr: 0.12, life: life * 0.8 }));
+  });
+}
+
+/** 쏟아짐 — 위에서 땅까지 흔들리며 내려오는 굵은 띠, 끝은 양옆으로 퍼진다 */
+function pour(x: number, top: number, w: number, c: string, life = 0.55): void {
+  const gy = VIEW.GROUND_Y - 4;
+  const pts: number[] = [];
+  const n = 8;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    pts.push(x + Math.sin(u * Math.PI * 2.2) * 6 * (1 - u), top + (gy - top) * u);
+  }
+  bent(pts, w, '', { pr: 3, dry: 0.35, gr: 0.12, life });
+  later(1 / 60, () => bent(pts.slice(4), w * 0.7, '', { body: c, pr: 1, dry: 0.25, gr: 0.12, life: life * 0.9 }));
+  later(3 / 60, () => {
+    for (const s of [-1, 1]) {
+      bent([x, gy, x + s * 14, gy - 2, x + s * (26 + 8 * n01()), gy], Math.max(1, w * 0.55), '', { body: s > 0 ? c : liteOf(c), pr: 1, dry: 0.2, gr: 0.12, life: life * 0.8 });
+    }
+  });
+}
+
+export const mixer: Recipe = {
+  trail: { w: 13, dry: 0.3 },
+  own: true,
+  // 칼길 — 지나간 호를 먹으로 긋고, 칼끝 자리에 작은 통이 한 번 감긴다
+  swing(fx, fy, w, life, c, turn, grow) {
+    const p = moonPts(swingMoon(fx, fy, turn, grow), 8).map((q) => q + sgn() * 1.2);
+    bent(p, w * 1.2, '', { pr: 3, dry: 0.35, gr: 0.12, life });
+    later(1 / 60, () => bent(p.slice(8), w * 0.6, '', { body: c, pr: 1, dry: 0.25, gr: 0.12, life: life * 0.9 }));
+    const L = p.length;
+    later(2 / 60, () => coil(p[L - 2], p[L - 1], 9 + w, 1.1, Math.max(1.5, w * 0.5), c, life));
+  },
+  hit(x, y, k, c) {
+    coil(x, y, 16 * k, 1.3, 3.4, c);
+  },
+  floor(x, y, k, c) {
+    coil(x, y, 22 * k, 1.5, 4, c);
+    coil(x + sgn() * 14 * k, y - 10 * k, 11 * k, 1.1, 2.6, c, 0.38, 2 / 60);
+  },
+  // 완파 — 큰 통이 두 바퀴 돌고 → 둘째 박자에 위에서 쏟아진다
+  destroy(x, y, k, c) {
+    coil(x, y, 46 * k, 1.6, 6, c, 0.6);
+    later(0.12, () => pour(x + sgn() * 10 * k, y - 80 * k, 7, c));
+    later(0.2, () => coil(x + sgn() * 30 * k, y - 20 * k, 20 * k, 1.3, 3.6, c, 0.45));
+  },
+  whiff(x, y, c) {
+    coil(x, y, 8, 1, 2, c, 0.34);
+  },
+  // 칼 기운 — 둘에 하나, 칼끝에서 작은 통이 감긴다
+  aura(b, n, c) {
+    if (n % 2) return;
+    const [, , tx, ty] = b;
+    coil(tx, ty, 7 + 3 * n01(), 1, 2.2, n % 4 ? c : INK, 0.45);
+  },
+  every: 0.12,
+  tint: true,
+  waza: {
+    // 필살 큰 획을 따라 — 획 점마다 통이 감긴다(한 통 = 조각 셋 → 즉시 + later 24 안)
+    along(pts, k, c, dur) {
+      const n = Math.min(7, Math.max(2, Math.round(pathLen(pts) / 70)));
+      follow(pts, 0, dur, n, (x, y, _a, _u, i) => coil(x, y, (12 + (i % 2) * 6) * k, 1.2, 3 * k, c, 0.45));
+    },
+    bloom(x, y, _ang, k, c) {
+      for (let i = 0; i < 3; i++) coil(x + (i - 1) * 16 * k, y - (i % 2) * 10 * k, (20 + 8 * n01()) * k, 1.4, 3.4 * k, c, 0.5, i / 60);
+    },
+  },
+};

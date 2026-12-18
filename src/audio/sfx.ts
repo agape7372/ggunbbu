@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'hitFlame' | 'hitFrost' | 'hitOnyx' | 'hitGold' | 'hitThunder' | 'hitCraneArm' | 'hitSumi' | 'hitDiamond'
-  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade' | 'hitSwallow'
+  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade' | 'hitSwallow' | 'hitMixer'
   | 'hit' | 'hitStrong' | 'whiff' | 'floorCollapse' | 'destroy' | 'gorogoro' | 'butterPop'
   | 'guardGround' | 'guardAir' | 'guardBreak' | 'gaugeWarn' | 'comboDrop'
   | 'jump' | 'land' | 'gaugeFull' | 'special'
@@ -775,6 +775,12 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playNoise(ctx, dest, t, 0.12, 0.2, { filterType: 'bandpass', freqStart: 5200 * rate, freqEnd: 1400 * rate });
     playOsc(ctx, dest, t + 0.05, 'triangle', 1300, 0.05, 0.12, rate, { freqEnd: 2100, attack: 0.002 });
     playOsc(ctx, dest, t, 'sine', 140, 0.1, 0.22, rate, { freqEnd: 70, attack: 0.003 });
+  },
+  // 레미콘 — 통 안에서 자갈이 구르는 낮은 잡음 + 둔한 쿵 + 짧은 철렁
+  hitMixer: (ctx, dest, t, rate) => {
+    playNoise(ctx, dest, t, 0.3, 0.22, { filterType: 'lowpass', freqStart: 700 * rate, freqEnd: 180 * rate });
+    playOsc(ctx, dest, t, 'sine', 92, 0.2, 0.3, rate, { freqEnd: 52, attack: 0.004 });
+    playOsc(ctx, dest, t + 0.08, 'triangle', 240, 0.1, 0.1, rate, { freqEnd: 150, attack: 0.01 });
   },
 
   // ── 명물 보스 ──

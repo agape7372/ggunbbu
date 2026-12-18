@@ -283,6 +283,8 @@ export interface WeaponSpec {
   hardDouble?: true;
   /** 공중(몸이 땅에서 뜬 채)에서 벨 때 */
   airDouble?: true;
+  /** 필살 게이지가 가득 찬 동안 베기가 층을 두 번 깎는다(레미콘 · 1막 · 토코톤만) — 쏘면 잃는다 */
+  fullDouble?: true;
 }
 export const WEAPON: Record<WeaponId, WeaponSpec> = {
   sword: { reach: PLAYER.ATTACK_REACH, lift: STACK.HIT_LIFT_V, gauge: 1, shake: 1 },
@@ -323,6 +325,7 @@ export const WEAPON: Record<WeaponId, WeaponSpec> = {
   chain: { reach: 74, lift: 76, gauge: 1, shake: 1.3, counterTicks: 120 },  // 가드로 튕긴 뒤 첫 베기 둘(튕긴 건물이 돌아오는 데 80~100틱) · 사거리 ↑ / 띄우기 ↓
   safe: { reach: 62, lift: 90, gauge: 0.95, shake: 1.6, hardDouble: true },  // 단단한 층 · 금고 둘 · 띄우기 ↑ / 사거리 · 필살 ↓
   swallow: { reach: 76, lift: 74, gauge: 1.1, shake: 1.2, airDouble: true }, // 공중 베기 둘 · 사거리 · 필살 ↑ / 띄우기 ↓
+  mixer: { reach: 68, lift: 74, gauge: 1.15, shake: 1.4, fullDouble: true }, // 필살이 가득 찬 동안 베기 둘(쏠지 둘지) · 필살 ↑ / 띄우기 ↓
 };
 
 // ── 보급 상자 [튜닝] ─────────────────────────────────────────────
@@ -999,6 +1002,7 @@ export const WEAPON_INK = {
   phoenix: '#E85A28', tide: '#0072CD', volt: '#C8C832', icicle: '#4FC8F0', shade: '#9048E8',
   // 점수 무기 — 기름 먹은 쇠사슬 · 금고 녹색 · 제비 등 남색
   chain: '#7A6A4E', safe: '#2F6B4F', swallow: '#3346B8',
+  mixer: '#C2185B', // 레미콘 통 줄무늬 자홍 — 기존 서른넷과 OKLab 거리 0.085(가장 가까운 코어 드릴)
 } as const;
 /**
  * 전설 열셋의 밝은 짝 — 같은 색의 한 단 밝은 붓 색(2026-11-21 여덟 · 같은 날 원소 대검 다섯).
@@ -1009,7 +1013,7 @@ export const WEAPON_LITE = {
   flame: '#F2A03C', frost: '#A3D6EA', thunder: '#CDC6F4', onyx: '#B27DBE',
   crane: '#C2E39A', brush: '#A8C6F4', gold: '#EECF72', diadrill: '#8FE0C8',
   phoenix: '#FDC680', tide: '#559FEF', volt: '#D7D866', icicle: '#C4E6F2', shade: '#B286F2',
-  swallow: '#8E9CE6',
+  swallow: '#8E9CE6', mixer: '#F07AA8',
 } as const;
 /** 옛 칼빛 설정값(저장값은 그대로) → 먹에 맞는 포인트 색. 철거칼 획 속(effects · weaponFx · sprites 참격 호) */
 export const SLASH_INK: Readonly<Record<string, string>> = {

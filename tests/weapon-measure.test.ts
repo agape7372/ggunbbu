@@ -32,7 +32,8 @@ function hand(bot: (s: GameState) => InputFrame): (s: GameState) => InputFrame {
     const o = s.perk?.offer;
     if (o) return o.calm >= 20 ? { ...EMPTY_INPUT, jump: true } : EMPTY_INPUT;
     const p = s.player;
-    if (s.wazaGauge >= WAZA_GAUGE.COST && (p.pose === 'idle' || p.pose === 'jump')) return { ...EMPTY_INPUT, special: true };
+    const hold = process.env.HOLD === '1' && WEAPON[s.weapon].fullDouble; // 측정 꼭지: 가득 찬 필살을 쥐고 버티는 판(레미콘)
+    if (!hold && s.wazaGauge >= WAZA_GAUGE.COST && (p.pose === 'idle' || p.pose === 'jump')) return { ...EMPTY_INPUT, special: true };
     // 봇의 safe()는 안전모가 「바뀌면」 위험으로 본다. 콤보 49에서 베면 안전모를 받아 바뀌니 베기를 거부한다.
     // 땅 가드로 콤보가 안 끊기는 삽은 49에 머물러 숙련 봇이 영영 안 벤다(판 멈춤). 지시서 기록이 이 봇에 묶여 있어 봇은 두고
     // 여기서만 안전모를 쓴 판으로 보여 준다(잃으면 여전히 위험 · 얻는 건 비교에서 빠진다)

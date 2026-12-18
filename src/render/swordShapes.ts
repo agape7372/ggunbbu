@@ -37,6 +37,9 @@ export const SWORDS: Readonly<Record<string, string>> = {
   /** 제비(점수 무기 100만) = 끝이 두 갈래(제비 꼬리)로 갈라진 가는 날 + 날개 결 둘 */
   swallow: '<path d="M42 214 Q40 160 47 110 L44 6 L60 60 L76 6 L73 110 Q80 160 78 214 Z"/><path class="p" d="M58.6 84 L61.4 84 L62 196 L59 196 Z"/>'
     + '<path class="p" d="M46 132 Q60 120 75 113 Q62 128 48 138 Z"/><path class="p" d="M46 162 Q60 150 75 143 Q62 158 48 168 Z"/>' + GUARD + GRIP,
+  /** 레미콘(점수 무기 150만) = 끝이 둥근 넓은 날 + 비스듬한 통 날개 셋 + 투입구 홈 */
+  mixer: '<path d="M37 214 L35 58 Q60 2 85 58 L83 214 Z"/><path class="p" d="M54 30 L66 30 L64 42 L56 42 Z"/>'
+    + '<path class="p" d="M39 96 L81 78 L81 87 L39 105 Z"/><path class="p" d="M39 130 L81 112 L81 121 L39 139 Z"/><path class="p" d="M39 164 L81 146 L81 155 L39 173 Z"/>' + GUARD + GRIP,
   iron: WIDE + WDRY + GUARD + GRIP,
   saw: '<path d="M46 8 L60 8 L74 30 L62 44 L76 66 L62 82 L76 104 L62 120 L76 142 L62 158 L76 180 L62 196 L76 214 L46 214 Z"/><path class="p" d="M52 40 L55 40 L56 196 L53 196 Z"/>' + GUARD + GRIP,
   hazard: WIDE + '<path class="p" d="M40 58 L80 48 L80 62 L40 72 Z"/><path class="p" d="M40 108 L80 98 L80 112 L40 122 Z"/><path class="p" d="M40 158 L80 148 L80 162 L40 172 Z"/>' + GUARD + GRIP,
@@ -103,7 +106,7 @@ export const SWORD_HOLD: Readonly<Record<string, SwordHold>> = {
   brick: GREAT_HOLD, rod: GREAT_HOLD, glass: GREAT_HOLD,
   flame: GREAT_HOLD, frost: GREAT_HOLD, thunder: GREAT_HOLD, onyx: GREAT_HOLD, crane: GREAT_HOLD, brush: GREAT_HOLD, gold: GREAT_HOLD,
   phoenix: GREAT_HOLD, tide: GREAT_HOLD, volt: GREAT_HOLD, icicle: GREAT_HOLD, shade: GREAT_HOLD,
-  chain: GREAT_HOLD, safe: { handY: 228, tipY: 10, k: 1 }, swallow: GREAT_HOLD,
+  chain: GREAT_HOLD, safe: { handY: 228, tipY: 10, k: 1 }, swallow: GREAT_HOLD, mixer: GREAT_HOLD,
   sword: { handY: 228, tipY: 96, k: 1 },
   hammer: { handY: 290, tipY: 67, k: 1 },
   crowbar: { handY: 262, tipY: 32, k: 1.14 },

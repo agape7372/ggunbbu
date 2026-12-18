@@ -10,7 +10,7 @@ export const WAZA_IDS: readonly WazaId[] = ['tenchi', 'ageba', 'baram', 'mukjul'
 /** 대검 — 상점은 이 순서(값 오름차순)로 판다 */
 export const GREATSWORD_IDS: readonly GreatswordId[] = ['iron', 'brick', 'saw', 'hazard', 'rod', 'beam', 'glass', 'flame', 'frost', 'thunder', 'tide', 'icicle', 'onyx', 'volt', 'crane', 'phoenix', 'shade', 'brush', 'gold'];
 /** 점수 무기 — 상점에서 안 팔고 아케이드 최고 기록으로 들어온다(economy SCORE_WEAPONS) */
-export const SCORE_WEAPON_IDS: readonly ScoreWeaponId[] = ['chain', 'safe', 'swallow'];
+export const SCORE_WEAPON_IDS: readonly ScoreWeaponId[] = ['chain', 'safe', 'swallow', 'mixer'];
 export const WEAPON_IDS: readonly WeaponId[] = ['sword', 'hammer', 'crowbar', 'grinder', 'shovel', 'pipe', 'drill', 'pickaxe', 'coredrill', 'auger', 'jackhammer', 'diadrill', ...GREATSWORD_IDS, ...SCORE_WEAPON_IDS];
 export const BODY_IDS: readonly BodyId[] = ['ink', 'amber', 'slate', 'coverall', 'crown', 'ash', 'apron', 's_night', 's_powder', 's_high'];
 export const BLADE_IDS: readonly BladeId[] = ['wire', 'rebar', 'crescent', 'arc', 'royal', 'ember', 'inju', 's_moon', 's_fuse', 's_steel', 'brass'];

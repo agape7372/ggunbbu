@@ -18,7 +18,7 @@ const COMBO_DROP_COVER: ReadonlySet<JuiceKind> = new Set([
 export const GREAT_OWN: Partial<Record<WeaponId, SfxName>> = {
   flame: 'hitFlame', frost: 'hitFrost', onyx: 'hitOnyx', gold: 'hitGold', thunder: 'hitThunder', crane: 'hitCraneArm', brush: 'hitSumi',
   phoenix: 'hitPhoenix', tide: 'hitTide', volt: 'hitVolt', icicle: 'hitIcicle', shade: 'hitShade',
-  swallow: 'hitSwallow',
+  swallow: 'hitSwallow', mixer: 'hitMixer',
 };
 /** 연장 전설의 제 소리 — 대검 전설(GREAT_OWN)과 같이 타격마다 · 층 깨기 · 완파 붕괴음 위에 얹는다 */
 export const TOOL_OWN: Partial<Record<WeaponId, SfxName>> = { diadrill: 'hitDiamond' };

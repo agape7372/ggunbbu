@@ -100,8 +100,8 @@ describe('strokeTone', () => {
     for (const w of WEAPON_IDS) if (!(w in WEAPON_LITE)) expect(strokeTone(sink, w, 0, 0, 100, 0, 1), w).toBeUndefined();
   });
 
-  it('전설 열넷(여덟 + 원소 다섯 + 제비)은 legendTone과 같은 그라데이션을 짓는다 — 같은 기하 · seed면 선과 멈춤점이 똑같다(화염 거꾸로 포함)', () => {
-    expect(LEGEND_IDS).toHaveLength(14);
+  it('전설 열다섯(여덟 + 원소 다섯 + 제비 · 레미콘)은 legendTone과 같은 그라데이션을 짓는다 — 같은 기하 · seed면 선과 멈춤점이 똑같다(화염 거꾸로 포함)', () => {
+    expect(LEGEND_IDS).toHaveLength(15);
     for (const w of LEGEND_IDS) {
       resetBladeFx();
       line(120, 300, 320, 210, 12, '', { body: WEAPON_INK[w], life: 0.3 });

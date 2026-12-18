@@ -30,6 +30,7 @@ import { volt } from './legend5/volt';
 import { icicle } from './legend5/icicle';
 import { shade } from './legend5/shade';
 import { swallow } from './legend5/swallow';
+import { mixer } from './legend5/mixer';
 
 /** 먹 조각: stroke 곧은 붓 획 · sweep 호 붓 획 · zig 꺾은 획(철골 · 지그재그 · 얼음 금) · dots 리벳 점 줄 · spat 먹 튐 · drop 먹 방울(땅에 닿으면 번짐) ·
  *  dust 마른 가루 · leaf 금박
@@ -1453,6 +1454,7 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
     },
   },
   fork: swallow,
+  drum: mixer,
 };
 
 const inkOf = (w: WeaponId): string => (WEAPON_INK as Record<string, string>)[w] ?? PALETTE.YELLOW_DEEP;

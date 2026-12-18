@@ -83,6 +83,7 @@ export const SCORE_WEAPONS: readonly { id: ScoreWeaponId; score: number }[] = [
   { id: 'chain', score: 300_000 },
   { id: 'safe', score: 600_000 },
   { id: 'swallow', score: 1_000_000 },
+  { id: 'mixer', score: 1_500_000 },
 ];
 
 /** 최고 기록 best로 열렸는데 아직 없는 점수 무기 — 문턱 낮은 순 */

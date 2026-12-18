@@ -1,5 +1,5 @@
-// 점수 무기(무기 루프 12-18) — 아케이드 최고 기록 문턱으로 들어오는 대검 셋.
-// 규칙: 쇠사슬 = 가드로 튕긴 직후 첫 베기 · 금고문 = 단단한 층과 금고 · 제비 = 공중 베기 — 그 베기만 두 번 깎는다(1막 · 토코톤).
+// 점수 무기(무기 루프 12-18) — 아케이드 최고 기록 문턱으로 들어오는 대검 넷.
+// 규칙: 쇠사슬 = 가드로 튕긴 직후 첫 베기 · 금고문 = 단단한 층과 금고 · 제비 = 공중 베기 · 레미콘 = 필살 가득 — 그 베기만 두 번 깎는다(1막 · 토코톤).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
@@ -53,6 +53,16 @@ describe('점수 무기 규칙', () => {
     expect(chop('swallow', 'hard')).toBe(1);
     expect(chop('swallow', 'hard', 'training', air, false, 190)).toBe(1);
     expect(chop('sword', 'hard', 'act1', air, false, 190)).toBe(1);
+  });
+
+  it('레미콘: 필살이 가득 찬 동안 베기는 두 번 · 덜 차면 1 · 지시서 판은 1', () => {
+    const full = (s: GameState): void => { s.wazaGauge = 100; };
+    const most = (s: GameState): void => { s.wazaGauge = 99; };
+    expect(chop('mixer', 'hard', 'act1', full)).toBe(2);
+    expect(chop('mixer', 'hard', 'tokoton', full)).toBe(2);
+    expect(chop('mixer', 'hard', 'act1', most)).toBe(1);
+    expect(chop('mixer', 'hard', 'training', full)).toBe(1);
+    expect(chop('sword', 'hard', 'act1', full)).toBe(1);
   });
 
   it('맞교환 — 셋 다 철거칼보다 나은 칸과 못한 칸이 함께 있다', () => {

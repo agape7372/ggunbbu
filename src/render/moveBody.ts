@@ -432,6 +432,7 @@ const STYLE: Record<WeaponId, Style> = {
   chain: IRON,
   safe: { ...IRON, long: 0.95 },
   swallow: ELEMENT,
+  mixer: ELEMENT,
 };
 
 /** 장착 무기의 서기와 특성 — 필살 시간표의 처음 · 끝 키가 이 서기다 */
