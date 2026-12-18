@@ -807,6 +807,13 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     dust(x, y, (JUICE.supply?.particles ?? 8) >> 1);
     return;
   }
+  if (e.kind === 'vault') {
+    const g = e.n ?? 0;
+    shards(x, y, [6, 12, 22][g], undefined, 0.9 + 0.25 * g, PALETTE.YELLOW_DEEP, 'chip');
+    dust(x, y, 6 + 3 * g);
+    if (g === 2) ensoAt(x, y, 16, 90, 0.45, 7);
+    return;
+  }
   if (e.kind === 'hatBreak') {
     // 흰 파편(잉크 외곽선) 5개 + 남은 수만큼 먼지
     const n = JUICE.hatBreak?.particles ?? 10;

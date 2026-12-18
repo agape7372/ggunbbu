@@ -72,7 +72,9 @@ describe('위험물 확률표', () => {
       seen += a.entities.length;
       expect(b.entities.length).toBe(0);
       expect(a.rngState).toBe(b.rngState);
-      expect(a.stack!.floors.map((f) => f.mat)).toEqual(b.stack!.floors.map((f) => f.mat));
+      // 금고 층(9판)은 아케이드에만 낀다 — 그 한 층만 강재로 바뀌고 나머지 층은 같다(tests/vault.test.ts)
+      const bm = b.stack!.floors.map((f) => f.mat);
+      expect(a.stack!.floors.map((f, k) => (f.vault ? bm[k] : f.mat))).toEqual(bm);
     }
     expect(seen).toBeGreaterThan(0);
   });

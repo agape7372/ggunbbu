@@ -1,0 +1,150 @@
+// 금고 층(12-18 9판) — 아케이드 1막 · CALM 뒤에만 나오고, 깨지면 등급이 갈리고(변동 비율), 천장이 있다(VAULT.PITY).
+// 본 난수 줄은 읽기만 한다: 금고는 건물 · 변종 줄을 안 바꾼다(위험물과 같은 꼴).
+import { describe, expect, it } from 'vitest';
+import { ARCADE_VARY, MAT_HP, VAULT } from '../src/config';
+import { advance, makeState } from '../src/core/sim';
+import { spawnAct1Building } from '../src/core/spawner';
+import { openVault } from '../src/core/items';
+import { EMPTY_INPUT, type GameState } from '../src/core/types';
+import { humanBot } from './stageBot';
+
+function spawnMany(setup: (s: GameState) => void, n = 4000): { vaults: number[]; total: number } {
+  const vaults: number[] = [];
+  const s = makeState({ seed: 11 });
+  setup(s);
+  for (let i = 0; i < n; i++) {
+    s.drops = ARCADE_VARY.CALM + i; // 해시 소금이 drops라 건물마다 달라진다
+    s.p = (i % 100) / 100;
+    spawnAct1Building(s);
+    s.stack!.floors.forEach((f, k) => {
+      if (!f.vault) return;
+      vaults.push(k);
+      expect(f.mat).toBe('hard');
+      expect(f.segs[0]).toEqual({ hp: MAT_HP.hard + VAULT.HP_ADD, maxHp: MAT_HP.hard + VAULT.HP_ADD });
+    });
+    s.stack = null;
+  }
+  return { vaults, total: n };
+}
+
+describe('금고 층이 나오는 판', () => {
+  it('아케이드 1막 · CALM 뒤: 건물당 RATE 안팎 · 한 건물에 하나 · 맨 아래는 아니다', () => {
+    const { vaults, total } = spawnMany(() => {});
+    const rate = vaults.length / total;
+    expect(rate).toBeGreaterThan(VAULT.RATE * 0.7);
+    expect(rate).toBeLessThan(VAULT.RATE * 1.3);
+    expect(vaults.every((k) => k >= 1)).toBe(true);
+  });
+
+  it('CALM 전 · 기믹 구역 · 지시서 · 토코톤엔 없다', () => {
+    const none = (setup: (s: GameState) => void) => {
+      const s = makeState({ seed: 11 });
+      setup(s);
+      let n = 0;
+      for (let i = 0; i < 2000; i++) {
+        spawnAct1Building(s);
+        n += s.stack!.floors.filter((f) => f.vault).length;
+        s.stack = null;
+        s.rngState = (s.rngState + 0x9e3779b9) | 0; // 해시 입력을 바꿔 가며 본다
+      }
+      return n;
+    };
+    expect(none((s) => { s.drops = ARCADE_VARY.CALM - 1; })).toBe(0);
+    expect(none((s) => { s.drops = 50; s.gimmick = 'night'; })).toBe(0);
+    expect(none((s) => { s.drops = 50; s.mode = 'tokoton'; })).toBe(0);
+    expect(none((s) => { s.drops = 50; s.mode = 'stage'; })).toBe(0);
+  });
+
+  it('금고는 본 난수 줄을 안 돌린다 — 건물을 만든 뒤 rngState가 금고 유무와 상관없이 같은 수만큼 나간다', () => {
+    // 같은 시드 · 같은 p에서 drops만 CALM 앞뒤로 바꾸면 금고 판단만 달라진다(변종 추첨도 CALM 뒤에만 돈다 — 변종이 안 나오는 1구역 처음으로 맞춘다)
+    let withVault = 0;
+    for (const seed of [1, 2, 3]) {
+      const a = makeState({ seed }); a.drops = ARCADE_VARY.CALM;
+      spawnAct1Building(a);
+      for (let k = 1; k <= 200; k++) {
+        const b = makeState({ seed }); b.drops = ARCADE_VARY.CALM + k;
+        spawnAct1Building(b);
+        expect(b.rngState).toBe(a.rngState);
+        expect(b.stack!.floors.length).toBe(a.stack!.floors.length);
+        if (b.stack!.floors.some((f) => f.vault)) withVault += 1;
+      }
+    }
+    expect(withVault).toBeGreaterThan(10); // 금고가 낀 건물도 실제로 섞였다
+  });
+});
+
+describe('금고를 연다', () => {
+  it('등급 빈도가 표를 따르고(변동 비율), 통째 없이 PITY-1번 열면 다음은 통째다(천장)', () => {
+    const s = makeState({ seed: 3 });
+    const got = [0, 0, 0];
+    let dry = 0;
+    let maxDry = 0;
+    for (let i = 0; i < 20000; i++) {
+      s.rngState = (Math.imul(i + 1, 0x2545f491) ^ 0x5bd1e995) | 0;
+      s.events.length = 0;
+      openVault(s, 100);
+      const g = s.events[0].n!;
+      got[g] += 1;
+      dry = g === 2 ? 0 : dry + 1;
+      maxDry = Math.max(maxDry, dry);
+      expect(s.vaultDry).toBe(dry);
+    }
+    expect(maxDry).toBe(VAULT.PITY - 1);
+    const f = got.map((x) => x / 20000);
+    expect(f[0]).toBeGreaterThan(0.45); // 천장이 통째를 당겨 온 몫만큼 한 줌 · 자루가 준다
+    expect(f[1]).toBeGreaterThan(0.24);
+    expect(f[2]).toBeGreaterThan(1 - VAULT.W[0] - VAULT.W[1]); // 천장 몫이 얹힌다
+    expect(f[2]).toBeLessThan(0.2);
+  });
+
+  it('실제 판: 사람 대역 봇이 깨면 금고 하나에 vault 하나 · 저장 칸과 셈이 맞는다', () => {
+    let opened = 0;
+    let seen = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const s = makeState({ seed });
+      s.lives = 99;
+      const bot = humanBot(11, 10);
+      let last: object | null = null;
+      for (let t = 0; t < 60 * 60 * 6 && !s.over; t++) {
+        if (s.stack && s.stack !== last) {
+          last = s.stack;
+          seen += s.stack.floors.filter((f) => f.vault).length;
+        }
+        advance(s, bot(s));
+        for (const e of s.events) if (e.kind === 'vault') {
+          opened += 1;
+          expect([0, 1, 2]).toContain(e.n);
+          expect(e.y).toBeGreaterThan(0);
+        }
+        s.events.length = 0;
+      }
+    }
+    expect(seen).toBeGreaterThan(3);
+    // 봇이 못 깨고 깔린 채 판이 끝난 건물이 있을 수 있다 — 연 수는 본 수를 넘지 않고 대부분이다
+    expect(opened).toBeLessThanOrEqual(seen);
+    expect(opened).toBeGreaterThanOrEqual(seen - 4);
+  });
+
+  it('필살로 건물째 날려도 금고가 열린다', () => {
+    const s = makeState({ seed: 5 });
+    s.drops = 50;
+    let found = false;
+    for (let i = 0; i < 400 && !found; i++) {
+      s.drops += 1;
+      spawnAct1Building(s);
+      found = s.stack!.floors.some((f) => f.vault);
+      if (!found) s.stack = null;
+    }
+    expect(found).toBe(true);
+    s.stack!.y = 60; // 머리 위 가까이
+    s.wazaGauge = 100;
+    let n = 0;
+    for (let t = 0; t < 600 && s.stack; t++) {
+      advance(s, t === 0 ? { ...EMPTY_INPUT, special: true } : EMPTY_INPUT);
+      n += s.events.filter((e) => e.kind === 'vault').length;
+      s.events.length = 0;
+    }
+    expect(s.stack).toBe(null);
+    expect(n).toBe(1);
+  });
+});

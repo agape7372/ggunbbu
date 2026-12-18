@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VIEW, WAZA_GAUGE } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
@@ -404,6 +404,7 @@ export function createApp(
     kitPick = null;
     spendKit(save.items, pick);
     applyStartKit(s, pick.life ?? 0, pick.waza ?? 0);
+    s.vaultDry = save.vaultDry; // 금고 천장은 판을 넘어 잇는다
     runKit = pick;
     if (pickCount(pick) > 0) save.stats.kitRuns += 1;
     revivesUsed = 0;
@@ -1937,6 +1938,10 @@ export function createApp(
         statTick = true;
       }
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
+      if (e.kind === 'vault') {
+        earnDust(VAULT.DUST[e.n ?? 0]);
+        save.vaultDry = s.vaultDry;
+      }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
       if (e.kind === 'lifeLost') runLoss = e.why;
       if (e.kind === 'lifeLost' && e.why !== 'bolt' && !s.over && !save.guardTaught) { // 번개는 가드로 못 막는다 — 가드 교육을 걸지 않는다

@@ -7,10 +7,10 @@
 
 import type { Cannon, DebrisPiece, FallingStack, GameState, JuiceEvent } from '../core/types';
 import {
-  AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VIEW, WEAPON,
+  AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { onomatoFor, ITEM_COPY, destroyedCaption } from '../content';
+import { onomatoFor, ITEM_COPY, VAULT_NAME, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
   drawGroundRocks, drawStackShadow, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
@@ -396,6 +396,7 @@ function react(s: GameState, e: JuiceEvent): void {
   // 상자는 뭘 받았는지가 정보다
   const supply = e.kind === 'supply';
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
+  if (e.kind === 'vault') word = `${VAULT_NAME[e.n ?? 0]} +${VAULT.DUST[e.n ?? 0]}`;
   if (word) {
     // 같은 말이 아직 떠 있으면 그 자리에서 다시 튀운다 — 13px 어긋나 겹치면 「우우르르」로 읽힌다
     const same = popups.findIndex((p) => p.text === word);
@@ -405,7 +406,7 @@ function react(s: GameState, e: JuiceEvent): void {
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - (e.y ?? s.player.y + PLAYER.H + 20) - 30,
+      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? undefined : e.y) ?? s.player.y + PLAYER.H + 20) - 30, // 금고 몫은 상자처럼 머리 위에(놋쇠 조각은 금고 자리에서 튄다)
       ticks: 40,
       life: 40,
       px: JUICE_SYS.ONOMATO_PX * (supply ? 1.6 : 2.6), // 붓글씨는 25px 이상

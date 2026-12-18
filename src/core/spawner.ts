@@ -6,7 +6,7 @@ import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { extraFloors } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, STAGE, VIEW } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, MAT_HP, STAGE, VAULT, VIEW } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -67,6 +67,14 @@ export function spawnAct1Building(s: GameState): void {
   const vary = arcade && s.drops >= ARCADE_VARY.CALM ? rollVary(s, pc) : undefined;
   // 성급한 건물은 「최하층을 HP1로 남겨 두면」 급락한다 — 맨 아래가 약재면 생기자마자 세기 시작하니 중재로 올린다(대본 「~」 건물도 맨 아래가 중 · 강이다)
   if (vary?.hasty && floors[0].mat === 'weak') floors[0] = makeFloor('mid');
+  // 금고 층 — 읽기 전용 해시 하나로 나올지와 몇 층인지를 함께 정한다(맨 아래 빼고 · 위험물과 다른 소금)
+  if (hazardOn(s) && floors.length >= 2) {
+    const r = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x85ebca6b)).value;
+    if (r < VAULT.RATE) {
+      const hp = MAT_HP.hard + VAULT.HP_ADD;
+      floors[1 + Math.floor((r / VAULT.RATE) * (floors.length - 1))] = { ...makeFloor('hard'), segs: [{ hp, maxHp: hp }], vault: true };
+    }
+  }
   const fall = s.gimmick === 'orbit' ? GIMMICK.ORBIT_SPAWN_VY : vary?.fast ? STAGE.FAST_SPAWN_VY : GIMMICK.DEFAULT_SPAWN_VY;
   s.stack = makeStack({ variant: 'building', theme, floors, vy: fall, y: arcade ? spawnTopY(s) : undefined });
   if (vary) s.stack.vary = vary;

@@ -29,6 +29,8 @@ export interface Floor {
   mat: Material;
   /** 층 높이 px (기본 FLOOR_H) */
   h: number;
+  /** 금고 층(9판) — 강재 그림 위에 금고 문 · HP 강재+VAULT.HP_ADD. 깨지면 sim이 'vault'를 낸다 */
+  vault?: true;
 }
 
 export type StackVariant = 'building' | 'butterbar' | 'cathedral' | 'skyscraper';
@@ -352,7 +354,7 @@ export type JuiceKind =
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
   | 'wazaSwing' | 'wazaHit' | 'wazaBurst'
-  | 'perkOffer' | 'perkPick';
+  | 'perkOffer' | 'perkPick' | 'vault';
 
 export interface JuiceEvent {
   kind: JuiceKind;
@@ -461,6 +463,8 @@ export interface GameState {
   drops: number;
   /** 건물 사이 번개(7판 나1)를 마지막으로 뽑은 drops — 건물 사이 한 번만 뽑는다 */
   hazDrops: number;
+  /** 통째 없이 연 금고 수(천장 · VAULT.PITY) — 판 사이엔 저장 칸 vaultDry가 잇는다 */
+  vaultDry: number;
   /** 안전모를 쓰고 있다 — 다음 깔림 1회를 막는다. 2막에 들어가면 벗는다 */
   hat: boolean;
   /** 무기 pinSave(굴착 드릴)에서 쓰고 아직 다시 안 찬 수 */

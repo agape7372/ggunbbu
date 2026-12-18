@@ -411,6 +411,19 @@ export const ARCADE_HAZARD = {
   BOLT2_FROM: 0.5,
 } as const;
 
+// ── 금고 층(12-18 9판) [튜닝] ───────────────────────────────────
+// 아케이드 1막(기믹 없음) · CALM 뒤 건물에 드물게 금고가 낀 층이 하나(맨 아래 빼고). 단단하다(강재 +HP_ADD) — 밑에 오래 서야 한다.
+// 깨면 먼지가 등급으로 갈린다(변동 비율): 한 줌 · 자루 · 통째. 통째 없이 PITY-1번 열면 다음은 반드시 통째(천장 · 저장 칸 vaultDry).
+// 점수는 안 준다 — 천장이 판 밖 저장에 걸려 있어 같은 시드 판(오늘의 현장)도 점수는 같아야 한다.
+// 본 난수 줄은 읽기만 한다(위험물과 같은 꼴) — 금고가 있든 없든 건물 · 변종 줄이 같은 차례로 나온다
+export const VAULT = {
+  RATE: 0.06,          // 건물당
+  HP_ADD: 2,           // 강재 3 + 2 = 5대
+  W: [0.6, 0.32],      // 한 줌 · 자루 — 나머지(0.08)가 통째
+  DUST: [4, 10, 40],   // 한 줌 · 자루 · 통째
+  PITY: 10,            // 통째 없이 9번 열면 10번째는 통째
+} as const;
+
 // ── 현장 조건(11-19) [튜닝] ─────────────────────────────────────
 // 아케이드 구역 경계를 넘는 틱에 쪽지 둘 중 하나를 골라 판 끝까지 단다. 한 판에 MAX번.
 // 왼쪽 = 안전, 오른쪽 = 욕심(얻는 것과 치르는 것이 함께). 점수 배수 · 목숨은 넣지 않는다(SUPPLY 주석과 같은 이유).
@@ -915,7 +928,7 @@ export const HAPTIC = {
   hit: 14, floorCollapse: 20, stackDestroy: [30, 20, 30],
   butterCollapse: 10, special: [100, 50, 200], hurt: 60,
   guardBounce: 15, headBonk: 12, bossDefeat: [100, 50, 100, 50, 200],
-  supply: 10, hatBreak: [30, 20, 30], hatGet: [15, 40, 30], pinEscape: [20, 30, 20],
+  supply: 10, vault: [20, 30, 20], hatBreak: [30, 20, 30], hatGet: [15, 40, 30], pinEscape: [20, 30, 20],
   bossHit: 14, lifeLost: [60, 40, 90], gaugeFull: [12, 30, 12], guardDenied: 10,
   boltStrike: 25, bonusPerfect: [20, 30, 20, 30, 40], phaseClear: [20, 30, 40],
   // 시간차 필살(WAZA_RUN)은 누를 때 짧게(wazaPress가 special 대신) · 칼 박자마다 톡 · 터질 때 가장 세게(바로 터지는 필살의 special과 같은 무게)

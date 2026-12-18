@@ -57,6 +57,7 @@ export interface SaveData {
   maskId: string; // 고른 가면 id — 쓰는지는 loadout.mask (무버전 추가 키)
   stages: Record<string, StageRecord>; // 작업 지시서 판마다 기록 — meta/stageRecord.ts (무버전 추가 키)
   bestBare: number; // 시작 장비(목숨 · 필살) 없이 낸 아케이드 최고 (무버전 추가 키)
+  vaultDry: number; // 통째 없이 연 금고 수 — 금고 천장(config VAULT.PITY) (무버전 추가 키)
   items: Items; // 시작 장비 보유량 — meta/kit.ts (무버전 추가 키)
   bought: string[]; // 산 적 있는 상품 id — 1회 상품 · 첫 구매 두 배 (무버전 추가 키)
   noAds: boolean; // 광고 없는 현장 (무버전 추가 키)
@@ -125,6 +126,7 @@ export const DEFAULT_SAVE: SaveData = {
   maskId: '',
   stages: {},
   bestBare: 0,
+  vaultDry: 0,
   items: emptyItems(),
   bought: [],
   noAds: false,
@@ -223,6 +225,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     stages: validateStageRecords(data.stages),
     homeJob: toJob(data.homeJob),
     bestBare: num(data.bestBare, 0, 99_999_999),
+    vaultDry: num(data.vaultDry, 0, 99),
     items: validateItems(data.items),
     bought: strList(data.bought).filter((id) => (SKU_IDS as readonly string[]).includes(id)),
     noAds: data.noAds === true,

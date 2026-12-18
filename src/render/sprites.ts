@@ -1756,6 +1756,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const floorTopY = bottomY - cumH - floor.h;
     const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor.mat, stack.theme, floor.segs[0], key);
+    if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0]);
     // 지붕/입구/기믹도 인접한 원래 층의 내구도를 짧은 잉크 눈금으로 보여준다.
     if (key !== floorMaterialKey(floor.mat, stack.theme)) {
       ctx.fillStyle = PALETTE.INK;
@@ -1765,6 +1766,47 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     cumH += floor.h;
   }
   ctx.restore();
+}
+
+/** 금고 층 — 강재 타일 위에 금고 문 하나(곧은 먹 테 · 강철 면 · 놋쇠 다이얼 · 경첩 둘). 맞을수록 문이 경첩 반대쪽으로 벌어진다 */
+function drawVaultDoor(ctx: CanvasRenderingContext2D, cx: number, top: number, h: number, seg: FloorSeg): void {
+  const d = Math.round(h * 0.72);
+  const x = Math.round(cx - d / 2);
+  const y = Math.round(top + (h - d) / 2);
+  const gap = Math.round((1 - seg.hp / seg.maxHp) * 6); // 0 → 문 닫힘, 마지막 한 대 전 = 5px 벌어짐
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(x - 3, y - 3, d + 6, d + 6); // 문틀
+  ctx.fillStyle = PALETTE.RUBBLE;
+  ctx.fillRect(x + gap, y, d - gap, d); // 문짝(벌어지면 틈이 먹으로 보인다)
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(x + gap + 4, y + 4, d - gap - 8, 2); // 문짝 안쪽 테(위 · 아래)
+  ctx.fillRect(x + gap + 4, y + d - 6, d - gap - 8, 2);
+  ctx.fillRect(x - 6, y + 6, 6, 5); // 경첩
+  ctx.fillRect(x - 6, y + d - 11, 6, 5);
+  const ox = x + gap + (d - gap) / 2;
+  const oy = y + d / 2;
+  const r = d * 0.24;
+  ctx.beginPath();
+  ctx.arc(ox, oy, r, 0, Math.PI * 2);
+  ctx.fillStyle = PALETTE.YELLOW_DEEP;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) { // 손잡이 살 셋(넷이면 조준선 · 대각이면 「×」로 읽혔다)
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+    ctx.moveTo(ox + Math.cos(a) * r * 0.35, oy + Math.sin(a) * r * 0.35);
+    ctx.lineTo(ox + Math.cos(a) * r * 1.55, oy + Math.sin(a) * r * 1.55);
+  }
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(Math.round(ox) - 3, Math.round(oy) - 3, 6, 6); // 굴대
+  for (let i = 0; i < 3; i++) { // 살 끝 손잡이 알
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+    ctx.fillRect(Math.round(ox + Math.cos(a) * r * 1.55) - 2, Math.round(oy + Math.sin(a) * r * 1.55) - 2, 4, 4);
+  }
 }
 
 export function drawBoss(ctx: CanvasRenderingContext2D, boss: BossState, groundY: number): void {

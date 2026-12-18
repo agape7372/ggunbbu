@@ -127,6 +127,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
     }
     case 'supply':
       return ['supply'];
+    case 'vault': // 금고 문 철컥 + 등급만큼 짤랑(통째는 이정표 팡파르)
+      return e.n === 2 ? ['craneClunk', 'milestone'] : e.n === 1 ? ['craneClunk', 'coin', 'stamp'] : ['craneClunk', 'coin'];
     case 'hatBreak':
       return ['hatBreak'];
     case 'pinSave': // 굴착 드릴이 깔림을 뚫고 나왔다 — 퍽 + 안전모 깨짐 소리를 빌린다

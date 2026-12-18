@@ -4,7 +4,8 @@
 
 import type { GameState, ItemId } from './types';
 import { addGauge } from './combat';
-import { PLAYER, STACK, SUPPLY } from '../config';
+import { PLAYER, STACK, SUPPLY, VAULT } from '../config';
+import { rngNext } from './rng';
 import { guardMax } from './perks';
 
 /** sim이 1막·토코톤의 stackDestroy마다 부른다 (모드 확인은 호출측). 3·8·13…번째에 상자. */
@@ -14,6 +15,14 @@ export function onBuildingDown(s: GameState): void {
   const item = pickItem(s);
   applyItem(s, item);
   s.events.push({ kind: 'supply', item, y: s.player.y + PLAYER.H + 20 });
+}
+
+/** 금고 층이 깨졌다 — 등급을 뽑는다(읽기 전용 해시 · 천장). 먼지는 scenes가 'vault'(n = 등급)를 보고 준다 */
+export function openVault(s: GameState, y: number): void {
+  const r = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0xc2b2ae35)).value;
+  const g = s.vaultDry >= VAULT.PITY - 1 ? 2 : r < VAULT.W[0] ? 0 : r < VAULT.W[0] + VAULT.W[1] ? 1 : 2;
+  s.vaultDry = g === 2 ? 0 : s.vaultDry + 1;
+  s.events.push({ kind: 'vault', n: g, y });
 }
 
 /** 순서대로 돈다. 안전모는 상자에 없다 — 콤보로 번다(combat.ts addCombo). */

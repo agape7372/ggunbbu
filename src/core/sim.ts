@@ -11,7 +11,7 @@ import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spa
 import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
-import { absorbWithHat, onBuildingDown } from './items';
+import { absorbWithHat, onBuildingDown, openVault } from './items';
 import { specialHitBoss } from './boss';
 import { hastyDue, stepStage, tallyGuard } from './stage';
 import { guardMax, guardRegenMul, openOffer, stepOffer } from './perks';
@@ -54,6 +54,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     weapon: 'sword',
     drops: 0,
     hazDrops: -1,
+    vaultDry: 0,
     hat: false,
     pinSaved: 0,
     pinDowns: 0,
@@ -94,6 +95,11 @@ export function advance(s: GameState, input: InputFrame): void {
   const evStart = s.events.length;
   // 보급 상자는 틱 시작 모드로 센다 — 마지막 건물이 챕터 경계를 넘기면 같은 틱에 모드가 바뀐다
   const countsDrops = s.mode === 'act1' || s.mode === 'tokoton';
+  // 금고 층 — 틱 시작에 쥐고, 이 틱에 깨졌으면(층 HP 0 · 건물째 완파) 연다. 깨는 길이 여럿(타격 · 필살 · 전류 · 깔림 Z)이라 한 곳에서 본다
+  const vSt = s.stack;
+  const vI = vSt ? vSt.floors.findIndex((f) => f.vault) : -1;
+  const vF = vI >= 0 ? vSt!.floors[vI] : undefined;
+  const vY = vF ? vSt!.y + vSt!.floors.slice(0, vI).reduce((a, f) => a + f.h, 0) + vF.h / 2 : 0;
 
   // ── 필살기 발동 (게이지 100, 깔림 중에도 가능 [정본]) ──
   // 히트스톱 중 누른 것도 여기서 한 번만 쓴다. 판정 뒤엔 늘 비워 필살 자세 중 누른 것은 쌓이지 않는다
@@ -194,6 +200,8 @@ export function advance(s: GameState, input: InputFrame): void {
   else if (s.mode === 'act2') stepAct2(s);
   else if (s.mode === 'stage') stepStage(s, evStart);
   else if (s.mode === 'training') stepTraining(s, evStart);
+
+  if (vF && (vF.segs[0].hp <= 0 || (s.stack !== vSt && s.events.slice(evStart).some((e) => e.kind === 'stackDestroy')))) openVault(s, vY);
 
   // ── 보급 상자 (완파 수) ── 완파 경로가 여럿(타격·필살·깔림 Z)이라 이벤트로 모아 센다
   if (countsDrops) {
