@@ -43,7 +43,7 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
     observe({ combo, score, zone }) {
       const m = comboMilestone(prevCombo, combo);
       prevCombo = combo;
-      // 겹치면 하나만 — 점수 무기(기록 돌파도 함께 뜻한다)가 제일 값지고, 기록 돌파, 다음 무기 근접, 콤보 큰 쪽, 구역 이름 순
+      // 겹치면 하나만 — 점수 무기(기록 돌파도 함께 뜻한다)가 제일 값지고, 기록 돌파, 콤보 큰 쪽, 구역 이름, 다음 무기 근접 순
       const w = init.countsRecord ? init.weapons?.find((x) => score >= x.score && !done.has(`w${x.score}`)) : undefined;
       if (w) {
         done.add(`w${w.score}`);
@@ -53,11 +53,12 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
       if (init.countsRecord && init.prevBest > 0 && score > init.prevBest && once('record')) {
         return [{ text: CAPTIONS.record, blip: true }];
       }
-      const near = init.countsRecord ? init.weapons?.find((x) => score < x.score) : undefined;
-      if (near && score >= near.score - SCORE_WEAPON_NEAR && once(`n${near.score}`)) return [{ text: scoreWeaponNearCaption(near.name) }];
       if (m === 500 && once('c500')) return [{ text: CAPTIONS.combo500 }];
       if (m === 100 && once('c100')) return [{ text: CAPTIONS.combo100 }];
       if (zone !== undefined && once(`z${zone}`)) return [{ text: regionOf(zone).name }];
+      // 근접은 점수 조건이라 다음 틱에도 참이다 — 한 틱만 오는 콤보 · 구역 신호 뒤에 둔다
+      const near = init.countsRecord ? init.weapons?.find((x) => score < x.score) : undefined;
+      if (near && score >= near.score - SCORE_WEAPON_NEAR && once(`n${near.score}`)) return [{ text: scoreWeaponNearCaption(near.name) }];
       return [];
     },
   };

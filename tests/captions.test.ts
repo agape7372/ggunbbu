@@ -103,6 +103,12 @@ describe('판 도중 점수 무기 자막', () => {
     expect(texts(caps.observe({ combo: 1, score: 301_000 }))).toEqual(['쇠사슬 대검 들어옴']);
     expect(texts(caps.observe({ combo: 1, score: 560_000 }))).toEqual(['금고문 대검까지 5만']);
   });
+  it('근접과 콤보 100이 한 틱에 겹치면 콤보가 먼저 · 근접은 다음 틱', () => {
+    const caps = createRunCaps({ prevBest: 260_000, countsRecord: true, weapons: W });
+    expect(texts(caps.observe({ combo: 99, score: 200_000 }))).toEqual([]);
+    expect(texts(caps.observe({ combo: 100, score: 255_000 }))).toEqual([CAPTIONS.combo100]);
+    expect(texts(caps.observe({ combo: 101, score: 256_000 }))).toEqual(['쇠사슬 대검까지 5만']);
+  });
   it('기록에 안 들어가는 판은 없다', () => {
     const caps = createRunCaps({ prevBest: 0, countsRecord: false, weapons: W });
     expect(texts(caps.observe({ combo: 1, score: 900_000 }))).toEqual([]);
