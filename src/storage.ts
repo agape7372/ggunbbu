@@ -330,7 +330,7 @@ function migrate(data: Record<string, unknown>): Record<string, unknown> {
   return data;
 }
 
-/** 유한 숫자면 [0, max]로 clamp, 아니면 기본값 — NaN·음수·문자열 오염에도 기록을 버리지 않는다 */
+/** 지난주의 나(9판) — 이번 주 번호 · 이번 주 최고 · 지난주 최고 */
 export interface Week { id: number; best: number; prev: number }
 
 function loadWeek(v: unknown): Week {
@@ -351,6 +351,7 @@ export function rollWeek(w: Week, now: number): Week {
   return { id, best: 0, prev: w.id >= 0 && id === w.id + 1 ? w.best : 0 };
 }
 
+/** 유한 숫자면 [0, max]로 clamp, 아니면 기본값 — NaN·음수·문자열 오염에도 기록을 버리지 않는다 */
 function num(v: unknown, def: number, max = Number.MAX_SAFE_INTEGER): number {
   return typeof v === 'number' && Number.isFinite(v)
     ? Math.min(Math.max(0, Math.floor(v)), max)
