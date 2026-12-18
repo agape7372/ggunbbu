@@ -90,6 +90,8 @@ describe('점수 무기 지급', () => {
     expect(scoreWeaponsDue([], a.score)).toEqual([a.id]);
     expect(scoreWeaponsDue([a.id], b.score)).toEqual([b.id]);
     expect(scoreWeaponsDue([], c.score)).toEqual([a.id, b.id, c.id]);
+    expect(SCORE_WEAPONS.map((w) => w.score)).toEqual([300_000, 600_000, 1_000_000, 1_500_000]);
+    expect(scoreWeaponsDue([a.id, b.id, c.id], 1_500_000)).toEqual(['mixer']);
     expect(nextScoreWeapon([a.id])).toEqual(b);
     expect(nextScoreWeapon(SCORE_WEAPON_IDS)).toBeNull();
   });
