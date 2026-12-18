@@ -148,3 +148,22 @@ describe('금고를 연다', () => {
     expect(n).toBe(1);
   });
 });
+
+describe('금고 층 히트 확인', () => {
+  it('맨 아래가 금고 층이면 타격음 위에 쇠 울림(hitBar)을 얹는다 · 열 때는 철컥 + 등급 소리', async () => {
+    const { mapEvent } = await import('../src/audio/consume');
+    const s = makeState({ seed: 1 });
+    s.drops = 50;
+    for (let i = 0; i < 400; i++) {
+      s.drops += 1;
+      spawnAct1Building(s);
+      if (s.stack!.floors.some((f) => f.vault)) break;
+    }
+    const kinds = new Set<never>();
+    expect(mapEvent({ kind: 'hit', mat: 'weak' }, s, kinds)).not.toContain('hitBar');
+    s.stack!.floors = s.stack!.floors.filter((f) => f.vault);
+    expect(mapEvent({ kind: 'hit', mat: 'hard' }, s, kinds)).toContain('hitBar');
+    expect(mapEvent({ kind: 'vault', n: 0 }, s, kinds)).toEqual(['craneClunk', 'coin']);
+    expect(mapEvent({ kind: 'vault', n: 2 }, s, kinds)).toEqual(['craneClunk', 'milestone']);
+  });
+});

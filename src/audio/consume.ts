@@ -121,6 +121,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       if (e.mat === 'bell') return ['bellClang']; // 종은 안 깎인다 — 깡
       if (!e.mat && s.boss?.pattern === 'rabbits') return ['cancel'];
       const own = WEAPON_HIT[s.weapon];
+      // 금고 층(맞고 남은 층 = 맨 아래) — 제 타격음 위에 쇠 울림을 얹는다(9판 히트 확인)
+      if (s.stack?.floors[0]?.vault) return [own ?? 'hitStrong', 'hitBar'];
       if (own) return [own];
       if (e.mat && STRONG_MAT.has(e.mat)) return ['hitStrong'];
       return [HIT_VARIANTS[hitRR++ % HIT_VARIANTS.length]];
