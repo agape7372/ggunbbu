@@ -1952,7 +1952,7 @@ export function createApp(
         statTick = true;
         runVaultDust += earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
-        save.vaultDoors |= 1 << Math.max(0, Math.min(3, s.chapter | 0)); // 도감 「금고 문」 — 구역 전환은 금고를 기다리니 지금 구역 = 그 건물 구역
+        if (e.theme) save.vaultDoors |= 1 << ACT1.CHAPTER_THEMES.indexOf(e.theme); // 도감 「금고 문」 — 그 금고 건물의 구역(이벤트가 싣는다)
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
       if (e.kind === 'lifeLost') { runLoss = e.why; runLossVault = s.stack?.floors.some((f) => f.vault) === true; }

@@ -201,7 +201,7 @@ export function advance(s: GameState, input: InputFrame): void {
   else if (s.mode === 'stage') stepStage(s, evStart);
   else if (s.mode === 'training') stepTraining(s, evStart);
 
-  if (vF && (vF.segs[0].hp <= 0 || (s.stack !== vSt && s.events.slice(evStart).some((e) => e.kind === 'stackDestroy')))) openVault(s, vY);
+  if (vF && (vF.segs[0].hp <= 0 || (s.stack !== vSt && s.events.slice(evStart).some((e) => e.kind === 'stackDestroy')))) openVault(s, vY, vSt!.theme);
 
   // ── 보급 상자 (완파 수) ── 완파 경로가 여럿(타격·필살·깔림 Z)이라 이벤트로 모아 센다
   if (countsDrops) {

@@ -2,7 +2,7 @@
 // 상자가 떨어져 열리는 건 렌더 연출('supply' 이벤트)이다. 한 레인이라 상자는 늘 졸라맨에게
 // 떨어지니 시뮬에 낙하를 둘 이유가 없다. 종류는 고정 순서 — rngState를 쓰지 않는다(스포너 결정성).
 
-import type { GameState, ItemId } from './types';
+import type { GameState, ItemId, Theme } from './types';
 import { addGauge } from './combat';
 import { PLAYER, STACK, SUPPLY, VAULT } from '../config';
 import { rngNext } from './rng';
@@ -18,12 +18,12 @@ export function onBuildingDown(s: GameState): void {
 }
 
 /** 금고 층이 깨졌다 — 등급을 뽑는다(읽기 전용 해시 · 천장). 먼지는 scenes가 'vault'(n = 등급)를 보고 준다 */
-export function openVault(s: GameState, y: number): void {
+export function openVault(s: GameState, y: number, theme?: Theme): void {
   const r = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0xc2b2ae35)).value;
   const rolled = r < VAULT.W[0] ? 0 : r < VAULT.W[0] + VAULT.W[1] ? 1 : 2;
   const g = s.vaultDry >= VAULT.PITY - 1 ? 2 : rolled;
   s.vaultDry = g === 2 ? 0 : s.vaultDry + 1;
-  s.events.push(g !== rolled ? { kind: 'vault', n: g, y, pity: true } : { kind: 'vault', n: g, y });
+  s.events.push({ kind: 'vault', n: g, y, ...(g !== rolled ? { pity: true } : {}), ...(theme ? { theme } : {}) });
 }
 
 /** 순서대로 돈다. 안전모는 상자에 없다 — 콤보로 번다(combat.ts addCombo). */

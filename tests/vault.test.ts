@@ -205,6 +205,29 @@ describe('구역 전환은 금고를 기다린다', () => {
   });
 });
 
+describe('금고 이벤트는 그 건물의 구역을 싣는다(9판 검토)', () => {
+  it('금고를 깨는 타격이 구역 경계를 넘겨 같은 틱에 구역이 바뀌어도 이벤트 구역은 옛 구역', async () => {
+    const { makeStack, makeFloor } = await import('../src/core/building');
+    const s = makeState({ seed: 5 });
+    s.drops = ARCADE_VARY.CALM + 1;
+    const hp = 1;
+    s.stack = makeStack({ variant: 'building', theme: 'europe', floors: [makeFloor('hard')], y: 20 });
+    s.stack.floors[0] = { ...s.stack.floors[0], segs: [{ hp, maxHp: hp }], vault: true };
+    s.score = Math.ceil(ACT1.UNLOCK_SCORE * ACT1.CHAPTER_BOUNDS[0]) - 1;
+    let v: { theme?: string } | undefined;
+    let ch = -1;
+    for (let t = 0; t < 30 && !v; t++) {
+      s.events.length = 0;
+      advance(s, { ...EMPTY_INPUT, attack: t % 2 === 0 });
+      v = s.events.find((e) => e.kind === 'vault');
+      if (v) ch = s.chapter;
+    }
+    expect(v).toBeDefined();
+    expect(ch).toBe(1); // 같은 틱에 서쪽 회랑 → 강턱 시장
+    expect(v!.theme).toBe('europe');
+  });
+});
+
 describe('금고 실적(9판)', () => {
   it('꽉 찬 금고 · 한 판 셋은 이벤트로 오르고, 한 판 셋은 판 시작에 0으로 돌아간다', async () => {
     const { applyMissionEvent, initAchieveProgress } = await import('../src/meta/missions');
