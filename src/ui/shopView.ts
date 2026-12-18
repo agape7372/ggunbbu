@@ -398,7 +398,7 @@ function heroHtml(
   const l = inv.loadout;
   const on = l.weapon === it.id;
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '<b>기본</b>' : it.rec ? `최고 기록 <b>${man(it.rec)}</b>` : `<b>${fmt(it.cost)}</b> 먼지`;
+  const price = base ? '<b>기본</b>' : it.rec ? `기록 <b>${man(it.rec)}</b>부터` : `<b>${fmt(it.cost)}</b> 먼지`;
   const note = st === 'owned' && !on && !base
     ? ownStamp(fresh === it.id, 'sh-own')
     : goal === it.id && st !== 'owned' ? '<span class="sh-goal">다음 목표</span>' : '';
@@ -459,7 +459,7 @@ function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) =
   }
   if (it.rec) {
     const left = Math.max(0, it.rec - (inv.best ?? 0));
-    return `<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>${man(left >= 10_000 ? Math.ceil(left / 10_000) * 10_000 : left)} 더</span></button>`;
+    return `<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>${man(left >= 10_000 ? Math.ceil(left / 10_000) * 10_000 : left)} 남음</span></button>`;
   }
   const word = it.pay === 'dust' ? '먼지' : '궤도조각';
   if (st === 'ok') {

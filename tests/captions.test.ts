@@ -89,9 +89,9 @@ describe('판 도중 점수 무기 자막', () => {
     const caps = createRunCaps({ prevBest: 250_000, countsRecord: true, weapons: W });
     expect(texts(caps.observe({ combo: 1, score: 299_000 }))).toEqual(['기록 돌파']);
     const c2 = createRunCaps({ prevBest: 250_000, countsRecord: true, weapons: W });
-    expect(texts(c2.observe({ combo: 1, score: 310_000 }))).toEqual(['쇠사슬 대검 획득']);
+    expect(texts(c2.observe({ combo: 1, score: 310_000 }))).toEqual(['쇠사슬 대검 들어옴']);
     expect(texts(c2.observe({ combo: 1, score: 320_000 }))).toEqual([]);
-    expect(texts(c2.observe({ combo: 1, score: 610_000 }))).toEqual(['금고문 대검 획득']);
+    expect(texts(c2.observe({ combo: 1, score: 610_000 }))).toEqual(['금고문 대검 들어옴']);
   });
   it('기록에 안 들어가는 판은 없다', () => {
     const caps = createRunCaps({ prevBest: 0, countsRecord: false, weapons: W });

@@ -24,7 +24,7 @@ export const CAPTIONS = {
 } as const;
 
 /** 판 도중 점수 무기 문턱을 넘은 순간(아케이드 최고 기록이 그 문턱이 된다 — 판이 끝나면 들어온다) */
-export const scoreWeaponCaption = (name: string): string => `${name} 획득`;
+export const scoreWeaponCaption = (name: string): string => `${name} 들어옴`;
 
 /** 완파 붓글씨 — 몇 층을 무너뜨렸는지가 정보다(판 없는 먹 붓글씨, 11-01). */
 export const destroyedCaption = (floors: number): string => `${floors}층 철거!`;
