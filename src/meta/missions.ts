@@ -260,11 +260,11 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_k10', kind: 'achieve', title: '장비 10판', desc: '평생 누적.', goal: 10, rewardDust: 40, rewardOrbit: 12, rewardItems: { life: 1 }, line: '장비', stat: 'kitRuns' },
   { id: 'ach_k50', kind: 'achieve', title: '장비 50판', desc: '평생 누적.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { waza: 2 }, line: '장비', stat: 'kitRuns' },
   { id: 'ach_k200', kind: 'achieve', title: '장비 200판', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { life: 2, waza: 2 }, line: '장비', stat: 'kitRuns' },
-  // 9판 금고 — 누적 · 대박 · 한 판 셋(세 부문이라 도장 격자 3열이 그대로 맞는다)
+  // 9판 금고 — 누적 · 노다지(꽉 찬 금고) · 한 판 셋(금맥과 같은 광산 말)(세 부문이라 도장 격자 3열이 그대로 맞는다)
   { id: 'ach_v10', kind: 'achieve', title: '금고 10개', desc: '평생 누적.', goal: 10, rewardDust: 40, rewardOrbit: 12, line: '금고', stat: 'vaults' },
   { id: 'ach_v50', kind: 'achieve', title: '금고 50개', desc: '평생 누적.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { dust2x: 1 }, line: '금고', stat: 'vaults' },
   { id: 'ach_v200', kind: 'achieve', title: '금고 200개', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '금고', stat: 'vaults' },
-  { id: 'vault_big', kind: 'achieve', title: '꽉 찬 금고', desc: '꽉 찬 금고를 연다.', goal: 1, rewardDust: 30, rewardOrbit: ORBIT_MISSION_BASE, line: '대박' },
+  { id: 'vault_big', kind: 'achieve', title: '꽉 찬 금고', desc: '먼지가 가득 든 금고를 연다.', goal: 1, rewardDust: 30, rewardOrbit: ORBIT_MISSION_BASE, line: '노다지' },
   { id: 'vault_run3', kind: 'achieve', title: '한 판 금고 셋', desc: '한 판에서 금고 셋을 연다.', goal: 3, rewardDust: 40, rewardOrbit: ORBIT_MISSION_BASE, line: '금맥' },
 ];
 

@@ -79,7 +79,7 @@ const KIND: Readonly<Record<BookSlot, string>> = {
   weapon: '무기', waza: '필살', mask: '마스크', body: '꾸미기 · 졸라맨', blade: '꾸미기 · 칼빛', letters: '꾸미기 · 효과글자', item: '보급품', vault: '금고 문',
 };
 
-/** 금고 문 — 구역마다 쇠붙이가 다르다(9판). 그 구역에서 금고를 처음 열면 찍힌다(save.vaultDoors) */
+/** 금고 문 — 구역마다 쇠붙이가 다르다(9판). 그 구역에서 금고를 처음 열면 채워진다(save.vaultDoors) */
 const VAULT_DOOR: Readonly<Record<Theme, string>> = { europe: '다이얼 금고', asia: '자물쇠 궤짝', eastasia: '빗장 금고', modern: '번호판 금고' };
 
 function howOf(slot: BookSlot, id: string): string {
@@ -400,7 +400,7 @@ function descOf(e: BookEntry): string {
     case 'waza': return WAZA_COPY[e.id as keyof typeof WAZA_COPY].desc;
     case 'mask': return MASK_COPY.desc;
     case 'item': return ITEM_COPY[e.id as ItemId].desc;
-    case 'vault': return '이 구역 금고를 연 기록. 먼지가 들어 있었다.';
+    case 'vault': return '이 구역 금고를 처음 연 기록.';
     default: return LOOK_USE[e.slot];
   }
 }
@@ -434,7 +434,7 @@ export function bookPopup(key: string): BookPage | null {
     ? `${e.tier ? statsHtml(e.id as WeaponId, e.tier) : ''}
       ${lore?.lore ? `<p class="bk-lore">${escapeHtml(lore.lore)}</p>` : ''}
       <p class="bk-use"><b>쓰임</b>${escapeHtml(lore?.use ?? descOf(e))}</p>`
-    : `<p class="bk-lock">${e.slot === 'vault' ? '그 구역에서 금고를 열면 찍힌다.' : '가지면 열린다.'}</p>`;
+    : `<p class="bk-lock">${e.slot === 'vault' ? '그 구역 금고를 열면 채워진다.' : '가지면 열린다.'}</p>`;
   const html = `<div class="bk-pop ${e.has ? 'is-have' : 'is-no'}${e.user ? ' is-user' : ''}">
       <div class="bk-pop-art k-${e.slot}"><span class="bk-pno">${noText(e.no)}</span>${artHtml(e.slot === 'mask' ? e : { ...e, has: true }, last.ctx, true)}</div>
       <p class="bk-kind">${kind}${e.tier ? tierTag(e.tier) : ''}<span class="bk-state">${e.has ? '보유' : '아직 없음'}</span></p>

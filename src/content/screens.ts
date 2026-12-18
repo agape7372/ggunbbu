@@ -282,7 +282,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
     when: (c) => c.vault === true && (c.why === 'crush' || c.why === 'pinTime' || c.why === 'pinZ'),
     lines: [
       '금고 낀 건물에 깔렸습니다. 가드로 받으세요',
-      '깔린 채로는 금고가 안 열립니다',
+      '금고는 깔리기 전에 깨세요',
       '욕심이 과했습니다. 금고도 가드로 받습니다',
     ],
   },
