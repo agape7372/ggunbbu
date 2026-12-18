@@ -806,7 +806,7 @@ export function createApp(
 
   function openBook(): void {
     const have = bookHave();
-    if (save.bookSeen !== have) { save.bookSeen = have; persist(); } // 열어 봤으니 탭 점을 끈다
+    if (save.bookSeen !== have) { save.bookSeen = have; saveSave(save); } // 열어 봤으니 탭 점을 끈다(persist()는 판이 없으면 안 쓴다 — 검토)
     // 내 가면은 가면마다 칸 하나(이름은 사용자가 지은 글자)
     overlay.showBook({ loadout: save.loadout, maskArt: save.maskArt }, ownedSet(), masksShown(), recordView());
   }
@@ -1611,7 +1611,7 @@ export function createApp(
     shopBadge: () => coffeeReady(save.coffee, kstDateKey(Date.now())),
     bookBadge: () => {
       const have = bookHave();
-      if (save.bookSeen < 0 || have < save.bookSeen) { save.bookSeen = have; persist(); } // 처음 셈 · 칸이 줄었으면(가면 지움) 지금 수에서 다시
+      if (save.bookSeen < 0 || have < save.bookSeen) { save.bookSeen = have; saveSave(save); } // 처음 셈 · 칸이 줄었으면(가면 지움) 지금 수에서 다시
       return have > save.bookSeen;
     },
     onLogoTap: () => {
