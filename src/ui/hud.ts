@@ -3,7 +3,7 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, PerkId } from '../core/types';
-import { ACT2, CAPTION_MS, PERK, PLAYER, TICK } from '../config';
+import { ACT2, CAPTION_MS, PERK, PLAYER, SCORE, TICK } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
@@ -87,6 +87,7 @@ export function mountHud(
   const el = (name: string): HTMLElement => root.querySelector(`[data-el="${name}"]`) as HTMLElement;
   const hudEl = root.querySelector('.hud') as HTMLElement;
   const scoreEl = el('score');
+  scoreEl.addEventListener('animationend', () => scoreEl.classList.remove('bump'));
   const livesEl = el('lives');
   const hatEl = el('hat');
   const bankEl = el('bank');
@@ -191,11 +192,14 @@ export function mountHud(
     },
     sync(s: GameState, op?: HudOp | null): void {
       if (s.score !== lastScore) {
+        // 큰 몫(완파 5000 · 콤보가 높은 타격)이 들어오면 숫자가 한 번 튄다(9판). 튀는 중엔 다시 걸지 않는다 — 연타에 떨지 않게
+        if (lastScore >= 0 && s.score - lastScore >= SCORE.DESTROY_BONUS && !scoreEl.classList.contains('bump')) scoreEl.classList.add('bump');
         lastScore = s.score;
         scoreEl.textContent = fmt(s.score);
         scoreEl.classList.toggle('long', s.score >= 10_000_000);
       }
       if (s.lives !== lastLives) {
+        const lost = lastLives > s.lives && lastLives >= 0;
         lastLives = s.lives;
         // 시작 장비로 늘어난 목숨은 그만큼 칸이 는다. 잃으면 칸째 사라지고 기본 셋만 빈 칸으로 남는다
         const cap = Math.max(PLAYER.LIVES, s.lives);
@@ -203,6 +207,10 @@ export function mountHud(
         for (let i = 0; i < cap; i++) h += life(i < s.lives);
         livesEl.innerHTML = h;
         livesEl.setAttribute('aria-label', `목숨 ${Math.max(0, s.lives)}`);
+        // 9판: 방금 잃은 칸은 사선이 그어지며 한 번 튀고, 하나 남으면 그 칸이 숨 쉰다(깜빡임 없이 크기만 · 한 봉우리)
+        const icons = livesEl.children;
+        if (lost && s.lives >= 0 && icons[s.lives]) icons[s.lives].classList.add('now');
+        if (s.lives === 1 && s.mode !== 'training') icons[0]?.classList.add('last');
       }
       if (s.wazaBank !== lastBank) {
         lastBank = s.wazaBank;
