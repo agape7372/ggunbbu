@@ -57,6 +57,8 @@ export const SCREENS = {
     /** 다음 목표 한 줄 — 가장 싼 미보유 먼지 구매품 */
     nextGoal: (name: string, short: number) => (short > 0 ? `${name}까지 먼지 ${short}` : `${name} 살 먼지가 모였다`),
     nextTag: '다음 목표',
+    /** 신기록이 아닌 판 — 점수 옆에 최고 기록까지 모자란 점수 */
+    toBest: (n: number) => `최고까지 ${n.toLocaleString('ko-KR')}`,
   },
 
   /** 이야기 판 진입 직전 도장 */

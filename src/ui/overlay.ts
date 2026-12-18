@@ -111,6 +111,8 @@ export interface GameOverView {
   best: boolean;
   /** 판 전 최고 기록 — 굴러 오르는 점수가 이 값을 넘는 순간 인장이 찍힌다 */
   prevBest: number;
+  /** 최고 기록까지 모자란 점수 — 기록에 드는 판이 신기록을 못 냈을 때만(0이면 안 쓴다) */
+  toBest: number;
   /** 띠 오른쪽 모드 이름(아케이드 · 야근 · 작전 이름 …) */
   mode: string;
   /** 고른 현장 조건 이름 한 줄 — 없으면 '' */
@@ -1231,8 +1233,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   }
   const lb = (t: string): string => `<span class="lb">${t}</span>`;
   const verdict = (t: string): string => `<div class="rp-j">${lb('판정')}<b>${escapeHtml(t)}</b></div>`;
-  const scoreRow = (el: string, best: boolean): string =>
-    `<div class="rp-sc">${lb('점수')}<b class="n" data-el="${el}"></b>${best ? `<i class="rp-best" data-el="${el}-best">${SCREENS.stamps.best}</i>` : ''}</div>`;
+  const scoreRow = (el: string, best: boolean, toBest = 0): string =>
+    `<div class="rp-sc">${lb('점수')}<b class="n" data-el="${el}"></b>${best ? `<i class="rp-best" data-el="${el}-best">${SCREENS.stamps.best}</i>` : ''}`
+    + `${toBest > 0 ? `<i class="rp-gap">${SCREENS.gameover.toBest(toBest)}</i>` : ''}</div>`;
   const cell = (dt: string, dd: string, cls = 'n'): string => `<div><dt>${dt}</dt><dd class="${cls}">${dd}</dd></div>`;
 
   const api: OverlayApi = {
@@ -1283,7 +1286,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           mode: v.mode,
           stamp: v.best ? g.stampBest : g.stamp,
           tab: v.goalMissions ? { act: 'go-missions', label: SCREENS.tabs.missions } : { act: 'go-shop', label: SCREENS.tabs.shop },
-          body: verdict(g.title) + scoreRow('go-score', v.best)
+          body: verdict(g.title) + scoreRow('go-score', v.best, v.toBest)
             + `<dl class="rp-tb">${cell(g.buildings, `${fmt(v.buildings)}<small>채</small>`)}${cell('최고 콤보', fmt(v.combo))}`
             + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>`)}${cell(g.zone, escapeHtml(v.zone), 't')}</dl>`
             + `<p class="rp-bg">${lb('비고')}<span>${escapeHtml(v.line)}</span></p>`

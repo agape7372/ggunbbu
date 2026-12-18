@@ -2027,6 +2027,7 @@ export function createApp(
       line,
       best,
       prevBest,
+      toBest: !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0,
       mode: runLabel,
       perks: perkNames(s),
     };
