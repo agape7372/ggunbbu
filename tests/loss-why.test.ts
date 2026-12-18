@@ -97,11 +97,11 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     }
   });
 
-  it('원인 규칙은 boss · zero 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
+  it('원인 규칙은 boss · zero · vault(금고 깔림, 9판) 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
     const ids = QUIP_RULES.map((r) => r.id);
     const first = ids.findIndex((id) => id.startsWith('why:'));
     const last = ids.length - 1 - [...ids].reverse().findIndex((id) => id.startsWith('why:'));
-    expect(ids.slice(0, first)).toEqual(['boss', 'zero']);
+    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault']);
     expect(ids.slice(last + 1)).toEqual(['hat', 'tokoton', 'act2', 'deep']);
   });
 
@@ -120,6 +120,17 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     expect(boss).toContain(pickQuip({ ...base, boss: true, mode: 'act2', why: 'shot' }, ''));
     expect(zero).toContain(pickQuip({ ...base, score: 0, why: 'crush' }, ''));
     expect(pickQuip({ ...base, streak: QUIP_STREAK_FROM, why: 'crush' }, '')).toBe(QUIP_LADDER[0]);
+  });
+
+  it('금고 낀 건물에 깔려 끝나면(crush · pinTime · pinZ) 금고 줄 — 금고가 없거나 다른 원인이면 원인 줄(9판)', () => {
+    const vault = QUIP_RULES.find((r) => r.id === 'vault')!.lines;
+    for (const w of ['crush', 'pinTime', 'pinZ'] as const) {
+      for (const seed of [0, 1, 2, 7]) {
+        expect(vault).toContain(pickQuip({ ...base, why: w, vault: true, seed }, ''));
+        expect(linesOf(w)).toContain(pickQuip({ ...base, why: w, vault: false, seed }, ''));
+      }
+    }
+    expect(linesOf('bolt')).toContain(pickQuip({ ...base, why: 'bolt', vault: true }, ''));
   });
 
   it('같은 원인 연속이어도 직전 줄은 안 쓴다', () => {

@@ -230,6 +230,8 @@ export interface QuipCtx {
   seed: number;
   /** 마지막 목숨을 잃은 원인(core lifeLost.why) — 사고 경위서 */
   why?: LossWhy;
+  /** 그때 깔린 건물에 금고 층이 있었나 — 깔림 셋(crush · pinTime · pinZ)이면 금고 경위서가 먼저 받는다 */
+  vault?: boolean;
 }
 
 /** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
@@ -273,6 +275,15 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '한 채도 안 벴습니다. 착수만 했습니다',
       '칼은 뽑았습니다. 휘두르진 않았습니다',
       '출근만 했습니다. 철거는 내일입니다',
+    ],
+  },
+  {
+    id: 'vault',
+    when: (c) => c.vault === true && (c.why === 'crush' || c.why === 'pinTime' || c.why === 'pinZ'),
+    lines: [
+      '금고 낀 건물에 깔렸습니다. 가드로 받으세요',
+      '깔린 채로는 금고가 안 열립니다',
+      '욕심이 과했습니다. 금고도 가드로 받습니다',
     ],
   },
   ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => c.why === why, lines: lines! })),

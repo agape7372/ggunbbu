@@ -156,6 +156,7 @@ export function createApp(
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   let runLoss: LossWhy | undefined; // 이번 판에 마지막으로 목숨을 잃은 원인 — 결과 비고 줄(사고 경위서)
+  let runLossVault = false; // 그때 깔린 건물에 금고 층이 있었나(9판)
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
   // 작업 지시서 한 판. null = 지시서 판 아님
@@ -416,6 +417,7 @@ export function createApp(
     dustCarry = 0;
     runHatBreaks = 0;
     runLoss = undefined;
+    runLossVault = false;
     missionQ = [];
     noteHold = 0;
     butterRoundNo = 0;
@@ -1949,7 +1951,7 @@ export function createApp(
         save.vaultDry = s.vaultDry;
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
-      if (e.kind === 'lifeLost') runLoss = e.why;
+      if (e.kind === 'lifeLost') { runLoss = e.why; runLossVault = s.stack?.floors.some((f) => f.vault) === true; }
       if (e.kind === 'lifeLost' && e.why !== 'bolt' && !s.over && !save.guardTaught) { // 번개는 가드로 못 막는다 — 가드 교육을 걸지 않는다
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
@@ -2015,6 +2017,7 @@ export function createApp(
       streak: deathStreak,
       seed: s.score + s.tick,
       why: runLoss,
+      vault: runLossVault,
     }, lastQuip);
     lastQuip = line;
     if (best) deathStreak = 0;
