@@ -820,6 +820,7 @@ export function createApp(
 
   function recordView(): RecordView {
     const s = save.stats;
+    const nextW = nextScoreWeapon(save.owned);
     return {
       titles: titlesOf(save.achieves, save.rookie),
       titleTotal: TITLE_TOTAL,
@@ -831,6 +832,8 @@ export function createApp(
       ],
       rows: [
         ['철거 자격', licenseTitle(save.license)],
+        // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
+        ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '셋 다 얻음'],
         ['맨손 최고', fmt(save.bestBare)],
         ['야근 최고', fmt(save.bestTokoton)],
         ['쓴 필살', fmt(s.specials)],
