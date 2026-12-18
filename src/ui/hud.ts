@@ -3,7 +3,7 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, PerkId } from '../core/types';
-import { ACT2, CAPTION_MS, PERK, PLAYER, SCORE, TICK } from '../config';
+import { ACT2, CAPTION_MS, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
@@ -132,6 +132,7 @@ export function mountHud(
   });
 
   let lastOffer = '';
+  let lastLeft = '';
   let lastScore = -1;
   let lastLives = -1;
   let lastHat: boolean | null = null;
@@ -314,6 +315,9 @@ export function mountHud(
         offerEl.hidden = !o;
         offerEl.innerHTML = o ? perkNote(o.a, 'jump') + perkNote(o.b, 'attack') : '';
       }
+      // 안 고르면 왼쪽이 된다(PERK_RUN.AUTO) — 그 남은 몫을 왼쪽 쪽지 밑 먹 선 길이로(9판). 0.01 단위로만 고친다
+      const left = o ? Math.max(0, 1 - o.t / PERK_RUN.AUTO).toFixed(2) : '';
+      if (left !== lastLeft) { lastLeft = left; offerEl.style.setProperty('--left', left || '1'); }
     },
   };
 }
