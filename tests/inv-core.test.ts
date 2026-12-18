@@ -11,7 +11,7 @@
 //  6 guardGauge ≤ guardMax(퍽) ...... 틱 검사(R5b) — core-fuzz는 GUARD_GAUGE.MAX만 본다
 //  7 lives ≥ 0 · 끝난 뒤 손실 없음 .. 반례② · 틱 검사(R6 · R15c · R6e)  [고침: hurtPlayer · loseLife가 s.over면 안 깎는다]
 //  8 player.y ≥ 0 ................... 안 건다 — core-fuzz.test.ts
-//  9 무적 · poseTick ≥ 0, 버퍼 [0,3] . 틱 검사(R8f · R8g)
+//  9 무적 · poseTick ≥ 0, 버퍼 [0,3]·점프 [0,10] 틱 검사(R8f · R8g)
 // 10 stack.y ≥ 0 · 층 hp ∈ [1,maxHp] . 틱 검사(R11c · R11d)
 // 11 층 수 ≤ totalFloors ............ 틱 검사(R11b) — 빈 스택(≥ 1)은 core-fuzz
 // 12 groundRocks ≤ 3 ............... 틱 검사(R12) — ≥ 0은 core-fuzz
@@ -565,7 +565,7 @@ function checkTick(s: GameState, a: Snap, ev: JuiceEvent[], mem: RunMem): string
   if (p.pose === 'jump' && p.y <= 0) return `R8d jump인데 땅`;
   if (guardActive(p) === 'ground' && p.y > 0) return `R8e 공중 지면 가드 y=${p.y}`;
   if (p.invulnTicks < 0 || p.poseTick < 0) return `R8f 무적 · poseTick ${p.invulnTicks} ${p.poseTick}`;
-  for (const k of ['bufAttack', 'bufJump', 'bufGuard', 'bufSpecial'] as const) if (p[k] < 0 || p[k] > PLAYER.INPUT_BUFFER) return `R8g ${k} ${p[k]}`;
+  for (const k of ['bufAttack', 'bufJump', 'bufGuard', 'bufSpecial'] as const) if (p[k] < 0 || p[k] > (k === 'bufJump' ? PLAYER.LAND_JUMP_BUFFER : PLAYER.INPUT_BUFFER)) return `R8g ${k} ${p[k]}`; // 점프만 공중 선입력 상한(9판)
   if (s.mode !== 'training' && (p.pose === 'dead') !== (s.over === 'gameover')) return `R9 dead ⇔ gameover ${p.pose} ${s.over}`;
   if (s.over === 'cleared' && s.lives <= 0) return 'R10 cleared인데 목숨 0';
   // 건물

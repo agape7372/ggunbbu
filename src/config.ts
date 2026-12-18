@@ -133,6 +133,10 @@ export const PLAYER = {
   // 원작 slash.wav = 88ms → 연타 주기 ~100ms(10타/s). 총 6f.
   ATTACK_PRE: 1, ATTACK_ACTIVE: 3, ATTACK_POST: 2,
   INPUT_BUFFER: 3,        // f
+  // ★12-18 9판: 공중에서 누른 점프는 착지까지 이만큼 기다린다. 3f(버퍼 감쇠 뒤 실효 2f = 33ms)면 착지 직전에 누른
+  // 점프가 거의 다 사라졌다 — 체공 1.6초 뒤 바로 다시 뛰려는 손이 「눌렀는데 안 뛴다」가 된다. 10f = 착지 전 실효 8f(133ms, 흔한
+  // 점프 버퍼 값) + 착지 틱 · 감쇠 몫 2f. tests/land-jump-buffer.test.ts가 실효 창을 잰다
+  LAND_JUMP_BUFFER: 10,   // f [튜닝]
   GUARD_STARTUP_GROUND: 4, // f — "착지 직후 점프가드 불가"의 근원
   GUARD_BREAK_STUN: 20,
   HIT_IFRAMES: 90,

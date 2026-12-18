@@ -35,7 +35,8 @@ const ATTACK_TOTAL = PLAYER.ATTACK_PRE + PLAYER.ATTACK_ACTIVE + PLAYER.ATTACK_PO
 /** 입력 버퍼 수집 — 히트스톱 중에도 호출된다(버퍼 침범 금지 규칙) */
 export function collectBuffers(p: PlayerState, input: InputFrame): void {
   if (input.attack) { p.bufAttack = PLAYER.INPUT_BUFFER; p.holdTick = 1; p.holdN = 0; } // 누름 셈을 연다(착암기 · 드릴 holdRepeat)
-  if (input.jump) p.bufJump = PLAYER.INPUT_BUFFER;
+  // 공중에서 누른 점프는 착지까지 조금 더 기다린다(착지 직전 선입력 · 9판). 공중엔 2단 점프가 없어 다른 쓰임이 없다
+  if (input.jump) p.bufJump = Math.max(p.bufJump, p.y > 0 ? PLAYER.LAND_JUMP_BUFFER : PLAYER.INPUT_BUFFER);
   if (input.guard) p.bufGuard = PLAYER.INPUT_BUFFER;
   if (input.special) p.bufSpecial = PLAYER.INPUT_BUFFER;
 }
