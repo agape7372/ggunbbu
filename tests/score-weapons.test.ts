@@ -103,6 +103,12 @@ describe('점수 무기 소급', () => {
     expect(s.owned.filter((x) => x === 'chain')).toHaveLength(1);
     expect(s.owned).toContain('safe');
     expect(s.owned).not.toContain('swallow');
+    expect(s.scoreSeen).toEqual([]); // 홈 창이 한 번 알린다
+  });
+
+  it('알린 점수 무기 칸은 점수 무기 id만 · 겹치지 않게 남는다', () => {
+    store.set(SAVE_KEY, JSON.stringify({ ...DEFAULT_SAVE, scoreSeen: ['chain', 'chain', 'sword', 3, 'safe'] }));
+    expect(loadSave().scoreSeen).toEqual(['chain', 'safe']);
   });
 });
 

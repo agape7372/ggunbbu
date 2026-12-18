@@ -47,7 +47,7 @@ import { mountHud, ensureHudLayer, type HudOp } from './hud';
 import type { TouchAction } from '../input/touch';
 import { createRunCaps, type RunCap, type RunCaps } from './runCaps';
 import { bookCount, bookGroups, type RecordView } from './bookView';
-import { fmt, reduceMotion as osReduceMotion } from './ink';
+import { fmt, reduceMotion as osReduceMotion, swordSvg } from './ink';
 import type { KitView } from './kitView';
 import { achieveDetail, attendBoard, type SeasonView, type TakeKind } from './missionView';
 import { goods, skuGoods } from './goodsArt';
@@ -64,7 +64,7 @@ import {
   dustCost, spendDust, DUST_PER_BUILDING, DUST_PER_SPECIAL, DUST_PER_SUPPLY, MASK_DUST_COST,
   nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon,
 } from '../meta/economy';
-import { enforceOwnedLoadout, equip } from '../meta/loadout';
+import { enforceOwnedLoadout, equip, SCORE_WEAPON_IDS } from '../meta/loadout';
 import {
   applyMissionEvent, ensureDaily, initAchieveProgress, ACHIEVES, DAILY_POOL, claim, defById, claimableCount, kstDateKey,
 } from '../meta/missions';
@@ -355,6 +355,23 @@ export function createApp(
     if (save.rookie === 0 && !rookieAsked && rookieReady(0, facts())) {
       rookieAsked = true;
       void takeDaily('rookie');
+      return;
+    }
+    // 불러올 때 소급으로 들어온 점수 무기 — 판 결과로 알린 적이 없으니 홈에서 한 번
+    const unseen = SCORE_WEAPON_IDS.filter((id) => save.owned.includes(id) && !save.scoreSeen.includes(id));
+    if (unseen.length) {
+      save.scoreSeen = [...save.scoreSeen, ...unseen];
+      saveSave(save);
+      const last = unseen[unseen.length - 1];
+      overlay.ask({
+        tone: 'navy', art: swordSvg(last), meta: SCREENS.gameover.scoreWeaponTag,
+        // 여럿이면 제목은 개수 · 이름은 본문(360에서 제목 둘이 꺾여 「· 」가 줄 머리에 온다)
+        title: unseen.length === 1 ? WEAPON_COPY[last].name : `기록 대검 ${['', '한', '두', '세'][unseen.length]} 자루`,
+        lines: [
+          ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
+          SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade)),
+        ], yes: SCREENS.tabs.shop, no: '닫기',
+      }, () => openShop('gear'));
       return;
     }
     const o = iap.available() ? offerToPop(save.offers, save.bought, now, key, save.stats.runs) : null;
@@ -1472,7 +1489,11 @@ export function createApp(
         save.bestArcade = Math.max(save.bestArcade, sc);
         // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
         const due = scoreWeaponsDue(save.owned, save.bestArcade);
-        if (due.length) { save.owned = [...save.owned, ...due]; runScoreGot = [...runScoreGot, ...due]; }
+        if (due.length) {
+          save.owned = [...save.owned, ...due];
+          save.scoreSeen = [...save.scoreSeen, ...due]; // 결과 카드 · 엔딩 쪽지가 알린다
+          runScoreGot = [...runScoreGot, ...due];
+        }
         save.week = rollWeek(save.week, Date.now());
         save.week.best = Math.max(save.week.best, sc);
         if (isBare(runKit)) save.bestBare = Math.max(save.bestBare, sc);
