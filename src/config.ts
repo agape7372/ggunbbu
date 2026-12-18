@@ -841,6 +841,8 @@ export const BAR_GHOST = {
 export const JUICE_SYS = {
   /** 두 번 깎은 베기(이벤트 cut2)에 더 얹는 히트스톱 프레임 — 규칙이 터진 걸 손이 안다(12-18 무기 루프) */
   CUT2_HITSTOP: 2,
+  /** 두 번 깎은 베기의 흔들림 · 킥 배율(갈림 GRIND의 반대쪽) */
+  CUT2_SHAKE: 1.5,
   SHAKE_MAX_AMP: 18,
   SHAKE_HALF_LIFE_F: 8,
   PARTICLE_POOL: 384,

@@ -153,3 +153,13 @@ describe('쇠사슬 반격 창 소리', () => {
     expect(at('act1', 'sword')).toEqual(['guardGround']);
   });
 });
+
+describe('두 번 깎기 흔들림', () => {
+  it('cut2 타격은 흔들림 · 킥이 CUT2_SHAKE배', async () => {
+    const { shakePx, kickPx } = await import('../src/render/feel');
+    const { JUICE_SYS } = await import('../src/config');
+    const e = { kind: 'hit', lane: 0, y: 0, mat: 'hard', combo: 3 } as const;
+    expect(shakePx({ ...e, cut2: true })).toBeCloseTo(shakePx(e) * JUICE_SYS.CUT2_SHAKE);
+    expect(kickPx({ ...e, cut2: true })).toBeCloseTo(kickPx(e) * JUICE_SYS.CUT2_SHAKE);
+  });
+});

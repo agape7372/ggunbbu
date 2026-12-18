@@ -21,11 +21,14 @@ export function stackScale(n?: number): number {
  * 이벤트 하나가 주는 흔들림 진폭(px). 곡선은 선형 — 예전 제곱 곡선은 작은 값(타격 1)을 0.06px로 눌러 버렸다.
  * 무기 배율은 타격·층붕괴만 탄다. 포효(phaseClear n>=100)는 JUICE.bossRoar.
  */
+/** 타격 배율 — 쥔 채 갈면 작게(GRIND) · 두 번 깎으면 크게(CUT2_SHAKE) */
+const hitMul = (e: JuiceEvent): number => ('grind' in e && e.grind ? JUICE_SYS.GRIND : 'cut2' in e && e.cut2 ? JUICE_SYS.CUT2_SHAKE : 1);
+
 export function shakePx(e: JuiceEvent, weaponShake = 1): number {
   let px: number;
   switch (e.kind) {
     case 'hit':
-    case 'floorCollapse': px = JUICE[e.kind].shake * weaponShake * (e.grind ? JUICE_SYS.GRIND : 1); break;
+    case 'floorCollapse': px = JUICE[e.kind].shake * weaponShake * hitMul(e); break;
     case 'stackDestroy': px = JUICE.stackDestroy.shake * stackScale(e.n); break;
     case 'phaseClear': px = (e.n ?? 0) >= 100 ? JUICE.bossRoar.shake : 0; break;
     default: px = JUICE[e.kind]?.shake ?? 0;
@@ -47,7 +50,7 @@ export function addTrauma(cur: number, px: number): number {
 /** 방향 킥(px) — 타격·붕괴·완파만. 무기 배율은 타격·층붕괴만, 완파는 층수 규모를 살짝 탄다. */
 export function kickPx(e: JuiceEvent, weaponShake = 1): number {
   const base = JUICE_SYS.KICK_PX[e.kind] ?? 0;
-  if (e.kind === 'hit' || e.kind === 'floorCollapse') return base * weaponShake * (e.grind ? JUICE_SYS.GRIND : 1);
+  if (e.kind === 'hit' || e.kind === 'floorCollapse') return base * weaponShake * hitMul(e);
   if (e.kind === 'stackDestroy') return base * Math.min(1.4, stackScale(e.n));
   return base;
 }
