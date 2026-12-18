@@ -28,7 +28,7 @@ function coil(x: number, y: number, r: number, turns: number, w: number, c: stri
   later(delay, () => {
     const p = spiral(x, y, r, turns, n01() * Math.PI * 2, sgn() > 0 ? 1 : -1);
     bent(p, w, '', { pr: 3, dry: 0.3, gr: 0.12, life });
-    const h = Math.floor(p.length / 6) * 2; // 몸은 3분의 1부터
+    const h = Math.floor(p.length / 12) * 2; // 몸은 6분의 1부터(큰 통에서도 색이 보이게)
     later(1 / 60, () => bent(p.slice(h), w * 0.8, '', { body: c, pr: 1, dry: 0.25, gr: 0.12, life: life * 0.9 }));
     const t = p.length - 8;
     later(2 / 60, () => bent(p.slice(t), Math.max(1, w * 0.5), '', { body: liteOf(c), pr: 1, dry: 0.2, gr: 0.12, life: life * 0.8 }));
@@ -71,11 +71,12 @@ export const mixer: Recipe = {
     coil(x, y, 22 * k, 1.5, 4, c);
     coil(x + sgn() * 14 * k, y - 10 * k, 11 * k, 1.1, 2.6, c, 0.38, 2 / 60);
   },
-  // 완파 — 큰 통이 두 바퀴 돌고 → 둘째 박자에 위에서 쏟아진다
+  // 완파 — 큰 통이 돌고 → 둘째 박자에 통 옆으로 쏟아진다(가운데를 꿰뚫으면 나선 + 세로 줄이 글자처럼 읽힌다)
   destroy(x, y, k, c) {
     coil(x, y, 46 * k, 1.6, 6, c, 0.6);
-    later(0.12, () => pour(x + sgn() * 10 * k, y - 80 * k, 7, c));
-    later(0.2, () => coil(x + sgn() * 30 * k, y - 20 * k, 20 * k, 1.3, 3.6, c, 0.45));
+    const side = sgn() > 0 ? 1 : -1;
+    later(0.12, () => pour(x + side * 62 * k, y - 70 * k, 7, c));
+    later(0.2, () => coil(x - side * 34 * k, y - 24 * k, 20 * k, 1.3, 3.6, c, 0.45));
   },
   whiff(x, y, c) {
     coil(x, y, 8, 1, 2, c, 0.34);
