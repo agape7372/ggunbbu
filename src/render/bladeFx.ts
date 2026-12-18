@@ -1519,6 +1519,11 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
         }
         r.hit(x, y, k * (r.own ? b.k : 1), col);
       });
+      // 기록 대검 규칙으로 두 번 깎은 베기 — 제 타격을 2틱 뒤 비켜 한 번 더(두 겹 · 글자나 표시 없이)
+      if (e.cut2) {
+        const [ox, oy] = [sgn() * 10, -8];
+        later(2 / 60, () => scaled(x, y, WEAPON_FX.SIZE, () => r.hit(x + ox, y + oy, 0.8 * k * (r.own ? b.k : 1), col)));
+      }
       flare(r, g, c, x, y, footX, footY, col);
       return;
     }

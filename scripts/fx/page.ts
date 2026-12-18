@@ -40,6 +40,8 @@ export interface Opts { only?: string[]; scale?: number; gray?: boolean; waza?: 
 export const S: Record<string, Scene> = {
   aura: { floors: null, kind: 'idle', off: [20, 26, 32, 38, 44, 50, 56, 62], crop: [130, 150, 475], k: 1.3 },
   hit: { floors: ['hard', 'hard', 'hard'], y: 60, kind: 'hit', after: 10, off: [0, 2, 4, 7, 11, 16], crop: [190, 240, 350], k: 0.95 },
+  // 기록 대검 두 번 깎기(레미콘 = 필살 가득) — 두 겹 타격 확인
+  hit2: { floors: ['hard', 'hard', 'hard'], y: 60, kind: 'hit', after: 0, off: [0, 2, 3, 4, 6, 10], crop: [190, 240, 350], k: 0.95, prep(s) { s.wazaGauge = 100; } },
   floor: { floors: ['weak', 'mid', 'mid'], y: 60, kind: 'floorCollapse', off: [0, 2, 4, 7, 11, 16, 24], crop: [200, 240, 350], k: 0.9 },
   destroy: { floors: ['weak'], total: 4, y: 60, kind: 'stackDestroy', off: [0, 3, 6, 10, 16, 24, 34], crop: [300, 330, 290], k: 0.68 },
   whiff: { floors: null, kind: 'slash', off: [0, 2, 4, 7, 10], crop: [170, 170, 450], k: 1.2 },
@@ -209,7 +211,7 @@ function run(line: Line, sc: Scene, input: (t: number) => Partial<InputFrame>, o
 
 /** 장면 입력 — 본보기와 같다(hit은 둘째 타격 16틱을 잡는다) */
 const inputOf = (name: string) => (t: number): Partial<InputFrame> => S[name]?.hold ?? ({
-  attack: name !== 'special' && name !== 'aura' && name !== 'hurt' && name !== 'land' && (t === 1 || (name === 'hit' && t === 16)),
+  attack: name !== 'special' && name !== 'aura' && name !== 'hurt' && name !== 'land' && (t === 1 || ((name === 'hit' || name === 'hit2') && t === 16)),
   special: name === 'special' && t === 4,
 });
 const sceneOf = (name: string): Scene => {
