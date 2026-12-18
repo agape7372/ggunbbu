@@ -11,7 +11,7 @@ export function makePlayer(): PlayerState {
     pose: 'idle', poseTick: 0,
     invulnTicks: 0,
     bufAttack: 0, bufJump: 0, bufGuard: 0, bufSpecial: 0,
-    pinTick: 0,
+    pinTick: 0, pinGrace: 0,
     attackHit: false, attackFromAir: false, attackHold: false, holdTick: 0, holdN: 0,
   };
 }

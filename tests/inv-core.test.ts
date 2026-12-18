@@ -139,10 +139,10 @@ describe('반례 재현', () => {
     expect(ev.filter((e) => e.kind === 'lifeLost').map((e) => e.n)).toEqual([0]);
   });
 
-  it('반례② 지시서 4-1 마지막 목숨에 건물 접지 깔림과 번개가 같은 틱 — lives 0에서 멈춘다', () => {
+  it('반례② 지시서 4-1 마지막 목숨에 건물 접지 깔림과 번개가 같은 틱 — lives 0에서 멈춘다(두 층 — 마지막 한 층이면 깔림 유예로 목숨이 늦게 빠진다)', () => {
     const s = makeState({ seed: stageSeed('4-1') }); startStage(s, { id: '4-1', diff: 1, weapon: 'sword', waza: 'tenchi' });
     s.lives = 1;
-    s.stack = makeStack({ variant: 'building', theme: 'modern', floors: [makeFloor('hard')], y: 1, vy: -300 });
+    s.stack = makeStack({ variant: 'building', theme: 'modern', floors: [makeFloor('hard'), makeFloor('hard')], y: 1, vy: -300 });
     s.entities.push({ kind: 'bolt', lane: 0, y: 2, vy: -600, cueTicks: 0 });
     const ev = step(s, EMPTY_INPUT);
     expect(s.over).toBe('gameover');

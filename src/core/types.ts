@@ -161,6 +161,8 @@ export interface PlayerState {
   bufSpecial: number;
   /** 깔림 반복 라이프 손실 타이머 */
   pinTick: number;
+  /** 깔림 유예 남은 틱 — 0보다 크면 이번 깔림 목숨을 아직 안 뺐다(PLAYER.PIN_GRACE_TICKS) */
+  pinGrace: number;
   /** 이번 attack 판정 묶음에서 이미 명중했는가 (묶음당 1히트) */
   attackHit: boolean;
   /** attack 종료 후 복귀할 상태가 공중인가 */

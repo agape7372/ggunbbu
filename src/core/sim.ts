@@ -256,6 +256,7 @@ function stepDebris(s: GameState): void {
 function triggerSpecial(s: GameState): void {
   const p = s.player;
   const wasPinned = p.pose === 'pinned';
+  p.pinGrace = 0; // 깔림 유예 중 필살로 나갔다 — 게이지를 통째로 치렀으니 목숨은 그대로
   s.wazaGauge -= WAZA_GAUGE.COST;
   s.wazaGauge += WEAPON[s.weapon].gaugeKeep ?? 0; // 번개 대검: 필살 뒤 이 값에서 다시 찬다(필살 종류 무관 · 여기 한 곳)
   // 먹 대검: 스스로 채운 게이지로 쓴 필살이면 바로 한 번 더 찬다. 그 덤 · 시작 장비 · 충전으로 받은 게이지는 다시 안 채운다
@@ -447,7 +448,8 @@ function stepPinned(s: GameState, input: InputFrame): void {
   // ★08-30: 화산탄 더미 깔림도 같은 상태기계를 탄다 (sim 착지 검사에서 진입)
   const byRocks = !byStack && s.groundRocks > 0;
   if ((!byStack && !byRocks) || wonAlready(s)) {
-    // 깔림 원인이 사라졌거나 판을 깼으면 자동 해방
+    // 깔림 원인이 사라졌거나 판을 깼으면 자동 해방(유예 중이었으면 목숨도 그대로)
+    p.pinGrace = 0;
     p.pose = 'idle';
     p.poseTick = 0;
     return;
@@ -496,6 +498,15 @@ function stepPinned(s: GameState, input: InputFrame): void {
   }
   if (!stack) return; // byStack 보장 — 타입 내로잉용
 
+  // 깔림 유예: Z가 아닌 길(가드 · 시간 끝)로 나가면 늦춘 목숨을 그때 뺀다
+  if (p.pinGrace > 0 && p.bufAttack <= 0) {
+    p.pinGrace -= 1;
+    if (p.pinGrace === 0 || input.guard || p.bufGuard > 0) {
+      settleCrush(s, 'crush');
+      if (s.over) return;
+    }
+  }
+
   if (input.guard || p.bufGuard > 0) {
     // 하: 지면 가드로 띄우기 [정본] — 게이지 무관, 소모 없음
     clearBuffers(p); // 탈출 분기는 셋 다 비운다(onPlayerCrushed와 같은 꼴) — 깔린 동안 누른 다른 키가 풀린 뒤 저절로 나가지 않게
@@ -512,7 +523,12 @@ function stepPinned(s: GameState, input: InputFrame): void {
   if (p.bufAttack > 0) {
     // Z: 최하층에 5대미지 [정본]. 실패(고HP층) 시 라이프 추가 손실 [정본]
     clearBuffers(p);
-    const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, 5);
+    const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, PLAYER.PIN_Z_DMG);
+    if (p.pinGrace > 0 && !(res === 'collapse' && stack.floors.length === 0)) {
+      settleCrush(s, 'crush'); // 유예 중 Z가 마지막 층을 못 깼다 — 늦춘 목숨부터
+      if (s.over) return;
+    }
+    p.pinGrace = 0; // 깼으면 목숨 · 콤보 그대로(깔림 유예)
     if (res === 'collapse') {
       s.events.push({ kind: 'floorCollapse', mat: stack.floors[0]?.mat, y: 0, ...(stack.floors.length === 0 ? { last: true } : {}) });
       addScore(s, SCORE.FLOOR_BONUS); // 층붕괴 점수만, 타격점수/콤보 없음 [설계]
@@ -625,11 +641,14 @@ function onPlayerCrushed(s: GameState, why: 'crush' | 'pile'): void {
     absorbWithHat(s, 'pinSave');
     return;
   }
-  loseLife(s, why);
-  if (s.over) return;
-  // 공사중 대검: 목숨을 실제로 잃고 판이 이어질 때만 필살 게이지(gaugeFull이 버튼을 켠다). 튜토리얼은 목숨이 안 준다
-  if (s.mode !== 'training') addGauge(s, WEAPON[s.weapon].pinGauge ?? 0);
-  cutCombo(s, WEAPON[s.weapon].pinCombo); // 흑철 pinCombo는 몫만큼 남는다
+  // 깔림 유예(9판): 마지막 한 층이 Z 한 번에 깨질 만하면 목숨은 PIN_GRACE_TICKS 뒤에 뺀다(stepPinned)
+  const last = why === 'crush' && s.stack?.floors.length === 1 ? s.stack.floors[0] : null;
+  const grace = !!last && last.mat !== 'bell' && last.segs[0].hp <= PLAYER.PIN_Z_DMG;
+  if (grace) s.player.pinGrace = PLAYER.PIN_GRACE_TICKS;
+  else {
+    settleCrush(s, why);
+    if (s.over) return;
+  }
   s.player.pose = 'pinned';
   s.player.poseTick = 0;
   s.player.pinTick = 0;
@@ -640,7 +659,17 @@ function onPlayerCrushed(s: GameState, why: 'crush' | 'pile'): void {
   // ⚠ "버퍼 감쇠"로는 못 고친다 — advance 초입 collectBuffers가 pinned 분기보다 앞이라
   // 홀드·연타 중이면 매 틱 재장전된다. 진입 시 1회 클리어가 유일하게 유효한 지점이다.
   clearBuffers(s.player);
-  s.events.push({ kind: 'hurt' });
+  s.events.push({ kind: 'hurt' }); // 깔린 쿵은 바로(유예여도) — 늦추는 건 목숨 칸 · 콤보뿐
+}
+
+/** 깔림 값 — 목숨 · 대검 게이지 · 콤보. 유예가 끝나면 stepPinned도 부른다 */
+function settleCrush(s: GameState, why: LossWhy): void {
+  s.player.pinGrace = 0;
+  loseLife(s, why);
+  if (s.over) return;
+  // 공사중 대검: 목숨을 실제로 잃고 판이 이어질 때만 필살 게이지(gaugeFull이 버튼을 켠다). 튜토리얼은 목숨이 안 준다
+  if (s.mode !== 'training') addGauge(s, WEAPON[s.weapon].pinGauge ?? 0);
+  cutCombo(s, WEAPON[s.weapon].pinCombo); // 흑철 pinCombo는 몫만큼 남는다
 }
 
 /** 시작 장비 — 목숨 +lives, 필살 wazas번 분(첫 번은 게이지, 나머지는 wazaBank). makeState 뒤 무기를 정한 다음에 건다 */
