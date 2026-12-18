@@ -238,7 +238,27 @@ function drawLeaves(c: C, tick: number): void {
   c.stroke();
 }
 
-export interface SceneLive { key: string; tick: number; p: number; night: boolean }
+/** 2막 탑(108층)이 왼쪽 여백 먼 곳에 서 있다가 아케이드 진행도 p를 따라 다가온다(커지고 짙어진다) — 판의 끝이 어디인지 하늘에 보인다.
+ *  [p 0, p 1] 높이 · 폭 · 곱하는 면 색. 가로 자리는 왼쪽 여백 가운데(오른쪽 여백엔 현대 구역 타워크레인이 선다) */
+export const GOAL_TOWER = { X: 22, H: [170, 420], W: [9, 20], WASH: [[0xf7, 0xf5, 0xf0], [0xea, 0xe6, 0xdc]] } as const;
+
+function drawGoalTower(c: C, p: number): void {
+  const k = Math.min(Math.max(p, 0), 1);
+  const h = GOAL_TOWER.H[0] + (GOAL_TOWER.H[1] - GOAL_TOWER.H[0]) * k;
+  const w = GOAL_TOWER.W[0] + (GOAL_TOWER.W[1] - GOAL_TOWER.W[0]) * k;
+  const [a, b] = GOAL_TOWER.WASH;
+  const mix = (i: number) => Math.round(a[i] + (b[i] - a[i]) * k);
+  c.fillStyle = `rgb(${mix(0)},${mix(1)},${mix(2)})`; // 한 면 한 색 — 진행도만큼 짙어진다(그라데이션 아님)
+  const g = VIEW.GROUND_Y;
+  const x = GOAL_TOWER.X;
+  c.beginPath();
+  box(c, x - w / 2, g - h, w, g);                                   // 몸
+  box(c, x - w * 0.32, g - h - h * 0.05, w * 0.64, g - h);          // 꼭대기 펜트하우스
+  box(c, x - Math.max(0.6, w * 0.05), g - h * 1.17, Math.max(1.2, w * 0.1), g - h * 1.05); // 안테나
+  c.fill();
+}
+
+export interface SceneLive { key: string; tick: number; p: number; night: boolean; goal?: boolean }
 
 /**
  * 살아 있는 원경 — 배경 PNG 바로 위, 땅 · 건물보다 뒤. 배경과 같은 시차 변환 안에서 부른다.
@@ -255,6 +275,11 @@ export function drawSceneLive(c: C, s: SceneLive): void {
     c.beginPath();
     c.arc(sx, sy, 30, 0, Math.PI * 2);
     c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+  if (s.goal) {
+    c.globalCompositeOperation = 'multiply';
+    drawGoalTower(c, s.p);
     c.globalCompositeOperation = 'source-over';
   }
   const g = VIEW.GROUND_Y;

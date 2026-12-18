@@ -569,7 +569,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.save();
   ctx.translate(0, cam * CAMERA.BG_PARALLAX);
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
-  drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night' });
+  drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none' });
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';
