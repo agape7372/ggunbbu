@@ -4,7 +4,7 @@
 // 3판부터 꼴은 각 무기 파일이 제 실루엣(방향 · 외곽 · 자리 · 박자, DEVLOG 11-21 표)으로 짓는다. 이 파일에 공통 모양을 다시 두지 마라.
 // 남은 것: 칼이 실제로 지나간 참격 호(swingMoon) · 호 위 자리 · 꺾은선 따라 부르기 · 흩어짐 박자 · 밝은 짝 색.
 // ⚠ bladeFx와 순환 import — 이 파일 맨 위(최상위)에서 bladeFx 값을 부르지 않는다. 함수 몸 안에서만.
-import { WEAPON_INK, WEAPON_LITE } from '../../config';
+import { RECORD_LITE, WEAPON_INK, WEAPON_LITE } from '../../config';
 import { later, samplePath } from '../bladeFx';
 import { greatArcPoint } from '../sprites';
 
@@ -56,8 +56,9 @@ export function moonPts(m: Moon, n = 12): number[] {
 
 /** 시그니처 색 → 그 밝은 짝(WEAPON_LITE). 전설 색이 아니면 그대로 */
 export const liteOf = (c: string): string => {
-  const w = (Object.keys(WEAPON_LITE) as (keyof typeof WEAPON_LITE)[]).find((k) => WEAPON_INK[k] === c);
-  return w ? WEAPON_LITE[w] : c;
+  const lite: Record<string, string> = { ...WEAPON_LITE, ...RECORD_LITE };
+  const w = (Object.keys(lite) as (keyof typeof lite & keyof typeof WEAPON_INK)[]).find((k) => WEAPON_INK[k] === c);
+  return w ? lite[w] : c;
 };
 
 /** 박자 곡선 — 0 → 1을 받아 0 → 1을 낸다. 안 주면 고른 간격 */

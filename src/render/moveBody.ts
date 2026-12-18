@@ -5,7 +5,7 @@
 
 import { PLAYER } from '../config';
 import type { GameState, PlayerPose, WeaponId } from '../core/types';
-import { GREAT_L, SWORD_L, greatLook, type Body } from './sprites';
+import { SWORD_L, greatLen, greatLook, type Body } from './sprites';
 import { STAND, STAND_GREAT, mix, out, play, pose, sink, type Kit } from './wazaBody';
 
 const PI = Math.PI;
@@ -464,7 +464,7 @@ export function slashOf(w: WeaponId): readonly number[] {
   const key = w + (sw === st.a ? 'a' : 'b');
   let pts = tips.get(key);
   if (!pts) {
-    const L = greatLook(w) ? GREAT_L : SWORD_L;
+    const L = greatLook(w) ? greatLen(w) : SWORD_L;
     const out11: number[] = [];
     for (let i = 0; i <= 10; i++) {
       const b = mix(sw.hit, sw.wind, i / 10);
@@ -591,7 +591,7 @@ export function moveBody(s: GameState): Body | null {
     case 'idle':
       // 깔림 · 사망에서 일어선다 / 착지 — 주저앉았다 일어선다
       b = (prev === 'pinned' || prev === 'dead') && dt < GETUP_TICKS
-        ? getUp(breathe(st, s.tick), dt, greatLook(s.weapon) ? GREAT_L : SWORD_L)
+        ? getUp(breathe(st, s.tick), dt, greatLook(s.weapon) ? greatLen(s.weapon) : SWORD_L)
         : s.tick - hurtAt < FLINCH_TICKS
           ? flinch(st, s.tick - hurtAt)
           : (prev === 'jump' || prev === 'guardA') && dt < 15

@@ -571,7 +571,10 @@ export interface GreatLook {
   guard: string;  // 코등이·자루 끝
   w: number;      // 칼날 반폭(논리 px)
   edge?: string;  // 붉은 날 선(흑철) · 보석(황금)
+  len?: number;   // 칼 길이 배율(기본 1) — 기록 대검은 진짜 대검처럼 길고 크게(사용자 12-18)
 }
+/** 기록 대검 길이 배율 — 칼 몸 · 칼 기운 · 참격 호가 같이 늘어난다(같은 비율로 굵어진다) */
+const REC_LEN = 1.3;
 const GREAT_LOOK: Record<GreatswordId | ScoreWeaponId, GreatLook> = {
   iron: { shape: 'plain', blade: '#B9B4A8', hi: '#EFECE3', guard: '#5C574E', w: 2.7 },
   saw: { shape: 'saw', blade: '#98A3AB', hi: '#E3E9ED', guard: '#3E4549', w: 2.6 },
@@ -593,16 +596,28 @@ const GREAT_LOOK: Record<GreatswordId | ScoreWeaponId, GreatLook> = {
   icicle: { shape: 'icicle', blade: '#4FC8F0', hi: '#C4E6F2', guard: '#1E4E60', w: 2.6 },
   shade: { shape: 'smoke', blade: '#9048E8', hi: '#B286F2', guard: PALETTE.INK, w: 3.2 },
   // 점수 무기(무기 루프 12-18)
-  chain: { shape: 'link', blade: '#8E8A80', hi: '#D9D4C6', guard: '#4A4236', w: 2.8 },
-  safe: { shape: 'door', blade: '#2F6B4F', hi: '#9CC4AE', guard: '#B8913A', w: 3.6 },
-  swallow: { shape: 'fork', blade: '#3346B8', hi: '#8E9CE6', guard: PALETTE.INK, w: 2.6, edge: PALETTE.RED },
-  lasttrain: { shape: 'rail', blade: '#455A64', hi: '#A7BCC6', guard: PALETTE.INK, w: 3, edge: PALETTE.YELLOW },
-  mixer: { shape: 'drum', blade: '#C2185B', hi: '#F07AA8', guard: PALETTE.INK, w: 3, edge: PALETTE.RED },
+  chain: { shape: 'link', blade: '#8E8A80', hi: '#D9D4C6', guard: '#4A4236', w: 2.8, len: REC_LEN },
+  safe: { shape: 'door', blade: '#2F6B4F', hi: '#9CC4AE', guard: '#B8913A', w: 3.6, len: REC_LEN },
+  swallow: { shape: 'fork', blade: '#3346B8', hi: '#8E9CE6', guard: PALETTE.INK, w: 2.6, edge: PALETTE.RED, len: REC_LEN },
+  lasttrain: { shape: 'rail', blade: '#455A64', hi: '#A7BCC6', guard: PALETTE.INK, w: 3, edge: PALETTE.YELLOW, len: REC_LEN },
+  mixer: { shape: 'drum', blade: '#C2185B', hi: '#F07AA8', guard: PALETTE.INK, w: 3, edge: PALETTE.RED, len: REC_LEN },
 };
 
 /** 대검이면 그 모양·색 — 베기 파편(effects)도 같은 색을 쓴다 */
 export function greatLook(w: WeaponId): GreatLook | undefined {
   return (GREAT_LOOK as Partial<Record<WeaponId, GreatLook>>)[w];
+}
+
+/** 그 무기의 대검 길이(논리 px) — 기록 대검은 len배 */
+export function greatLen(w: WeaponId): number {
+  return GREAT_L * (greatLook(w)?.len ?? 1);
+}
+
+/** 늘린 칼(len > 1)의 칼끝이 땅(groundY) 밑으로 가면 길이는 두고 앞으로 눕혀 땅에 댄다. 늘리지 않은 칼은 그대로 */
+function groundTip(hx: number, hy: number, tx: number, ty: number, groundY: number): [number, number] {
+  if (ty <= groundY || hy >= groundY) return [tx, ty];
+  const L = Math.hypot(tx - hx, ty - hy), dy = groundY - hy;
+  return [hx + Math.sign(tx - hx || 1) * Math.sqrt(Math.max(0, L * L - dy * dy)), groundY];
 }
 
 /** 칼 몸 그림 한 조각 — 상점 실루엣(swordShapes)의 path를 Path2D로 풀어 둔 것 */
@@ -663,7 +678,9 @@ function weapon(
 ): void {
   const g = greatLook(playerWeapon);
   if (g) {
-    const [gx, gy, gtx, gty] = great ?? [hx, hy, tx, ty];
+    const [gx, gy, tx0, ty0] = great ?? [hx, hy, tx, ty];
+    const len = g.len ?? 1;
+    const [gtx, gty] = len === 1 ? [tx0, ty0] : groundTip(gx, gy, gx + (tx0 - gx) * len, gy + (ty0 - gy) * len, FOOT_Y);
     swordBody(c, playerWeapon, gx, gy, gtx, gty);
     bakedBlade = [gx, gy, gtx, gty];
     return;
@@ -1264,8 +1281,9 @@ function spineOf(neck: Pt, hip: Pt, sh: Pt): [number, number][] {
 }
 
 function swordTip(b: Body, great: boolean): [number, number] {
-  const L = (great ? GREAT_L : SWORD_L) * b.sl;
-  return [b.hF[0] + Math.cos(b.sa) * L, b.hF[1] + Math.sin(b.sa) * L];
+  const L = (great ? greatLen(playerWeapon) : SWORD_L) * b.sl;
+  const t: [number, number] = [b.hF[0] + Math.cos(b.sa) * L, b.hF[1] + Math.sin(b.sa) * L];
+  return great && L > GREAT_L * b.sl ? groundTip(b.hF[0], b.hF[1], t[0], t[1], 0) : t;
 }
 
 function liveHead(b: Body): [number, number] {

@@ -1019,6 +1019,8 @@ export const WEAPON_LITE = {
   phoenix: '#FDC680', tide: '#559FEF', volt: '#D7D866', icicle: '#C4E6F2', shade: '#B286F2',
   swallow: '#8E9CE6', mixer: '#F07AA8', lasttrain: '#A7BCC6',
 } as const;
+/** 전설이 아닌 기록 대검의 밝은 짝 — 붓 그라데이션 · 곁 획만 전설처럼 칠한다(등급 · 칼 기운 · 제 소리는 안 바뀐다). 칼 몸 상감 색과 같다(12-18) */
+export const RECORD_LITE = { chain: '#D39A62', safe: '#7CC49A' } as const;
 /** 옛 칼빛 설정값(저장값은 그대로) → 먹에 맞는 포인트 색. 철거칼 획 속(effects · weaponFx · sprites 참격 호) */
 export const SLASH_INK: Readonly<Record<string, string>> = {
   '#FFD200': WEAPON_INK.sword, '#E5302E': WEAPON_INK.flame, '#4FD8E8': WEAPON_INK.frost,
