@@ -38,6 +38,7 @@ export interface SaveData {
   buddhaMode: boolean; // 부처버전(2막 즉시 해금) 토글
   unlockedChapters: number; // 0~3
   butterTierReached: number; // 0~3 (경험한 버터바 회차)
+  vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
   dust: number;
@@ -101,6 +102,7 @@ export const DEFAULT_SAVE: SaveData = {
   buddhaMode: false,
   unlockedChapters: 0,
   butterTierReached: 0,
+  vaultDoors: 0,
   butterBest: {},
   settings: {
     sound: true,
@@ -208,6 +210,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     buddhaMode: typeof data.buddhaMode === 'boolean' ? data.buddhaMode : DEFAULT_SAVE.buddhaMode,
     unlockedChapters: num(data.unlockedChapters, DEFAULT_SAVE.unlockedChapters, 3),
     butterTierReached: num(data.butterTierReached, DEFAULT_SAVE.butterTierReached, 3),
+    vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
     butterBest: clampButterBest(data.butterBest),
     settings: validateSettings(data.settings),
     dust: signed(data.dust),

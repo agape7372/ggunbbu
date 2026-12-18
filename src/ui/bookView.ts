@@ -7,9 +7,9 @@
 
 import './book.css';
 import { HAT, SUPPLY, WEAPON } from '../config';
-import { FX_SLOT_COPY, ITEM_COPY, MASK_COPY, TIER_COPY, WAZA_COPY, WEAPON_COPY } from '../content/world';
+import { FX_SLOT_COPY, ITEM_COPY, MASK_COPY, REGIONS, TIER_COPY, WAZA_COPY, WEAPON_COPY } from '../content/world';
 import { LORE } from '../content/lore';
-import type { ItemId } from '../core/types';
+import type { ItemId, Theme } from '../core/types';
 import { COSMETIC_ORBIT_COST, MASK_DUST_COST, ORBIT_COSTS, WAZA_ORBIT_COST, WEAPON_DUST_COST } from '../meta/economy';
 import type { Loadout, WeaponId } from '../meta/types';
 import { BLADE_IDS, BODY_IDS, DEFAULT_OWNED_IDS, GREATSWORD_IDS, LETTERS_IDS, LOOK_EARNED, WAZA_IDS, WEAPON_IDS, isOwned } from '../meta/loadout';
@@ -20,9 +20,9 @@ import { escapeHtml } from './html';
 import { ICON } from './icons';
 import { fmt, frameSvg, swordSvg } from './ink';
 import { rewardHtml } from './rewardFx';
-import { lettersArt, maskedArt, playerArt, restoreLook, wazaArt } from './shopArt';
+import { lettersArt, maskedArt, playerArt, restoreLook, vaultArt, wazaArt } from './shopArt';
 
-export type BookSlot = 'weapon' | 'waza' | 'mask' | 'body' | 'blade' | 'letters' | 'item';
+export type BookSlot = 'weapon' | 'waza' | 'mask' | 'body' | 'blade' | 'letters' | 'item' | 'vault';
 
 export interface BookEntry {
   /** 칸 키 — 'weapon:iron' 꼴(가면은 가면마다 'mask:<id>') */
@@ -76,10 +76,14 @@ const LOOK_USE: Readonly<Record<'body' | 'blade' | 'letters', string>> = {
 };
 
 const KIND: Readonly<Record<BookSlot, string>> = {
-  weapon: '무기', waza: '필살', mask: '마스크', body: '꾸미기 · 졸라맨', blade: '꾸미기 · 칼빛', letters: '꾸미기 · 효과글자', item: '보급품',
+  weapon: '무기', waza: '필살', mask: '마스크', body: '꾸미기 · 졸라맨', blade: '꾸미기 · 칼빛', letters: '꾸미기 · 효과글자', item: '보급품', vault: '금고 문',
 };
 
+/** 금고 문 — 구역마다 쇠붙이가 다르다(9판). 그 구역에서 금고를 처음 열면 찍힌다(save.vaultDoors) */
+const VAULT_DOOR: Readonly<Record<Theme, string>> = { europe: '다이얼 금고', asia: '자물쇠 궤짝', eastasia: '빗장 금고', modern: '번호판 금고' };
+
 function howOf(slot: BookSlot, id: string): string {
+  if (slot === 'vault') return `${REGIONS.find((r) => r.theme === id)?.name ?? ''} 금고`; // 아케이드 · 구역 작전 둘 다에 나온다
   if (slot === 'item') return id === 'hat' ? `콤보 ${HAT.COMBO_AT.join(' · ')}` : '보급 상자';
   if (DEFAULT_OWNED_IDS.includes(id)) return '기본';
   if (LOOK_EARNED[id]) return LOOK_EARNED[id].how;
@@ -90,7 +94,7 @@ function howOf(slot: BookSlot, id: string): string {
 }
 
 function entry(owned: ReadonlySet<string>, slot: BookSlot, id: string, name: string): BookEntry {
-  const has = slot === 'item' || isOwned(owned, slot, id); // 보급품은 늘 아는 것으로 친다
+  const has = slot === 'item' || (slot === 'vault' ? owned.has(`vault:${id}`) : isOwned(owned, slot, id)); // 보급품은 늘 아는 것으로 친다
   const e: BookEntry = { key: `${slot}:${id}`, no: 0, slot, id, name, has, how: howOf(slot, id) };
   if (slot === 'weapon') e.tier = WEAPON_TIER[id as WeaponId];
   return e;
@@ -115,6 +119,8 @@ export function bookGroups(owned: ReadonlySet<string>, masks?: readonly BookMask
       entries: g.ids.map((id) => entry(owned, g.slot, id, (g.names as Record<string, string>)[id] ?? LOOK_EARNED[id].name)),
     })),
     { id: 'item', title: '보급품', entries: ITEMS.map((id) => entry(owned, 'item', id, ITEM_COPY[id].name)) },
+    // 맨 뒤 — 앞 칸 번호가 그대로다
+    { id: 'vault', title: '금고 문', entries: REGIONS.map((r) => entry(owned, 'vault', r.theme, VAULT_DOOR[r.theme])) },
   ];
   let n = 0;
   for (const g of groups) for (const e of g.entries) e.no = ++n;
@@ -147,6 +153,7 @@ function artUrl(e: BookEntry, c: Ctx): string {
     case 'body': return playerArt({ ...look3, body: e.id, pose: 'idle' });
     case 'blade': return playerArt({ ...look3, blade: e.id, pose: 'special' });
     case 'letters': return lettersArt(e.id);
+    case 'vault': return vaultArt(e.id as Theme);
     default: return '';
   }
 }
@@ -170,7 +177,7 @@ const shortName = (e: BookEntry): string => e.name.replace(/ 대검$/, '');
 /** 얻는 길 — 상점 장비 · 꾸러미 · 이달의 현장. 실적(도감 칸 · 신입 수료)과 보급품은 바로가기가 없다 */
 function routeOf(e: BookEntry): BookGo | undefined {
   const how = LOOK_EARNED[e.id]?.how;
-  if (e.slot === 'item') return undefined;
+  if (e.slot === 'item' || e.slot === 'vault') return undefined;
   if (!how) return 'gear';
   if (how.includes('특근')) return 'season';
   return /^(도감|신입 수료)/.test(how) ? undefined : 'pack';
@@ -186,7 +193,7 @@ function edgeOf(e: BookEntry): string {
 }
 
 /** 캔버스로 찍는 그림 — 칸이 화면 근처에 들어올 때 채운다(칸 높이는 CSS가 잡아 둔다) */
-const LAZY: ReadonlySet<BookSlot> = new Set(['waza', 'mask', 'body', 'blade', 'letters']);
+const LAZY: ReadonlySet<BookSlot> = new Set(['waza', 'mask', 'body', 'blade', 'letters', 'vault']);
 
 function cellHtml(e: BookEntry, c: Ctx): string {
   const label = `${noText(e.no)} ${e.name}${e.tier ? ` ${TIER_COPY[e.tier]}` : ''}${e.has ? '' : ', 아직 없음'}`;
@@ -339,7 +346,7 @@ export function paintBook(
       top = headHtml('h3', 'bk-grp', g.title, g.entries);
     }
     head = g.head ?? g.title;
-    const cols = g.id === 'greats' || g.id === 'item' || g.id === 'tools' ? ' c4' : ''; // 무기 열둘 = 4 · 4 · 4, 대검 열아홉 = 4 · 4 · 4 · 4 · 3
+    const cols = g.id === 'greats' || g.id === 'item' || g.id === 'tools' || g.id === 'vault' ? ' c4' : ''; // 무기 열둘 = 4 · 4 · 4, 대검 열아홉 = 4 · 4 · 4 · 4 · 3, 금고 문 넷 = 4
     return `<section class="bk-set">${top}<div class="bk-grid${cols}">${g.entries.map((e) => cellHtml(e, ctx)).join('')}</div></section>`;
   }).join('');
   root.innerHTML = `<div class="bk">
@@ -393,6 +400,7 @@ function descOf(e: BookEntry): string {
     case 'waza': return WAZA_COPY[e.id as keyof typeof WAZA_COPY].desc;
     case 'mask': return MASK_COPY.desc;
     case 'item': return ITEM_COPY[e.id as ItemId].desc;
+    case 'vault': return '이 구역 금고를 연 기록. 먼지가 들어 있었다.';
     default: return LOOK_USE[e.slot];
   }
 }
@@ -420,13 +428,13 @@ export function bookPopup(key: string): BookPage | null {
   const e = all[at];
   const lore = LORE[e.slot === 'mask' ? 'mask:mask' : e.key]; // 가면은 가면마다 칸이 달라도 글은 하나
   const kind = e.slot === 'weapon' && GREAT.has(e.id) ? '대검' : KIND[e.slot];
-  const how = !e.has ? `${LOOK_EARNED[e.id] ? '얻는 곳' : '상점'} · ${e.how}` : e.slot === 'item' ? `나오는 곳 · ${e.how}` : '';
+  const how = !e.has ? `${LOOK_EARNED[e.id] || e.slot === 'vault' ? '얻는 곳' : '상점'} · ${e.how}` : e.slot === 'item' || e.slot === 'vault' ? `나오는 곳 · ${e.how}` : '';
   // 고유 설정 · 쓰임 · 능력치는 가졌을 때만 — 못 가졌으면 그 자리에 한 줄
   const text = e.has
     ? `${e.tier ? statsHtml(e.id as WeaponId, e.tier) : ''}
       ${lore?.lore ? `<p class="bk-lore">${escapeHtml(lore.lore)}</p>` : ''}
       <p class="bk-use"><b>쓰임</b>${escapeHtml(lore?.use ?? descOf(e))}</p>`
-    : '<p class="bk-lock">가지면 열린다.</p>';
+    : `<p class="bk-lock">${e.slot === 'vault' ? '그 구역에서 금고를 열면 찍힌다.' : '가지면 열린다.'}</p>`;
   const html = `<div class="bk-pop ${e.has ? 'is-have' : 'is-no'}${e.user ? ' is-user' : ''}">
       <div class="bk-pop-art k-${e.slot}"><span class="bk-pno">${noText(e.no)}</span>${artHtml(e.slot === 'mask' ? e : { ...e, has: true }, last.ctx, true)}</div>
       <p class="bk-kind">${kind}${e.tier ? tierTag(e.tier) : ''}<span class="bk-state">${e.has ? '보유' : '아직 없음'}</span></p>

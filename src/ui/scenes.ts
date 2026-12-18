@@ -609,7 +609,9 @@ export function createApp(
   }
 
   function ownedSet(): Set<string> {
-    return new Set(save.owned);
+    const o = new Set(save.owned);
+    ACT1.CHAPTER_THEMES.forEach((t, i) => { if (save.vaultDoors & (1 << i)) o.add(`vault:${t}`); }); // 도감 「금고 문」
+    return o;
   }
 
   function opsOpts() {
@@ -1950,6 +1952,7 @@ export function createApp(
         statTick = true;
         runVaultDust += earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
+        save.vaultDoors |= 1 << Math.max(0, Math.min(3, s.chapter | 0)); // 도감 「금고 문」 — 구역 전환은 금고를 기다리니 지금 구역 = 그 건물 구역
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
       if (e.kind === 'lifeLost') { runLoss = e.why; runLossVault = s.stack?.floors.some((f) => f.vault) === true; }

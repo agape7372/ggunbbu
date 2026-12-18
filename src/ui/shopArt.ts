@@ -3,12 +3,12 @@
 // drawPlayer는 sprites의 전역 상태(무기·몸 색·칼빛)를 쓰므로, 찍고 나면 restoreLook으로 장착 상태로 되돌린다.
 
 import { COSMETIC_COLORS, PALETTE, PLAYER } from '../config';
-import type { PlayerPose, WazaId } from '../core/types';
+import type { PlayerPose, Theme, WazaId } from '../core/types';
 import type { Loadout, WeaponId } from '../meta/types';
 import { hs, inkBlot } from '../render/ink';
 import { drawWazaShot } from '../render/wazaShow';
 import { MASK_DRAW } from '../config';
-import { drawMask, drawPlayer, playerHead, setPlayerCosmetics, setPlayerWeapon } from '../render/sprites';
+import { drawMask, drawPlayer, drawVaultSlab, playerHead, setPlayerCosmetics, setPlayerWeapon } from '../render/sprites';
 import { BLUE, GOLD, INK, PAPER, SEAL, brush, orb, paintGoods, paintPaths, patch, ring, type P } from './goodsArt';
 
 export interface Look {
@@ -168,6 +168,20 @@ export function lettersArt(id: string): string {
     popText(ctx, '18', 35, 49, 23, color, 4.5, 0);
     popText(ctx, '27', 58, 30, 28, color, 4.5, 0);
   }, true);
+}
+
+/** 금고 문 그림(도감) — 판에서 그리는 문짝 그대로 + 곧은 먹 문틀 · 경첩 둘. 구역마다 쇠붙이가 다르다 */
+export function vaultArt(theme: Theme): string {
+  return snap(`v|${theme}`, ART_H, (ctx) => {
+    const d = 52;
+    const x = Math.round((ART_W - d) / 2) + 2;
+    const y = Math.round((ART_H - d) / 2);
+    ctx.fillStyle = PALETTE.INK;
+    ctx.fillRect(x - 3, y - 3, d + 6, d + 6);
+    ctx.fillRect(x - 7, y + 7, 7, 6);
+    ctx.fillRect(x - 7, y + d - 13, 7, 6);
+    drawVaultSlab(ctx, x, y, d, d, theme);
+  });
 }
 
 /** 필살 그림 — lock(도감 못 가진 칸)이면 건물 · 달 없이 졸라맨 + 먹 연출만 키운 판. 판 화면을 줄인 한 장면: 건물 · 필살 자세 졸라맨(장착한 칼 · 색) · 그 필살의 먹 연출(여섯이 다 다르다). 글자 딱지 없음(11-01) */

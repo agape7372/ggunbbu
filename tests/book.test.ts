@@ -19,10 +19,20 @@ describe('도감', () => {
   it('모은 수 = 가진 칸 / 전체 칸, 산 것이 늘린다', () => {
     const base = bookCount(bookGroups(new Set()));
     expect(base.have).toBe(9);
-    expect(base.total).toBe(68); // 11-01 시간차 필살 넷 · (5) 철벽 뺌 · 11-02 메타 2차 칸 · 11-20 무기 다섯 → 맨홀 빼고 여섯 → 전설 넷 → 11-21 원소 대검 다섯
+    expect(base.total).toBe(72); // 11-01 시간차 필살 넷 · (5) 철벽 뺌 · 11-02 메타 2차 칸 · 11-20 무기 다섯 → 맨홀 빼고 여섯 → 전설 넷 → 11-21 원소 대검 다섯 → 12-18 금고 문 넷
     const more = bookCount(bookGroups(new Set(['iron', 'ageba', 'mask'])));
     expect(more.have).toBe(12);
-    expect(more.total).toBe(68);
+    expect(more.total).toBe(72);
+  });
+
+  it('금고 문 넷은 맨 뒤 묶음 — 앞 칸 번호가 그대로고, 그 구역 금고를 열어야 찍힌다(12-18)', () => {
+    const g = bookGroups(new Set(['vault:asia']));
+    const v = g[g.length - 1];
+    expect(v.id).toBe('vault');
+    expect(v.entries.map((e) => e.id)).toEqual(['europe', 'asia', 'eastasia', 'modern']);
+    expect(v.entries.map((e) => e.has)).toEqual([false, true, false, false]);
+    expect(v.entries[0].no).toBe(69);
+    expect(g[g.length - 2].entries.at(-1)!.no).toBe(68);
   });
 
   it('모든 무기 id가 한 번씩, 상점 순서대로', () => {
