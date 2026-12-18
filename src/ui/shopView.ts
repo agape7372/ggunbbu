@@ -156,6 +156,8 @@ export interface ShopHandlers {
 let pendingBuy: string | null = null;
 /** 큰 칼로 보이는 무기 — 화면을 떠났다 와도 남는다 */
 let picked: WeaponId | null = null;
+/** 다음에 열 때 이 칼을 골라 둔다(홈 「새 대검」 창 → 상점) */
+export const pickShopWeapon = (id: WeaponId): void => { picked = id; };
 /** 칼꽂이를 눌러 다시 그리는 중 — 등장 안무는 쉬고 큰 칼만 다시 그린다 */
 let selecting = false;
 /** 지난 그리기의 지갑 — 산 순간 여기서부터 숫자를 굴린다 */

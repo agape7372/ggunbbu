@@ -53,7 +53,7 @@ import { achieveDetail, attendBoard, type SeasonView, type TakeKind } from './mi
 import { goods, skuGoods } from './goodsArt';
 import { BUY_NOTES, armFuses, offerHtml, partsHtml, type OfferRow, type PackView } from './packView';
 import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } from './rewardFx';
-import type { ShopTab } from './shopView';
+import { pickShopWeapon, type ShopTab } from './shopView';
 import {
   mountOverlay, ensureOverlayLayer, homeFactsFromSave, titleViewFromSave,
   type GameOverView, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView,
@@ -371,7 +371,7 @@ export function createApp(
           ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
           SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade)),
         ], yes: SCREENS.tabs.shop, no: '닫기',
-      }, () => openShop('gear'));
+      }, () => { pickShopWeapon(last); openShop('gear'); });
       return;
     }
     const o = iap.available() ? offerToPop(save.offers, save.bought, now, key, save.stats.runs) : null;
@@ -2085,6 +2085,7 @@ export function createApp(
     const scoreGoal = opGoal ? '' : got ? SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name)
       : near && !news ? SCREENS.gameover.scoreWeaponNear(WEAPON_COPY[near.id].name, near.score - save.bestArcade) : '';
     const scoreId = got ?? (scoreGoal ? near?.id : undefined);
+    if (scoreGoal && scoreId) pickShopWeapon(scoreId); // 카드의 「상점」이 그 칼을 골라 둔 채 열린다
     return {
       score: s.score - scoreBase,
       combo: s.peakCombo,   // 현재 콤보는 죽는 히트가 이미 끊었다 — 결과화면은 이번 판 최고치를 쓴다
