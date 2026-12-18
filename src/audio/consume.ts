@@ -1,7 +1,7 @@
 // GameState.events → SFX. core는 이벤트만 발행, 이 모듈이 프레임마다 소비(클리어는 씬).
 // boltCue/land 등은 kind 재사용 — 페이즈·보스 상태로 전용 프리셋을 고른다.
 import type { GameState, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
-import { AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN } from '../config';
+import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN } from '../config';
 import { playSfx, pulseDuckBgm, setComboLayer } from './audio';
 import type { SfxName } from './sfx';
 import { landmarkSounds, snapOf, type LmSnap } from './landmarkSfx';
@@ -61,6 +61,9 @@ export function consumeAudio(s: GameState): void {
     const mapped = mapEvent(e, s, kinds);
     if (mapped) {
       const semis = e.kind === 'hit' ? comboSemitones(e.combo ?? 0) : 0;
+      // 구역 재질 — 일반 무너짐 · 완파 소리만 구역마다 반음 몇 개 옮긴다(무기 전용 소리 · 종은 그대로)
+      const theme = s.stack?.theme ?? ACT1.CHAPTER_THEMES[s.chapter];
+      const crumble = theme ? AUDIO.COLLAPSE_SEMIS[theme] : 0;
       for (const name of mapped) {
         // 필살 폭발은 히트스톱이 풀리는 틱에 화면에서 터진다 — 폭발음도 그 박자로 늦춘다
         if (name === 'special' && e.kind === 'special') {
@@ -69,6 +72,7 @@ export function consumeAudio(s: GameState): void {
         } else if (name === 'inkSnap' && e.kind === 'special') playSfx(name, { delay: JUICE.special.hitstop / TPS }); // 무음일섬 — 한 줄을 뽑는 프레임(wazaShow)
         else if (name === 'sheathe') playSfx(name, { delay: (JUICE.special.hitstop + WAZA_RUN.mukjul.burst - 8) / TPS }); // 터지기 여덟 틱 전
         else if (name === 'hatGet') playSfx(name, { delay: HAT_FX.LAND / TPS }); // 고비 소리는 지금, 「팅」은 머리에 씌워질 때
+        else if ((name === 'floorCollapse' || name === 'destroy') && crumble !== 0) playSfx(name, { pitchSemitones: crumble });
         else playSfx(name, semis !== 0 ? { pitchSemitones: semis } : undefined);
       }
     }

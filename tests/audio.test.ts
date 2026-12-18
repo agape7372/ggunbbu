@@ -270,6 +270,17 @@ describe('consumeAudio — 낙하 예고음 · 완파 덕킹', () => {
     consumeAudio(tick({ stackSpawnCd: STACK.SPAWN_CUE_TICKS, lm: lm('play') as never }));
     expect(names().filter((n) => n === 'incoming')).toEqual(['incoming']);
   });
+  it('구역 재질(9판): 일반 완파 소리만 구역 반음만큼 — 철근 해안 −2 · 강턱 시장 +2 · 유럽은 그대로', () => {
+    consumeAudio(tick({ chapter: 3, events: [{ kind: 'stackDestroy', n: 3 }] as JuiceEvent[] } as never));
+    expect(play.mock.calls.find((c) => c[0] === 'destroy')?.[1]).toEqual({ pitchSemitones: -2 });
+    expect(play.mock.calls.find((c) => c[0] === 'gorogoro')?.[1]).toBeUndefined();
+    play.mockClear();
+    consumeAudio(tick({ chapter: 1, events: [{ kind: 'stackDestroy', n: 3 }] as JuiceEvent[] } as never));
+    expect(play.mock.calls.find((c) => c[0] === 'destroy')?.[1]).toEqual({ pitchSemitones: 2 });
+    play.mockClear();
+    consumeAudio(tick({ chapter: 0, events: [{ kind: 'stackDestroy', n: 3 }] as JuiceEvent[] } as never));
+    expect(play.mock.calls.find((c) => c[0] === 'destroy')?.[1]).toBeUndefined();
+  });
   it('완파는 가벼운 덕킹, 필살이 같이 오면 깊은 덕킹 한 번', () => {
     consumeAudio(tick({ events: [{ kind: 'stackDestroy', n: 3 }] as JuiceEvent[] }));
     expect(duck).toHaveBeenLastCalledWith(AUDIO.DUCK_DESTROY, AUDIO.DUCK_DESTROY_S);
