@@ -406,13 +406,21 @@ function react(s: GameState, e: JuiceEvent): void {
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? undefined : e.y) ?? s.player.y + PLAYER.H + 20) - 30, // 금고 몫은 상자처럼 머리 위에(놋쇠 조각은 금고 자리에서 튄다)
+      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? vaultPopY(s) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
       ticks: 40,
       life: 40,
-      px: JUICE_SYS.ONOMATO_PX * (supply ? 1.6 : 2.6), // 붓글씨는 25px 이상
+      px: JUICE_SYS.ONOMATO_PX * (supply ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
   }
+}
+
+/** 금고 몫 글 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
+ *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다 */
+function vaultPopY(s: GameState): number | undefined {
+  const st = s.stack;
+  if (!st?.floors.length) return undefined;
+  return Math.min(st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24, 470);
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
