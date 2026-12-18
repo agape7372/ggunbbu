@@ -138,6 +138,8 @@ export function createApp(
   let dustDirty = false; // 판 도중 재화 지급 발생 표시 — noteMissions 말미 저장 트리거
   // 이번 판 결과 카드용 계수 — 부활·체크포인트 이어하기는 같은 판이라 계속 쌓는다
   let runBuildings = 0;
+  /** 기록 대검 규칙으로 두 번 깎은 베기(결과 카드 한 줄) */
+  let runCut2 = 0;
   let runDust = 0;
   /** 그중 금고에서 나온 몫 — 결과 보고서 먼지 칸 밑 작은 줄(9판) */
   let runVaultDust = 0;
@@ -433,6 +435,7 @@ export function createApp(
     if (pickCount(pick) > 0) save.stats.kitRuns += 1;
     revivesUsed = 0;
     runBuildings = 0;
+    runCut2 = 0;
     runDust = 0;
     runVaultDust = 0;
     runScoreGot = [];
@@ -1971,6 +1974,7 @@ export function createApp(
       if (e.kind === 'chapterUnlock' && (e.n ?? 0) >= 2) {
         missionQ.push(...applyMissionEvent(daily, save.achieves, { kind: 'zoneSurvive', zone: 'eastasia' }));
       }
+      if ('cut2' in e && e.cut2) runCut2 += 1;
       if (e.kind === 'stackDestroy') {
         earnDust(DUST_PER_BUILDING);
         runBuildings += 1;
@@ -2106,6 +2110,7 @@ export function createApp(
       toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : s.score > wk.prev && wk.best < wk.prev ? -1 : 0,
       mode: runLabel,
       perks: perkNames(s),
+      cut2: runCut2,
     };
   }
 

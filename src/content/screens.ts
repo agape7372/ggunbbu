@@ -59,6 +59,9 @@ export const SCREENS = {
     nextTag: '다음 목표',
     /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
     scoreWeaponTag: '기록 대검',
+    /** 결과 카드 — 기록 대검 규칙으로 두 번 깎은 베기 수 */
+    cut2Tag: '대검',
+    cut2Line: (n: number) => `두 번 깎은 베기 ${n.toLocaleString('ko-KR')}번`,
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
     scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점을 넘겨 들어왔다.`,
     scoreWeaponWhere: '상점에서 바로 장착할 수 있다.',

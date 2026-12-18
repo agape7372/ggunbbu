@@ -123,6 +123,8 @@ export interface GameOverView {
   mode: string;
   /** 고른 현장 조건 이름 한 줄 — 없으면 '' */
   perks: string;
+  /** 기록 대검 규칙으로 두 번 깎은 베기 수 — 0이면 줄 없음(규칙이 먹혔다는 확인) */
+  cut2?: number;
 }
 
 /** 특별작전 결과 카드 — 한도에 닿았거나 도장을 딴 채 끝난 판 */
@@ -1311,7 +1313,8 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
             + `<dl class="rp-tb">${cell(g.buildings, `${fmt(v.buildings)}<small>채</small>`)}${cell('최고 콤보', fmt(v.combo))}`
             + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>${v.vaultDust ? `<i class="rp-gap rp-vd">${g.vaultDust(v.vaultDust)}</i>` : ''}`)}${cell(g.zone, escapeHtml(v.zone), 't')}</dl>`
             + `<p class="rp-bg">${lb('비고')}<span>${escapeHtml(v.line)}</span></p>`
-            + (v.perks ? `<p class="rp-ln rp-perk">${lb('조건')}<span>${escapeHtml(v.perks)}</span></p>` : ''),
+            + (v.perks ? `<p class="rp-ln rp-perk">${lb('조건')}<span>${escapeHtml(v.perks)}</span></p>` : '')
+            + (v.cut2 ? `<p class="rp-ln rp-perk">${lb(g.cut2Tag)}<span>${g.cut2Line(v.cut2)}</span></p>` : ''),
         });
       });
       rollScore({ el: $('go-score'), to: v.score, on: 'gameover', prevBest: v.prevBest, mark: v.best ? $('go-score-best') : null, dust: $('go-dust'), dustTo: v.dustGained });
