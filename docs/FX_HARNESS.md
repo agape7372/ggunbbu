@@ -96,6 +96,13 @@ export default { destroy(x, y, k, c) { /* 새 박자 */ now.destroy(x, y, k, c);
 완파 = 화면 폭 60~90% 또는 주인공 키 4~6배 · 층 깨기 ≈ 완파 60% · 타격 ≈ 40% · 헛스윙은 작게 · 한 사건 붓 획 40 안 ·
 몸 상자(발 위 0~60 · 좌우 ±18)와 「콤보」 · 「끝」 도장 자리는 비운다 · 칼 기운은 칼날에서 35px · 칼끝 너머 20px 안.
 
+### 5-1. 조각 한도 — 시험 파일에서 읽는다 (2026-12-18 7차)
+
+지시서에 한도를 옮겨 적지 않는다. 정본은 `tests/waza-api.test.ts`다.
+- 원소 다섯(`LEGEND5` = wing · surf · volt · icicle · smoke) **밖의 무기**는 필살 「기본 판(waza 없음)」에서 `destroy`가 그대로 불린다. 그래서 **destroy 조각 48 이하**(k 1 · 1.4)를 지켜야 한다. 기록 대검 다섯(link · door · fork · drum · rail)도 여기에 든다. 7차 지시서는 이걸 75로 잘못 적어 다섯 담당이 모두 다시 줄였다.
+- 천지개벽 한 박(along 1.3 + 0.9 두 번 + bloom 1.0)의 **keepPeak 94 이하**. 기본 판에서는 표본마다 `hit`가 k 0.5대로 불린다. 실제 판의 `hit`는 k 0.8 이상이라, `k < 0.7`이면 가벼운 판을 그리는 분기로 맞춘다(chain · safe · swallow).
+- 시험은 무기 차례대로 전역 난수(`fxSeed`)를 이어 쓴다. 그래서 **한 무기를 고치면 뒤 무기의 수가 몇 개씩 흔들린다**(7차 실측: 제비 46 → 50). 한도에 딱 맞추지 말고 시드 60개 최댓값으로 잰다. 틀 = `scripts/fx/probe.test.ts.tmpl`(`tests/zz-probe-<w>.test.ts`로 복사 → `PROBE_W=<w> npx vitest run …` → 지운다). 목표는 bloom 46 · keep 90 이하다.
+
 ## 6. 옛 도구
 
 `tmp/wazafx/legfx2.mjs` · `wazacap.mjs` · `weap5.mjs`, `tmp/gamey/legfx.mjs`, 다른 워크트리의 `tmp/cap/fx-moments.mjs` · `motion.mjs` · `waza.mjs`가 하던 일을 `scripts/fx/fx.mjs`가 맡는다.

@@ -1,0 +1,28 @@
+// 계측 틀 — 시드 60개에서 한 무기의 조각 최댓값(docs/FX_HARNESS.md §5-1). tests/zz-probe-<w>.test.ts로 복사 → PROBE_W=<w> npx vitest run tests/zz-probe-<w>.test.ts → 지운다
+import { it } from 'vitest';
+import { RECIPES, pool, resetBladeFx, seedBladeFx, updateBladeFx, weaponAlong, weaponBloom, type Bit } from '../src/render/bladeFx';
+import { greatLook } from '../src/render/sprites';
+const seen = new Map<Bit, number>();
+function births(): number { let n = 0; for (const p of pool) { if (!p.alive) { seen.delete(p); continue; } if (seen.get(p) !== p.seed) { n++; seen.set(p, p.seed); } } return n; }
+function run(f: () => void): { total: number; keepPeak: number } {
+  resetBladeFx(); seen.clear(); f();
+  let total = births(); let keepPeak = pool.filter((p) => p.alive && p.keep).length;
+  for (let i = 0; i < 125; i++) { updateBladeFx(1 / 60); total += births(); keepPeak = Math.max(keepPeak, pool.filter((p) => p.alive && p.keep).length); }
+  return { total, keepPeak };
+}
+const LONG = [100, 700, 500, 100, 900, 300, 100, 500];
+const tenchi = (w: any) => () => { weaponAlong(w, LONG, 1.3, 0.35); weaponAlong(w, [100, 500, 260, 140], 0.9, 0.25); weaponAlong(w, [500, 500, 640, 140], 0.9, 0.25); weaponBloom(w, 300, 520, -Math.PI / 2, 1); };
+it('probe', () => {
+  const w = process.env.PROBE_W as any;
+  const r = RECIPES[greatLook(w)!.shape]; const wz = r.waza;
+  const m = { bD: 0, kD: 0, bW: 0, kW: 0 };
+  for (let s = 1; s <= 60; s++) {
+    delete r.waza;
+    seedBladeFx(s * 37); m.bD = Math.max(m.bD, run(() => weaponBloom(w, 300, 300, -Math.PI / 2, 1.4)).total, run(() => weaponBloom(w, 300, 300, -Math.PI / 2, 1)).total);
+    seedBladeFx(s * 41); m.kD = Math.max(m.kD, run(tenchi(w)).keepPeak);
+    r.waza = wz;
+    seedBladeFx(s * 43); m.bW = Math.max(m.bW, run(() => weaponBloom(w, 300, 300, -Math.PI / 2, 1.4)).total, run(() => weaponBloom(w, 300, 300, -Math.PI / 2, 1)).total);
+    seedBladeFx(s * 47); m.kW = Math.max(m.kW, run(tenchi(w)).keepPeak);
+  }
+  console.log(`PROBE ${w} default bloom ${m.bD}/46 keep ${m.kD}/90 | waza bloom ${m.bW}/46 keep ${m.kW}/90`);
+});
