@@ -1,7 +1,8 @@
 // GameState.events → SFX. core는 이벤트만 발행, 이 모듈이 프레임마다 소비(클리어는 씬).
 // boltCue/land 등은 kind 재사용 — 페이즈·보스 상태로 전용 프리셋을 고른다.
 import type { GameState, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
-import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN } from '../config';
+import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN, WEAPON } from '../config';
+import { arcadeRule } from '../core/building';
 import { playSfx, pulseDuckBgm, setComboLayer } from './audio';
 import type { SfxName } from './sfx';
 import { landmarkSounds, snapOf, type LmSnap } from './landmarkSfx';
@@ -173,10 +174,11 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       return s.waza === 'nakgwan' ? ['stamp', 'special'] : ['special'];
     case 'hurt':
       return ['pinned'];
+    // 쇠사슬 대검 — 튕긴 순간 반격 창이 열린다는 걸 쇠 울림으로(규칙이 켜진 판만 · 글자 없이)
     case 'guardBounce':
-      return ['guardGround'];
+      return WEAPON[s.weapon].counterTicks && arcadeRule(s) ? ['guardGround', 'hitBar'] : ['guardGround'];
     case 'guardAirBounce':
-      return ['guardAir'];
+      return WEAPON[s.weapon].counterTicks && arcadeRule(s) ? ['guardAir', 'hitBar'] : ['guardAir'];
     case 'bossHit':
       // 종탑: 되돌린 종이 몸에 꽂힐 때(play 중) — 던질 때의 댕보다 크고 길게. 창 중 필살 타격은 그대로
       // 3막(몸 한 층)은 시보라 꽂힘이 곧 대미지 — 울림 대신 쾅

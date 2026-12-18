@@ -140,3 +140,16 @@ describe('두 번 깎기 히트 확인', () => {
     expect(s.counterAt).toBe(0);
   });
 });
+
+describe('쇠사슬 반격 창 소리', () => {
+  it('규칙이 켜진 판에서 쇠사슬로 튕기면 쇠 울림이 한 겹 · 2막 · 다른 무기는 그대로', async () => {
+    const { mapEvent } = await import('../src/audio/consume');
+    const at = (mode: 'act1' | 'act2', w: WeaponId) => {
+      const s = makeState({ mode }); s.weapon = w;
+      return mapEvent({ kind: 'guardBounce', lane: 0, y: 0 } as never, s, new Set(['guardBounce']));
+    };
+    expect(at('act1', 'chain')).toEqual(['guardGround', 'hitBar']);
+    expect(at('act2', 'chain')).toEqual(['guardGround']);
+    expect(at('act1', 'sword')).toEqual(['guardGround']);
+  });
+});
