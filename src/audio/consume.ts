@@ -75,7 +75,7 @@ export function consumeAudio(s: GameState): void {
   }
   // 덕킹은 틱당 한 번 — 필살·격파(깊게)가 완파(가볍게)와 겹치면 깊은 쪽만
   if (kinds.has('special') || kinds.has('wazaBurst') || kinds.has('bossDefeat')) pulseDuckBgm();
-  else if (kinds.has('stackDestroy')) pulseDuckBgm(AUDIO.DUCK_DESTROY, AUDIO.DUCK_DESTROY_S);
+  else if (kinds.has('stackDestroy') || s.events.some((e) => e.kind === 'vault' && e.n === 2)) pulseDuckBgm(AUDIO.DUCK_DESTROY, AUDIO.DUCK_DESTROY_S); // 꽉 찬 금고도 완파만큼
 
   if (comboMilestone(prevCombo, s.combo) !== null) playSfx('milestone');
   prevCombo = s.combo;
