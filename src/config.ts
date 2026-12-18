@@ -1016,6 +1016,7 @@ export const AUDIO = {
   STOP_FADE_S: 0.12,
   /** BGM 덕킹 — 메뉴(일시정지·설정·광고 대기)는 상시, 필살·보스 격파는 0.3초 */
   DUCK_MENU: 0.3,
+  MUFFLE_HZ: 900, MUFFLE_OPEN_HZ: 20000, // 사운드 차폐(9판) — 메뉴 · 광고 대기 땐 음악을 900Hz 아래만 남긴다(크기 0.3과 함께)
   DUCK_PULSE: 0.35,
   DUCK_PULSE_S: 0.3,
   DUCK_TC: 0.05,

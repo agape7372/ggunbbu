@@ -14,6 +14,8 @@ export interface MixGraph {
   sfx: GainNode;
   bgm: GainNode;
   bgmEnv: GainNode;
+  /** 사운드 차폐(9판) — 메뉴 · 광고 대기 창이 판을 덮으면 음악의 높은 소리를 깎아 「벽 너머」로 민다 */
+  muffle: BiquadFilterNode;
 }
 
 /** 믹스 그래프 생성. 오프라인 렌더(음량 측정)도 이걸 그대로 쓴다. */
@@ -40,10 +42,14 @@ export function createMix(c: BaseAudioContext): MixGraph {
   sfx.connect(master);
   const bgmEnv = c.createGain();
   bgmEnv.connect(master);
+  const muffle = c.createBiquadFilter();
+  muffle.type = 'lowpass';
+  muffle.frequency.value = AUDIO.MUFFLE_OPEN_HZ;
+  muffle.connect(bgmEnv);
   const bgm = c.createGain();
   bgm.gain.value = AUDIO.BGM_BUS;
-  bgm.connect(bgmEnv);
-  return { master, sfx, bgm, bgmEnv };
+  bgm.connect(muffle);
+  return { master, sfx, bgm, bgmEnv, muffle };
 }
 
 // ─── 상태 ────────────────────────────────────────────────────
@@ -82,15 +88,18 @@ function applyLevels(immediate = false): void {
   const master = soundOn ? 1 : 0;
   const sfx = sfxOn ? AUDIO.SFX_BUS : 0;
   const bgm = bgmOn ? AUDIO.BGM_BUS * (duckReasons.size > 0 ? AUDIO.DUCK_MENU : 1) : 0;
+  const hz = duckReasons.size > 0 ? AUDIO.MUFFLE_HZ : AUDIO.MUFFLE_OPEN_HZ;
   if (immediate) {
     mix.master.gain.value = master;
     mix.sfx.gain.value = sfx;
     mix.bgm.gain.value = bgm;
+    mix.muffle.frequency.value = hz;
     return;
   }
   ramp(mix.master.gain, master, AUDIO.FADE_TC, now);
   ramp(mix.sfx.gain, sfx, AUDIO.FADE_TC, now);
   ramp(mix.bgm.gain, bgm, AUDIO.DUCK_TC, now);
+  ramp(mix.muffle.frequency, hz, AUDIO.DUCK_TC, now);
 }
 
 // ─── 초기화 / 언락 ──────────────────────────────────────────
