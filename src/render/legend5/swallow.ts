@@ -52,7 +52,7 @@ function fly(x: number, y: number, ang: number, len: number, w: number, c: strin
 function feathers(x: number, y: number, n: number, q: number, c: string): void {
   for (let i = 0; i < n; i++) {
     later((i * 0.7 + n01()) / 60 * 3, () => put('leaf', x + sgn() * 40 * q, y + sgn() * 20 * q, {
-      vx: sgn() * 30, vy: 20 + 30 * n01(), g: 60, drag: 1.2, life: 0.8 + 0.5 * n01(), size: (3.4 + 2 * n01()) * q, rot: n01() * 6.28, spin: sgn() * 3,
+      vx: sgn() * 30, vy: 20 + 30 * n01(), g: 60, drag: 1.2, life: 0.8 + 0.5 * n01(), size: (6 + 3 * n01()) * q, rot: n01() * 6.28, spin: sgn() * 3,
       c1: i % 3 === 2 ? INK : i % 2 ? liteOf(c) : c, st: 3,
     }));
   }
