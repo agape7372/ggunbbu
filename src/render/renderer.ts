@@ -13,7 +13,7 @@ import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { onomatoFor, ITEM_COPY, VAULT_NAME, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  drawGroundRocks, drawStackShadow, drawVaultSlab, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
@@ -24,7 +24,7 @@ import { cameraClamp } from '../core/camera';
 import { spawnCueCd } from '../core/landmark';
 import { vibrate } from '../platform/native';
 import {
-  drawBackEffects, drawEffects, pointInk, resetEffects, setSlashColor, spawnBellClang, spawnBossBreak, spawnCannonBreak, spawnFloorShatter, spawnFromEvent, spawnStackShatter, tickEffects,
+  drawBackEffects, drawEffects, pointInk, resetEffects, setSlashColor, spawnBellClang, spawnBossBreak, spawnCannonBreak, spawnFloorShatter, spawnFromEvent, spawnPaintedPiece, spawnStackShatter, tickEffects,
 } from './effects';
 import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
@@ -285,6 +285,10 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
   const w = st.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const bottom = VIEW.GROUND_Y - (e.y ?? st.y);
   spawnFloorShatter(tile, VIEW.LANE_X[0] - w / 2, bottom - f.h, w, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
+  if (f.vault) { // 금고 문짝 — 층 그림에 없어 그냥 사라졌다. 경첩(왼쪽)에서 떨어져 오른쪽 위로 돌며 난다(9판)
+    const d = Math.round(f.h * 0.72);
+    spawnPaintedPiece((c) => drawVaultSlab(c, 0, 0, d, d), d, d, VIEW.LANE_X[0], bottom - f.h / 2, 230, -560, 7);
+  }
   if (!tile) return;
   const kx = tile.width / w;
   const ky = tile.height / f.h;

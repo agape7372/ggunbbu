@@ -1776,14 +1776,19 @@ function drawVaultDoor(ctx: CanvasRenderingContext2D, cx: number, top: number, h
   const gap = Math.round((1 - seg.hp / seg.maxHp) * 6); // 0 → 문 닫힘, 마지막 한 대 전 = 5px 벌어짐
   ctx.fillStyle = PALETTE.INK;
   ctx.fillRect(x - 3, y - 3, d + 6, d + 6); // 문틀
-  ctx.fillStyle = PALETTE.RUBBLE;
-  ctx.fillRect(x + gap, y, d - gap, d); // 문짝(벌어지면 틈이 먹으로 보인다)
-  ctx.fillStyle = PALETTE.INK;
-  ctx.fillRect(x + gap + 4, y + 4, d - gap - 8, 2); // 문짝 안쪽 테(위 · 아래)
-  ctx.fillRect(x + gap + 4, y + d - 6, d - gap - 8, 2);
   ctx.fillRect(x - 6, y + 6, 6, 5); // 경첩
   ctx.fillRect(x - 6, y + d - 11, 6, 5);
-  const ox = x + gap + (d - gap) / 2;
+  drawVaultSlab(ctx, x + gap, y, d - gap, d); // 문짝(벌어지면 틈이 먹으로 보인다)
+}
+
+/** 금고 문짝 — 문틀 안(x, y, 폭 w, 높이 d). 깨질 때 이 그림이 조각 하나로 구워져 날아간다(effects spawnPaintedPiece) */
+export function drawVaultSlab(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, d: number): void {
+  ctx.fillStyle = PALETTE.RUBBLE;
+  ctx.fillRect(x, y, w, d);
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(x + 4, y + 4, w - 8, 2); // 문짝 안쪽 테(위 · 아래)
+  ctx.fillRect(x + 4, y + d - 6, w - 8, 2);
+  const ox = x + w / 2;
   const oy = y + d / 2;
   const r = d * 0.24;
   ctx.beginPath();

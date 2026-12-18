@@ -300,6 +300,28 @@ export function spawnFloorShatter(tile: HTMLCanvasElement | undefined, x0: numbe
   }
 }
 
+/** 그림 한 장을 조각 하나로 구워 날린다(금고 문짝). paint는 (0, 0)~(w, h) 논리 좌표에 그린다. 캔버스가 바닥나면 안 날린다 */
+export function spawnPaintedPiece(paint: (c: CanvasRenderingContext2D) => void, w: number, h: number,
+  x: number, y: number, vx: number, vy: number, spin: number): void {
+  const pad = 2;
+  const cv = borrowFragCanvas(w + pad * 2, h + pad * 2);
+  const c = cv?.getContext('2d');
+  if (!cv || !c) { if (cv) fragFree.push(cv); return; }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.setTransform(FRAG_SS, 0, 0, FRAG_SS, pad * FRAG_SS, pad * FRAG_SS);
+  paint(c);
+  c.lineWidth = 1.6;
+  c.strokeStyle = PALETTE.INK;
+  c.strokeRect(0, 0, w, h);
+  const p = fill('frag', x, y, vx, vy, JUICE_SYS.FRAG_G, JUICE_SYS.FRAG_LIFE * 1.3, Math.max(w, h) * 0.25, PALETTE.INK, { spin, bounce: 1 });
+  p.img = cv;
+  p.ax = w / 2 + pad;
+  p.ay = h / 2 + pad;
+  p.w = w + pad * 2;
+  p.h = h + pad * 2;
+}
+
 /** 마른 먹 가루 한 무리 — 점 n개가 R 안에 흩어져 vx 쪽으로 밀리며 오그라든다(먼지 구름 대신) */
 function dryDust(x: number, y: number, R: number, n: number, vx: number, life: number, color: string = DUST[2]): void {
   const p = fill('dry', x, y, vx, -12, 0, life, R, color, { drag: 3, seed: n01() * 1000 });
