@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
@@ -157,6 +157,7 @@ export function createApp(
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   let runLoss: LossWhy | undefined; // 이번 판에 마지막으로 목숨을 잃은 원인 — 결과 비고 줄(사고 경위서)
   let runLossVault = false; // 그때 깔린 건물에 금고 층이 있었나(9판)
+  let runLossLast = false; // 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예 경위서(9판)
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
   // 작업 지시서 한 판. null = 지시서 판 아님
@@ -419,6 +420,7 @@ export function createApp(
     runHatBreaks = 0;
     runLoss = undefined;
     runLossVault = false;
+    runLossLast = false;
     missionQ = [];
     noteHold = 0;
     butterRoundNo = 0;
@@ -1967,7 +1969,12 @@ export function createApp(
         if (e.theme) save.vaultDoors |= 1 << ACT1.CHAPTER_THEMES.indexOf(e.theme); // 도감 「금고 문」 — 그 금고 건물의 구역(이벤트가 싣는다)
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
-      if (e.kind === 'lifeLost') { runLoss = e.why; runLossVault = s.stack?.floors.some((f) => f.vault) === true; }
+      if (e.kind === 'lifeLost') {
+        runLoss = e.why;
+        runLossVault = s.stack?.floors.some((f) => f.vault) === true;
+        const f = s.stack?.floors.length === 1 ? s.stack.floors[0] : null;
+        runLossLast = !!f && f.mat !== 'bell' && f.segs[0].hp <= PLAYER.PIN_Z_DMG;
+      }
       if (e.kind === 'lifeLost' && e.why !== 'bolt' && !s.over && !save.guardTaught) { // 번개는 가드로 못 막는다 — 가드 교육을 걸지 않는다
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
@@ -2034,6 +2041,7 @@ export function createApp(
       seed: s.score + s.tick,
       why: runLoss,
       vault: runLossVault,
+      lastFloor: runLossLast,
     }, lastQuip);
     lastQuip = line;
     if (best) deathStreak = 0;

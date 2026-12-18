@@ -97,11 +97,11 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     }
   });
 
-  it('원인 규칙은 boss · zero · vault(금고 깔림, 9판) 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
+  it('원인 규칙은 boss · zero · vault(금고 깔림) · lastFloor(마지막 한 층, 9판) 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
     const ids = QUIP_RULES.map((r) => r.id);
     const first = ids.findIndex((id) => id.startsWith('why:'));
     const last = ids.length - 1 - [...ids].reverse().findIndex((id) => id.startsWith('why:'));
-    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault']);
+    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault', 'lastFloor']);
     expect(ids.slice(last + 1)).toEqual(['hat', 'tokoton', 'act2', 'deep']);
   });
 
@@ -131,6 +131,16 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
       }
     }
     expect(linesOf('bolt')).toContain(pickQuip({ ...base, why: 'bolt', vault: true }, ''));
+  });
+
+  it('마지막 한 층에 깔려 끝나면(crush) 깔림 유예를 알려 주는 줄 — 금고가 먼저, pinTime · pinZ는 원인 줄(9판)', () => {
+    const last = QUIP_RULES.find((r) => r.id === 'lastFloor')!.lines;
+    const vault = QUIP_RULES.find((r) => r.id === 'vault')!.lines;
+    for (const seed of [0, 1, 2, 7]) {
+      expect(last).toContain(pickQuip({ ...base, why: 'crush', lastFloor: true, seed }, ''));
+      expect(vault).toContain(pickQuip({ ...base, why: 'crush', lastFloor: true, vault: true, seed }, ''));
+      expect(linesOf('pinTime')).toContain(pickQuip({ ...base, why: 'pinTime', lastFloor: true, seed }, ''));
+    }
   });
 
   it('같은 원인 연속이어도 직전 줄은 안 쓴다', () => {

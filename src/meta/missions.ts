@@ -264,7 +264,7 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_v10', kind: 'achieve', title: '금고 10개', desc: '평생 누적.', goal: 10, rewardDust: 40, rewardOrbit: 12, line: '금고', stat: 'vaults' },
   { id: 'ach_v50', kind: 'achieve', title: '금고 50개', desc: '평생 누적.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { dust2x: 1 }, line: '금고', stat: 'vaults' },
   { id: 'ach_v200', kind: 'achieve', title: '금고 200개', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '금고', stat: 'vaults' },
-  { id: 'vault_big', kind: 'achieve', title: '꽉 찬 금고', desc: '먼지가 가득 든 금고를 연다. 전용 칼빛 놋쇠.', goal: 1, rewardDust: 30, rewardOrbit: ORBIT_MISSION_BASE, owns: ['brass'], line: '노다지' },
+  { id: 'vault_big', kind: 'achieve', title: '꽉 찬 금고', desc: '먼지가 꽉 찬 금고를 연다. 전용 칼빛 놋쇠.', goal: 1, rewardDust: 30, rewardOrbit: ORBIT_MISSION_BASE, owns: ['brass'], line: '노다지' },
   { id: 'vault_run3', kind: 'achieve', title: '한 판 금고 셋', desc: '한 판에서 금고 셋을 연다.', goal: 3, rewardDust: 40, rewardOrbit: ORBIT_MISSION_BASE, line: '금맥' },
 ];
 

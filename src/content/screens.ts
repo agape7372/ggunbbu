@@ -235,6 +235,8 @@ export interface QuipCtx {
   why?: LossWhy;
   /** 그때 깔린 건물에 금고 층이 있었나 — 깔림 셋(crush · pinTime · pinZ)이면 금고 경위서가 먼저 받는다 */
   vault?: boolean;
+  /** 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예를 경위서로 알려 준다(9판) */
+  lastFloor?: boolean;
 }
 
 /** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
@@ -287,6 +289,16 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '금고 낀 건물에 깔렸습니다. 가드로 받으세요',
       '금고는 깔리기 전에 깨세요',
       '욕심이 과했습니다. 금고도 가드로 받습니다',
+    ],
+  },
+  {
+    // 깔림 유예(9판) — 깔린 뒤 8틱 안에 베면 산다는 걸 설명 창 대신 여기서 알려 준다
+    id: 'lastFloor',
+    when: (c) => c.lastFloor === true && c.why === 'crush',
+    lines: [
+      '한 층 남았었습니다. 깔리자마자 베면 삽니다',
+      '마지막 한 층은 깔린 뒤에 바로 베세요',
+      '한 대면 끝날 층이었습니다. 바로 베세요',
     ],
   },
   ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => c.why === why, lines: lines! })),
