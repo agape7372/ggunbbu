@@ -69,6 +69,8 @@ export interface TitleView {
   /** 일감 판단 재료(ui/homeLogic.ts) — 키 얼굴 · 확인 동작과 같은 것 */
   facts: HomeFacts;
   bestArcade: number;
+  /** 야근 최고 — 야근 쪽지에 아케이드처럼 최고를 보인다(쌓는 목표 · 11판) */
+  bestTokoton: number;
   buddhaMode: boolean;
   /** 지갑 */
   dust: number;
@@ -733,7 +735,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       }
       case 'ops': break;
       case 'tokoton':
-        st = f.act2Cleared || f.allOpen ? m.tokotonSub : m.tokotonLocked;
+        st = f.act2Cleared || f.allOpen ? `<span class="ln">${m.tokotonSub}</span><span class="ln">최고 <b class="n">${fmt(v.bestTokoton)}</b></span>` : m.tokotonLocked;
         break;
       case 'event':
         nm = `<b>${m.event}</b>`;
@@ -1444,6 +1446,7 @@ export function titleViewFromSave(save: SaveData, job: JobId, debugOpen = false)
     job,
     facts: homeFactsFromSave(save, debugOpen),
     bestArcade: save.bestArcade,
+    bestTokoton: save.bestTokoton,
     buddhaMode: save.buddhaMode && import.meta.env.DEV,
     dust: save.dust,
     orbit: save.orbit,
