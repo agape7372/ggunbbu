@@ -1947,6 +1947,7 @@ export function createApp(
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
       if (e.kind === 'vault') {
         save.stats.vaults += 1;
+        statTick = true;
         runVaultDust += earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
       }

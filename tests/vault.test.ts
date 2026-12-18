@@ -204,3 +204,20 @@ describe('구역 전환은 금고를 기다린다', () => {
     expect(s.events.map((e) => e.kind)).toContain('chapterUnlock');
   });
 });
+
+describe('금고 실적(9판)', () => {
+  it('꽉 찬 금고 · 한 판 셋은 이벤트로 오르고, 한 판 셋은 판 시작에 0으로 돌아간다', async () => {
+    const { applyMissionEvent, initAchieveProgress } = await import('../src/meta/missions');
+    const daily = { key: 'x', items: [] } as never;
+    const list = initAchieveProgress();
+    const cnt = (id: string) => list.find((p) => p.id === id)!.count;
+    applyMissionEvent(daily, list, { kind: 'vault', n: 0 });
+    applyMissionEvent(daily, list, { kind: 'vault', n: 1 });
+    expect(cnt('vault_big')).toBe(0);
+    expect(cnt('vault_run3')).toBe(2);
+    applyMissionEvent(daily, list, { kind: 'runStart' });
+    expect(cnt('vault_run3')).toBe(0);
+    applyMissionEvent(daily, list, { kind: 'vault', n: 2 });
+    expect(cnt('vault_big')).toBe(1);
+  });
+});

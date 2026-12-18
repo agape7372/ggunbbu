@@ -396,6 +396,7 @@ function siteHtml(v: MissionView): string {
 const SEAL_CHAR: Readonly<Record<string, string>> = {
   '2막': '막', 가드: '방', 근속: '근', 깔림: '깔', 도감: '감', 맨손: '맨', 명물: '명', 무기: '무',
   버터: '버', 부활: '부', 자격: '격', 지시서: '지', 철거: '철', 콤보: '콤', 필살: '필', 출장: '출', 장비: '장',
+  금고: '금', 대박: '대', 금맥: '맥',
 };
 
 function recordHtml(v: MissionView): string {
