@@ -51,6 +51,15 @@ describe('저장 마이그레이션 사다리', () => {
     expect(d.dust).toBe(3);
   });
 
+  it('도감 탭 점 기준 bookSeen(9판): 없거나 −1이면 −1(안 셈 — 업데이트 직후 점이 안 켜진다), 0 이상은 그대로', () => {
+    store.set(SAVE_KEY, JSON.stringify({ v: 1 }));
+    expect(loadSave().bookSeen).toBe(-1);
+    saveSave({ ...structuredClone(DEFAULT_SAVE), bookSeen: -1 });
+    expect(loadSave().bookSeen).toBe(-1); // num은 음수를 0으로 잘라 「다 새 칸」이 될 뻔했다
+    saveSave({ ...structuredClone(DEFAULT_SAVE), bookSeen: 7 });
+    expect(loadSave().bookSeen).toBe(7);
+  });
+
   it('v 부재 세이브도 필드 복구', () => {
     store.set(SAVE_KEY, JSON.stringify({ bestArcade: 42 }));
     expect(loadSave().bestArcade).toBe(42);

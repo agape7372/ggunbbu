@@ -192,6 +192,8 @@ export interface OverlayHandlers {
   missionBadge(): number;
   /** 상점 칸 점 — 오늘 공짜 커피가 남았나 */
   shopBadge(): boolean;
+  /** 도감을 마지막에 본 뒤 새로 찬 칸이 있나(9판 · 금고 문처럼 몰래 차는 칸을 알린다) */
+  bookBadge(): boolean;
   onLogoTap(): void;
   onOpsPick(id: string): void;
   /** 쪽지 · 매단 건물 — 작업 지시서는 지도, 나머지는 공격 키와 같은 확인 */
@@ -382,7 +384,7 @@ function metaScreen(name: string, frame: string, stamp: string, own?: keyof type
 
 const toMissions = '<button type="button" class="inkseal" data-act="tab-missions" data-badge-host>미션<b class="dot" data-badge hidden></b></button>';
 const toShop = '<button type="button" class="inkseal" data-act="tab-shop">상점<b class="dot" data-shop-dot hidden></b></button>';
-const toBook = '<button type="button" class="inkseal" data-act="tab-book">도감</button>';
+const toBook = '<button type="button" class="inkseal" data-act="tab-book">도감<b class="dot" data-book-dot hidden></b></button>';
 const NAV_TO = { missions: toMissions, shop: toShop, book: toBook } as const;
 
 const HOWTO_ROWS: readonly { key: string; name: string; desc: string }[] = [
@@ -426,7 +428,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       <span class="hf-dots" data-el="dots" aria-hidden="true">${JOBS.map(() => '<i></i>').join('')}</span>
       <button type="button" class="hf-tab tl t1" data-act="tab-missions" data-badge-host><b>미션</b><i data-el="nav-today"></i><b class="dot" data-badge hidden></b></button>
       <button type="button" class="hf-tab tl t2" data-act="tab-shop"><b>상점</b><b class="dot" data-shop-dot hidden></b></button>
-      <button type="button" class="hf-tab tr t1" data-act="tab-book"><b>도감</b></button>
+      <button type="button" class="hf-tab tr t1" data-act="tab-book"><b>도감</b><b class="dot" data-book-dot hidden></b></button>
       <button type="button" class="hf-tab tr t2" data-act="tab-more"><b>설정</b></button>
       <div class="h-ppu" data-el="ppu"><canvas data-el="ppu-cv" aria-hidden="true"></canvas></div>
       <div class="h-bub" data-el="bub" aria-hidden="true"></div>
@@ -576,6 +578,8 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   function paintBadges(): void {
     const coffee = h.shopBadge();
     root.querySelectorAll<HTMLElement>('[data-shop-dot]').forEach((d) => { d.hidden = !coffee; });
+    const book = h.bookBadge();
+    root.querySelectorAll<HTMLElement>('[data-book-dot]').forEach((d) => { d.hidden = !book; });
     const n = h.missionBadge();
     root.querySelectorAll<HTMLElement>('[data-badge]').forEach((d) => { d.hidden = n <= 0; });
     root.querySelectorAll<HTMLElement>('[data-badge-host]').forEach((b) => {

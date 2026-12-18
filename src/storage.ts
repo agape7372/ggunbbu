@@ -38,6 +38,7 @@ export interface SaveData {
   buddhaMode: boolean; // 부처버전(2막 즉시 해금) 토글
   unlockedChapters: number; // 0~3
   butterTierReached: number; // 0~3 (경험한 버터바 회차)
+  bookSeen: number; // 도감을 마지막에 열었을 때 찬 칸 수 — 이보다 많으면 도감 탭에 점(9판). −1 = 아직 안 셈(처음 홈에서 지금 수로)
   vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
@@ -102,6 +103,7 @@ export const DEFAULT_SAVE: SaveData = {
   buddhaMode: false,
   unlockedChapters: 0,
   butterTierReached: 0,
+  bookSeen: -1,
   vaultDoors: 0,
   butterBest: {},
   settings: {
@@ -210,6 +212,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     buddhaMode: typeof data.buddhaMode === 'boolean' ? data.buddhaMode : DEFAULT_SAVE.buddhaMode,
     unlockedChapters: num(data.unlockedChapters, DEFAULT_SAVE.unlockedChapters, 3),
     butterTierReached: num(data.butterTierReached, DEFAULT_SAVE.butterTierReached, 3),
+    bookSeen: typeof data.bookSeen === 'number' && data.bookSeen >= 0 ? num(data.bookSeen, 0) : -1, // num은 음수를 0으로 자른다 — −1(안 셈)은 따로
     vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
     butterBest: clampButterBest(data.butterBest),
     settings: validateSettings(data.settings),
