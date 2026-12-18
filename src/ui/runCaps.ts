@@ -1,7 +1,7 @@
 // 판 도중 자막(C11) — 콤보 100·500 첫 도달, 판 중 기록 돌파, 구역 도달. 판당 한 번씩.
 // 순수 상태기계: 씬이 매 틱 관측값을 넣으면 띄울 자막(0~1개)을 돌려준다. 그리기는 hud.cap 이 맡는다.
 
-import { CAPTIONS, regionOf, scoreWeaponCaption } from '../content';
+import { CAPTIONS, regionOf, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR } from '../content';
 import { comboMilestone } from '../audio/consume';
 
 export interface RunCap {
@@ -43,7 +43,7 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
     observe({ combo, score, zone }) {
       const m = comboMilestone(prevCombo, combo);
       prevCombo = combo;
-      // 겹치면 하나만 — 점수 무기(기록 돌파도 함께 뜻한다)가 제일 값지고, 기록 돌파, 콤보 큰 쪽, 구역 이름 순
+      // 겹치면 하나만 — 점수 무기(기록 돌파도 함께 뜻한다)가 제일 값지고, 기록 돌파, 다음 무기 근접, 콤보 큰 쪽, 구역 이름 순
       const w = init.countsRecord ? init.weapons?.find((x) => score >= x.score && !done.has(`w${x.score}`)) : undefined;
       if (w) {
         done.add(`w${w.score}`);
@@ -53,6 +53,8 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
       if (init.countsRecord && init.prevBest > 0 && score > init.prevBest && once('record')) {
         return [{ text: CAPTIONS.record, blip: true }];
       }
+      const near = init.countsRecord ? init.weapons?.find((x) => score < x.score) : undefined;
+      if (near && score >= near.score - SCORE_WEAPON_NEAR && once(`n${near.score}`)) return [{ text: scoreWeaponNearCaption(near.name) }];
       if (m === 500 && once('c500')) return [{ text: CAPTIONS.combo500 }];
       if (m === 100 && once('c100')) return [{ text: CAPTIONS.combo100 }];
       if (zone !== undefined && once(`z${zone}`)) return [{ text: regionOf(zone).name }];

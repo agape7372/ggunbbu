@@ -25,6 +25,9 @@ export const CAPTIONS = {
 
 /** 판 도중 점수 무기 문턱을 넘은 순간(아케이드 최고 기록이 그 문턱이 된다 — 판이 끝나면 들어온다) */
 export const scoreWeaponCaption = (name: string): string => `${name} 들어옴`;
+/** 다음 점수 무기 문턱 5만 점 앞(판당 한 번 · 소리 없음) — 마지막 구간을 밀어 준다 */
+export const scoreWeaponNearCaption = (name: string): string => `${name}까지 5만`;
+export const SCORE_WEAPON_NEAR = 50_000;
 
 /** 완파 붓글씨 — 몇 층을 무너뜨렸는지가 정보다(판 없는 먹 붓글씨, 11-01). */
 export const destroyedCaption = (floors: number): string => `${floors}층 철거!`;

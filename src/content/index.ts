@@ -4,7 +4,7 @@ import type { Act2Phase, Mode } from '../core/types';
 import { ACT2_INTRO, CHAPTER_LINES, ENDING_FULL_COMBO, ENDING_LINES } from './story';
 import { ACT2_PHASES, BOSS_NAME, ITEM_COPY, regionOf, TAGLINE, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WAZA_COPY } from './world';
 import { butterChallengeEnd, EVENT_STAGES, pickQuip, SCREENS, type EventId } from './screens';
-import { CAPTIONS, destroyedCaption, onomatoFor, scoreWeaponCaption } from './juice';
+import { CAPTIONS, destroyedCaption, onomatoFor, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR } from './juice';
 
 export type { EventId };
 export {
@@ -12,7 +12,7 @@ export {
   BOSS_NAME,
   butterChallengeEnd,
   EVENT_STAGES,
-  CAPTIONS, scoreWeaponCaption,
+  CAPTIONS, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR,
   destroyedCaption,
   ENDING_FULL_COMBO,
   ITEM_COPY,
