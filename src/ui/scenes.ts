@@ -818,6 +818,7 @@ export function createApp(
         ['맨손 최고', fmt(save.bestBare)],
         ['야근 최고', fmt(save.bestTokoton)],
         ['쓴 필살', fmt(s.specials)],
+        ['연 금고', fmt(s.vaults)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
         ['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)],
         ['출근한 판', fmt(s.runs)],
@@ -1939,6 +1940,7 @@ export function createApp(
       }
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
       if (e.kind === 'vault') {
+        save.stats.vaults += 1;
         earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
       }

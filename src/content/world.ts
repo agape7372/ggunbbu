@@ -219,7 +219,7 @@ export const ITEM_COPY: Record<ItemId, ItemCopy> = {
 };
 
 /** 금고 층 등급(config VAULT.DUST 차례) — 팝업은 「이름 +먼지」 */
-export const VAULT_NAME = ['먼지 한 줌', '먼지 자루', '금고 통째'] as const;
+export const VAULT_NAME = ['빈 금고', '금고', '꽉 찬 금고'] as const; // 빈 금고에도 먼지는 있다
 
 export interface PhaseCopy {
   id: Act2Phase;

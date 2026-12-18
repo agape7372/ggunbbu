@@ -572,7 +572,7 @@ describe('저장', () => {
     mem.set(SAVE_KEY, JSON.stringify({ v: 1, dust: 500, orbit: 50, stats: { buildings: 7, runs: 3 }, achieves: [{ id: 'combo_100', count: 100, claimed: true }] }));
     const s = loadSave();
     expect(s.dust).toBe(500);
-    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0 });
+    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0 });
     expect(s.items).toEqual(emptyItems());
     expect(s.achieves.find((p) => p.id === 'combo_100')?.claimed).toBe(true);
     expect(s.achieves.length).toBe(ACHIEVES.length);
