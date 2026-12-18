@@ -7,7 +7,7 @@ export type { WazaId, GreatswordId, WeaponId };
 export type CosmeticSlot = 'body' | 'blade' | 'letters' | 'mask';
 // 각 목록의 앞 셋만 상점에서 판다 — 나머지는 꾸러미 · 실적 · 특근으로만 들어온다(이름과 얻는 길은 LOOK_EARNED)
 export type BodyId = 'ink' | 'amber' | 'slate' | 'coverall' | 'crown' | 'ash' | 'apron' | 's_night' | 's_powder' | 's_high';
-export type BladeId = 'wire' | 'rebar' | 'crescent' | 'arc' | 'royal' | 'ember' | 'inju' | 's_moon' | 's_fuse' | 's_steel';
+export type BladeId = 'wire' | 'rebar' | 'crescent' | 'arc' | 'royal' | 'ember' | 'inju' | 's_moon' | 's_fuse' | 's_steel' | 'brass';
 export type LettersId = 'flyer' | 'stamp' | 'orbit' | 'rivet' | 'gilt' | 'sprout';
 /** 마스크 칸 — 'mask' = 가면을 쓴다(어느 가면인지는 저장의 maskId), 'none' = 안 쓴다 */
 export type MaskId = 'none' | 'mask';

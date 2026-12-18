@@ -11,7 +11,7 @@ export const WAZA_IDS: readonly WazaId[] = ['tenchi', 'ageba', 'baram', 'mukjul'
 export const GREATSWORD_IDS: readonly GreatswordId[] = ['iron', 'brick', 'saw', 'hazard', 'rod', 'beam', 'glass', 'flame', 'frost', 'thunder', 'tide', 'icicle', 'onyx', 'volt', 'crane', 'phoenix', 'shade', 'brush', 'gold'];
 export const WEAPON_IDS: readonly WeaponId[] = ['sword', 'hammer', 'crowbar', 'grinder', 'shovel', 'pipe', 'drill', 'pickaxe', 'coredrill', 'auger', 'jackhammer', 'diadrill', ...GREATSWORD_IDS];
 export const BODY_IDS: readonly BodyId[] = ['ink', 'amber', 'slate', 'coverall', 'crown', 'ash', 'apron', 's_night', 's_powder', 's_high'];
-export const BLADE_IDS: readonly BladeId[] = ['wire', 'rebar', 'crescent', 'arc', 'royal', 'ember', 'inju', 's_moon', 's_fuse', 's_steel'];
+export const BLADE_IDS: readonly BladeId[] = ['wire', 'rebar', 'crescent', 'arc', 'royal', 'ember', 'inju', 's_moon', 's_fuse', 's_steel', 'brass'];
 export const LETTERS_IDS: readonly LettersId[] = ['flyer', 'stamp', 'orbit', 'rivet', 'gilt', 'sprout'];
 /** 상점에서 안 파는 꾸미기 — 꾸러미 · 실적으로만 들어오고, 가진 뒤에만 상점 장착 칸에 보인다 */
 export const LOOK_EARNED: Readonly<Record<string, { name: string; how: string }>> = {
@@ -32,6 +32,7 @@ export const LOOK_EARNED: Readonly<Record<string, { name: string; how: string }>
   s_fuse: { name: '도화선', how: '폭파 해체 특근 30칸' },
   s_high: { name: '안전띠', how: '고공 철거 특근 15칸' },
   s_steel: { name: '강철', how: '고공 철거 특근 30칸' },
+  brass: { name: '놋쇠', how: '꽉 찬 금고' },
 };
 export const MASK_IDS: readonly MaskId[] = ['none', 'mask'];
 
