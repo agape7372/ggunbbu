@@ -23,8 +23,8 @@ try {
     });
     await openTitle(page, url);
     await showDebugMenu(page, false);
-    const capture = async (number,scene) => {
-      await page.waitForTimeout(120);
+    const capture = async (number,scene,wait=120) => {
+      await page.waitForTimeout(wait);
       const file=`assets/store/shot-0${number}${viewport.width===360?'-9x16':''}.png`;
       await page.screenshot({path:projectPath(file)}); report.captures.push({file,scene,...viewport});
     };
@@ -38,6 +38,17 @@ try {
       s.hitstop=10000;
     });
     await capture(2,'act1');
+    // 완파 순간(9판) — 약한 층 다섯을 몸 위에 두고 실제 공격 키로 다 벤 직후(자막 · 파편 · 베기)
+    await page.evaluate(async()=>{
+      const {makeStack,makeFloor}=await import('/src/core/building.ts');
+      const s=window.__app.getState();s.hitstop=0;s.player.invulnTicks=999;
+      s.stack=makeStack({variant:'normal',theme:'europe',floors:['weak','weak','weak','weak','weak'].map(makeFloor),y:70});
+      window.__mash=setInterval(()=>{for(const t of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(t,{code:'KeyJ',key:'j'}));},90);
+    });
+    await page.waitForFunction(()=>!window.__app.getState().stack,null,{timeout:15000});
+    await page.evaluate(()=>clearInterval(window.__mash));
+    await capture(5,'destroy',40);
+    await page.evaluate(()=>{const s=window.__app.getState();s.score=0;s.combo=0;s.peakCombo=0;s.player.invulnTicks=0;}); // 뒤 장면(집행기 · 버터바)은 점수 0으로
     await showDebugMenu(page, true);
     await page.getByRole('button',{name:'집행기',exact:true}).click();
     await page.evaluate(()=>{window.__app.getState().hitstop=0;});
