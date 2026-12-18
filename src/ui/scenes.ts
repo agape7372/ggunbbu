@@ -2220,7 +2220,7 @@ export function createApp(
         });
         // 엔딩엔 목표 줄이 없다 — 이번 판에 들어온 점수 무기는 쪽지로(100만은 클리어 판에서 넘기 쉽다)
         const got = runScoreGot[runScoreGot.length - 1];
-        if (got) overlay.toast(SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name));
+        if (got) overlay.toast(SCREENS.gameover.scoreWeaponGotToast(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
       }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS });
       return;

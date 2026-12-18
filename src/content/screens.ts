@@ -61,7 +61,10 @@ export const SCREENS = {
     scoreWeaponTag: '새 대검',
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
     scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점으로 들어왔다. 상점 「기록 대검」 줄에 있다.`,
-    scoreWeaponGot: (name: string) => `${name} 획득 · 최고 기록 달성`,
+    /** 결과 카드 목표 줄(라벨 「새 대검」 · 신기록 도장이 곁에 있다) */
+    scoreWeaponGot: (name: string) => `${name} 획득`,
+    /** 엔딩 쪽지 — 목표 줄이 없어 어디서 왔는지까지 */
+    scoreWeaponGotToast: (name: string) => `최고 기록으로 ${name} 획득`,
     scoreWeaponNear: (name: string, n: number) => `${name}까지 ${n.toLocaleString('ko-KR')}점`,
     /** 신기록이 아닌 판 — 점수 옆에 최고 기록까지 모자란 점수 */
     toBest: (n: number) => `최고 기록까지 ${n.toLocaleString('ko-KR')}`,
