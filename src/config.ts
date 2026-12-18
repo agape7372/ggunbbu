@@ -320,7 +320,7 @@ export const WEAPON: Record<WeaponId, WeaponSpec> = {
   icicle: { reach: 84, lift: 70, gauge: 0.95, shake: 1, guardFreeze: 18 },   // 가드로 튕긴 건물이 얼어 멈춘다 / 띄우기 ↓
   shade: { reach: 70, lift: 86, gauge: 0.9, shake: 1.4, restBreak: 90 },     // 쉬었다 친 첫 베기는 층째 / 필살 ↓
   // 점수 무기(무기 루프 12-18) — 아케이드 최고 기록 30만 · 60만 · 100만. 조건부 두 번 깎기 한 가족 · 값은 봇 비교로 맞춘다
-  chain: { reach: 74, lift: 76, gauge: 1, shake: 1.3, counterTicks: 45 },   // 가드로 튕긴 뒤 첫 베기 둘 · 사거리 ↑ / 띄우기 ↓
+  chain: { reach: 74, lift: 76, gauge: 1, shake: 1.3, counterTicks: 120 },  // 가드로 튕긴 뒤 첫 베기 둘(튕긴 건물이 돌아오는 데 80~100틱) · 사거리 ↑ / 띄우기 ↓
   safe: { reach: 62, lift: 90, gauge: 0.95, shake: 1.6, hardDouble: true },  // 단단한 층 · 금고 둘 · 띄우기 ↑ / 사거리 · 필살 ↓
   swallow: { reach: 76, lift: 74, gauge: 1.1, shake: 1.2, airDouble: true }, // 공중 베기 둘 · 사거리 · 필살 ↑ / 띄우기 ↓
 };

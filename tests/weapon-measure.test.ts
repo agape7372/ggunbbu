@@ -60,6 +60,8 @@ interface Run {
   airHits: number; airOnly: number;
   /** 11-21 원소 다섯이 판에서 작동한 수 — 콤보 끊김(불새 사거리가 처음으로) · 두 번 깎은 베기(해일) · 위층 전류(고압선) · 얼린 건물(고드름) · 쉬었다 층째(그림자) */
   breaks: number; doubles: number; chains: number; chills: number; rests: number;
+  /** 12-18 이벤트 cut2(정말 두 번 깎인 베기 · 해일과 점수 무기 셋) */
+  cut2s: number;
 }
 
 function run(who: string, weapon: WeaponId, seed: number): Run {
@@ -68,7 +70,7 @@ function run(who: string, weapon: WeaponId, seed: number): Run {
   applyStartKit(s, 0, 0); // 실제 판 시작과 같게
   s.lives = 99;
   const bot = hand(BOTS[who]());
-  const r: Run = { score: 0, lost: 0, specials: 0, hits: 0, peak: 0, gBounce: 0, gKept: 0, aBounce: 0, saves: 0, hats: 0, razed: 0, firstSp: -1, liftSum: 0, reachSum: 0, collapses: 0, airHits: 0, airOnly: 0, breaks: 0, doubles: 0, chains: 0, chills: 0, rests: 0 };
+  const r: Run = { score: 0, lost: 0, specials: 0, hits: 0, peak: 0, gBounce: 0, gKept: 0, aBounce: 0, saves: 0, hats: 0, razed: 0, firstSp: -1, liftSum: 0, reachSum: 0, collapses: 0, airHits: 0, airOnly: 0, breaks: 0, doubles: 0, chains: 0, chills: 0, rests: 0, cut2s: 0 };
   const w = WEAPON[weapon];
   for (let t = 0; t < MIN * 3600 && !s.over; t++) {
     const combo0 = s.combo;
@@ -80,6 +82,7 @@ function run(who: string, weapon: WeaponId, seed: number): Run {
     }
     if (w.guardFreeze && s.stack?.chill === w.guardFreeze) r.chills += 1;
     for (const e of s.events) {
+      if ('cut2' in e && e.cut2) r.cut2s += 1;
       if (e.kind === 'lifeLost') r.lost += 1;
       else if (e.kind === 'comboBreak') r.breaks += 1;
       else if (e.kind === 'special') { r.specials += 1; if (r.firstSp < 0) r.firstSp = s.tick; }
@@ -119,7 +122,7 @@ describe.skipIf(!process.env.WMEASURE)('무기 비교 측정', () => {
         const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '-');
         log(`[${who}] ${id}: 점수 ${Math.round(avg('score'))} · 분당 목숨 ${(avg('lost') / MIN).toFixed(2)} · 필살 ${avg('specials').toFixed(1)}회 · 최고 콤보 ${Math.round(avg('peak'))}`
           + ` · 땅 가드 ${avg('gBounce').toFixed(1)}(콤보 남음 ${pct(sum('gKept'), sum('gBounce'))}) · 층 붕괴 ${avg('collapses').toFixed(0)}`
-          + ` · 공중 타격 ${pct(sum('airHits'), sum('hits'))}(땅 사거리 밖 ${pct(sum('airOnly'), sum('hits'))})`
+          + ` · 두 번 깎기 ${pct(sum('cut2s'), sum('hits'))} · 공중 타격 ${pct(sum('airHits'), sum('hits'))}(땅 사거리 밖 ${pct(sum('airOnly'), sum('hits'))})`
           + ` · 공중 가드 ${avg('aBounce').toFixed(1)} · 깔림 구제 ${avg('saves').toFixed(2)} · 안전모 ${avg('hats').toFixed(1)} · 건물 ${avg('razed').toFixed(1)}채`
           + ` · 첫 필살 ${(avg('firstSp') / 60).toFixed(1)}초 · 평균 띄우기 ${(sum('liftSum') / Math.max(1, sum('hits'))).toFixed(1)} · 평균 사거리 ${(sum('reachSum') / Math.max(1, sum('hits'))).toFixed(1)}`
           + ` · 끊김 ${avg('breaks').toFixed(0)} · 두 번 깎음 ${avg('doubles').toFixed(0)} · 전류 ${avg('chains').toFixed(0)} · 얼림 ${avg('chills').toFixed(0)} · 층째 ${avg('rests').toFixed(0)}`);
