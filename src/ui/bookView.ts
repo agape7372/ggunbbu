@@ -10,9 +10,9 @@ import { HAT, SUPPLY, WEAPON } from '../config';
 import { FX_SLOT_COPY, ITEM_COPY, MASK_COPY, REGIONS, TIER_COPY, WAZA_COPY, WEAPON_COPY } from '../content/world';
 import { LORE } from '../content/lore';
 import type { ItemId, Theme } from '../core/types';
-import { COSMETIC_ORBIT_COST, MASK_DUST_COST, ORBIT_COSTS, WAZA_ORBIT_COST, WEAPON_DUST_COST } from '../meta/economy';
+import { COSMETIC_ORBIT_COST, MASK_DUST_COST, ORBIT_COSTS, SCORE_WEAPONS, WAZA_ORBIT_COST, WEAPON_DUST_COST } from '../meta/economy';
 import type { Loadout, WeaponId } from '../meta/types';
-import { BLADE_IDS, BODY_IDS, DEFAULT_OWNED_IDS, GREATSWORD_IDS, LETTERS_IDS, LOOK_EARNED, WAZA_IDS, WEAPON_IDS, isOwned } from '../meta/loadout';
+import { BLADE_IDS, BODY_IDS, DEFAULT_OWNED_IDS, GREATSWORD_IDS, LETTERS_IDS, LOOK_EARNED, SCORE_WEAPON_IDS, WAZA_IDS, WEAPON_IDS, isOwned } from '../meta/loadout';
 import { SAMPLE_MASK, wornMask } from '../meta/mask';
 import { ACHIEVES } from '../meta/missions';
 import { FX_SLOTS, WEAPON_TIER, filledSlots, type Tier } from '../meta/tier';
@@ -57,7 +57,8 @@ export interface BookMask {
   art: string;
 }
 
-const GREAT = new Set<string>(GREATSWORD_IDS);
+const RECORD = new Set<string>(SCORE_WEAPON_IDS);
+const GREAT = new Set<string>([...GREATSWORD_IDS, ...SCORE_WEAPON_IDS]); // 점수 무기도 대검 칸(맨 뒤)
 const TOOLS: readonly WeaponId[] = WEAPON_IDS.filter((w) => !GREAT.has(w));
 const ITEMS: readonly ItemId[] = ['hat', ...SUPPLY.ROTATION];
 
@@ -87,6 +88,8 @@ function howOf(slot: BookSlot, id: string): string {
   if (slot === 'item') return id === 'hat' ? `콤보 ${HAT.COMBO_AT.join(' · ')}` : '보급 상자';
   if (DEFAULT_OWNED_IDS.includes(id)) return '기본';
   if (LOOK_EARNED[id]) return LOOK_EARNED[id].how;
+  const rec = SCORE_WEAPONS.find((w) => w.id === id);
+  if (rec) return `기록 ${fmt(rec.score / 10_000)}만 점`; // 아케이드 최고 기록 문턱 · 도감 칸 폭(360에서 73px) 한 줄
   if (slot === 'weapon') return `먼지 ${fmt(WEAPON_DUST_COST[id] ?? 0)}`;
   if (slot === 'mask') return `먼지 ${fmt(MASK_DUST_COST)}`;
   if (slot === 'waza') return `궤도조각 ${ORBIT_COSTS[id] ?? WAZA_ORBIT_COST}`;
@@ -109,7 +112,7 @@ export function bookGroups(owned: ReadonlySet<string>, masks?: readonly BookMask
     : [entry(owned, 'mask', 'mask', MASK_COPY.name)];
   const groups: BookGroup[] = [
     { id: 'tools', title: '무기', entries: w(TOOLS) },
-    { id: 'greats', title: '대검', entries: w(GREATSWORD_IDS) },
+    { id: 'greats', title: '대검', entries: w([...GREATSWORD_IDS, ...SCORE_WEAPON_IDS]) },
     { id: 'waza', title: '필살', entries: WAZA_IDS.map((id) => entry(owned, 'waza', id, WAZA_COPY[id].name)) },
     { id: 'mask', title: '마스크', entries: maskEntries },
     ...LOOKS.map((g) => ({
@@ -177,7 +180,7 @@ const shortName = (e: BookEntry): string => e.name.replace(/ 대검$/, '');
 /** 얻는 길 — 상점 장비 · 꾸러미 · 이달의 현장. 실적(도감 칸 · 신입 수료)과 보급품은 바로가기가 없다 */
 function routeOf(e: BookEntry): BookGo | undefined {
   const how = LOOK_EARNED[e.id]?.how;
-  if (e.slot === 'item' || e.slot === 'vault') return undefined;
+  if (e.slot === 'item' || e.slot === 'vault' || RECORD.has(e.id)) return undefined; // 점수 무기는 상점에서 못 산다
   if (!how) return 'gear';
   if (how.includes('특근')) return 'season';
   return /^(도감|신입 수료)/.test(how) ? undefined : 'pack';
@@ -428,7 +431,7 @@ export function bookPopup(key: string): BookPage | null {
   const e = all[at];
   const lore = LORE[e.slot === 'mask' ? 'mask:mask' : e.key]; // 가면은 가면마다 칸이 달라도 글은 하나
   const kind = e.slot === 'weapon' && GREAT.has(e.id) ? '대검' : KIND[e.slot];
-  const how = !e.has ? `${LOOK_EARNED[e.id] || e.slot === 'vault' ? '얻는 곳' : '상점'} · ${e.how}` : e.slot === 'item' || e.slot === 'vault' ? `나오는 곳 · ${e.how}` : '';
+  const how = !e.has ? `${LOOK_EARNED[e.id] || e.slot === 'vault' || RECORD.has(e.id) ? '얻는 곳' : '상점'} · ${e.how}` : e.slot === 'item' || e.slot === 'vault' ? `나오는 곳 · ${e.how}` : '';
   // 고유 설정 · 쓰임 · 능력치는 가졌을 때만 — 못 가졌으면 그 자리에 한 줄
   const text = e.has
     ? `${e.tier ? statsHtml(e.id as WeaponId, e.tier) : ''}

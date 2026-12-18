@@ -3,7 +3,7 @@
 // core는 씬을 모른다 — 씬이 advance 호출 여부·상태 전이를 관장한다.
 // 타이틀·HUD·일시정지·결과는 DOM(overlay/hud). 캔버스는 필드만.
 
-import type { GameState, GimmickId, LossWhy, StageDiff } from '../core/types';
+import type { GameState, GimmickId, LossWhy, ScoreWeaponId, StageDiff } from '../core/types';
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
@@ -62,7 +62,7 @@ import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootF
 import {
   grant, grantOrbit, MAX_REVIVES_PER_RUN, ORBIT_PER_AD, spendOrbit, orbitCost, exchangeDust, DUST_EXCHANGE,
   dustCost, spendDust, DUST_PER_BUILDING, DUST_PER_SPECIAL, DUST_PER_SUPPLY, MASK_DUST_COST,
-  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam,
+  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon,
 } from '../meta/economy';
 import { enforceOwnedLoadout, equip } from '../meta/loadout';
 import {
@@ -141,6 +141,7 @@ export function createApp(
   let runDust = 0;
   /** 그중 금고에서 나온 몫 — 결과 보고서 먼지 칸 밑 작은 줄(9판) */
   let runVaultDust = 0;
+  let runScoreGot: ScoreWeaponId[] = []; // 이번 판에 최고 기록으로 들어온 점수 무기(결과 카드 소식)
   let dustCarry = 0; // 현장 조건 「야근」 먼지 배율의 소수 몫 — 다음 지급에 이어 붙인다
   let butterRoundNo = 0; // 버터바 챌린지 회차(0 = 챌린지 아님). 종료 시점엔 s.bonus가 이미 null이라 따로 든다
   let gameoverDelay = 0; // 결과 카드가 뜨기까지 남은 틱 — 그동안 캔버스만 그린다
@@ -416,6 +417,7 @@ export function createApp(
     runBuildings = 0;
     runDust = 0;
     runVaultDust = 0;
+    runScoreGot = [];
     dustCarry = 0;
     runHatBreaks = 0;
     runLoss = undefined;
@@ -865,7 +867,7 @@ export function createApp(
     void retryIap(); // 부팅 때 결제 준비가 실패했으면 상점을 열 때 다시 붙는다
     overlay.showShop({
       dust: save.dust, orbit: save.orbit, license: save.license, buildings: save.stats.buildings, loadout: save.loadout,
-      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks,
+      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks, best: save.bestArcade,
     }, ownedSet(), {
       ad: adPath(),
       adLeft: adOrbitLeft(save.adDay, kstDateKey(Date.now())),
@@ -1465,6 +1467,9 @@ export function createApp(
         save.butterBest[butterRoundNo] = Math.max(save.butterBest[butterRoundNo] ?? 0, sc);
       } else {
         save.bestArcade = Math.max(save.bestArcade, sc);
+        // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
+        const due = scoreWeaponsDue(save.owned, save.bestArcade);
+        if (due.length) { save.owned = [...save.owned, ...due]; runScoreGot = [...runScoreGot, ...due]; }
         save.week = rollWeek(save.week, Date.now());
         save.week.best = Math.max(save.week.best, sc);
         if (isBare(runKit)) save.bestBare = Math.max(save.bestBare, sc);
@@ -2048,6 +2053,13 @@ export function createApp(
     // 작전 판이면 다음 도장까지가 다음 목표다
     const opGoal = opRun ? SCREENS.ops.progress(opRun.id, opNow(s)) : '';
     const news = opGoal ? '' : runNews();
+    // 점수 무기 — 이번 판에 문턱을 넘었으면 그 소식이 먼저, 아니면 다음 문턱 7할을 넘긴 판에 남은 점수
+    const got = runScoreGot[runScoreGot.length - 1];
+    const nextW = nextScoreWeapon(save.owned);
+    const near = !runExempt && (s.mode === 'act1' || s.mode === 'act2') && !butterChallenge && nextW && s.score >= nextW.score * 0.7 ? nextW : null;
+    const scoreGoal = opGoal ? '' : got ? SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name)
+      : near && !news ? SCREENS.gameover.scoreWeaponNear(WEAPON_COPY[near.id].name, near.score - save.bestArcade) : '';
+    const scoreId = got ?? (scoreGoal ? near?.id : undefined);
     return {
       score: s.score - scoreBase,
       combo: s.peakCombo,   // 현재 콤보는 죽는 히트가 이미 끊었다 — 결과화면은 이번 판 최고치를 쓴다
@@ -2055,9 +2067,10 @@ export function createApp(
       dustGained: runDust,
       vaultDust: runVaultDust,
       zone: hudModeLabel(s.mode, s.chapter, s.act2Phase),
-      goal: opGoal || news || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
-      goalId: opGoal || news || !goalName ? undefined : goal?.id,
-      goalMissions: !!news,
+      goal: opGoal || scoreGoal || news || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
+      goalId: scoreGoal ? scoreId : opGoal || news || !goalName ? undefined : goal?.id,
+      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : undefined,
+      goalMissions: !scoreGoal && !!news,
       line,
       best,
       prevBest,
@@ -2181,6 +2194,9 @@ export function createApp(
           best,
           prevBest,
         });
+        // 엔딩엔 목표 줄이 없다 — 이번 판에 들어온 점수 무기는 쪽지로(100만은 클리어 판에서 넘기 쉽다)
+        const got = runScoreGot[runScoreGot.length - 1];
+        if (got) overlay.toast(SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
       }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS });
       return;

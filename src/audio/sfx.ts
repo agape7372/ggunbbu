@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'hitFlame' | 'hitFrost' | 'hitOnyx' | 'hitGold' | 'hitThunder' | 'hitCraneArm' | 'hitSumi' | 'hitDiamond'
-  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade'
+  | 'hitPhoenix' | 'hitTide' | 'hitVolt' | 'hitIcicle' | 'hitShade' | 'hitSwallow'
   | 'hit' | 'hitStrong' | 'whiff' | 'floorCollapse' | 'destroy' | 'gorogoro' | 'butterPop'
   | 'guardGround' | 'guardAir' | 'guardBreak' | 'gaugeWarn' | 'comboDrop'
   | 'jump' | 'land' | 'gaugeFull' | 'special'
@@ -768,6 +768,13 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playNoise(ctx, dest, t, 0.16, 0.22, { filterType: 'lowpass', freqStart: 900 * rate, freqEnd: 260 * rate });
     playOsc(ctx, dest, t + 0.06, 'triangle', 180, 0.16, 0.12, rate, { freqEnd: 720, attack: 0.03 });
     playOsc(ctx, dest, t, 'sine', 100, 0.14, 0.3, rate, { freqEnd: 44, attack: 0.004 });
+  },
+
+  // 제비 대검 — 높게 스치는 휙(밴드 통과 잡음이 위에서 아래로) + 끝에 마른 딱 하나
+  hitSwallow: (ctx, dest, t, rate) => {
+    playNoise(ctx, dest, t, 0.12, 0.2, { filterType: 'bandpass', freqStart: 5200 * rate, freqEnd: 1400 * rate });
+    playOsc(ctx, dest, t + 0.05, 'triangle', 1300, 0.05, 0.12, rate, { freqEnd: 2100, attack: 0.002 });
+    playOsc(ctx, dest, t, 'sine', 140, 0.1, 0.22, rate, { freqEnd: 70, attack: 0.003 });
   },
 
   // ── 명물 보스 ──

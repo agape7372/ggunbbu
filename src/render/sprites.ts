@@ -5,7 +5,7 @@
 
 import type {
   PlayerPose, FallingStack, BossState, Entity, Theme, Material, GimmickId,
-  FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId,
+  FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
 } from '../core/types';
 import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, JUICE_SYS } from '../config';
 import { PRESS, brushPath } from './ink';
@@ -563,7 +563,7 @@ function circle(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 // 종마다 칼날 모양·색만 다르고 쥐는 자세는 하나(포즈마다 weapon()의 great 좌표). 칼은 졸라맨 키의 절반을 넘는다 —
 // 가는 선 졸라맨이 굵은 칼날을 든 대비가 대검의 맛. 테두리는 몸 색(LINE)이 아니라 잉크: 칼은 따로 선 물건이다.
 type GreatShape = 'plain' | 'saw' | 'stripe' | 'beam' | 'block' | 'strand' | 'pane' | 'wave' | 'crystal' | 'bolt' | 'jag' | 'truss' | 'sumi' | 'royal'
-  | 'wing' | 'surf' | 'volt' | 'icicle' | 'smoke'; // 11-21 원소 다섯(불새 · 해일 · 고압선 · 고드름 · 그림자) — 레시피는 render/legend5/<무기 id>.ts
+  | 'wing' | 'surf' | 'volt' | 'icicle' | 'smoke' | 'link' | 'door' | 'fork'; // 점수 무기 셋(12-18) · 11-21 원소 다섯(불새 · 해일 · 고압선 · 고드름 · 그림자) — 레시피는 render/legend5/<무기 id>.ts
 export interface GreatLook {
   shape: GreatShape;
   blade: string;  // 칼날
@@ -572,7 +572,7 @@ export interface GreatLook {
   w: number;      // 칼날 반폭(논리 px)
   edge?: string;  // 붉은 날 선(흑철) · 보석(황금)
 }
-const GREAT_LOOK: Record<GreatswordId, GreatLook> = {
+const GREAT_LOOK: Record<GreatswordId | ScoreWeaponId, GreatLook> = {
   iron: { shape: 'plain', blade: '#B9B4A8', hi: '#EFECE3', guard: '#5C574E', w: 2.7 },
   saw: { shape: 'saw', blade: '#98A3AB', hi: '#E3E9ED', guard: '#3E4549', w: 2.6 },
   hazard: { shape: 'stripe', blade: PALETTE.YELLOW, hi: '#FFF0A0', guard: PALETTE.INK, w: 3 },
@@ -592,6 +592,10 @@ const GREAT_LOOK: Record<GreatswordId, GreatLook> = {
   volt: { shape: 'volt', blade: '#C8C832', hi: '#D7D866', guard: '#3E3E12', w: 2.8 },
   icicle: { shape: 'icicle', blade: '#4FC8F0', hi: '#C4E6F2', guard: '#1E4E60', w: 2.6 },
   shade: { shape: 'smoke', blade: '#9048E8', hi: '#B286F2', guard: PALETTE.INK, w: 3.2 },
+  // 점수 무기(무기 루프 12-18)
+  chain: { shape: 'link', blade: '#8E8A80', hi: '#D9D4C6', guard: '#4A4236', w: 2.8 },
+  safe: { shape: 'door', blade: '#2F6B4F', hi: '#9CC4AE', guard: '#B8913A', w: 3.6 },
+  swallow: { shape: 'fork', blade: '#3346B8', hi: '#8E9CE6', guard: PALETTE.INK, w: 2.6, edge: PALETTE.RED },
 };
 
 /** 대검이면 그 모양·색 — 베기 파편(effects)도 같은 색을 쓴다 */
@@ -884,6 +888,28 @@ function greatArc(c: CanvasRenderingContext2D, g: GreatLook): void {
         c.closePath();
         c.fillStyle = core;
         c.fill();
+      }
+      break;
+    case 'link': // 쇠사슬 — 먹 띠 위에 속 색 고리가 줄지어 걸린다(속 빈 테)
+      band(9, PALETTE.INK);
+      bristles(3, 8, 0.62);
+      c.strokeStyle = core;
+      c.lineWidth = 1.5;
+      for (const t of [0.08, 0.2, 0.32, 0.44, 0.56]) {
+        const [x, y] = arcAt(t, 0);
+        c.beginPath();
+        c.ellipse(x, y, 3.4 * smear(t) + 1, 2 * smear(t) + 0.8, t * 6, 0, Math.PI * 2);
+        c.stroke();
+      }
+      break;
+    case 'door': // 금고문 — 가장 두꺼운 먹 띠 + 속 색 띠에 네모 빗장 셋
+      band(14, PALETTE.INK);
+      bristles(3, 12, 0.66);
+      band(4, core, 24, 0.04, 0.5);
+      c.fillStyle = PALETTE.INK;
+      for (const t of [0.12, 0.3, 0.48]) {
+        const [x, y] = arcAt(t, 0);
+        c.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
       }
       break;
     default: // 무쇠 — 가장 넓은 붓, 군더더기 없음

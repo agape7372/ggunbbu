@@ -1,6 +1,8 @@
 // 메타 재화. 먼지(dust)=플레이 적립, 궤도(orbit)=광고·미션·상점.
 // DOM/core 없음. 지갑 객체는 호출측이 들고, 여기선 더하고 뺀다.
 
+import type { ScoreWeaponId } from '../core/types';
+
 export interface Wallet {
   dust: number;
   orbit: number;
@@ -72,6 +74,25 @@ export function nextDustGoal(
     if (!best || cost < best.cost) best = { id, cost };
   }
   return best && { ...best, short: Math.max(0, best.cost - dust) };
+}
+
+// ── 점수 무기(무기 루프 12-18) ──────────────────────────────
+/** 아케이드 최고 기록이 이 점수를 넘기면 그 대검이 들어온다. 팔지 않는다(먼지 값이 없다).
+ *  문턱 = 사용자 대역 실측(tmp/loop9 score-dist): p10 30만 · 중앙 44만 · 사람 봇 중앙 69만 · 최대 94만 → 30만 · 60만 · 100만 */
+export const SCORE_WEAPONS: readonly { id: ScoreWeaponId; score: number }[] = [
+  { id: 'chain', score: 300_000 },
+  { id: 'safe', score: 600_000 },
+  { id: 'swallow', score: 1_000_000 },
+];
+
+/** 최고 기록 best로 열렸는데 아직 없는 점수 무기 — 문턱 낮은 순 */
+export function scoreWeaponsDue(owned: readonly string[], best: number): ScoreWeaponId[] {
+  return SCORE_WEAPONS.filter((w) => best >= w.score && !owned.includes(w.id)).map((w) => w.id);
+}
+
+/** 아직 못 연 다음 점수 무기 */
+export function nextScoreWeapon(owned: readonly string[]): { id: ScoreWeaponId; score: number } | null {
+  return SCORE_WEAPONS.find((w) => !owned.includes(w.id)) ?? null;
 }
 
 // ── 철거 자격 (C4) ─────────────────────────────────────────────

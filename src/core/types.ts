@@ -336,7 +336,10 @@ export type WazaId = 'tenchi' | 'ageba' | 'mukjul' | 'dalmuri' | 'nakgwan' | 'ba
  * 장착 무기. 대미지는 전부 1이다 — 2막 체크포인트가 층 HP 합(=타격 수)이라 대미지를 바꾸면
  * 산술이 깨진다. 무기는 사거리·띄우기·필살 게이지 배율만 바꾼다(config WEAPON).
  */
-export type WeaponId = 'sword' | 'hammer' | 'crowbar' | 'grinder' | ToolId | GreatswordId;
+export type WeaponId = 'sword' | 'hammer' | 'crowbar' | 'grinder' | ToolId | GreatswordId | ScoreWeaponId;
+
+/** 점수 무기(무기 루프 12-18) — 상점에서 안 판다. 아케이드 최고 기록이 문턱을 넘으면 들어온다(meta/economy SCORE_WEAPONS) */
+export type ScoreWeaponId = 'chain' | 'safe' | 'swallow';
 
 /** 연장(11-20 다섯 → 맨홀 빼고 드릴 셋). 세 칸에 고유 규칙 하나씩(config WeaponSpec 선택 칸). 대미지 · 프레임은 같다 */
 export type ToolId = 'shovel' | 'pickaxe' | 'jackhammer' | 'pipe' | 'drill' | 'coredrill' | 'auger' | 'diadrill';
@@ -375,6 +378,8 @@ export interface JuiceEvent {
   chain?: boolean;
   /** hit · floorCollapse: 쥔 채 반복 타격(드릴류)이 갈아 낸 것 — 렌더가 먹 튐을 작게 · 흔들림을 덜 준다 */
   grind?: boolean;
+  /** hit · floorCollapse: 두 번 깎은 베기(해일 · 점수 무기 규칙) — core가 히트스톱을 JUICE_SYS.CUT2_HITSTOP 더 주고, 소리는 한 겹 얹는다(히트 확인) */
+  cut2?: boolean;
   /** stackDestroy: 받은 완파 점수(황금 destroyMul을 탄 값 · 자막이 그대로 쓴다) */
   pts?: number;
   /** supply: 상자에서 나온 것 */
@@ -481,6 +486,8 @@ export interface GameState {
   chainN: number;
   /** 베기가 건물에 마지막으로 닿은 틱(그림자 restBreak가 잰다 · 판 시작 = 쉰 채) */
   hitAt: number;
+  /** 가드로 건물을 튕긴 틱(쇠사슬 대검 counterTicks가 잰다 · 맞히면 −1e9로 되돌림) */
+  counterAt: number;
   /** 토코톤 버터바 사이클 진입 인덱스 — 히트스톱이 경계 틱을 삼켜도 소실 없게 (08-30 검증) */
   tokotonCycle: number;
   /** 작업 지시서 진행 (mode 'stage'일 때만) */

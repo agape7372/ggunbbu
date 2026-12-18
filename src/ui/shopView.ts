@@ -8,7 +8,7 @@ import './shop.css';
 import { WEAPON } from '../config';
 import {
   COSMETIC_ORBIT_COST, DUST_EXCHANGE, EXCHANGE_DAILY, MASK_DUST_COST, ORBIT_COSTS, ORBIT_PER_AD, WAZA_ORBIT_COST, WEAPON_DUST_COST,
-  examStatus, licenseTitle, nextDustGoal, nextExam,
+  SCORE_WEAPONS, examStatus, licenseTitle, nextDustGoal, nextExam,
 } from '../meta/economy';
 import type { Loadout, WeaponId } from '../meta/types';
 import { MASK_MAX, SAMPLE_MASK, wornMask, wornMaskId } from '../meta/mask';
@@ -17,7 +17,7 @@ import { FX_SLOTS, WEAPON_TIER, filledSlots } from '../meta/tier';
 import { FX_SLOT_COPY, TIER_COPY, WAZA_COPY, WEAPON_COPY } from '../content/world';
 import { SCREENS } from '../content/screens';
 import { skuById } from '../meta/catalog';
-import { DEFAULT_OWNED_IDS, GREATSWORD_IDS, LOOK_EARNED, WAZA_IDS, WEAPON_IDS, slotOf } from '../meta/loadout';
+import { DEFAULT_OWNED_IDS, GREATSWORD_IDS, LOOK_EARNED, SCORE_WEAPON_IDS, WAZA_IDS, WEAPON_IDS, slotOf } from '../meta/loadout';
 import { armFuses, lazyScenes, packHtml, stopScenes, resetPackTab, setPackTab, type PackView } from './packView';
 import { escapeHtml } from './html';
 import { ICON } from './icons';
@@ -37,18 +37,25 @@ interface Item {
   kind?: string;
   /** 파는 물건이 아니다 — 꾸러미 · 실적으로만 들어오고, 가진 뒤에만 보인다 */
   how?: string;
+  /** 점수 무기 — 아케이드 최고 기록이 이 점수를 넘기면 들어온다(팔지 않는다) */
+  rec?: number;
 }
 
 const GREAT = new Set<string>(GREATSWORD_IDS);
+const RECORD = new Set<string>(SCORE_WEAPON_IDS);
+const recOf = (id: string): number | undefined => SCORE_WEAPONS.find((w) => w.id === id)?.score;
+/** 30만 점 · 100만 점 — 점수 문턱은 만 단위(「만점」으로 붙여 쓰면 가득 찬 점수로 읽힌다). 만 아래는 그대로 */
+const man = (n: number): string => (n >= 10_000 ? `${fmt(Math.floor(n / 10_000))}만 점` : `${fmt(n)}점`);
 
 /** 무기 서른하나 — 대검은 이름표가 「대검」이라 이름은 앞말만 */
 const WEAPONS: readonly Item[] = WEAPON_IDS.map((id) => ({
   id,
   slot: 'weapon',
-  kind: GREAT.has(id) ? '대검' : '무기',
+  kind: GREAT.has(id) || RECORD.has(id) ? '대검' : '무기',
   name: WEAPON_COPY[id].name.replace(/ 대검$/, ''),
   cost: WEAPON_DUST_COST[id] ?? 0,
   pay: 'dust',
+  rec: recOf(id),
 }));
 
 const WAZA: readonly Item[] = WAZA_IDS.map((id) => ({
@@ -120,6 +127,8 @@ export interface ShopInv {
   maskId?: string;
   /** 새로 그릴 수 있는 마스크 수 */
   blanks?: number;
+  /** 아케이드 최고 기록 — 점수 무기까지 남은 점수 */
+  best?: number;
 }
 
 export interface ShopHandlers {
@@ -182,7 +191,7 @@ export function paintShop(
   selecting = false;
   const l = inv.loadout;
   const has = (id: string): boolean => owned.has(id) || DEFAULT_OWNED_IDS.includes(id);
-  const stateOf = (it: Item): CardState => cardState(has(it.id), inv[it.pay], it.cost);
+  const stateOf = (it: Item): CardState => (it.rec && !has(it.id) ? 'short' : cardState(has(it.id), inv[it.pay], it.cost));
   const goal = nextDustGoal([...owned], inv.dust);
   if (!picked) picked = (goal && WEAPONS.some((w) => w.id === goal.id) ? goal.id : l.weapon) as WeaponId;
 
@@ -198,8 +207,9 @@ export function paintShop(
   const hero = (): string => heroHtml(WEAPONS.find((w) => w.id === picked) ?? WEAPONS[0], stateOf, inv, fresh, takeMain, goal?.id ?? null);
   const rack = (items: readonly Item[], from: number): string =>
     items.map((it, i) => rackCell(it, stateOf(it), it.id === picked, l.weapon === it.id, fresh === it.id, inv, from + i)).join('');
-  const tools = WEAPONS.filter((w) => !GREAT.has(w.id));
+  const tools = WEAPONS.filter((w) => !GREAT.has(w.id) && !RECORD.has(w.id));
   const greats = WEAPONS.filter((w) => GREAT.has(w.id));
+  const records = WEAPONS.filter((w) => RECORD.has(w.id));
 
   /** 그림 칸 하나(필살 · 마스크 · 꾸미기) */
   const cell = (it: Item, art: string, wide = false): string => {
@@ -277,6 +287,8 @@ export function paintShop(
     <div class="sh-rack tools">${rack(tools, 0)}</div>
     <h3 class="sh-grp">대검</h3>
     <div class="sh-rack">${rack(greats, tools.length)}</div>
+    <h3 class="sh-grp">기록 대검 <small>아케이드 최고 기록</small></h3>
+    <div class="sh-rack">${rack(records, tools.length + greats.length)}</div>
     <h3 class="sh-grp">필살 <small>궤도조각</small></h3>
     <div class="sh-grid">${waza()}</div>
     ${earn}
@@ -384,7 +396,7 @@ function heroHtml(
   const l = inv.loadout;
   const on = l.weapon === it.id;
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '<b>기본</b>' : `<b>${fmt(it.cost)}</b> 먼지`;
+  const price = base ? '<b>기본</b>' : it.rec ? `최고 기록 <b>${man(it.rec)}</b>` : `<b>${fmt(it.cost)}</b> 먼지`;
   const note = st === 'owned' && !on && !base
     ? ownStamp(fresh === it.id, 'sh-own')
     : goal === it.id && st !== 'owned' ? '<span class="sh-goal">다음 목표</span>' : '';
@@ -419,13 +431,13 @@ function heroHtml(
 /** 칼꽂이 칸 — 고르는 단추. 살 수 있음 = 받침 획 · 모자람 = 옅은 먹 + 「N 더」 쪽지 · 보유 · 장착 = 먹 도장 */
 function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boolean, inv: ShopInv, i: number): string {
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '기본' : fmt(it.cost);
+  const price = base ? '기본' : it.rec ? man(it.rec) : fmt(it.cost);
   const badge = on ? '<span class="sh-stampw sh-badge"><span class="seal ink"><small>장착</small></span></span>'
     : st === 'owned' && !base ? ownStamp(fresh, 'sh-badge') : '';
-  const more = st === 'short' ? `<span class="tag sh-more">${fmt(it.cost - inv.dust)} 더</span>` : '';
+  const more = st === 'short' && !it.rec ? `<span class="tag sh-more">${fmt(it.cost - inv.dust)} 더</span>` : '';
   const stand = st === 'ok' ? '<svg class="sh-stand" viewBox="0 0 60 10" aria-hidden="true"><path d="M1 3 Q30 0 59 4 L58 8 Q30 10 2 7 Z"/></svg>' : '';
   const ring = sel ? '<svg class="sh-ring" viewBox="0 0 80 104" aria-hidden="true"><path d="M40 4 C70 2 80 30 76 60 C72 92 40 104 20 96 C2 88 0 50 8 28 C14 12 28 6 44 6"/></svg>' : '';
-  const say = on ? '장착 중' : st === 'owned' ? '보유' : st === 'ok' ? `${price} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
+  const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `최고 기록 ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${price} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
   const tier = WEAPON_TIER[it.id as WeaponId];
   const ghost = tier === 'rare' ? swordSvg(it.id, 'sh-pic sh-gh') : '';
   const flash = tier === 'legend' ? '<svg class="sw sh-cflash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="y" d="M0 100 Q50 56 100 0 Q54 74 0 100 Z"/></svg>' : '';
@@ -442,6 +454,10 @@ function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) =
   if (on) return '<span class="seal ink sh-on"><b>장착 중</b></span>';
   if (st === 'owned') {
     return `<button type="button" class="stroke s3 sh-act" data-equip-slot="${it.slot}" data-equip-id="${it.id}"><b>장착</b></button>`;
+  }
+  if (it.rec) {
+    const left = Math.max(0, it.rec - (inv.best ?? 0));
+    return `<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>${man(left >= 10_000 ? Math.ceil(left / 10_000) * 10_000 : left)} 더</span></button>`;
   }
   const word = it.pay === 'dust' ? '먼지' : '궤도조각';
   if (st === 'ok') {

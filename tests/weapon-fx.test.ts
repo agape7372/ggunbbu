@@ -4,13 +4,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeState } from '../src/core/sim';
 import type { GameState, JuiceEvent, JuiceKind, WazaId, WeaponId } from '../src/core/types';
-import { GREATSWORD_IDS, WAZA_IDS, WEAPON_IDS } from '../src/meta/loadout';
+import { GREATSWORD_IDS, SCORE_WEAPON_IDS, WAZA_IDS, WEAPON_IDS } from '../src/meta/loadout';
 import { bladeReact, drawBladeFx, pool, resetBladeFx, updateBladeFx, weaponAlong, weaponBloom, type Bit } from '../src/render/bladeFx';
 import { TOOL_RECIPES, liveBits, setFxMask } from '../src/render/weaponFx';
 import { drawWazaShot } from '../src/render/wazaShow';
 
 /** 연장 열둘(철거칼 · 오함마 · 빠루 · 그라인더 + 11-20 일곱 + 다이아 드릴) — 대검이 아닌 무기 */
-const TOOL_IDS: readonly WeaponId[] = WEAPON_IDS.filter((w) => !(GREATSWORD_IDS as readonly string[]).includes(w));
+const TOOL_IDS: readonly WeaponId[] = WEAPON_IDS.filter((w) => !(GREATSWORD_IDS as readonly string[]).includes(w) && !(SCORE_WEAPON_IDS as readonly string[]).includes(w)); // 점수 무기는 대검 레시피
 const STRIKES = ['hit', 'floorCollapse', 'stackDestroy', 'slash'] as const;
 const MOMENTS = ['special', 'gaugeFull', 'comboBreak', 'pinEscape'] as const;
 /** 한 이벤트가 새로 뿌리는 조각 상한 — 평타 10 · 층 깨기 24 · 완파·필살 48 */

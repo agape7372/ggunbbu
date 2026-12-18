@@ -17,6 +17,7 @@ const COMBO_DROP_COVER: ReadonlySet<JuiceKind> = new Set([
 export const GREAT_OWN: Partial<Record<WeaponId, SfxName>> = {
   flame: 'hitFlame', frost: 'hitFrost', onyx: 'hitOnyx', gold: 'hitGold', thunder: 'hitThunder', crane: 'hitCraneArm', brush: 'hitSumi',
   phoenix: 'hitPhoenix', tide: 'hitTide', volt: 'hitVolt', icicle: 'hitIcicle', shade: 'hitShade',
+  swallow: 'hitSwallow',
 };
 /** 연장 전설의 제 소리 — 대검 전설(GREAT_OWN)과 같이 타격마다 · 층 깨기 · 완파 붕괴음 위에 얹는다 */
 export const TOOL_OWN: Partial<Record<WeaponId, SfxName>> = { diadrill: 'hitDiamond' };
@@ -24,7 +25,7 @@ export const TOOL_OWN: Partial<Record<WeaponId, SfxName>> = { diadrill: 'hitDiam
 const WEAPON_HIT: Partial<Record<WeaponId, SfxName>> = {
   hammer: 'hitHammer', crowbar: 'hitBar', grinder: 'hitGrind',
   shovel: 'hitLow', pickaxe: 'hitStrong', jackhammer: 'hitGrind', pipe: 'hitBar', drill: 'hitTick', coredrill: 'hitGrind', auger: 'hitLow',
-  iron: 'hitStrong', saw: 'hitGrind', hazard: 'hitBar', beam: 'hitHammer', brick: 'hitHammer', rod: 'hitBar', glass: 'hitTick', ...GREAT_OWN, ...TOOL_OWN,
+  iron: 'hitStrong', saw: 'hitGrind', hazard: 'hitBar', beam: 'hitHammer', brick: 'hitHammer', rod: 'hitBar', glass: 'hitTick', chain: 'hitBar', safe: 'hitStrong', ...GREAT_OWN, ...TOOL_OWN,
 };
 
 /** 기본 타격 3변형(중음·저음·노이즈 비중) — 라운드로빈으로 반복 피로를 던다 */
@@ -125,6 +126,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       if (e.mat === 'bell') return ['bellClang']; // 종은 안 깎인다 — 깡
       if (!e.mat && s.boss?.pattern === 'rabbits') return ['cancel'];
       const own = WEAPON_HIT[s.weapon];
+      // 두 번 깎은 베기 — 제 타격음 밑에 묵직한 한 겹(히트 확인 · 12-18)
+      if (e.cut2) return [own ?? 'hitStrong', own === 'hitStrong' ? 'hitBar' : 'hitStrong'];
       // 금고 층(맞고 남은 층 = 맨 아래) — 제 타격음 위에 쇠 울림을 얹는다(9판 히트 확인)
       if (s.stack?.floors[0]?.vault) return [own ?? 'hitStrong', 'hitBar'];
       if (own) return [own];

@@ -106,6 +106,8 @@ export interface GameOverView {
   goal: string;
   /** 다음 목표가 무기·마스크면 그 id(칼 그림) */
   goalId?: string;
+  /** 목표 줄 라벨 — 없으면 「다음 목표」(이미 얻은 소식이면 「새 대검」) */
+  goalTag?: string;
   /** 다음 목표가 미션 탭에 있다 — 옆 도장이 미션으로 간다 */
   goalMissions?: boolean;
   line: string;
@@ -1200,6 +1202,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   interface RpOpts {
     goal?: string;
     goalId?: string;
+    goalTag?: string;
     mode: string;
     /** 귀퉁이 먹 도장 글. grade = 등급 글자(S · A · B — 본문 굵게) */
     stamp?: string;
@@ -1213,7 +1216,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   function paintRp(name: OverlayScreen, o: RpOpts): HTMLElement {
     const el = screenEl(name) as HTMLElement;
     const goal = o.goal
-      ? `<span class="rp-goal">${lb(SCREENS.gameover.nextTag)}${o.goalId ? swordSvg(o.goalId) : ''}<span class="t">${escapeHtml(o.goal)}</span></span>`
+      ? `<span class="rp-goal">${lb(o.goalTag ?? SCREENS.gameover.nextTag)}${o.goalId ? swordSvg(o.goalId) : ''}<span class="t">${escapeHtml(o.goal)}</span></span>`
       : '';
     const tab = o.tab ? `<button type="button" class="rk rp-go" data-act="${o.tab.act}">${o.tab.label}</button>` : '';
     const next = goal || tab ? `<div class="rp-next">${goal}${tab}</div>` : '';
@@ -1300,6 +1303,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         paintRp('gameover', {
           goal: v.goal,
           goalId: v.goalId,
+          goalTag: v.goalTag,
           mode: v.mode,
           stamp: v.best ? g.stampBest : g.stamp,
           tab: v.goalMissions ? { act: 'go-missions', label: SCREENS.tabs.missions } : { act: 'go-shop', label: SCREENS.tabs.shop },

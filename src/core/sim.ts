@@ -8,7 +8,7 @@ import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carr
 import { stackPhysics, stepStack, damageStack } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spawner';
-import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
+import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
 import { absorbWithHat, onBuildingDown, openVault } from './items';
@@ -60,6 +60,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     pinDowns: 0,
     chainN: 0,
     hitAt: -1e9,
+    counterAt: -1e9,
     tokotonCycle: 0,
     stage: null,
     lm: null,
@@ -229,8 +230,10 @@ export function advance(s: GameState, input: InputFrame): void {
   // ★08-30: 렌더러가 s.hitstop을 쓰던 역방향 오염(P0-5)을 제거하고 core가 직접 주입한다.
   // 헤드리스 테스트와 브라우저가 같은 시뮬을 돌게 하는 조건 — 렌더는 읽기 전용.
   for (let i = evStart; i < s.events.length; i++) {
-    const spec = JUICE[s.events[i].kind];
-    if (spec && spec.hitstop > s.hitstop) s.hitstop = spec.hitstop;
+    const e = s.events[i];
+    const spec = JUICE[e.kind];
+    const stop = spec ? spec.hitstop + (e.cut2 ? JUICE_SYS.CUT2_HITSTOP : 0) : 0;
+    if (stop > s.hitstop) s.hitstop = stop;
   }
 
   // 최고 콤보 갱신. breakCombo 쪽에도 같은 캡처가 있다 — 한 틱 안에서 올랐다가 끊기는

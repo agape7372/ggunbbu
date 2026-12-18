@@ -856,6 +856,18 @@ export function drawWeaponBit(ctx: CanvasRenderingContext2D, p: Bit, py: number)
       ctx.fillStyle = p.c1;
       const h = s * (p.v || 1); // v = 세로 배율(빠진 원기둥 · 벽돌 조각)
       ctx.beginPath();
+      if (p.a === 5) {
+        // 쇠사슬 고리(점수 무기) — 속 빈 타원. 테 굵기는 크기와 함께 준다
+        const rw = Math.max(0.8, s * 0.22);
+        ctx.ellipse(0, 0, s / 2, h / 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, Math.max(0.4, s / 2 - rw), Math.max(0.4, h / 2 - rw), 0, 0, Math.PI * 2, true);
+        ctx.fill('evenodd');
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
       if (p.a === 4) {
         // 마름모(다이아 드릴 파편)
         ctx.moveTo(0, -h / 2);

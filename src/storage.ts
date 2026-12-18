@@ -9,7 +9,7 @@ import { PAID_MAX, REGULAR_STEPS, SKU_IDS, skuById, validateRegular, type PaidLi
 import { emptyOffers, validateOffers, type Offers } from './meta/offers';
 import { emptySeason, validateSeason, type Season } from './meta/season';
 import { ROOKIE, dayKey, validateAttend, validateSalary, validateWage, type Attend, type Salary, type Wage } from './meta/progress';
-import { LICENSE_EXAMS, type DayCount } from './meta/economy';
+import { LICENSE_EXAMS, scoreWeaponsDue, type DayCount } from './meta/economy';
 import { emptyMask, isMaskArt, loadMaskBook } from './meta/mask';
 import type { MaskEntry } from './meta/types';
 import { isOpGrade, isOpId, type OpGrade, type OpId } from './meta/ops';
@@ -202,6 +202,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
   // 마이그레이션 후 필드 검증이 살릴 수 있는 만큼 살린다(clamp — 버리지 않는다).
   const data = migrate(raw);
   const owned = sanitizeOwned(data.owned); // BL-13: 카탈로그 교집합
+  owned.push(...scoreWeaponsDue(owned, num(data.bestArcade, 0, 99_999_999))); // 점수 무기 — 이미 넘긴 기록은 불러올 때 소급
   // 깨진 그림은 빈 판으로 — 장착·소유는 그대로
   const book = loadMaskBook(data.masks, data.maskId, isMaskArt(data.maskArt) ? data.maskArt : emptyMask(), owned.includes('mask'));
   let loadout = enforceOwnedLoadout(validateLoadout(data.loadout), owned);

@@ -110,9 +110,14 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
   const mat = stack.floors.length > 0 ? stack.floors[0].mat : 'weak';
   const yHit = stack.y;
   const f0 = stack.floors[0];
-  const res = damageStack(stack, lane, lo, hi, hitDamage(s));
+  const dmg = hitDamage(s);
+  const hp0 = f0?.segs[0].hp ?? 0;
+  const res = damageStack(stack, lane, lo, hi, dmg);
   if (res === 'miss') return false;
   s.hitAt = s.tick;
+  // 정말 두 번 깎였나 — 체력 1 층 · 종(안 깎임)에선 한 번과 같다. 그땐 히트 확인도 없고 쇠사슬 반격도 남는다
+  const cut2 = dmg === 2 && mat !== 'bell' && hp0 >= 2;
+  if (dmg !== 2 || cut2) s.counterAt = -1e9; // 쇠사슬 대검 — 튕긴 뒤 「첫」 베기만
 
   // 종은 세게 밀린다(저글링) · 바람탑 들숨은 두 배 — 아케이드 재질은 배율 1.
   // 쥔 채 반복 타격(드릴류)은 밀지 않고 드릴이 박혀 끌어내린다(WeaponSpec.holdPull · 명물 포함 · 2막 빼고): 쥐고만 있으면 건물이 금방 내려와 깔린다(tests/weapons.test.ts)
@@ -140,6 +145,7 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
       ...(stack.floors.length === 0 ? { last: true } : {}),
       ...(chain ? { chain: true } : {}),
       ...(grind ? { grind: true } : {}),
+      ...(cut2 ? { cut2: true } : {}),
     });
     registerHit(s, { scoreBonus: SCORE.FLOOR_BONUS, collapse: true });
     spawnFloorDebris(s, yHit);
@@ -147,7 +153,7 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
       destroyStack(s);
     } else if (chain) chainHit(s, stack);
   } else {
-    s.events.push({ kind: 'hit', lane, y: yHit, mat, combo: nextCombo(s), ...(grind ? { grind: true } : {}) });
+    s.events.push({ kind: 'hit', lane, y: yHit, mat, combo: nextCombo(s), ...(grind ? { grind: true } : {}), ...(cut2 ? { cut2: true } : {}) });
     registerHit(s);
   }
   return true;
@@ -159,6 +165,10 @@ function hitDamage(s: GameState): number {
   const w = WEAPON[s.weapon];
   if (!arcadeRule(s)) return 1;
   if (w.restBreak !== undefined && s.tick - s.hitAt > w.restBreak) return 1e9;
+  if (w.counterTicks !== undefined && s.tick - s.counterAt <= w.counterTicks) return 2;
+  const f0 = s.stack?.floors[0];
+  if (w.hardDouble && f0 && (f0.mat === 'hard' || f0.vault)) return 2;
+  if (w.airDouble && s.player.y > 0) return 2;
   return w.comboDouble && (s.combo + 1) % w.comboDouble === 0 ? 2 : 1;
 }
 
@@ -242,6 +252,7 @@ export function tryGuardBounce(
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
       guardBounced(s, true); // [정본] 지면 가드 = 콤보 단절(삽 keepCombo는 몫만큼 남는다)
       s.events.push({ kind: 'guardBounce', y: stack.y });
+      s.counterAt = s.tick;
       return true;
     }
   } else {
@@ -257,6 +268,7 @@ export function tryGuardBounce(
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
       guardBounced(s, false); // [정본] 점프 가드 = 콤보 유지
       s.events.push({ kind: 'guardAirBounce', y: stack.y });
+      s.counterAt = s.tick;
       return true;
     }
   }

@@ -57,6 +57,10 @@ export const SCREENS = {
     /** 다음 목표 한 줄 — 가장 싼 미보유 먼지 구매품 */
     nextGoal: (name: string, short: number) => (short > 0 ? `${name}까지 먼지 ${short}` : `${name} 살 먼지가 모였다`),
     nextTag: '다음 목표',
+    /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
+    scoreWeaponTag: '새 대검',
+    scoreWeaponGot: (name: string) => `${name} 획득 · 최고 기록 달성`,
+    scoreWeaponNear: (name: string, n: number) => `${name}까지 ${n.toLocaleString('ko-KR')}점`,
     /** 신기록이 아닌 판 — 점수 옆에 최고 기록까지 모자란 점수 */
     toBest: (n: number) => `최고 기록까지 ${n.toLocaleString('ko-KR')}`,
     /** 지난주의 나(9판) — 지난주 최고가 최고 기록보다 가까울 때 그 자리에 */

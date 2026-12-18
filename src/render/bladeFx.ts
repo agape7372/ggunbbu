@@ -29,6 +29,7 @@ import { tide } from './legend5/tide';
 import { volt } from './legend5/volt';
 import { icicle } from './legend5/icicle';
 import { shade } from './legend5/shade';
+import { swallow } from './legend5/swallow';
 
 /** 먹 조각: stroke 곧은 붓 획 · sweep 호 붓 획 · zig 꺾은 획(철골 · 지그재그 · 얼음 금) · dots 리벳 점 줄 · spat 먹 튐 · drop 먹 방울(땅에 닿으면 번짐) ·
  *  dust 마른 가루 · leaf 금박
@@ -489,6 +490,16 @@ function bricks(x: number, y: number, n: number, size: number, c: string, spd = 
     put('pix', x + sgn() * 10, y + sgn() * 4, {
       ...vel(-Math.PI / 2 + sgn() * 1.25, spd * (0.45 + n01() * 0.7)), g: 1100,
       life: 0.62 + n01() * 0.25, size: size * (0.8 + n01() * 0.4), v: 0.55, rot: n01() * TAU, spin: sgn() * 8, c1: i % 3 === 2 ? INK : c, bounce: 1,
+    });
+  }
+}
+
+/** 쇠사슬 고리 — 속 빈 둥근 고리(세로로 긴)가 돌며 튀어 떨어져 한 번 튄다. 색 = 포인트 색 + 먹 테(셋에 하나 먹) */
+function links(x: number, y: number, n: number, size: number, c: string, spd = 260): void {
+  for (let i = 0; i < n; i++) {
+    put('pix', x + sgn() * 8, y + sgn() * 4, {
+      ...vel(-Math.PI / 2 + sgn() * 1.3, spd * (0.45 + n01() * 0.7)), g: 1100,
+      life: 0.6 + n01() * 0.25, size: size * (0.85 + n01() * 0.3), v: 1.5, a: 5, rot: n01() * TAU, spin: sgn() * 9, c1: i % 3 === 2 ? INK : c, bounce: 1,
     });
   }
 }
@@ -1371,6 +1382,77 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   volt,
   icicle,
   smoke: shade,
+  // 점수 무기(무기 루프 12-18) — 쇠사슬 고리 · 금고문 빗장과 다이얼 · 제비(전설, legend5/swallow.ts)
+  link: {
+    trail: { w: 10, dry: 0.35 },
+    hit(x, y, k, c) {
+      links(x, y, N(3, k), 7, c);
+      spat(x, y, 8 * k, -Math.PI / 2, INK, '', 0.14, 4);
+    },
+    floor(x, y, k, c) {
+      links(x, y, N(5, k), 8, c, 300);
+      dust(x, y + 4, 14, c, 0.42, 36, 10);
+    },
+    destroy(x, y, k, c) {
+      links(x, y, N(10, k), 9, c, 360);
+      dust(x, y + 6, 26, INK, 0.55, 46, 14);
+      later(0.08, () => links(x, y - 20, N(4, k), 7, c, 220));
+    },
+    whiff(x, y, c) {
+      links(x, y, 1, 6, c, 140);
+    },
+    // 필살 — 큰 획을 따라 고리가 차례로 튀어 떨어진다
+    waza: {
+      along(pts, k, c, dur) {
+        walk(pts, k, dur, 6, (s, i) => {
+          links(s.x, s.y, 2, 7, c, 230);
+          if (i % 2 === 0) dust(s.x, s.y + 2, 9, c, 0.36, 28, 7);
+        });
+      },
+      bloom(x, y, _ang, k, c) {
+        scaled(x, y, k, () => {
+          links(x, y, 10, 9, c, 360);
+          dust(x, y + 6, 26, INK, 0.55, 46, 14);
+        });
+      },
+    },
+  },
+  door: {
+    trail: { w: 15, dry: 0.1 },
+    hit(x, y, k, c) {
+      bricks(x, y, N(2, k), 5, c);
+      put('ring', x, y, { life: 0.3, size: 8, v: 3, a: 0.8, sw: 1, rot: n01() * TAU, c1: INK, c2: c });
+    },
+    floor(x, y, k, c) {
+      bricks(x, y, N(4, k), 7, c, 300);
+      put('ring', x, y, { life: 0.36, size: 12, v: 3.6, a: 1, sw: 1, rot: n01() * TAU, c1: INK, c2: c });
+      dust(x, y + 4, 14, c, 0.42, 36, 10);
+    },
+    destroy(x, y, k, c) {
+      bricks(x, y, N(8, k), 8, c, 340);
+      put('ring', x, y, { life: 0.46, size: 16, v: 4.4, a: 1.4, sw: 1, rot: n01() * TAU, c1: INK, c2: c });
+      dust(x, y + 6, 26, INK, 0.55, 46, 14);
+    },
+    whiff(x, y, c) {
+      dust(x, y, 5, c, 0.26, 20, 5);
+    },
+    // 필살 — 큰 획을 따라 빗장 토막이 떨어지고 셋에 하나 다이얼 고리가 돈다
+    waza: {
+      along(pts, k, c, dur) {
+        walk(pts, k, dur, 6, (s, i) => {
+          bricks(s.x, s.y, 2, 6, c, 230);
+          if (i % 3 === 0) put('ring', s.x, s.y, { life: 0.34, size: 10 * k, v: 3.4, a: 1, sw: 1, rot: n01() * TAU, c1: INK, c2: c });
+        });
+      },
+      bloom(x, y, _ang, k, c) {
+        scaled(x, y, k, () => {
+          bricks(x, y, 8, 8, c, 340);
+          put('ring', x, y, { life: 0.46, size: 16, v: 4.4, a: 1.4, sw: 1, rot: n01() * TAU, c1: INK, c2: c });
+        });
+      },
+    },
+  },
+  fork: swallow,
 };
 
 const inkOf = (w: WeaponId): string => (WEAPON_INK as Record<string, string>)[w] ?? PALETTE.YELLOW_DEEP;

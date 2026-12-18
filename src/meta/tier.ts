@@ -15,6 +15,7 @@ export const WEAPON_TIER: Readonly<Record<WeaponId, Tier>> = {
   iron: 'rare', brick: 'rare', saw: 'rare', hazard: 'rare', rod: 'rare', beam: 'rare', glass: 'rare',
   flame: 'legend', frost: 'legend', thunder: 'legend', onyx: 'legend', crane: 'legend', brush: 'legend', gold: 'legend',
   phoenix: 'legend', tide: 'legend', volt: 'legend', icicle: 'legend', shade: 'legend',
+  chain: 'rare', safe: 'rare', swallow: 'legend', // 점수 무기
 };
 
 export type FxSlot = 'hit' | 'shard' | 'trail' | 'aura' | 'tint';
