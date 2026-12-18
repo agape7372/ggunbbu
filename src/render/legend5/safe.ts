@@ -35,8 +35,8 @@ function door(x: number, y: number, H: number, W: number, bolts: number, c: stri
   const bot = y + H * 0.12;
   const lean = sgn() * W * 0.08;
   // 판 — 위에서 아래로 빨리(2프레임) 그어 버틴다. 먹 판이 조금 넓고 비취 몸이 그 안에
-  bent([x + lean, top, x, bot], W, '', { pr: 2, dry: 0.18, gr: 0.05, life: life * 0.8, fd: 0.55, fe: 2 });
-  later(1 / 60, () => bent([x + lean, top + W * 0.2, x, bot - 2], W * 0.74, '', { body: c, pr: 2, dry: 0.22, gr: 0.06, life, fd: 0.55, fe: 2 }));
+  bent([x + lean, top, x, bot], W, '', { pr: 2, dry: 0.04, gr: 0.05, life: life * 0.8, fd: 0.55, fe: 2 });
+  later(1 / 60, () => bent([x + lean, top + W * 0.2, x, bot - 2], W * 0.74, '', { body: c, pr: 2, dry: 0.06, gr: 0.06, life, fd: 0.55, fe: 2 }));
   later(2 / 60, () => bent([x + lean + W * 0.3, top + W * 0.3, x + W * 0.3, bot - W * 0.2], Math.max(2, W * 0.12), '', { body: liteOf(c), pr: 2, dry: 0.2, gr: 0.08, life: life * 0.85 }));
   // 받침 — 판이 닿은 자리에 가로 먹 획(내리찍은 무게)
   later(2 / 60, () => bent([x - W * 1.3, bot + 2, x + W * 1.3, bot + 4], Math.max(3, W * 0.22), '', { pr: 3, dry: 0.5, gr: 0.08, life: life * 0.6 }));

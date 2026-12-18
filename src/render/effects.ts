@@ -9,7 +9,7 @@
 // 월드에 안 붙고 화면에 붙어 따라온다. 화면에 붙는 파티클은 없다(필살 그림은 wazaShow가 맡는다).
 
 import type { FallingStack, GameState, ItemId, JuiceEvent, WeaponId } from '../core/types';
-import { DEBRIS, JUICE, JUICE_SYS, PALETTE, SLASH_INK, TICK, VIEW, WEAPON_INK, WEAPON_LITE } from '../config';
+import { DEBRIS, JUICE, JUICE_SYS, PALETTE, RECORD_LITE, SLASH_INK, TICK, VIEW, WEAPON_INK, WEAPON_LITE } from '../config';
 import { drawAsset } from './assets';
 import { bladeReact, resetBladeFx, tierK, updateBladeFx } from './bladeFx';
 import { stackScale } from './feel';
@@ -101,7 +101,8 @@ export function setSlashColor(c: string): void {
 }
 
 /** 전설 — 맞은 자리 · 완파를 먹과 시그니처 색을 머금은 붓으로 제 붓놀림만 긋는다(bladeFx · weaponFx). 공통 먹 튐 · 색 속을 얹으면 「먹 안에 색」으로 돌아간다 */
-const isLegend = (w: WeaponId): boolean => w in WEAPON_LITE;
+// 기록 대검(RECORD_LITE)도 제 붓놀림(bladeFx own)이 공통 먹 튐을 대신한다 — 등급은 아니다
+const isLegend = (w: WeaponId): boolean => w in WEAPON_LITE || w in RECORD_LITE;
 
 /** 무기의 포인트 색 — 벤 순간 먹 튐 속 · 큰 엔소 속. 철거칼은 칼빛 설정 색 */
 export function pointInk(w: WeaponId): string {

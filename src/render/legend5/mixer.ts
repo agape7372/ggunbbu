@@ -92,7 +92,7 @@ export const mixer: Recipe = {
     const q = Math.sqrt(Math.min(k, 1.5));
     drum(x, y - 20 * q, 82 * q, 1.25, 18, c, 0.62);
     const side = sgn() > 0 ? 1 : -1;
-    later(0.12, () => pour(x + side * 48 * q, y - 40 * q, 13, c));
+    later(0.1, () => pour(x + side * 48 * q, y - 40 * q, 19, c));
     later(0.2, () => drum(x - side * 56 * q, y - 64 * q, 30 * q, 1.3, 8, c, 0.46));
   },
   whiff(x, y, c) {

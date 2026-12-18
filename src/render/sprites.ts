@@ -7,7 +7,7 @@ import type {
   PlayerPose, FallingStack, BossState, Entity, Theme, Material, GimmickId,
   FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
 } from '../core/types';
-import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, JUICE_SYS } from '../config';
+import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, RECORD_LITE, JUICE_SYS } from '../config';
 import { PRESS, brushPath } from './ink';
 import { drawAsset, drawAssetHalo, hasAsset } from './assets';
 import { drawHalo, haloFor } from './halo';
@@ -944,7 +944,7 @@ function greatArc(c: CanvasRenderingContext2D, g: GreatLook): void {
 function slashArc(c: CanvasRenderingContext2D): void {
   const g = greatLook(playerWeapon);
   // 전설 여덟(WEAPON_LITE 키) — 먹 색 자체가 시그니처 색이고 속 띠를 심지 않는다. 대검 칼길은 bladeFx swing이 그 칼의 붓놀림으로 긋고, 다이아 드릴은 시그니처 색 한 획
-  const legend = playerWeapon in WEAPON_LITE;
+  const legend = playerWeapon in WEAPON_LITE || playerWeapon in RECORD_LITE; // 기록 대검도 칼길은 제 swing이 긋는다
   if (g) {
     if (!legend) greatArc(c, g);
     return;
