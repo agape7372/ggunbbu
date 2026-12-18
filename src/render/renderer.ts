@@ -111,7 +111,8 @@ let releasing: Prelude | null = null;
 
 // 팝업은 월드 좌표로 저장하고 그릴 때 카메라를 한 번 적용한다(BL-09)
 /** 글자 팝업(먹 붓글씨) — px = 글자 크기, life = 처음 틱(등장 · 버티기 · 오그라듦을 나이로 잰다), rot = 기울기 */
-interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number }
+/** follow = 이 건물 지붕을 따라간다(금고 · 9판 — 깨진 뒤 남은 건물이 튀어 올라 제자리 글을 덮었다) */
+interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack }
 const popups: Popup[] = [];
 
 let popupSeed = 0;
@@ -417,7 +418,8 @@ function react(s: GameState, e: JuiceEvent): void {
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? vaultPopY(s) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
+      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
+      ...(e.kind === 'vault' && s.stack ? { follow: s.stack } : {}),
       ticks: 40,
       life: 40,
       px: JUICE_SYS.ONOMATO_PX * (supply ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
@@ -427,9 +429,8 @@ function react(s: GameState, e: JuiceEvent): void {
 }
 
 /** 금고 몫 글 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
- *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다 */
-function vaultPopY(s: GameState): number | undefined {
-  const st = s.stack;
+ *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다. 그 건물이 살아 있는 동안 그릴 때마다 다시 잰다 */
+function vaultPopY(st: FallingStack | null): number | undefined {
   if (!st?.floors.length) return undefined;
   return Math.min(st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24, 470);
 }
@@ -704,7 +705,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   drawBladeFx(ctx, cam);
   ctx.save();
   ctx.translate(0, cam);
-  drawPopups(ctx);
+  drawPopups(ctx, s.stack);
   ctx.restore();
   drawComboMark(ctx, cam);
   drawHatFx(ctx, s, cam);
@@ -1222,11 +1223,12 @@ export function comboMarkView(): { n: number; shown: boolean; step: number; brok
  * 글자 팝업 — 먹 붓글씨(동해독도). 테 · 판 · 그림자 · 알파 없이 크기로 들고 난다:
  * 앞 6틱에 부풀어(넘침 1.12) 앉고, 끝 8틱에 오그라든다.
  */
-function drawPopups(ctx: CanvasRenderingContext2D): void {
+function drawPopups(ctx: CanvasRenderingContext2D, stack: FallingStack | null): void {
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
+    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y = VIEW.GROUND_Y - y - 30; }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
