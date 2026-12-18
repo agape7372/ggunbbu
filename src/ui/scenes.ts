@@ -370,6 +370,7 @@ export function createApp(
         lines: [
           ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
           SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade)),
+          SCREENS.gameover.scoreWeaponWhere,
         ], yes: SCREENS.tabs.shop, no: '닫기',
       }, () => { pickShopWeapon(last); openShop('gear'); });
       return;

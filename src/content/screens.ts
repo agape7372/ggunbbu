@@ -60,7 +60,8 @@ export const SCREENS = {
     /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
     scoreWeaponTag: '새 대검',
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
-    scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점으로 들어왔다. 상점 「기록 대검」 줄에 있다.`,
+    scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점으로 들어왔다.`,
+    scoreWeaponWhere: '상점에서 바로 장착할 수 있다.',
     /** 결과 카드 목표 줄(라벨 「새 대검」 · 신기록 도장이 곁에 있다) */
     scoreWeaponGot: (name: string) => `${name} 획득`,
     /** 엔딩 쪽지 — 목표 줄이 없어 어디서 왔는지까지 */
