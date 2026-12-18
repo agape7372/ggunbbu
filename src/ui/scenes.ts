@@ -139,6 +139,8 @@ export function createApp(
   // 이번 판 결과 카드용 계수 — 부활·체크포인트 이어하기는 같은 판이라 계속 쌓는다
   let runBuildings = 0;
   let runDust = 0;
+  /** 그중 금고에서 나온 몫 — 결과 보고서 먼지 칸 밑 작은 줄(9판) */
+  let runVaultDust = 0;
   let dustCarry = 0; // 현장 조건 「야근」 먼지 배율의 소수 몫 — 다음 지급에 이어 붙인다
   let butterRoundNo = 0; // 버터바 챌린지 회차(0 = 챌린지 아님). 종료 시점엔 s.bonus가 이미 null이라 따로 든다
   let gameoverDelay = 0; // 결과 카드가 뜨기까지 남은 틱 — 그동안 캔버스만 그린다
@@ -410,6 +412,7 @@ export function createApp(
     revivesUsed = 0;
     runBuildings = 0;
     runDust = 0;
+    runVaultDust = 0;
     dustCarry = 0;
     runHatBreaks = 0;
     runLoss = undefined;
@@ -1881,7 +1884,7 @@ export function createApp(
     applyMissionEvent(daily, save.achieves, { kind, ...extra });
   }
 
-  function earnDust(n: number): void {
+  function earnDust(n: number): number {
     // 현장 조건 「야근」은 그 판에 번 먼지에만 곱한다(소수 몫은 dustCarry로 이어 붙여 반올림 이득이 없다)
     dustCarry += (runKit.dust2x ? n * 2 : n) * (state ? dustMul(state) : 1);
     const got = Math.floor(dustCarry);
@@ -1889,6 +1892,7 @@ export function createApp(
     grant(save, got, 0);
     runDust += got;
     dustDirty = true;
+    return got;
   }
 
   /** 판 도중 평생 값이 바뀐 프레임에만 — 처음 채운 실적을 자막으로 알린다 */
@@ -1941,7 +1945,7 @@ export function createApp(
       if (e.kind === 'supply' && e.item === 'dust') earnDust(DUST_PER_SUPPLY);
       if (e.kind === 'vault') {
         save.stats.vaults += 1;
-        earnDust(VAULT.DUST[e.n ?? 0]);
+        runVaultDust += earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
@@ -2022,6 +2026,7 @@ export function createApp(
       combo: s.peakCombo,   // 현재 콤보는 죽는 히트가 이미 끊었다 — 결과화면은 이번 판 최고치를 쓴다
       buildings: runBuildings,
       dustGained: runDust,
+      vaultDust: runVaultDust,
       zone: hudModeLabel(s.mode, s.chapter, s.act2Phase),
       goal: opGoal || news || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
       goalId: opGoal || news || !goalName ? undefined : goal?.id,

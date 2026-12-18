@@ -99,6 +99,8 @@ export interface GameOverView {
   /** 이번 판에 벤 건물 수 · 쌓은 먼지 · 도달 구역 이름 */
   buildings: number;
   dustGained: number;
+  /** 그중 금고 몫 — 0이면 안 쓴다 */
+  vaultDust?: number;
   zone: string;
   /** 다음 목표 한 줄 — 없으면 '' */
   goal: string;
@@ -1288,7 +1290,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           tab: v.goalMissions ? { act: 'go-missions', label: SCREENS.tabs.missions } : { act: 'go-shop', label: SCREENS.tabs.shop },
           body: verdict(g.title) + scoreRow('go-score', v.best, v.toBest)
             + `<dl class="rp-tb">${cell(g.buildings, `${fmt(v.buildings)}<small>채</small>`)}${cell('최고 콤보', fmt(v.combo))}`
-            + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>`)}${cell(g.zone, escapeHtml(v.zone), 't')}</dl>`
+            + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>${v.vaultDust ? `<i class="rp-gap rp-vd">${g.vaultDust(v.vaultDust)}</i>` : ''}`)}${cell(g.zone, escapeHtml(v.zone), 't')}</dl>`
             + `<p class="rp-bg">${lb('비고')}<span>${escapeHtml(v.line)}</span></p>`
             + (v.perks ? `<p class="rp-ln rp-perk">${lb('조건')}<span>${escapeHtml(v.perks)}</span></p>` : ''),
         });
