@@ -837,6 +837,7 @@ export const JUICE_SYS = {
   FLASH_LEVEL_MUL: [0, 0.5, 1] as const,
   // 몸 반응(발 기준 눌림) — 착지는 세로, 점프는 가로
   SQUASH_TICKS: 3, SQUASH_LAND_Y: 0.9, SQUASH_JUMP_X: 0.92,
+  SQUASH_GUARD_TICKS: 4, SQUASH_GUARD_Y: 0.86, // 무게 이동(9판) — 가드로 건물을 받는 순간 몸이 무게에 눌렸다 편다(착지보다 깊고 한 틱 길게)
   // 건물 더미(밑면 기준 세로 배율 · 가로는 반만큼 반대로) — 맞음 · 층 붕괴는 눌리고 가드 튕김은 늘어난다. TICKS 동안 1로 돌아온다(3판 4)
   STACK_SQ: { HIT: 0.97, COLLAPSE: 0.93, BOUNCE: 1.05, LAND: 0.92, TICKS: 4 },
   // 종탑의 종 — 맞으면 고리 축으로 흔들리다 잦아든다(rad · 틱 · 한 번 오가는 틱, 3판 5)

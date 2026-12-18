@@ -70,6 +70,7 @@ let vibrationOn = true;
 // 몸 반응 타이머(틱) — 착지는 세로로 눌리고, 점프는 가로로 좁아진다(발 기준)
 let landT = 0;
 let jumpT = 0;
+let guardT = 0; // 가드 받기 눌림(무게 이동)
 /** 맞은 층(맨 아래층) 흰 번쩍 남은 틱 */
 let hitFlashT = 0;
 /** 새 건물 양옆 낙하 선 남은 틱 */
@@ -164,6 +165,7 @@ function resetRunState(): void {
   kickV = 0;
   landT = 0;
   jumpT = 0;
+  guardT = 0;
   hitFlashT = 0;
   stackSqT = 0;
   stackSqA = 0;
@@ -252,7 +254,7 @@ function reactBody(e: JuiceEvent): void {
     case 'jump': jumpT = JUICE_SYS.SQUASH_TICKS; return;
     case 'land': if (e.lane === undefined) landT = JUICE_SYS.SQUASH_TICKS; return;
     case 'guardBounce':
-    case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); return;
+    case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); guardT = JUICE_SYS.SQUASH_GUARD_TICKS; return;
     case 'hit': // 재질이 있으면 건물 층을 친 것 · 레인이 없으면 명물 몸을 친 것
       if (e.mat) {
         hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT);
@@ -670,10 +672,10 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (inv.draw) {
     const px = VIEW.LANE_X[s.player.lane];
     const footY = g - s.player.y;
-    // 몸 반응 — 착지 3틱은 납작하게(y 0.9), 점프 3틱은 홀쭉하게(x 0.92). 발 기준이라 발은 안 뜬다.
+    // 몸 반응 — 착지 3틱은 납작하게(y 0.9), 점프 3틱은 홀쭉하게(x 0.92), 가드로 받으면 4틱 눌림(y 0.86). 발 기준이라 발은 안 뜬다.
     const flat = s.player.pose === 'pinned' || s.player.pose === 'dead';
     const sqX = !flat && jumpT > 0 ? JUICE_SYS.SQUASH_JUMP_X : 1;
-    const sqY = !flat && landT > 0 ? JUICE_SYS.SQUASH_LAND_Y : 1;
+    const sqY = flat ? 1 : guardT > 0 ? JUICE_SYS.SQUASH_GUARD_Y : landT > 0 ? JUICE_SYS.SQUASH_LAND_Y : 1;
     const squash = sqX !== 1 || sqY !== 1;
     if (squash) {
       ctx.save();
@@ -739,6 +741,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   fx.stepScreenFx();
   stepBossFx();
   if (landT > 0) landT -= 1;
+  if (guardT > 0) guardT -= 1;
   if (jumpT > 0) jumpT -= 1;
   if (hitFlashT > 0) hitFlashT -= 1;
   if (stackSqT > 0) stackSqT -= 1;
