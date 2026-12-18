@@ -155,6 +155,14 @@ describe('진동 고르기', () => {
     expect(p).toEqual(HAPTIC.lifeLost);
   });
 
+  it('금고는 등급만큼 — 빈 금고 톡 · 금고 · 꽉 찬 금고가 층 붕괴 · 완파보다 길다(9판)', () => {
+    const at = (n: number) => pickHaptic([ev('vault', { n }), ev('floorCollapse'), ev('stackDestroy', { n: 3 })], fresh());
+    expect(pickHaptic([ev('vault', { n: 0 })], fresh())).toBe(HAPTIC.vaultSmall);
+    expect(at(1)).toEqual(HAPTIC.stackDestroy); // 금고 70 < 완파 80 — 같은 틱 완파가 이긴다
+    expect(at(2)).toEqual(HAPTIC.vaultBig);
+    expect(hapticLength(HAPTIC.vaultBig)).toBeGreaterThan(hapticLength(HAPTIC.vault));
+  });
+
   it('필살 묶음(special 350ms · stackDestroy 80ms · bossHit)에서는 필살 하나', () => {
     const p = pickHaptic([ev('special'), ev('stackDestroy', { n: 4 }), ev('bossHit', { n: 100 })], fresh());
     expect(p).toEqual(HAPTIC.special);

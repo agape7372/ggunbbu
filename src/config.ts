@@ -937,6 +937,8 @@ export const HAPTIC = {
   boltStrike: 25, bonusPerfect: [20, 30, 20, 30, 40], phaseClear: [20, 30, 40],
   // 시간차 필살(WAZA_RUN)은 누를 때 짧게(wazaPress가 special 대신) · 칼 박자마다 톡 · 터질 때 가장 세게(바로 터지는 필살의 special과 같은 무게)
   wazaPress: 30, wazaSwing: 10, wazaHit: 16, wazaBurst: [100, 50, 200], guardAirBounce: 15,
+  // 금고 등급 사다리(9판) — 빈 금고 톡 · 금고 = vault · 꽉 찬 금고 = 보스 격파 다음 무게
+  vaultSmall: 12, vaultBig: [30, 40, 30, 40, 80],
   HIT_THROTTLE: 3,       // 연타 시 3회당 1회 (hit·bossHit는 카운터를 따로 쓴다)
 } as const;
 

@@ -93,6 +93,7 @@ export function pickHaptic(events: readonly JuiceEvent[], counters: HapticCounte
   let bestLen = 0;
   for (const e of events) {
     const pat = e.kind === 'special' && delayedWaza ? HAPTIC.wazaPress
+      : e.kind === 'vault' ? [HAPTIC.vaultSmall, HAPTIC.vault, HAPTIC.vaultBig][e.n ?? 0]
       : (HAPTIC as Record<string, HapticPattern | undefined>)[e.kind];
     if (pat === undefined) continue;
     if (e.kind === 'hit' || e.kind === 'bossHit') {
