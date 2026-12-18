@@ -501,13 +501,18 @@ function stepPinned(s: GameState, input: InputFrame): void {
   // 깔림 유예: Z가 아닌 길(가드 · 시간 끝)로 나가면 늦춘 목숨을 그때 뺀다
   if (p.pinGrace > 0 && p.bufAttack <= 0) {
     p.pinGrace -= 1;
-    if (p.pinGrace === 0 || input.guard || p.bufGuard > 0) {
+    if (p.pinGrace === 0) {
       settleCrush(s, 'crush');
       if (s.over) return;
     }
   }
 
   if (input.guard || p.bufGuard > 0) {
+    if (p.pinGrace > 0) {
+      // 가드로 나간다 — Z를 같이 눌렀어도 가드가 이기니 늦춘 목숨을 뺀다(코드 검토 12-18)
+      settleCrush(s, 'crush');
+      if (s.over) return;
+    }
     // 하: 지면 가드로 띄우기 [정본] — 게이지 무관, 소모 없음
     clearBuffers(p); // 탈출 분기는 셋 다 비운다(onPlayerCrushed와 같은 꼴) — 깔린 동안 누른 다른 키가 풀린 뒤 저절로 나가지 않게
     stack.vy = STACK.PIN_ESCAPE_V;

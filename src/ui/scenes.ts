@@ -2063,7 +2063,7 @@ export function createApp(
       prevBest,
       toBest: !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0,
       // 지난주 최고까지 남은 점수 · −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다
-      toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : wk.best < wk.prev ? -1 : 0,
+      toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : s.score > wk.prev && wk.best < wk.prev ? -1 : 0,
       mode: runLabel,
       perks: perkNames(s),
     };

@@ -42,11 +42,13 @@ describe('깔림 유예', () => {
     expect(s.lives).toBe(lives - 1);
     expect(s.combo).toBe(0);
   });
-  it('가드로 빠져나가면 늦춘 목숨을 그때 뺀다(유예는 Z로 깰 때만 봐준다)', () => {
-    const { s } = crushed(['hard']);
+  it('가드로 빠져나가면 늦춘 목숨을 그때 뺀다 — Z를 같이 눌러도(가드가 이긴다, 코드 검토 12-18)', () => {
+    const { s, ev: ev0 } = crushed(['weak']);
+    expect(lost(ev0)).toBe(0);
     const lives = s.lives;
-    const ev = [...step(s, { ...EMPTY_INPUT, guard: true })];
-    for (let t = 0; t < 30 && s.player.pose === 'pinned'; t++) ev.push(...step(s, { ...EMPTY_INPUT, guard: true }));
+    const both = { ...EMPTY_INPUT, guard: true, attack: true };
+    const ev = [...step(s, both)];
+    for (let t = 0; t < 30 && s.player.pose === 'pinned'; t++) ev.push(...step(s, both));
     expect(lost(ev)).toBe(1);
     expect(s.lives).toBe(lives - 1);
     expect(s.player.pose).not.toBe('pinned');
