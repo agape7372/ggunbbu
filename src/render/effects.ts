@@ -834,7 +834,7 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     const g = e.n ?? 0;
     shards(x, y, [6, 12, 22][g], undefined, 0.9 + 0.25 * g, PALETTE.YELLOW_DEEP, 'chip');
     dust(x, y, 6 + 3 * g);
-    if (g === 2) ensoAt(x, y, 16, 90, 0.45, 7);
+    if (g > 0) ensoAt(x, y, [0, 10, 16][g]!, [0, 50, 90][g]!, [0, 0.3, 0.45][g]!, [0, 4, 7][g]!); // 등급 사다리 — 빈 금고 고리 없음 · 금고 작은 고리 · 꽉 찬 금고 큰 고리(Game-studio loot-window-ui)
     return;
   }
   if (e.kind === 'hatBreak') {
