@@ -63,7 +63,8 @@ const input = createInput(touch);
 const app = createApp(ctx, input, touch);
 mountInstallPrompt();
 
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
+// probe = 기록 판 그대로 훅만(디버그 판은 기록 제외라 기록 · 지급 흐름을 못 본다) — 개발 빌드만
+if (import.meta.env.DEV && (new URLSearchParams(location.search).has('debug') || new URLSearchParams(location.search).has('probe'))) {
   (window as unknown as { __app: typeof app }).__app = app; // 브라우저 검증용
 }
 
