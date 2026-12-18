@@ -3,17 +3,28 @@ export async function openTitle(page, baseUrl) {
   url.searchParams.set('debug', '1');
   await page.goto(url.href);
   await page.locator('[data-screen="boot"]:not([hidden])').click();
-  // 첫 실행이면 조작 안내가 뜬다 — 닫는다
-  const howto = page.locator('.ov-modal:not([hidden]) .cta');
-  if (await howto.isVisible().catch(() => false)) await howto.click();
-  await page.locator('[data-act="arcade"]').waitFor();
+  // 홈까지 뜨는 창을 차례로 닫는다(조작 안내 · 출근부 받기 · 확인 · 안내 창) — 홈 개편(크레인 · 「착수」) 뒤 흐름
+  const stage = page.locator('[data-act="stage"]');
+  for (let i = 0; i < 24; i++) {
+    for (const sel of ['.ov-modal:not([hidden]) .cta', '[data-act="ask-yes"]', '.rf-ok', '[data-act="modal-close"]']) {
+      const el = page.locator(sel).first();
+      if (await el.isVisible().catch(() => false)) { await el.click().catch(() => {}); await page.waitForTimeout(400); }
+    }
+    const modals = await page.locator('.ov-modal:not([hidden]), .rf').count();
+    if (modals === 0 && (await stage.isVisible().catch(() => false))) return;
+    await page.waitForTimeout(250);
+  }
+  await stage.waitFor();
 }
 
 export async function startArcade(page) {
-  await page.locator('[data-act="arcade"]').click();
+  await page.locator('[data-act="stage"]').click();
+  const kit = page.locator('[data-act="kit-start"]');
+  await kit.waitFor({ timeout: 1500 }).then(() => kit.click()).catch(() => {});
   const story = page.locator('[data-screen="story"]:not([hidden])');
   await story.waitFor({ timeout: 1500 }).then(() => story.click()).catch(() => {});
-  await page.waitForFunction(() => window.__app.getState()?.tick > 5);
+  await page.waitForFunction(() => window.__app.getState()?.tick > 5 && document.getElementById('stage')?.classList.contains('playing'));
+  await page.waitForTimeout(1200); // 화면 전환 띠가 걷힐 때까지
 }
 
 export async function showDebugMenu(page, visible) {
