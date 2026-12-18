@@ -683,7 +683,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       ctx.scale(sqX, sqY);
       ctx.translate(-px, -footY);
     }
-    drawPlayer(ctx, s.player.pose, s.player.poseTick, px, footY, 1, inv.ink);
+    drawPlayer(ctx, s.player.pose, s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick, px, footY, 1, inv.ink); // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick
     drawMask(ctx, s.player.pose, s.player.poseTick, px, footY);
     if (s.hat && !hatFlying()) drawHat(ctx, s.player.pose, s.player.poseTick, px, footY); // 받는 중엔 날아오는 쪽이 그린다
     if (squash) ctx.restore();

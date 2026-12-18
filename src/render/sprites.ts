@@ -382,7 +382,7 @@ function pframe(cv: HTMLCanvasElement, ax: number, ay: number, headX: number, he
 }
 type PlayerFrameKey =
   | 'idle' | 'jump' | 'attack0' | 'attack1' | 'attack2'
-  | 'guardG' | 'guardA' | 'guardBreak' | 'special' | 'pinned' | 'dead';
+  | 'guardG' | 'guardA' | 'guardBreak' | 'special' | 'pinned' | 'pinned1' | 'dead';
 
 const STAND_W = 44, STAND_H = 60;
 const CX = 22;
@@ -1059,15 +1059,18 @@ function buildSpecial(): PFrame {
   return pframe(cv, WCX, FOOT_Y, WCX + 10, HEAD_Y + 5);
 }
 
-function buildPinned(): PFrame {
+/** 깔림 — alt = 버둥거리는 둘째 장(팔 끝은 더 들리고 다리 끝은 땅에서 뜬다). 8틱마다 번갈아(frameKey) — 살아 있으니 탈출하라는 몸짓(9판) */
+function buildPinned(alt = false): PFrame {
   const { cv, c } = mkFrame(FLAT_W, FLAT_H);
   const fy = FLAT_H - 4;
+  const arm = alt ? 14 : 10;
+  const leg = alt ? 3 : 0;
   circle(c, FLAT_W / 2, 8, 6);
   stroke(c, [[10, fy - 4], [FLAT_W - 10, fy - 4]]);          // 납작해진 몸통
-  stroke(c, [[18, fy - 4], [4, fy - 10]]);                   // 팔다리가 좌우로 쫙 펴짐
-  stroke(c, [[18, fy - 4], [6, fy]]);
-  stroke(c, [[FLAT_W - 18, fy - 4], [FLAT_W - 4, fy - 10]]);
-  stroke(c, [[FLAT_W - 18, fy - 4], [FLAT_W - 6, fy]]);
+  stroke(c, [[18, fy - 4], [4, fy - arm]]);                  // 팔다리가 좌우로 쫙 펴짐
+  stroke(c, [[18, fy - 4], [6, fy - leg]]);
+  stroke(c, [[FLAT_W - 18, fy - 4], [FLAT_W - 4, fy - (alt ? 10 : 14)]]); // 양팔이 엇갈려 버둥
+  stroke(c, [[FLAT_W - 18, fy - 4], [FLAT_W - 6, fy - (alt ? 0 : 3)]]);
   return pframe(cv, FLAT_W / 2, fy + 4, FLAT_W / 2, 8);
 }
 
@@ -1092,7 +1095,8 @@ const BUILD: Readonly<Record<PlayerFrameKey, () => PFrame>> = {
   guardA: () => buildGuard(true),
   guardBreak: buildGuardBreak,
   special: buildSpecial,
-  pinned: buildPinned,
+  pinned: () => buildPinned(false),
+  pinned1: () => buildPinned(true),
   dead: buildDead,
 };
 
@@ -1102,7 +1106,8 @@ function frameKey(pose: PlayerPose, animTick: number): PlayerFrameKey {
       if (animTick < PLAYER.ATTACK_PRE) return 'attack0';
       if (animTick < PLAYER.ATTACK_PRE + PLAYER.ATTACK_ACTIVE) return 'attack1';
       return 'attack2';
-    case 'jump': case 'guardG': case 'guardA': case 'guardBreak': case 'special': case 'pinned': case 'dead':
+    case 'pinned': return Math.floor(animTick / 8) % 2 ? 'pinned1' : 'pinned'; // 깔린 동안 animTick = pinTick(renderer)
+    case 'jump': case 'guardG': case 'guardA': case 'guardBreak': case 'special': case 'dead':
       return pose;
     default: return 'idle';
   }
