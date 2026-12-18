@@ -24,7 +24,8 @@ export type MissionTrack =
   | 'play'
   | 'stageClear'
   | 'bareAct2'
-  | 'bareMoon';
+  | 'bareMoon'
+  | 'vault';
 
 export interface MissionEvent {
   kind: string;
@@ -120,6 +121,7 @@ export const DAILY_POOL: readonly MissionDef[] = [
     tier: 1,
   },
   { id: 'crate_1', kind: 'daily', title: '보급 상자 하나', desc: '떨어지면 줍는다.', goal: 1, rewardDust: 10, rewardOrbit: 8, tier: 0 },
+  { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '금고 문 달린 층을 깬다. 아케이드에서 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'play_2', kind: 'daily', title: '두 판 출근', desc: '어느 판이든 두 번 시작한다.', goal: 2, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'guard_5', kind: 'daily', title: '가드 다섯 번', desc: '건물을 튕겨 올린다.', goal: 5, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'special_3', kind: 'daily', title: '필살 세 번', desc: '오늘 합쳐서 셋.', goal: 3, rewardDust: 20, rewardOrbit: 12, tier: 1 },
@@ -276,6 +278,7 @@ export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
   revive_3: 'revive',
   crate_3: 'crate',
   crate_1: 'crate',
+  vault_1: 'vault',
   play_2: 'play',
   guard_5: 'guard',
   guard_20: 'guard',
@@ -455,6 +458,10 @@ function applyOne(daily: DailyState, achieves: MissionProgress[], event: Mission
   }
   if (kind === 'supply') {
     addOnTrack(daily.items, 'crate', 1);
+    return;
+  }
+  if (kind === 'vault') {
+    addOnTrack(daily.items, 'vault', 1);
     return;
   }
   if (kind === 'adWatched') {
