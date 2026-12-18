@@ -444,6 +444,9 @@ export interface PerkSpec {
   dust?: number;
   /** 고르면 안전모를 바로 쓴다(쓰고 있으면 후보에서 빠진다) */
   hat?: boolean;
+  /** 금고 층이 나올 확률에 곱한다 · 금고 층 HP에 더한다(9판) */
+  vault?: number;
+  vaultHp?: number;
 }
 export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   reach: { side: 'safe', name: '긴 자루', gain: '사거리 +10', reach: 10 },
@@ -453,6 +456,7 @@ export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   overtime: { side: 'greed', name: '야근', gain: '먼지 ×1.5', cost: '건물 +1층', dust: 1.5, floors: 1 },
   rush: { side: 'greed', name: '속전속결', gain: '필살 게이지 ×1.6', cost: '가드 최대 −25', waza: 1.6, guardMax: -25 },
   bare: { side: 'greed', name: '짧은 자루', gain: '띄우기 +12', cost: '사거리 −14', lift: 12, reach: -14 },
+  vault: { side: 'greed', name: '금고 냄새', gain: '금고 ×2', cost: '금고 단단함 +3', vault: 2, vaultHp: 3 }, // 9판 — 단단한 층이 늘어 깔릴 위험이 곧 값이다
 };
 export const PERK_RUN = {
   MAX: 3,

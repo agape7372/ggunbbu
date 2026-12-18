@@ -10,8 +10,8 @@ const IDS = Object.keys(PERK) as PerkId[];
 const SAFE = IDS.filter((id) => PERK[id].side === 'safe');
 const GREED = IDS.filter((id) => PERK[id].side === 'greed');
 
-type AddKey = 'reach' | 'lift' | 'guardMax' | 'floors';
-type MulKey = 'waza' | 'guardRegen' | 'dust';
+type AddKey = 'reach' | 'lift' | 'guardMax' | 'floors' | 'vaultHp';
+type MulKey = 'waza' | 'guardRegen' | 'dust' | 'vault';
 
 function add(s: Pick<GameState, 'perk'>, k: AddKey): number {
   let n = 0;
@@ -44,6 +44,9 @@ export const wazaMul = (s: GameState): number => mul(s, 'waza');
 export const guardRegenMul = (s: GameState): number => mul(s, 'guardRegen');
 export const guardMax = (s: GameState): number => GUARD_GAUGE.MAX + add(s, 'guardMax');
 export const extraFloors = (s: GameState): number => add(s, 'floors');
+/** 금고 층 확률 배율 · 더하는 HP(spawner) */
+export const vaultRateMul = (s: GameState): number => mul(s, 'vault');
+export const vaultHpAdd = (s: GameState): number => add(s, 'vaultHp');
 /** 그 판에 번 먼지 배율(scenes earnDust) */
 export const dustMul = (s: Pick<GameState, 'perk'>): number => mul(s, 'dust');
 
