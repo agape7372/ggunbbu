@@ -1756,7 +1756,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const floorTopY = bottomY - cumH - floor.h;
     const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor.mat, stack.theme, floor.segs[0], key);
-    if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0]);
+    if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);
     // 지붕/입구/기믹도 인접한 원래 층의 내구도를 짧은 잉크 눈금으로 보여준다.
     if (key !== floorMaterialKey(floor.mat, stack.theme)) {
       ctx.fillStyle = PALETTE.INK;
@@ -1768,8 +1768,8 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   ctx.restore();
 }
 
-/** 금고 층 — 강재 타일 위에 금고 문 하나(곧은 먹 테 · 강철 면 · 놋쇠 다이얼 · 경첩 둘). 맞을수록 문이 경첩 반대쪽으로 벌어진다 */
-function drawVaultDoor(ctx: CanvasRenderingContext2D, cx: number, top: number, h: number, seg: FloorSeg): void {
+/** 금고 층 — 강재 타일 위에 금고 문 하나(곧은 먹 테 · 강철 면 · 놋쇠 쇠붙이 · 경첩 둘). 맞을수록 문이 경첩 반대쪽으로 벌어진다 */
+function drawVaultDoor(ctx: CanvasRenderingContext2D, cx: number, top: number, h: number, seg: FloorSeg, theme: Theme): void {
   const d = Math.round(h * 0.72);
   const x = Math.round(cx - d / 2);
   const y = Math.round(top + (h - d) / 2);
@@ -1778,11 +1778,12 @@ function drawVaultDoor(ctx: CanvasRenderingContext2D, cx: number, top: number, h
   ctx.fillRect(x - 3, y - 3, d + 6, d + 6); // 문틀
   ctx.fillRect(x - 6, y + 6, 6, 5); // 경첩
   ctx.fillRect(x - 6, y + d - 11, 6, 5);
-  drawVaultSlab(ctx, x + gap, y, d - gap, d); // 문짝(벌어지면 틈이 먹으로 보인다)
+  drawVaultSlab(ctx, x + gap, y, d - gap, d, theme); // 문짝(벌어지면 틈이 먹으로 보인다)
 }
 
-/** 금고 문짝 — 문틀 안(x, y, 폭 w, 높이 d). 깨질 때 이 그림이 조각 하나로 구워져 날아간다(effects spawnPaintedPiece) */
-export function drawVaultSlab(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, d: number): void {
+/** 금고 문짝 — 문틀 안(x, y, 폭 w, 높이 d). 깨질 때 이 그림이 조각 하나로 구워져 날아간다(effects spawnPaintedPiece).
+ *  구역마다 쇠붙이가 다르다(9판): 유럽 = 은행 다이얼 · 아시아 = 놋쇠 띠 궤짝 자물쇠 · 동아시아 = 빗장 + 둥근 장석 · 현대 = 번호판 + 손잡이 */
+export function drawVaultSlab(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, d: number, theme: Theme = 'europe'): void {
   ctx.fillStyle = PALETTE.RUBBLE;
   ctx.fillRect(x, y, w, d);
   ctx.fillStyle = PALETTE.INK;
@@ -1790,6 +1791,74 @@ export function drawVaultSlab(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fillRect(x + 4, y + d - 6, w - 8, 2);
   const ox = x + w / 2;
   const oy = y + d / 2;
+  if (theme === 'asia') vaultPadlock(ctx, x, y, w, d, ox, oy);
+  else if (theme === 'eastasia') vaultLatch(ctx, x, w, d, ox, oy);
+  else if (theme === 'modern') vaultKeypad(ctx, x, y, w, d, oy);
+  else vaultDial(ctx, ox, oy, d);
+}
+
+/** 놋쇠 판 — 채우고 먹 테(곧은 선) */
+function brassRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.fillStyle = PALETTE.YELLOW_DEEP;
+  ctx.fillRect(x, y, w, h);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.strokeRect(x, y, w, h);
+}
+
+/** 아시아 — 세로 놋쇠 띠 둘 + 가운데 걸린 자물쇠(고리 · 몸통 · 열쇠 구멍) */
+function vaultPadlock(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, d: number, ox: number, oy: number): void {
+  for (const fx of [0.22, 0.78]) brassRect(ctx, Math.round(x + w * fx) - 2, y + 8, 4, d - 16);
+  const bw = Math.round(d * 0.34);
+  const bh = Math.round(d * 0.28);
+  const by = Math.round(oy - bh / 2 + d * 0.06);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.beginPath();
+  ctx.arc(ox, by, bw * 0.3, Math.PI, 0); // 고리
+  ctx.stroke();
+  brassRect(ctx, Math.round(ox - bw / 2), by, bw, bh);
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(Math.round(ox) - 2, by + 4, 4, 4); // 열쇠 구멍
+  ctx.fillRect(Math.round(ox) - 1, by + 7, 2, Math.max(3, bh - 11));
+}
+
+/** 동아시아 — 가로지르는 빗장 + 걸쇠 둘 + 둥근 장석(열쇠 구멍) */
+function vaultLatch(ctx: CanvasRenderingContext2D, x: number, w: number, d: number, ox: number, oy: number): void {
+  brassRect(ctx, x + 4, Math.round(oy) - 3, w - 8, 6);
+  ctx.fillStyle = PALETTE.INK;
+  for (const fx of [0.2, 0.8]) ctx.fillRect(Math.round(x + w * fx) - 3, Math.round(oy) - 7, 6, 14); // 걸쇠
+  const r = d * 0.17;
+  ctx.beginPath();
+  ctx.arc(ox, oy, r, 0, Math.PI * 2);
+  ctx.fillStyle = PALETTE.YELLOW_DEEP;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(Math.round(ox) - 1, Math.round(oy - r * 0.5), 3, Math.round(r)); // 열쇠 구멍
+}
+
+/** 현대 — 오른쪽 위 번호판(3×3) + 왼쪽 가로 손잡이 */
+function vaultKeypad(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, d: number, oy: number): void {
+  const kw = Math.round(d * 0.3);
+  const kx = Math.round(x + w * 0.58);
+  const ky = Math.round(y + d * 0.2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.strokeRect(kx, ky, kw, Math.round(kw * 1.15));
+  ctx.fillStyle = PALETTE.INK;
+  const step = (kw - 4) / 3;
+  for (let i = 0; i < 9; i++) ctx.fillRect(Math.round(kx + 3 + (i % 3) * step), Math.round(ky + 4 + Math.floor(i / 3) * step * 1.1), 2, 2);
+  const hy = Math.round(oy + d * 0.14);
+  brassRect(ctx, Math.round(x + w * 0.14), hy, Math.round(w * 0.38), 5);
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(Math.round(x + w * 0.14) - 2, hy - 2, 6, 9); // 굴대
+}
+
+/** 유럽 — 놋쇠 다이얼 + 손잡이 살 셋 */
+function vaultDial(ctx: CanvasRenderingContext2D, ox: number, oy: number, d: number): void {
   const r = d * 0.24;
   ctx.beginPath();
   ctx.arc(ox, oy, r, 0, Math.PI * 2);

@@ -290,7 +290,7 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
   spawnFloorShatter(tile, VIEW.LANE_X[0] - w / 2, bottom - f.h, w, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
   if (f.vault) { // 금고 문짝 — 층 그림에 없어 그냥 사라졌다. 경첩(왼쪽)에서 떨어져 오른쪽 위로 돌며 난다(9판)
     const d = Math.round(f.h * 0.72);
-    spawnPaintedPiece((c) => drawVaultSlab(c, 0, 0, d, d), d, d, VIEW.LANE_X[0], bottom - f.h / 2, 230, -560, 7);
+    spawnPaintedPiece((c) => drawVaultSlab(c, 0, 0, d, d, st!.theme), d, d, VIEW.LANE_X[0], bottom - f.h / 2, 230, -560, 7);
   }
   if (!tile) return;
   const kx = tile.width / w;
