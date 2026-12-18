@@ -134,6 +134,9 @@ export function openLayoutEditor(
     } else {
       say(leftHanded ? NOTE_LEFT : '');
       playSfx('uiBlip');
+      b.classList.remove('seat');
+      void b.offsetWidth; // 같은 키를 잇달아 놓아도 앉기가 다시 돈다
+      b.classList.add('seat');
     }
     place(a);
   };
@@ -158,6 +161,7 @@ export function openLayoutEditor(
   });
   stage.addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) endDrag(true); });
   stage.addEventListener('pointercancel', () => endDrag(false));
+  stage.addEventListener('animationend', (e) => (e.target as HTMLElement).classList.remove('seat'));
   stage.addEventListener('lostpointercapture', () => endDrag(false));
 
   /* 키보드 — 초점이 있는 키를 화살표로 한 걸음씩 */

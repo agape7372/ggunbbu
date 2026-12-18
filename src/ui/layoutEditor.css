@@ -47,8 +47,13 @@
 .le-dia { fill: var(--paper); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
 .le-lbl { font: 400 30px var(--brush); fill: var(--ink); stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
 
-/* 잡은 키 — 살짝 커진다. 놓으면 겹칠 자리면 점선 테두리(놓는 순간 제자리로 돌아간다) */
-.le-key.drag { scale: 1.06; z-index: 3; cursor: grabbing; }
+/* 잡은 키 — 살짝 커진다(80ms). 놓으면 겹칠 자리면 점선 테두리(놓는 순간 제자리로 120ms에 돌아간다 · 9판 끌기 손맛).
+   끄는 동안 자리는 손가락에 1:1 — 옮김 늦춤은 손을 뗀 뒤(되돌림 · 화살표 한 걸음)에만 */
+.le-key { transition: left 0.12s cubic-bezier(0.2, 0.8, 0.3, 1), top 0.12s cubic-bezier(0.2, 0.8, 0.3, 1), scale 0.08s ease-out; }
+.le-key.drag { scale: 1.08; z-index: 3; cursor: grabbing; transition: scale 0.08s ease-out; }
+/* 놓은 자리에 앉는 순간 한 번 눌린다 */
+.le-key.seat { animation: le-seat 0.14s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+@keyframes le-seat { from { scale: 0.93; } }
 .le-key.bad { outline: 3px dashed var(--ink); outline-offset: 6px; }
 
 /* ── 설정 화면의 한 줄: 「버튼 배치」 + 바꾸기 ── */
