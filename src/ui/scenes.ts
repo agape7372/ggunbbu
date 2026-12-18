@@ -62,7 +62,7 @@ import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootF
 import {
   grant, grantOrbit, MAX_REVIVES_PER_RUN, ORBIT_PER_AD, spendOrbit, orbitCost, exchangeDust, DUST_EXCHANGE,
   dustCost, spendDust, DUST_PER_BUILDING, DUST_PER_SPECIAL, DUST_PER_SUPPLY, MASK_DUST_COST,
-  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon,
+  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon, SCORE_WEAPONS,
 } from '../meta/economy';
 import { enforceOwnedLoadout, equip, SCORE_WEAPON_IDS } from '../meta/loadout';
 import {
@@ -465,7 +465,8 @@ export function createApp(
     const prevBest = kind === 'tokoton' ? save.bestTokoton
       : kind === 'butter' ? (save.butterBest[butterRoundNo] ?? 0)
         : save.bestArcade;
-    runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op' });
+    const weapons = kind === 'arcade' ? SCORE_WEAPONS.filter((w) => !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
+    runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
     runWeek = kind === 'arcade' && !runExempt ? { ...rollWeek(save.week, Date.now()) } : null;
   }

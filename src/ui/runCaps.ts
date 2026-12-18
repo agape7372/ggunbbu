@@ -1,7 +1,7 @@
 // 판 도중 자막(C11) — 콤보 100·500 첫 도달, 판 중 기록 돌파, 구역 도달. 판당 한 번씩.
 // 순수 상태기계: 씬이 매 틱 관측값을 넣으면 띄울 자막(0~1개)을 돌려준다. 그리기는 hud.cap 이 맡는다.
 
-import { CAPTIONS, regionOf } from '../content';
+import { CAPTIONS, regionOf, scoreWeaponCaption } from '../content';
 import { comboMilestone } from '../audio/consume';
 
 export interface RunCap {
@@ -15,6 +15,8 @@ export interface RunCapsInit {
   prevBest: number;
   /** 기록에 들어가는 판인가 (작전·디버그 판은 false) */
   countsRecord: boolean;
+  /** 아직 없는 점수 무기 문턱(아케이드 판만) — 넘는 순간 자막 */
+  weapons?: readonly { score: number; name: string }[];
 }
 
 export interface RunCapsInput {
@@ -41,7 +43,13 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
     observe({ combo, score, zone }) {
       const m = comboMilestone(prevCombo, combo);
       prevCombo = combo;
-      // 겹치면 하나만 — 기록 돌파가 제일 값지고, 콤보 큰 쪽, 구역 이름 순
+      // 겹치면 하나만 — 점수 무기(기록 돌파도 함께 뜻한다)가 제일 값지고, 기록 돌파, 콤보 큰 쪽, 구역 이름 순
+      const w = init.countsRecord ? init.weapons?.find((x) => score >= x.score && !done.has(`w${x.score}`)) : undefined;
+      if (w) {
+        done.add(`w${w.score}`);
+        done.add('record');
+        return [{ text: scoreWeaponCaption(w.name), blip: true }];
+      }
       if (init.countsRecord && init.prevBest > 0 && score > init.prevBest && once('record')) {
         return [{ text: CAPTIONS.record, blip: true }];
       }

@@ -82,3 +82,19 @@ describe('구역 도달 자막', () => {
     expect(texts(out)).toEqual([CAPTIONS.record]);
   });
 });
+
+describe('판 도중 점수 무기 자막', () => {
+  const W = [{ score: 300_000, name: '쇠사슬 대검' }, { score: 600_000, name: '금고문 대검' }];
+  it('문턱을 넘는 틱에 한 번 · 기록 돌파 자막을 겸한다 · 다음 문턱은 따로', () => {
+    const caps = createRunCaps({ prevBest: 250_000, countsRecord: true, weapons: W });
+    expect(texts(caps.observe({ combo: 1, score: 299_000 }))).toEqual(['기록 돌파']);
+    const c2 = createRunCaps({ prevBest: 250_000, countsRecord: true, weapons: W });
+    expect(texts(c2.observe({ combo: 1, score: 310_000 }))).toEqual(['쇠사슬 대검 획득']);
+    expect(texts(c2.observe({ combo: 1, score: 320_000 }))).toEqual([]);
+    expect(texts(c2.observe({ combo: 1, score: 610_000 }))).toEqual(['금고문 대검 획득']);
+  });
+  it('기록에 안 들어가는 판은 없다', () => {
+    const caps = createRunCaps({ prevBest: 0, countsRecord: false, weapons: W });
+    expect(texts(caps.observe({ combo: 1, score: 900_000 }))).toEqual([]);
+  });
+});
