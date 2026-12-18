@@ -379,6 +379,8 @@ export interface JuiceEvent {
   item?: ItemId;
   /** lifeLost: 목숨을 잃은 원인 — 결과 비고 줄이 고른다(content/screens QUIP_RULES) */
   why?: LossWhy;
+  /** vault: 굴림으론 안 나왔는데 천장(VAULT.PITY)이 꽉 찬 금고를 냈다 — 팝업이 「드디어」를 붙인다 */
+  pity?: boolean;
 }
 
 /** 목숨을 잃은 원인. crush = 건물에 깔림(진입) · pinTime = 깔린 채 시간 초과 · pinZ = 깔린 채 공격이 단단한 층에 막힘 ·

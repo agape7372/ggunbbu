@@ -2,7 +2,7 @@
 
 import type { Act2Phase, Mode } from '../core/types';
 import { ACT2_INTRO, CHAPTER_LINES, ENDING_FULL_COMBO, ENDING_LINES } from './story';
-import { ACT2_PHASES, BOSS_NAME, ITEM_COPY, regionOf, TAGLINE, VAULT_NAME, WAZA_COPY } from './world';
+import { ACT2_PHASES, BOSS_NAME, ITEM_COPY, regionOf, TAGLINE, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WAZA_COPY } from './world';
 import { butterChallengeEnd, EVENT_STAGES, pickQuip, SCREENS, type EventId } from './screens';
 import { CAPTIONS, destroyedCaption, onomatoFor } from './juice';
 
@@ -17,6 +17,8 @@ export {
   ENDING_FULL_COMBO,
   ITEM_COPY,
   VAULT_NAME,
+  VAULT_AGAIN,
+  VAULT_PITY,
   onomatoFor,
   pickQuip,
   regionOf,

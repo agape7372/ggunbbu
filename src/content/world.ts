@@ -220,6 +220,9 @@ export const ITEM_COPY: Record<ItemId, ItemCopy> = {
 
 /** 금고 층 등급(config VAULT.DUST 차례) — 팝업은 「이름 +먼지」 */
 export const VAULT_NAME = ['빈 금고', '금고', '꽉 찬 금고'] as const; // 빈 금고에도 먼지는 있다
+/** 반복 사다리 — 빈 금고가 잇달면 · 천장이 꽉 찬 금고를 냈으면(gs-detail-pass) */
+export const VAULT_AGAIN = '또 빈 금고';
+export const VAULT_PITY = '드디어 꽉 찬 금고';
 
 export interface PhaseCopy {
   id: Act2Phase;

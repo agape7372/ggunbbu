@@ -10,7 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { onomatoFor, ITEM_COPY, VAULT_NAME, destroyedCaption } from '../content';
+import { onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
   drawGroundRocks, drawStackShadow, drawVaultSlab, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
@@ -115,6 +115,8 @@ interface Popup { text: string; x: number; y: number; ticks: number; life: numbe
 const popups: Popup[] = [];
 
 let popupSeed = 0;
+/** 지난 금고 등급(이 세션) — 빈 금고가 잇달면 「또」 */
+let lastVault = -1;
 
 /**
  * 콤보 도장 — 타격 지점 옆 숫자 하나 + 「COMBO」(10-31 옆 자리 숫자를 걷고 판 위로). 칠 때마다 튀고,
@@ -400,7 +402,12 @@ function react(s: GameState, e: JuiceEvent): void {
   // 상자는 뭘 받았는지가 정보다
   const supply = e.kind === 'supply';
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
-  if (e.kind === 'vault') word = `${VAULT_NAME[e.n ?? 0]} +${VAULT.DUST[e.n ?? 0]}`;
+  if (e.kind === 'vault') {
+    const g = e.n ?? 0;
+    const name = e.pity ? VAULT_PITY : g === 0 && lastVault === 0 ? VAULT_AGAIN : VAULT_NAME[g];
+    word = `${name} +${VAULT.DUST[g]}`;
+    lastVault = g;
+  }
   if (word) {
     // 같은 말이 아직 떠 있으면 그 자리에서 다시 튀운다 — 13px 어긋나 겹치면 「우우르르」로 읽힌다
     const same = popups.findIndex((p) => p.text === word);

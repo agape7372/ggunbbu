@@ -167,3 +167,20 @@ describe('금고 층 히트 확인', () => {
     expect(mapEvent({ kind: 'vault', n: 2 }, s, kinds)).toEqual(['craneClunk', 'milestone']);
   });
 });
+
+describe('천장 표시', () => {
+  it('pity는 천장 칸(vaultDry = PITY − 1)에서 굴림이 꽉 찬 금고가 아닐 때만 붙는다', () => {
+    let forced = 0;
+    for (let d = 0; d < 400; d++) for (const dry of [0, 5, VAULT.PITY - 1]) {
+      const s = makeState({ seed: 3 });
+      s.drops = d;
+      s.vaultDry = dry;
+      openVault(s, 100);
+      const e = s.events.find((x) => x.kind === 'vault')!;
+      if (e.pity) { expect(dry).toBe(VAULT.PITY - 1); expect(e.n).toBe(2); forced += 1; }
+      if (dry === VAULT.PITY - 1) expect(e.n).toBe(2);
+    }
+    expect(forced).toBeGreaterThan(300); // 굴림 대박 8% — 400번 중 대부분은 천장이 낸다
+    expect(forced).toBeLessThan(400);
+  });
+});
