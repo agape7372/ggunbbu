@@ -41,6 +41,8 @@
 .sh-ghost path, .sh-ghost circle, .sh-ghost rect { fill: var(--ink3); }
 .sh-ghost .p, .sh-ghost .y { fill: var(--ink3); }
 .sh-ghost .pr { stroke: var(--ink3); }
+.sh-ghost .c { fill: var(--ink3); }
+.sh-ghost .cr { stroke: var(--ink3); }
 
 /* 전설 — 칼 기운(먹 획 다섯) + 베는 섬광(노랑, 2.6초마다 0.18초) */
 .sh-flash, .sh-cflash { clip-path: inset(0 100% 0 0); }
@@ -177,10 +179,13 @@ button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 .sh-pic.sh-gh { position: absolute; left: 0; top: 0; translate: -5px 4px; --line: var(--ink3); }
 .sh-pic.sh-gh .p, .sh-pic.sh-gh .y { fill: var(--ink3); }
 .sh-pic.sh-gh .pr { stroke: var(--ink3); }
+.sh-pic.sh-gh .c { fill: var(--ink3); }
+.sh-pic.sh-gh .cr { stroke: var(--ink3); }
 /* 작은 칼은 채움 위에 같은 색 테두리를 둘러 날 끝까지 굵게 */
 .sh-pic path, .sh-pic circle, .sh-pic rect { stroke: var(--line, var(--ink)); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
 .sh-pic .pr { stroke: var(--paper); stroke-width: 5; }
-.sh-pic .p, .sh-pic .y { stroke: none; }
+.sh-pic .p, .sh-pic .y, .sh-pic .c { stroke: none; }
+.sh-pic .cr { stroke-width: 5; }
 .tools .sh-cell { height: 136px; }
 .tools .sh-pw { width: 36px; height: 90px; }
 
@@ -202,6 +207,8 @@ button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 .sh-cell.t-legend.is-short { --line: var(--ink3); }
 .sh-cell.t-legend .sh-pic .p { fill: var(--ink); }
 .sh-cell.t-legend .sh-pic .pr { stroke: var(--ink); }
+.sh-cell.t-legend .sh-pic .c { fill: var(--inlay-d); }
+.sh-cell.t-legend .sh-pic .cr { stroke: var(--inlay-d); }
 .sh-cell.t-legend .sh-cname,
 .sh-cell.t-legend .sh-cprice { color: var(--paper); }
 .sh-cell.t-legend.is-short .sh-cname,

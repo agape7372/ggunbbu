@@ -420,7 +420,7 @@ function heroHtml(
   const fx = FX_SLOTS.map(({ id }) => `<span class="${fill.has(id) ? 'on' : 'off'}">${FX_SLOT_COPY[id]}</span>`).join('');
   const rareUp = tier === 'rare' || tier === 'legend';
   const art = (rareUp ? swordSvg(it.id, 'sh-ghost') : '') + swordSvg(it.id, 'sh-big', true)
-    + (tier === 'legend' ? auraSvg('sh-aura') + flashSvg('sh-flash') : '');
+    + (tier === 'legend' || RECORD.has(it.id) ? auraSvg('sh-aura') + flashSvg('sh-flash') : ''); // 기록 칼은 등급과 따로 — 칼 기운 · 칼빛(등급 칸 수는 그대로)
   return `<section class="sh-hero t-${tier}" aria-label="${escapeHtml(WEAPON_COPY[it.id as WeaponId].name)}">
     ${art}
     <div class="sh-info">
@@ -447,7 +447,7 @@ function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boo
   const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `${it.toko ? '야근 최고' : '최고 기록'} ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${price} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
   const tier = WEAPON_TIER[it.id as WeaponId];
   const ghost = tier === 'rare' ? swordSvg(it.id, 'sh-pic sh-gh') : '';
-  const flash = tier === 'legend' ? '<svg class="sw sh-cflash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="y" d="M0 100 Q50 56 100 0 Q54 74 0 100 Z"/></svg>' : '';
+  const flash = tier === 'legend' || RECORD.has(it.id) ? '<svg class="sw sh-cflash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="y" d="M0 100 Q50 56 100 0 Q54 74 0 100 Z"/></svg>' : '';
   const label = tier === 'common' ? '' : tierTag(it.id);
   return `<button type="button" class="sh-cell t-${tier} is-${st}" data-sel="${it.id}" aria-pressed="${sel}" aria-label="${escapeHtml(WEAPON_COPY[it.id as WeaponId].name)} ${TIER_COPY[tier]} ${say}" style="--i:${i};--k:${LEGEND.indexOf(it.id as WeaponId)};--r:${TILT[it.id] ?? 0}deg">
     ${ring}<span class="sh-pw">${ghost}${swordSvg(it.id, 'sh-pic')}${flash}</span>${stand}${label}${badge}${more}

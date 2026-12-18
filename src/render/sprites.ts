@@ -16,7 +16,7 @@ import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
-import { SWORD_HOLD, parseShape } from './swordShapes';
+import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
 import { isMaskArt, maskIsBlank } from '../meta/mask';
 
 // ── 공통 색상 ────────────────────────────────────────────────────
@@ -635,19 +635,20 @@ function swordBody(c: CanvasRenderingContext2D, id: string, hx: number, hy: numb
     c.fillStyle = c.strokeStyle = PALETTE.BG;
     c.lineJoin = 'round';
     for (const { path, cls } of inkParts(id)) {
-      c.lineWidth = (cls === 'pr' ? 3 : 0) + (2 * halo) / s;
+      c.lineWidth = (cls === 'pr' || cls === 'cr' ? 3 : 0) + (2 * halo) / s;
       c.stroke(path);
-      if (cls !== 'pr') c.fill(path);
+      if (cls !== 'pr' && cls !== 'cr') c.fill(path);
     }
     c.restore();
     return;
   }
+  const inlay = INLAY[id] ?? PALETTE.BG; // 기록 칼 상감(c · cr) — 상점과 같은 색
   for (const { path, cls } of inkParts(id)) {
-    if (cls === 'pr') {
-      c.strokeStyle = PALETTE.BG;
+    if (cls === 'pr' || cls === 'cr') {
+      c.strokeStyle = cls === 'cr' ? inlay : PALETTE.BG;
       c.stroke(path);
     } else {
-      c.fillStyle = cls === 'p' ? PALETTE.BG : cls === 'y' ? ARC : PALETTE.INK;
+      c.fillStyle = cls === 'p' ? PALETTE.BG : cls === 'c' ? inlay : cls === 'y' ? ARC : PALETTE.INK;
       c.fill(path);
     }
   }

@@ -366,12 +366,13 @@ export function createApp(
       save.scoreSeen = [...save.scoreSeen, ...unseen];
       saveSave(save);
       const last = unseen[unseen.length - 1];
+      // 칼 걸이 — 새로 들어온 칼을 크게 세워 차례로 올린다(머리 쪽지 그림은 빼고 이것만)
+      const rack = `<div class="m-rack">${unseen.map((id, i) => `<figure style="--i:${i}">${swordSvg(id)}<figcaption>${WEAPON_COPY[id].name.replace(/ 대검$/, '')}</figcaption></figure>`).join('')}</div>`;
       overlay.ask({
-        tone: 'navy', art: swordSvg(last), meta: SCREENS.gameover.scoreWeaponTag,
+        tone: 'navy', meta: SCREENS.gameover.scoreWeaponTag, html: rack,
         // 여럿이면 제목은 개수 · 이름은 본문(360에서 제목 둘이 꺾여 「· 」가 줄 머리에 온다)
         title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네', '다섯'][unseen.length]} 자루`,
         lines: [
-          ...(unseen.length > 1 ? [unseen.map((id) => WEAPON_COPY[id].name).join(' · ')] : []),
           ...(unseen.some((id) => !isToko(id)) ? [SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade))] : []),
           ...(unseen.some(isToko) ? [SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton))] : []),
           SCREENS.gameover.scoreWeaponWhere,

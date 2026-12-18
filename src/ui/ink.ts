@@ -2,7 +2,8 @@
 // 그림은 전부 손으로 찍은 점(시안 f1-ink 그대로). 색 뜻: 먹 = 그림·판정 · 주홍 = 지금 누를 것 하나 · 참격 노랑 = 베는 순간만.
 // 섞기 0 — 그라데이션·blur·반투명 없음. 거친 가장자리는 index.html의 SVG 필터 #rough · #rough2.
 
-import { SWORDS } from '../render/swordShapes';
+import { INLAY, SWORDS } from '../render/swordShapes';
+import { WEAPON_INK } from '../config';
 import { goods } from './goodsArt';
 const PAPER = '#F4F1E8';
 const INK = '#1A1A20';
@@ -79,7 +80,9 @@ export function frameSvg(left = 9, top = 3.5, right = 5.5, bottom = 10): string 
 /** 칼 그림 한 장. cls 예: 'it-pic' · 's-big'. delays = 획마다 --d(80ms 차례) — 큰 칼을 획 순서대로 그릴 때 */
 export function swordSvg(id: string, cls = '', delays = false): string {
   const body = SWORDS[id] ?? SWORDS.sword;
-  return `<svg class="sw ${cls}" viewBox="0 0 120 300" aria-hidden="true">${delays ? withDelays(body) : body}</svg>`;
+  // 상감 밝은 색 + 진한 짝(뒤집힌 먹 카드에서 한지색 칼 위에 쓴다 · 판 이펙트 색)
+  const inlay = INLAY[id] ? ` style="--inlay:${INLAY[id]};--inlay-d:${(WEAPON_INK as Record<string, string>)[id] ?? INLAY[id]}"` : '';
+  return `<svg class="sw ${cls}" viewBox="0 0 120 300" aria-hidden="true"${inlay}>${delays ? withDelays(body) : body}</svg>`;
 }
 
 /** 획마다 style="--d:Ns" 를 단다(0.08초 간격) */

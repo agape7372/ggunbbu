@@ -1,8 +1,8 @@
 // 칼 모양 자료 — 상점 그림(ink.ts swordSvg)과 판 속 칼(sprites.ts)이 같은 자료(render/swordShapes)를 쓴다.
 // Path2D는 node에 없으니 풀이(parseShape)까지만 본다. 캔버스 그리기는 캡처로 확인한다.
 import { describe, expect, it } from 'vitest';
-import { WEAPON_IDS } from '../src/meta/loadout';
-import { SWORD_HOLD, SWORDS, parseShape } from '../src/render/swordShapes';
+import { SCORE_WEAPON_IDS, WEAPON_IDS } from '../src/meta/loadout';
+import { INLAY, SWORD_HOLD, SWORDS, parseShape } from '../src/render/swordShapes';
 import { swordSvg } from '../src/ui/ink';
 
 describe('sword shapes', () => {
@@ -23,7 +23,7 @@ describe('sword shapes', () => {
       expect(parts.length, id).toBeGreaterThan(0);
       for (const p of parts) {
         expect(p.d, id).toMatch(/^M/);
-        expect(['', 'p', 'g', 'pr', 'y'], id).toContain(p.cls);
+        expect(['', 'p', 'g', 'pr', 'y', 'c', 'cr'], id).toContain(p.cls);
       }
     }
   });
@@ -41,6 +41,15 @@ describe('sword shapes', () => {
   it('원 · 사각형은 path로 풀린다(마스크 도트 · 그라인더 축)', () => {
     expect(parseShape('grinder').some((p) => p.d.includes('a44 44'))).toBe(true);
     expect(parseShape('mask').some((p) => p.d === 'M40 70 h12 v12 h-12 Z')).toBe(true);
+  });
+
+  it('상감(c · cr)은 점수 대검만 · 점수 대검은 모두 상감 색이 있고 상점 그림에 실린다', () => {
+    for (const id of WEAPON_IDS) {
+      const inlaid = parseShape(id).some((p) => p.cls === 'c' || p.cls === 'cr');
+      expect(inlaid, id).toBe((SCORE_WEAPON_IDS as readonly string[]).includes(id));
+      expect(!!INLAY[id], id).toBe(inlaid);
+      if (inlaid) expect(swordSvg(id), id).toContain(`--inlay:${INLAY[id]}`);
+    }
   });
 
   it('모르는 id는 철거칼 모양', () => {

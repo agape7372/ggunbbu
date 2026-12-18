@@ -20,29 +20,48 @@ const GUARD_ARC = (() => {
   return `<path d="M${p(R, a0)} A${R} ${R} 0 0 1 ${p(R, a1)} L${p(r, a1)} A${r} ${r} 0 0 0 ${p(r, a0)} Z"/>`;
 })();
 
+/** 점수 대검(기록 칼)만 칼 몸에 제 색을 박는다 — 상감(class c 채움 · cr 고리). 산 칼은 먹 + 한지색 그대로라 기록 칼이 한눈에 갈린다(11판 「소장할 만하게」).
+ *  색 = 판 이펙트 색(WEAPON_INK)의 밝은 쪽 — 먹 위에서 보이게 L 0.7 안팎 */
+export const INLAY: Readonly<Record<string, string>> = {
+  chain: '#D39A62', safe: '#7CC49A', swallow: '#8E9CE6', mixer: '#F07AA8', lasttrain: '#A9C7D6',
+};
+/** 기록 칼 손잡이 — 감은 상감 띠 셋. 손잡이 끝(머리)은 칼마다 따로 */
+const RGRIP = '<path d="M53 228 L67 228 Q70 262 66 290 L54 290 Q50 262 53 228 Z"/>'
+  + [238, 254, 270].map((y) => `<path class="c" d="M53.6 ${y} L67 ${y - 3} L67.2 ${y + 2} L53.8 ${y + 5} Z"/>`).join('');
+
 /** 품목 id(무기 서른하나 + mask) → 칼 그림 속(120×300). 모르는 id는 철거칼 */
 export const SWORDS: Readonly<Record<string, string>> = {
-  /** 쇠사슬(점수 무기 30만) = 곧은 넓은 날을 세로 고리 · 가로 고리가 번갈아 감아 내려온다 */
-  chain: '<path d="M43 24 L60 6 L77 24 L79 214 L41 214 Z"/>'
-    + '<path class="pr" d="M60 32 a8 14 0 1 0 0.01 0 Z"/><path class="pr" d="M60 67 a10 5 0 1 0 0.01 0 Z"/>'
-    + '<path class="pr" d="M60 84 a8 14 0 1 0 0.01 0 Z"/><path class="pr" d="M60 119 a10 5 0 1 0 0.01 0 Z"/>'
-    + '<path class="pr" d="M60 136 a8 14 0 1 0 0.01 0 Z"/><path class="pr" d="M60 171 a10 5 0 1 0 0.01 0 Z"/>' + GUARD + GRIP,
-  /** 금고문(점수 무기 60만) = 위가 둥근 두꺼운 문짝 · 다이얼 · 손잡이 바퀴 · 경첩 둘 · 양옆으로 나온 빗장 넷 */
+  /** 쇠사슬(아케이드 30만) = 곧은 넓은 날을 한지색 세로 고리 · 구리 가로 고리가 번갈아 감는다 · 날 끝 빗면 · 코등이 양끝에 매달린 고리 · 고리 손잡이 끝 */
+  chain: '<path d="M43 24 L60 6 L77 24 L79 214 L41 214 Z"/><path class="p" d="M72 27 L74.5 25 L76.5 206 L73.5 206 Z"/>'
+    + '<path class="pr" d="M60 32 a8 14 0 1 0 0.01 0 Z"/><path class="cr" d="M60 67 a10 5 0 1 0 0.01 0 Z"/>'
+    + '<path class="pr" d="M60 84 a8 14 0 1 0 0.01 0 Z"/><path class="cr" d="M60 119 a10 5 0 1 0 0.01 0 Z"/>'
+    + '<path class="pr" d="M60 136 a8 14 0 1 0 0.01 0 Z"/><path class="cr" d="M60 171 a10 5 0 1 0 0.01 0 Z"/>'
+    + '<path class="g" d="M20 205 L100 205 L100 225 L20 225 Z"/><circle class="cr" cx="12" cy="215" r="7"/><circle class="cr" cx="108" cy="215" r="7"/><circle class="c" cx="60" cy="215" r="4"/>'
+    + RGRIP + '<circle cx="60" cy="291" r="9"/><circle class="cr" cx="60" cy="291" r="4.5"/>',
+  /** 금고문(아케이드 60만) = 위가 둥근 두꺼운 문짝 · 놋쇠 다이얼 · 놋쇠 손잡이 바퀴 · 경첩 둘 · 빗장 넷 · 리벳 박은 판 코등이 · 열쇠 구멍 손잡이 끝 */
   safe: '<path d="M34 44 Q34 10 60 10 Q86 10 86 44 L86 214 L34 214 Z"/>'
-    + '<circle class="pr" cx="60" cy="62" r="14"/><circle class="p" cx="60" cy="62" r="3"/><path class="p" d="M59 43 L61 43 L61 50 L59 50 Z"/>'
-    + '<path class="p" d="M45 104 L75 104 L75 110 L45 110 Z"/><path class="p" d="M57 92 L63 92 L63 122 L57 122 Z"/>'
+    + '<circle class="cr" cx="60" cy="62" r="14"/><circle class="c" cx="60" cy="62" r="3"/><path class="p" d="M59 43 L61 43 L61 50 L59 50 Z"/>'
+    + '<path class="c" d="M45 104 L75 104 L75 110 L45 110 Z"/><path class="c" d="M57 92 L63 92 L63 122 L57 122 Z"/><circle class="p" cx="60" cy="107" r="2.5"/>'
     + '<path class="p" d="M37 70 L41 70 L41 92 L37 92 Z"/><path class="p" d="M37 160 L41 160 L41 182 L37 182 Z"/>'
     + '<path d="M86 140 L96 140 L96 150 L86 150 Z"/><path d="M86 176 L96 176 L96 186 L86 186 Z"/><path d="M24 140 L34 140 L34 150 L24 150 Z"/><path d="M24 176 L34 176 L34 186 L24 186 Z"/>'
-    + GUARD + GRIP,
-  /** 제비(점수 무기 100만) = 끝이 두 갈래(제비 꼬리)로 갈라진 가는 날 + 날개 결 둘 */
+    + '<path class="g" d="M22 203 L98 203 L98 227 L22 227 Z"/><circle class="p" cx="29" cy="215" r="2.5"/><circle class="p" cx="91" cy="215" r="2.5"/><path class="c" d="M42 212 L78 212 L78 218 L42 218 Z"/>'
+    + RGRIP + '<path d="M47 283 L73 283 L73 300 L47 300 Z"/><circle class="c" cx="60" cy="289" r="3"/><path class="c" d="M58.5 290 L61.5 290 L62.5 296 L57.5 296 Z"/>',
+  /** 제비(아케이드 100만) = 끝이 두 갈래(제비 꼬리)로 갈라진 가는 날 + 남빛 날개 결 둘 · 젖힌 날개 코등이(깃 결) · 갈라진 꼬리 손잡이 끝 */
   swallow: '<path d="M42 214 Q40 160 47 110 L44 6 L60 60 L76 6 L73 110 Q80 160 78 214 Z"/><path class="p" d="M58.6 84 L61.4 84 L62 196 L59 196 Z"/>'
-    + '<path class="p" d="M46 132 Q60 120 75 113 Q62 128 48 138 Z"/><path class="p" d="M46 162 Q60 150 75 143 Q62 158 48 168 Z"/>' + GUARD + GRIP,
-  /** 막차(야근 100만) = 끝이 비스듬히 잘린 곧은 날 + 레일 두 줄 + 침목 다섯 */
+    + '<path class="c" d="M46 132 Q60 120 75 113 Q62 128 48 138 Z"/><path class="c" d="M46 162 Q60 150 75 143 Q62 158 48 168 Z"/><path class="p" d="M48 20 L50 18 L57 52 L55 54 Z"/>'
+    + '<path class="g" d="M60 207 Q36 197 6 180 Q26 204 28 216 Q46 215 60 226 Q74 215 92 216 Q94 204 114 180 Q84 197 60 207 Z"/>'
+    + '<path class="c" d="M16 189 Q34 202 50 209 L49 212 Q31 206 16 189 Z"/><path class="c" d="M104 189 Q86 202 70 209 L71 212 Q89 206 104 189 Z"/>'
+    + RGRIP + '<path d="M51 286 L69 286 L78 300 L60 294 L42 300 Z"/>',
+  /** 막차(야근 100만) = 끝이 비스듬히 잘린 곧은 날 + 레일 두 줄 + 신호등 빛 침목 다섯 · 앞등 · 완충기 달린 보 코등이 · 연결 고리 손잡이 끝 */
   lasttrain: '<path d="M40 214 L40 34 L56 6 L80 20 L80 214 Z"/><path class="p" d="M47 44 L50.5 42 L50.5 200 L47 200 Z"/><path class="p" d="M69.5 36 L73 34 L73 200 L69.5 200 Z"/>'
-    + [70, 100, 130, 160, 190].map((y) => `<path class="p" d="M44 ${y} L76 ${y} L76 ${y + 5} L44 ${y + 5} Z"/>`).join('') + GUARD + GRIP,
-  /** 레미콘(점수 무기 150만) = 끝이 둥근 넓은 날 + 비스듬한 통 날개 셋 + 투입구 홈 */
-  mixer: '<path d="M37 214 L35 58 Q60 2 85 58 L83 214 Z"/><path class="p" d="M54 30 L66 30 L64 42 L56 42 Z"/>'
-    + '<path class="p" d="M39 96 L81 78 L81 87 L39 105 Z"/><path class="p" d="M39 130 L81 112 L81 121 L39 139 Z"/><path class="p" d="M39 164 L81 146 L81 155 L39 173 Z"/>' + GUARD + GRIP,
+    + [70, 100, 130, 160, 190].map((y) => `<path class="c" d="M44 ${y} L76 ${y} L76 ${y + 5} L44 ${y + 5} Z"/>`).join('') + '<circle class="y" cx="62" cy="22" r="3.5"/>'
+    + '<path class="g" d="M20 205 L100 205 L100 225 L20 225 Z"/><circle cx="12" cy="215" r="7"/><circle cx="108" cy="215" r="7"/><circle class="c" cx="12" cy="215" r="2.5"/><circle class="c" cx="108" cy="215" r="2.5"/><path class="c" d="M26 213 L94 213 L94 217 L26 217 Z"/>'
+    + RGRIP + '<path d="M51 285 L69 285 L69 293 L65 293 L65 300 L55 300 L55 293 L51 293 Z"/>',
+  /** 레미콘(아케이드 150만) = 끝이 둥근 넓은 날 + 자홍 · 한지 · 자홍 통 날개 셋 + 투입구 홈 · 통 고리 코등이 · 육각 너트 손잡이 끝 */
+  mixer: '<path d="M37 214 L35 58 Q60 2 85 58 L83 214 Z"/><path class="c" d="M54 30 L66 30 L64 42 L56 42 Z"/>'
+    + '<path class="c" d="M39 96 L81 78 L81 87 L39 105 Z"/><path class="p" d="M39 130 L81 112 L81 121 L39 139 Z"/><path class="c" d="M39 164 L81 146 L81 155 L39 173 Z"/>'
+    + '<path class="g" d="M20 215 a40 11 0 1 0 80 0 a40 11 0 1 0 -80 0 Z"/><path class="cr" d="M33 215 a27 5 0 1 0 54 0 a27 5 0 1 0 -54 0 Z"/>'
+    + RGRIP + '<path d="M53 283 L67 283 L73 291.5 L67 300 L53 300 L47 291.5 Z"/><circle class="c" cx="60" cy="291.5" r="3"/>',
   iron: WIDE + WDRY + GUARD + GRIP,
   saw: '<path d="M46 8 L60 8 L74 30 L62 44 L76 66 L62 82 L76 104 L62 120 L76 142 L62 158 L76 180 L62 196 L76 214 L46 214 Z"/><path class="p" d="M52 40 L55 40 L56 196 L53 196 Z"/>' + GUARD + GRIP,
   hazard: WIDE + '<path class="p" d="M40 58 L80 48 L80 62 L40 72 Z"/><path class="p" d="M40 108 L80 98 L80 112 L40 122 Z"/><path class="p" d="M40 158 L80 148 L80 162 L40 172 Z"/>' + GUARD + GRIP,
