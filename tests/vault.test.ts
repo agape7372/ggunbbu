@@ -1,7 +1,7 @@
 // 금고 층(12-18 9판) — 아케이드 1막 · CALM 뒤에만 나오고, 깨지면 등급이 갈리고(변동 비율), 천장이 있다(VAULT.PITY).
 // 본 난수 줄은 읽기만 한다: 금고는 건물 · 변종 줄을 안 바꾼다(위험물과 같은 꼴).
 import { describe, expect, it } from 'vitest';
-import { ARCADE_VARY, MAT_HP, VAULT } from '../src/config';
+import { ACT1, ARCADE_VARY, MAT_HP, VAULT } from '../src/config';
 import { advance, makeState } from '../src/core/sim';
 import { spawnAct1Building } from '../src/core/spawner';
 import { openVault } from '../src/core/items';
@@ -182,5 +182,25 @@ describe('천장 표시', () => {
     }
     expect(forced).toBeGreaterThan(300); // 굴림 대박 8% — 400번 중 대부분은 천장이 낸다
     expect(forced).toBeLessThan(400);
+  });
+});
+
+describe('구역 전환은 금고를 기다린다', () => {
+  it('금고 낀 건물이 살아 있으면 점수가 구역 경계를 넘어도 전환하지 않고, 건물이 사라지면 전환한다', () => {
+    const s = makeState({ seed: 5 });
+    s.drops = ARCADE_VARY.CALM + 1;
+    let found = false;
+    for (let i = 0; i < 600 && !found; i++) { s.drops += 1; spawnAct1Building(s); found = s.stack!.floors.some((f) => f.vault); if (!found) s.stack = null; }
+    expect(found).toBe(true);
+    s.stack!.y = 900;
+    s.score = Math.ceil(ACT1.UNLOCK_SCORE * ACT1.CHAPTER_BOUNDS[0]) + 1;
+    s.events.length = 0;
+    advance(s, EMPTY_INPUT);
+    expect(s.events.map((e) => e.kind)).not.toContain('chapterUnlock');
+    expect(s.stack?.floors.some((f) => f.vault)).toBe(true);
+    s.stack = null; // 깨졌다 치고
+    s.events.length = 0;
+    advance(s, EMPTY_INPUT);
+    expect(s.events.map((e) => e.kind)).toContain('chapterUnlock');
   });
 });
