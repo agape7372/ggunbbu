@@ -59,6 +59,9 @@ export const SCREENS = {
     nextTag: '다음 목표',
     /** 신기록이 아닌 판 — 점수 옆에 최고 기록까지 모자란 점수 */
     toBest: (n: number) => `최고 기록까지 ${n.toLocaleString('ko-KR')}`,
+    /** 지난주의 나(9판) — 지난주 최고가 최고 기록보다 가까울 때 그 자리에 */
+    toWeek: (n: number) => `지난주 최고까지 ${n.toLocaleString('ko-KR')}`,
+    weekBeat: '지난주 최고를 넘었습니다',
     /** 결과 먼지 칸 밑 — 그 판 먼지 중 금고 몫 */
     vaultDust: (n: number) => `금고 +${n.toLocaleString('ko-KR')}`,
   },

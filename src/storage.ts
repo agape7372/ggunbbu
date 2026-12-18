@@ -38,6 +38,8 @@ export interface SaveData {
   buddhaMode: boolean; // 부처버전(2막 즉시 해금) 토글
   unlockedChapters: number; // 0~3
   butterTierReached: number; // 0~3 (경험한 버터바 회차)
+  /** 지난주의 나(9판) — 주 번호(월요일 시작) · 이번 주 아케이드 최고 · 지난주 아케이드 최고. id −1 = 아직 안 셈 */
+  week: Week;
   bookSeen: number; // 도감을 마지막에 열었을 때 찬 칸 수 — 이보다 많으면 도감 탭에 점(9판). −1 = 아직 안 셈(처음 홈에서 지금 수로)
   vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
   butterBest: Record<number, number>; // 회차별 최고점
@@ -104,6 +106,7 @@ export const DEFAULT_SAVE: SaveData = {
   unlockedChapters: 0,
   butterTierReached: 0,
   bookSeen: -1,
+  week: { id: -1, best: 0, prev: 0 },
   vaultDoors: 0,
   butterBest: {},
   settings: {
@@ -212,6 +215,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     buddhaMode: typeof data.buddhaMode === 'boolean' ? data.buddhaMode : DEFAULT_SAVE.buddhaMode,
     unlockedChapters: num(data.unlockedChapters, DEFAULT_SAVE.unlockedChapters, 3),
     butterTierReached: num(data.butterTierReached, DEFAULT_SAVE.butterTierReached, 3),
+    week: loadWeek(data.week),
     bookSeen: typeof data.bookSeen === 'number' && data.bookSeen >= 0 ? num(data.bookSeen, 0) : -1, // num은 음수를 0으로 자른다 — −1(안 셈)은 따로
     vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
     butterBest: clampButterBest(data.butterBest),
@@ -327,6 +331,26 @@ function migrate(data: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** 유한 숫자면 [0, max]로 clamp, 아니면 기본값 — NaN·음수·문자열 오염에도 기록을 버리지 않는다 */
+export interface Week { id: number; best: number; prev: number }
+
+function loadWeek(v: unknown): Week {
+  const w = (v && typeof v === 'object' ? v : {}) as Partial<Week>;
+  return { id: typeof w.id === 'number' && w.id >= 0 ? num(w.id, 0) : -1, best: num(w.best, 0), prev: num(w.prev, 0) };
+}
+
+/** 로컬 날짜의 주 번호 — 월요일에 바뀐다(1970-01-01은 목요일) */
+export function weekOf(now: number): number {
+  const d = new Date(now);
+  return Math.floor((Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) + 3) / 7);
+}
+
+/** 주가 넘어갔으면 이번 주 최고를 지난주로 넘긴다(한 주 넘게 비었으면 지난주는 0). 시계를 되돌리면 그대로 */
+export function rollWeek(w: Week, now: number): Week {
+  const id = weekOf(now);
+  if (id <= w.id) return w;
+  return { id, best: 0, prev: w.id >= 0 && id === w.id + 1 ? w.best : 0 };
+}
+
 function num(v: unknown, def: number, max = Number.MAX_SAFE_INTEGER): number {
   return typeof v === 'number' && Number.isFinite(v)
     ? Math.min(Math.max(0, Math.floor(v)), max)

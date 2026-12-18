@@ -1,6 +1,6 @@
 // ★08-30: 세이브 전멸 지뢰 제거 가드 — v 불일치·손상에도 기록을 살린다 (levain 사다리 이식)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { loadSave, saveSave, resetSave, isSaveChange, DEFAULT_SAVE } from '../src/storage';
+import { loadSave, saveSave, resetSave, isSaveChange, DEFAULT_SAVE, rollWeek, weekOf } from '../src/storage';
 import { SAVE_KEY } from '../src/config';
 
 // node 환경 — 최소 localStorage 폴리필
@@ -58,6 +58,22 @@ describe('저장 마이그레이션 사다리', () => {
     expect(loadSave().bookSeen).toBe(-1); // num은 음수를 0으로 잘라 「다 새 칸」이 될 뻔했다
     saveSave({ ...structuredClone(DEFAULT_SAVE), bookSeen: 7 });
     expect(loadSave().bookSeen).toBe(7);
+  });
+
+  it('지난주의 나(9판): 주는 월요일에 바뀌고, 다음 주로 넘어가면 이번 주 최고가 지난주로 · 한 주 넘게 비면 0 · 시계를 되돌리면 그대로', () => {
+    const sun = new Date(2026, 11, 20, 23, 0).getTime(); // 일요일 밤
+    const mon = new Date(2026, 11, 21, 0, 30).getTime(); // 월요일 새벽
+    expect(weekOf(mon)).toBe(weekOf(sun) + 1);
+    const w0 = { id: weekOf(sun), best: 5000, prev: 100 };
+    expect(rollWeek(w0, sun)).toBe(w0);
+    expect(rollWeek(w0, mon)).toEqual({ id: weekOf(mon), best: 0, prev: 5000 });
+    expect(rollWeek(w0, mon + 7 * 864e5)).toEqual({ id: weekOf(mon) + 1, best: 0, prev: 0 });
+    expect(rollWeek(w0, sun - 7 * 864e5)).toBe(w0);
+    expect(rollWeek({ id: -1, best: 0, prev: 0 }, mon).prev).toBe(0);
+    store.set(SAVE_KEY, JSON.stringify({ v: 1 }));
+    expect(loadSave().week).toEqual({ id: -1, best: 0, prev: 0 });
+    saveSave({ ...structuredClone(DEFAULT_SAVE), week: { id: 2925, best: 7, prev: 9 } });
+    expect(loadSave().week).toEqual({ id: 2925, best: 7, prev: 9 });
   });
 
   it('v 부재 세이브도 필드 복구', () => {

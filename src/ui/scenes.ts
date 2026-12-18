@@ -15,7 +15,7 @@ import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
-import { freezeSaves, isSaveChange, loadSave, resetSave, saveSave, type SaveData, type SaveSettings } from '../storage';
+import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
 import type { TouchInput } from '../input/touch';
 import {
@@ -167,6 +167,7 @@ export function createApp(
   let stageEnd: StageEndView | null = null; // 떠 있는 보고서(단추가 읽는다)
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
+  let runWeek: Week | null = null;
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
   let teachFreeze = 0;
@@ -444,6 +445,8 @@ export function createApp(
       : kind === 'butter' ? (save.butterBest[butterRoundNo] ?? 0)
         : save.bestArcade;
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op' });
+    // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
+    runWeek = kind === 'arcade' && !runExempt ? { ...rollWeek(save.week, Date.now()) } : null;
   }
 
   function showCaps(caps: readonly RunCap[]): void {
@@ -1460,6 +1463,8 @@ export function createApp(
         save.butterBest[butterRoundNo] = Math.max(save.butterBest[butterRoundNo] ?? 0, sc);
       } else {
         save.bestArcade = Math.max(save.bestArcade, sc);
+        save.week = rollWeek(save.week, Date.now());
+        save.week.best = Math.max(save.week.best, sc);
         if (isBare(runKit)) save.bestBare = Math.max(save.bestBare, sc);
       }
       save.maxCombo = Math.max(save.maxCombo, state.peakCombo);
@@ -2012,7 +2017,7 @@ export function createApp(
     return `${ready ? '신입 과제 받기' : `신입 과제 ${save.rookie + 1}/${ROOKIE.length}`} · ${step.title}`;
   }
 
-  function gameoverView(s: GameState, prevBest: number): GameOverView {
+  function gameoverView(s: GameState, prevBest: number, wk: Week | null = null): GameOverView {
     const goal = nextDustGoal(save.owned, save.dust);
     const goalName = goal ? WEAPON_COPY[goal.id as keyof typeof WEAPON_COPY]?.name : undefined;
     const best = !runExempt && s.score > 0 && s.score > prevBest;
@@ -2049,6 +2054,8 @@ export function createApp(
       best,
       prevBest,
       toBest: !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0,
+      // 지난주 최고까지 남은 점수 · −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다
+      toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : wk.best < wk.prev ? -1 : 0,
       mode: runLabel,
       perks: perkNames(s),
     };
@@ -2179,7 +2186,7 @@ export function createApp(
       scene = 'gameover';
       setChrome('gameover');
       // 카드는 잠깐 뒤에 — 그동안 캔버스가 마지막 장면을 보여 준다
-      pendingOver = gameoverView(s, prevBest);
+      pendingOver = gameoverView(s, prevBest, s.mode !== 'tokoton' && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
       // 목숨 소리(lifeLost)가 끝난 뒤 판 종료 신호 — 신기록이면 가라앉는 소리 대신 고비 소리(감사 feel-05)
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;
