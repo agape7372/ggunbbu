@@ -579,7 +579,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     const coffee = h.shopBadge();
     root.querySelectorAll<HTMLElement>('[data-shop-dot]').forEach((d) => { d.hidden = !coffee; });
     const book = h.bookBadge();
-    root.querySelectorAll<HTMLElement>('[data-book-dot]').forEach((d) => { d.hidden = !book; });
+    root.querySelectorAll<HTMLElement>('[data-book-dot]').forEach((d) => {
+      d.hidden = !book;
+      const host = d.parentElement;
+      if (book) host?.setAttribute('aria-label', '도감, 새 칸 있음');
+      else host?.removeAttribute('aria-label');
+    });
     const n = h.missionBadge();
     root.querySelectorAll<HTMLElement>('[data-badge]').forEach((d) => { d.hidden = n <= 0; });
     root.querySelectorAll<HTMLElement>('[data-badge-host]').forEach((b) => {
