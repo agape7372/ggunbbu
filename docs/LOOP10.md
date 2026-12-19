@@ -179,3 +179,4 @@
 - 필살은 기존 캔버스 필살(천지개벽 번개 · 고리) 위에 겹친다. 레미콘은 분홍 캔버스에 묻혀 덜 보이지만, 사용자가 「이대로」라고 해서 그대로 뒀다.
 - 녹화 함정: `tmp/loop9/ux/sw8.cjs` 저장값에 `bestTokoton`이 없으면 막차(야근 기록 100만)가 안 열려 sword로 돈다. 지금은 넣었다.
 - 블렌더 원본: `motion-studio/blender/gunbbu-chain`(금고문 · 제비) · `gunbbu-mixer` · `gunbbu-lasttrain`. 동시 렌더는 `.render.lock`으로 하나씩만 돌렸다.
+- 시험판(12-20, 사용자 「ㅇㅇ」): 빌드가 용량 검사에 걸려(이미지 총량 13.5MB > 8MB · 쇠사슬 두 장 > 1.5MB) 상한을 올리지 않고 넘김 그림 열 장을 webp q60 · 알파 품질 30으로 다시 구웠다(11.0MB → 4.9MB, 1배에서 구별 안 됨). 배포 전 라이브 `index-zcbPc_jf`가 로컬 `D:\gunbbu-preview`와 같은지 확인 → `VITE_TESTER=1` 빌드 → 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-DE93EPuF.js`. 라이브에서 기록 대검 다섯 지급 확인. main · Pages는 그대로.
