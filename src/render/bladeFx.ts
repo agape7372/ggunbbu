@@ -1604,7 +1604,7 @@ export function bloodSpray(x: number, y: number, ang: number, spread: number, n:
 /** renderer.drawGame이 플레이어를 그릴 때마다 부른다 — 칼 기운(전설 · 대검과 연장 모두) */
 export function bladeAura(s: GameState): void {
   const g = greatLook(s.weapon);
-  if (g?.shape === 'link') flipLoad(s.weapon);
+  if (g) flipLoad(s.weapon); // 넘김 그림이 있는 대검만 실제로 불러온다
   const r = g ? RECIPES[g.shape] : TOOL_RECIPES[s.weapon]; // 연장 전설(다이아 드릴)도 칼 기운을 갖는다
   // 콤보 단이 오르면 칼 기운이 잦아진다(50콤보 1.25배 · 100콤보부터 1.5배)
   if (!r?.aura || auraT < (r.every ?? 1) / Math.min(1.5, tierK(s.combo)) || s.over) return;

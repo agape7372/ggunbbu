@@ -9,6 +9,14 @@ interface Sheet { src: string; cols: number; n: number; fw: number; fh: number; 
 const SHEETS: Record<string, Sheet> = {
   'chain-destroy': { src: 'img/fx/chain-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  'safe-destroy': { src: 'img/fx/safe-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  'swallow-destroy': { src: 'img/fx/swallow-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  'mixer-destroy': { src: 'img/fx/mixer-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 22, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
 };
 
 const imgs = new Map<string, HTMLImageElement>();

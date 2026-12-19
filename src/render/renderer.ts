@@ -471,22 +471,22 @@ function beginPrelude(s: GameState, evs: readonly JuiceEvent[]): void {
     cut: 0,
   };
   startWazaShow(s, lastStack);
-  if (ghost) flipPlay(s.weapon + '-special', VIEW.LANE_X[0], VIEW.GROUND_Y); // 넘김 그림 필살(쇠사슬 시안)
+  flipPlay(s.weapon + '-special', VIEW.LANE_X[0], VIEW.GROUND_Y); // 넘김 그림 필살(쇠사슬 시안)
 }
 
 function beginChainHold(s: GameState, evs: readonly JuiceEvent[]): boolean {
   const key = s.weapon + '-destroy';
   const gone = evs.find((e) => e.kind === 'stackDestroy');
-  if (!gone || !flipReady(key) || s.stack || s.wazaRun || !lastStack || lastStack.totalFloors !== gone.n) return false;
+  if (!gone || !flipReady(key) || s.wazaRun) return false;
   if (evs.some((e) => e.kind === 'wazaHit' || e.kind === 'wazaBurst' || e.kind === 'wazaSwing')) return false;
   const late = (e: JuiceEvent) => e.kind === 'stackDestroy' || (e.kind === 'floorCollapse' && e.last);
-  const ghost = lastStack;
   if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 사슬이 그 자리에서 솟는다
     flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y);
     playEvents(s, evs);
     return true;
   }
-  chainHold = { left: flipHold(key), ghost, held: evs.filter(late), hide: new Set(s.debris.filter((d) => d.life >= DEBRIS.LIFE_F - 2)) };
+  if (s.stack || !lastStack || lastStack.totalFloors !== gone.n) return false; // 붙잡는 판만 사라진 건물을 유령으로 쥔다
+  chainHold = { left: flipHold(key), ghost: lastStack, held: evs.filter(late), hide: new Set(s.debris.filter((d) => d.life >= DEBRIS.LIFE_F - 2)) };
   flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y);
   playEvents(s, evs.filter((e) => !late(e)));
   return true;
