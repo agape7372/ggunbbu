@@ -30,6 +30,7 @@ import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
+import { flipHold, flipPlay, flipReady } from './flipFx';
 import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
@@ -107,6 +108,12 @@ interface Prelude {
   before: FallingStack | null; cut: number;
 }
 let prelude: Prelude | null = null;
+/**
+ * 넘김 그림 완파(쇠사슬 시안) — 마지막 층을 hold틱 동안 유령으로 세워 두고 사슬이 묶는다. 끊김 프레임에 쥐었던
+ * 완파 · 마지막 층 붕괴를 푼다. core는 그대로(렌더만 늦춘다). hide = 그 틱에 생긴 잔해(층이 서 있는 동안 숨긴다)
+ */
+let chainHold: { left: number; ghost: FallingStack; held: JuiceEvent[]; hide: Set<object> } | null = null;
+let chainRelease = false;
 /** 지금 쥐었던 묶음을 풀고 있는 예비동작 —그동안 lastStack은 이미 깎인(또는 사라진) 건물이다 */
 let releasing: Prelude | null = null;
 
@@ -177,6 +184,7 @@ function resetRunState(): void {
   lastStack = null;
   bossMark = '';
   prelude = null;
+  chainHold = null;
   lastTick = -1;
   popups.length = 0;
   mark = null;
@@ -277,6 +285,7 @@ function reactBody(e: JuiceEvent): void {
  * 예비동작이 쥐었다 푼 붕괴는 그때 서 있던 건물에서 아래층부터 차례로 — 유령이 있으면 유령이 통째로 부순다.
  */
 function shatterFloor(s: GameState, e: JuiceEvent): void {
+  if (chainRelease) return;
   let st = lastStack;
   let i = 0;
   if (releasing) {
@@ -462,6 +471,35 @@ function beginPrelude(s: GameState, evs: readonly JuiceEvent[]): void {
     cut: 0,
   };
   startWazaShow(s, lastStack);
+  if (ghost) flipPlay(s.weapon + '-special', VIEW.LANE_X[0], VIEW.GROUND_Y); // 넘김 그림 필살(쇠사슬 시안)
+}
+
+function beginChainHold(s: GameState, evs: readonly JuiceEvent[]): boolean {
+  const key = s.weapon + '-destroy';
+  const gone = evs.find((e) => e.kind === 'stackDestroy');
+  if (!gone || !flipReady(key) || s.stack || s.wazaRun || !lastStack || lastStack.totalFloors !== gone.n) return false;
+  if (evs.some((e) => e.kind === 'wazaHit' || e.kind === 'wazaBurst' || e.kind === 'wazaSwing')) return false;
+  const late = (e: JuiceEvent) => e.kind === 'stackDestroy' || (e.kind === 'floorCollapse' && e.last);
+  const ghost = lastStack;
+  if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 사슬이 그 자리에서 솟는다
+    flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y);
+    playEvents(s, evs);
+    return true;
+  }
+  chainHold = { left: flipHold(key), ghost, held: evs.filter(late), hide: new Set(s.debris.filter((d) => d.life >= DEBRIS.LIFE_F - 2)) };
+  flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y);
+  playEvents(s, evs.filter((e) => !late(e)));
+  return true;
+}
+
+function releaseChainHold(s: GameState): void {
+  const h = chainHold!;
+  chainHold = null;
+  spawnStackShatter(h.ghost, typeof document === 'undefined' ? undefined
+    : (i) => floorTile(h.ghost.floors[i].mat, h.ghost.theme, i, h.ghost.floors.length, s.gimmick));
+  chainRelease = true; // 층 그림 조각은 위에서 유령으로 냈다 — 지금 lastStack(다음 건물)을 부수지 않게
+  playEvents(s, h.held);
+  chainRelease = false;
 }
 
 function releasePrelude(s: GameState): void {
@@ -503,9 +541,11 @@ export function consumeEvents(s: GameState): void {
     prelude.left -= 1;
     if (prelude.left <= 0) releasePrelude(s);
   }
+  if (chainHold && --chainHold.left <= 0) releaseChainHold(s);
   const evs = s.events;
   if (evs.length > 0) {
     if (!prelude && evs.some((e) => e.kind === 'special')) beginPrelude(s, evs);
+    else if (!prelude && !chainHold && beginChainHold(s, evs)) { /* 완파 · 마지막 층은 쥐고 나머지는 이미 풀었다 */ }
     else playEvents(s, evs);
   }
   // 필살 박자의 흔들림 · 킥(wazaShow가 쌓아 둔 것)
@@ -643,6 +683,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     }
   }
   drawLandmarkFront(ctx, s, g); // 구층탑 처마 · 풍경, 땅에서 깨지는 종
+  if (chainHold) drawStack(ctx, chainHold.ghost, g, s.gimmick); // 사슬이 묶는 동안 마지막 층이 서 있다
   if (prelude?.ghost) {
     // 사라진 건물 — 예비동작이 풀려 낙뢰가 꽂힐 때까지 그대로 서 있다(옅어지지 않는다 · 11-01)
     drawStack(ctx, prelude.ghost, g, s.gimmick);
@@ -798,6 +839,7 @@ function drawDropStreaks(ctx: CanvasRenderingContext2D, st: FallingStack, g: num
 
 function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number): void {
   for (const d of s.debris) {
+    if (chainHold?.hide.has(d)) continue;
     const a = Math.min(1, d.life / 18);
     const top = groundY - d.y - d.h;
     const skin = debrisSkin.get(d);

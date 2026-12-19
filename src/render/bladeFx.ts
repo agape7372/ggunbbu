@@ -34,6 +34,7 @@ import { mixer } from './legend5/mixer';
 import { lasttrain } from './legend5/lasttrain';
 import { chain } from './legend5/chain';
 import { safe } from './legend5/safe';
+import { drawFlip, flipActive, flipLoad, resetFlip, updateFlip } from './flipFx';
 
 /** 먹 조각: stroke 곧은 붓 획 · sweep 호 붓 획 · zig 꺾은 획(철골 · 지그재그 · 얼음 금) · dots 리벳 점 줄 · spat 먹 튐 · drop 먹 방울(땅에 닿으면 번짐) ·
  *  dust 마른 가루 · leaf 금박
@@ -1474,6 +1475,7 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       const kk = Math.max(k, 1.25);
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) stroke(x, y, 0.22, 230, 14, col, { life: 0.32, dry: 0.3, stripes });
+        if (flipActive(s.weapon + '-destroy')) return; // 블렌더 넘김 그림(renderer가 층을 붙잡고 건다)
         r.destroy(x, y, kk, col);
         // 완파 물들임 — 모티프 한 번 더(화면은 칠하지 않는다). 전설(own)은 완파 자체가 제 붓놀림의 둘째 박자 마무리라
         // 층 깨기 그림을 옆에 덧얹지 않는다(획 순서가 깨지고 같은 꼴이 두 겹)
@@ -1602,6 +1604,7 @@ export function bloodSpray(x: number, y: number, ang: number, spread: number, n:
 /** renderer.drawGame이 플레이어를 그릴 때마다 부른다 — 칼 기운(전설 · 대검과 연장 모두) */
 export function bladeAura(s: GameState): void {
   const g = greatLook(s.weapon);
+  if (g?.shape === 'link') flipLoad(s.weapon);
   const r = g ? RECIPES[g.shape] : TOOL_RECIPES[s.weapon]; // 연장 전설(다이아 드릴)도 칼 기운을 갖는다
   // 콤보 단이 오르면 칼 기운이 잦아진다(50콤보 1.25배 · 100콤보부터 1.5배)
   if (!r?.aura || auraT < (r.every ?? 1) / Math.min(1.5, tierK(s.combo)) || s.over) return;
@@ -1627,12 +1630,14 @@ export function resetBladeFx(): void {
   lastCombo = 0;
   queue.length = 0;
   resetWeaponFx();
+  resetFlip();
 }
 
 /** effects.updateEffects가 같은 dt로 부른다(히트스톱 중에도 움직인다) */
 export function updateBladeFx(dt: number): void {
   const step = dt > 0 ? Math.min(dt, 0.05) : TICK;
   auraT += step;
+  updateFlip(step);
   if (queue.length) runQueue(step);
   if (live <= 0) return;
   for (let i = 0; i < POOL; i++) {
@@ -1691,6 +1696,7 @@ export function updateBladeFx(dt: number): void {
 }
 
 export function drawBladeFx(ctx: CanvasRenderingContext2D, cam = 0): void {
+  drawFlip(ctx);
   if (live <= 0) return;
   ctx.save();
   ctx.lineCap = 'round';
