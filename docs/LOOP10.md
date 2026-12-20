@@ -196,3 +196,11 @@
 - 개발 빌드 전용 `window.__flip`(flipLoad · flipPlay): 녹화 봇이 못 만드는 장면(공중 완파 · 필살)을 손으로 틀어 확인. 영상 녹화 시각은 게임 틱과 어긋나니 장면은 띠로 찾는다.
 - 블렌더 원본: gunbbu-chain\out\safe-destroy-air · gunbbu-mixer\out\mixer-destroy-air · gunbbu-lasttrain\out\lasttrain-destroy2 · -special2. Bob 대본 gunbbu-lasttrain\bob\locomotive.pipe · car.pipe.
 - Bob(3D 대본 → GLB, MIT): Game-studio\tools\bob · knowledge\external\bob-3d.md. WSL docker-desktop 배포판에서 돈다. 대본 UTF-8 BOM = 말없이 종료 132.
+
+### 10차 고침 — 방향은 늘 발에서 위로(12-20)
+
+10차 공중판을 위에서 내리꽂게 만들었다가 반려(「레미콘은 아래에서 위로 뿜어져 나와야 하는 거 아니야? 금고도 아래에서 위로 · 기차도 위로 가야지 · 방향에 대해 몇 번을 말하게 하는 거야」). 칼은 올려 베니 완파 · 필살은 플레이어에서 위로 뻗어 건물을 부순다 — 땅 · 공중 같음.
+
+- 금고문 · 레미콘 · 막차 완파 = 땅 없는 위쪽 한 장(`foot: true`, 기준점 발)을 땅 · 공중 모두에. `-air` 시트는 지웠다(금고문 · 레미콘 땅판도 위→아래 구도라 함께 교체).
+- 레미콘: 주인공 바로 위 좁은 밑동에서 줄기 5갈래가 부채꼴로 솟아 꼭대기까지 → 굳어 깨짐. 금고문: 칼끝에서 문이 회전하며 치솟아 건물을 아래부터 터뜨림. 막차: 위쪽 사선 돌진(25°, 판마다 좌우 · ±0.3rad). 막차 필살: 정면 f5~f20 버틴 뒤 위로 빠짐.
+- public/img 6.70MB. 블렌더 원본 safe-destroy-up · mixer-destroy-air2 · lasttrain-destroy3 · lasttrain-special3. 커밋 2fc8e60.
