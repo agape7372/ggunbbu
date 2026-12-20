@@ -43,5 +43,14 @@
     "releasedAt": "2026-12-12T22:39:59.473Z",
     "minNative": "1.0",
     "sig": "VpDMWLlJT6P2G3AThyJoQJ+TgwqCYUruOs3HhODo/wJydz+Gwtc/Hmoociw/oH7iTERNpuC60JLWld2TIdKRRw=="
+  },
+  {
+    "version": "1.0.7",
+    "url": "https://gunbbu-ota.vercel.app/bundles/1.0.7.zip",
+    "checksum": "1f5125a0c2bd67cfa55600691f99fcaece074e6628a8530942b5c0a134249c2e",
+    "size": 8338898,
+    "releasedAt": "2026-12-20T10:23:02.738Z",
+    "minNative": "1.0",
+    "sig": "hlHKxy0h+EuIhQK9LchJwxZTDASZhPI5rTORn7E24JbWtD1dkaehu3fatWNmTcLLutGcUZSip1tBK027Ts+nEA=="
   }
 ]
