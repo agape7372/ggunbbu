@@ -180,3 +180,19 @@
 - 녹화 함정: `tmp/loop9/ux/sw8.cjs` 저장값에 `bestTokoton`이 없으면 막차(야근 기록 100만)가 안 열려 sword로 돈다. 지금은 넣었다.
 - 블렌더 원본: `motion-studio/blender/gunbbu-chain`(금고문 · 제비) · `gunbbu-mixer` · `gunbbu-lasttrain`. 동시 렌더는 `.render.lock`으로 하나씩만 돌렸다.
 - 시험판(12-20, 사용자 「ㅇㅇ」): 빌드가 용량 검사에 걸려(이미지 총량 13.5MB > 8MB · 쇠사슬 두 장 > 1.5MB) 상한을 올리지 않고 넘김 그림 열 장을 webp q60 · 알파 품질 30으로 다시 구웠다(11.0MB → 4.9MB, 1배에서 구별 안 됨). 배포 전 라이브 `index-zcbPc_jf`가 로컬 `D:\gunbbu-preview`와 같은지 확인 → `VITE_TESTER=1` 빌드 → 덮어쓰기 → `vercel deploy --prod` · 라이브 `index-DE93EPuF.js`. 라이브에서 기록 대검 다섯 지급 확인. main · Pages는 그대로.
+
+## 10차 — 공중 완파 · 금고문 타격 · 막차 다시(12-20)
+
+사용자 지적: 공중에서 완파하면 넘김 그림이 화면 바닥에 붙어 땅이 끊기고 방향이 아래에서 위다 · 금고문 휘두르기 이펙트가 바닥에 붙는다 · 막차는 늘 왼쪽 사선이고 필살 정면이 너무 빨리 지나간다.
+
+| 바꾼 것 | 어떻게 |
+|---|---|
+| 공중 완파(금고문 · 레미콘) | `<무기>-destroy-air` 시트(기준점 = 프레임 (180,380) = 발). 발이 24px 넘게 떠 있으면 발 화면 자리(`GROUND_Y - player.y + smoothCam`)에 그린다. 땅 없이 위→아래, 떨어지는 것은 화면 밖으로 |
+| 금고문 hit · floor | 땅 장면(GR 기준 판 · 땅 금) → 친 자리에 빗장 X(`bar`) + 쇳조각. 공중에서 쳐도 바닥에 안 붙는다 |
+| 막차 완파 | Bob으로 모델링한 기관차가 땅 없이 사선 돌진. `foot: true`(땅 · 공중 모두 발 자리) + `VARY` 판마다 좌우 반전 · ±0.3rad 기울기(같은 판 = 같은 그림) |
+| 막차 필살 | 충돌(f5) 뒤 기관차 정면이 f5~f20 화면을 크게 채운 채 버티다 옆으로 스친다 |
+
+- 용량: 넘김 그림 열넷 q60 · a30. public/img 7.95MB(상한 8MB, 안 올림).
+- 개발 빌드 전용 `window.__flip`(flipLoad · flipPlay): 녹화 봇이 못 만드는 장면(공중 완파 · 필살)을 손으로 틀어 확인. 영상 녹화 시각은 게임 틱과 어긋나니 장면은 띠로 찾는다.
+- 블렌더 원본: gunbbu-chain\out\safe-destroy-air · gunbbu-mixer\out\mixer-destroy-air · gunbbu-lasttrain\out\lasttrain-destroy2 · -special2. Bob 대본 gunbbu-lasttrain\bob\locomotive.pipe · car.pipe.
+- Bob(3D 대본 → GLB, MIT): Game-studio\tools\bob · knowledge\external\bob-3d.md. WSL docker-desktop 배포판에서 돈다. 대본 UTF-8 BOM = 말없이 종료 132.
