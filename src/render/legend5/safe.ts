@@ -138,14 +138,6 @@ function chips(S: Sc, s: Slab, n: number, size: number, at: number): void {
 /** 판 자리표 → Slab (dx, dy는 로컬 · u로 늘린다) */
 const mk = (S: Sc, dx: number, dy: number, h: number, w: number, t: number): Slab => ({ x: S.x + dx * S.u, y: S.gy + dy * S.u, h: h * S.u, w: w * S.u, t });
 
-/** 빗장 하나를 판 s의 높이 f에 — 판을 가로질러 양옆으로 ext만큼씩(왼 l · 오른 r) 삐져나온다 */
-function rodAt(S: Sc, s: Slab, f: number, l: number, r: number, th: number, slide: number, at: number, life: number, lite = false): void {
-  const [ax, ay] = upOf(s);
-  const w = s.w / S.u;
-  const L = w + l + r;
-  rod(S, s.x + ax * s.h * f + ((r - l) / 2) * S.u, s.y + ay * s.h * f, L, th, slide, at, life, lite);
-}
-
 /** 판 a와 b 사이를 높이 hy(로컬)에서 가로지르는 빗장 — 두 판 가운데까지 박힌다 */
 function rodBetween(S: Sc, a: Slab, b: Slab, hy: number, th: number, slide: number, at: number, life: number, lite = false): void {
   const at1 = (s: Slab): [number, number] => {
@@ -193,27 +185,6 @@ function sweepBrush(S: Sc, ss: Slab[], life: number): void {
   later(0, () => brush(pts, 6.5 * S.u, { gr: 0.34, fd: 0.12, fe: 1.6, life: life * S.tm }));
 }
 
-function hitScene(S: Sc, lite = false): void {
-  const a = mk(S, 19, 2, 62, 18, 0.05);
-  const [tx, ty] = topAt(a);
-  later(0, () => brush([S.x - 26 * S.u, S.gy - 34 * S.u, S.x - 2 * S.u, S.gy - 60 * S.u, tx, ty], 7 * S.u, { gr: 0.3, fd: 0.3, fe: 2, life: 0.26 * S.tm }));
-  if (!lite) crack(S, 14, 3, 1, 2, 18, -1, 0, 0.36, 4.2);
-  slab(S, a, 1.5 / 60, 0.4, { lite: false });
-  rodAt(S, a, 0.6, 0, 0, 6, -1, 0.075, 0.24);
-}
-
-function floorScene(S: Sc): void {
-  const ss = [FAN[2], FAN[3], FAN[4], FAN[5]].map((f) => mk(S, f.dx, 2, f.h * 0.78, f.w, f.t));
-  sweepBrush(S, ss, 0.24);
-  ss.forEach((s, i) => slab(S, s, FAN_AT[i + 1] - 0.015, 0.5 - 0.03 * i, { lite: i > 1, grooves: i === 2 ? 1 : 0 }));
-  rodBetween(S, ss[0], ss[1], 40, 6, 1, 0.12, 0.26);
-  rodBetween(S, ss[2], ss[3], 66, 6, -1, 0.21, 0.24, true);
-  crack(S, -16, 3, -1, 3, 22, -1, 0, 0.4, 4.4);
-  crack(S, 14, 3, 1, 2, 18, -1, 0.01, 0.36, 3.6);
-  chips(S, ss[2], 2, 5.5, 0.22);
-  chips(S, ss[3], 1, 5, 0.3);
-}
-
 function destroyScene(S: Sc, small = false): void {
   const ss = FAN.map((f) => mk(S, f.dx, 2, f.h, f.w, f.t));
   sweepBrush(S, small ? ss.slice(2) : ss, 0.26);
@@ -231,6 +202,13 @@ function destroyScene(S: Sc, small = false): void {
   if (small) return;
   slab(S, mk(S, -50, -7, 52, 8, -0.1), 0.1, 0.34, { rear: true });
   slab(S, mk(S, 6, -7, 60, 8, 0.05), 0.12, 0.32, { rear: true });
+}
+
+/** 빗장 하나 — 중심 (x, y), 기울기 ang, 반 길이 L. 끝 한 토막은 밝은 쇠 */
+function bar(x: number, y: number, ang: number, L: number, w: number, c: string, life: number): void {
+  const [dx, dy] = [Math.cos(ang) * L, Math.sin(ang) * L];
+  bent([x - dx, y - dy, x + dx, y + dy], w, '', { body: c, pr: 2, dry: 0.2, gr: 0.05, life });
+  later(1 / 60, () => bent([x + dx * 0.7, y + dy * 0.7, x + dx * 1.08, y + dy * 1.08], w * 1.15, '', { body: liteOf(c), pr: 2, dry: 0.1, gr: 0.05, life: life * 0.8 }));
 }
 
 /** 빗장 한 토막 — 헛스윙용 */
@@ -265,12 +243,20 @@ export const safe: Recipe = {
       });
     }
   },
-  // 반 세기(필살 기본 판 표본)는 금 · 쇳조각 없이 판 하나 + 빗장만
+  // 타격 · 층 깨기는 친 자리에서 — 땅 장면(철판 기둥 · 땅 금)을 쓰면 공중에서 쳐도 바닥에 붙는다(사용자 12-20)
+  // 빗장 둘이 X로 엇갈려 꽂히고(뒤 하나는 한 틱 늦게) 쇳조각이 튄다
   hit(x: number, y: number, k: number, c: string) {
-    hitScene(sceneAt(x, y, c), k < 0.7);
+    const q = Math.sqrt(Math.max(0.5, k));
+    bar(x, y, -0.42, 26 * q, 5 * q, c, 0.26);
+    later(1 / 60, () => bar(x + 3 * q, y - 4 * q, 0.38, 22 * q, 4.4 * q, liteOf(c), 0.22));
+    if (k >= 0.7) later(2 / 60, () => shards(x, y, 2, 5 * q, c));
   },
+  // 층 깨기 — 빗장 셋이 친 자리를 차례로 가로지르고(기울기 셋 · 간격 고르지 않게) 쇳조각이 늦게 떨어진다
   floor(x: number, y: number, _k: number, c: string) {
-    floorScene(sceneAt(x, y, c));
+    bar(x, y, -0.5, 34, 6, c, 0.3);
+    later(0.03, () => bar(x - 6, y - 9, 0.44, 30, 5.2, liteOf(c), 0.27));
+    later(0.07, () => bar(x + 8, y + 7, -0.12, 24, 4.6, c, 0.24));
+    later(0.09, () => shards(x, y, 3, 5.5, c));
   },
   destroy(x: number, y: number, _k: number, c: string) {
     destroyScene(sceneAt(x, y, c));

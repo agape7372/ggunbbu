@@ -30,7 +30,10 @@ import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
-import { flipHold, flipPlay, flipReady } from './flipFx';
+import { flipHold, flipMirror, flipPlay, flipReady } from './flipFx';
+
+/** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
+const AIR_FLIP_Y = 24;
 import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
@@ -481,7 +484,10 @@ function beginChainHold(s: GameState, evs: readonly JuiceEvent[]): boolean {
   if (evs.some((e) => e.kind === 'wazaHit' || e.kind === 'wazaBurst' || e.kind === 'wazaSwing')) return false;
   const late = (e: JuiceEvent) => e.kind === 'stackDestroy' || (e.kind === 'floorCollapse' && e.last);
   if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 사슬이 그 자리에서 솟는다
-    flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y);
+    const air = s.player.y > AIR_FLIP_Y && flipReady(key + '-air'); // 점프 중 완파 = 땅 없는 공중 판을 발 화면 자리에
+    const mirror = flipMirror(key) && (s.tick + (gone.n ?? 0)) % 2 === 1; // 방향이 한쪽에 고정되지 않게(판마다 갈림)
+    if (air) flipPlay(key + '-air', VIEW.LANE_X[0], VIEW.GROUND_Y - s.player.y + smoothCam, mirror);
+    else flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y, mirror);
     playEvents(s, evs);
     return true;
   }

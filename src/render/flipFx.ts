@@ -10,17 +10,20 @@ const SHEETS: Record<string, Sheet> = {
   'chain-destroy': { src: 'img/fx/chain-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   'safe-destroy': { src: 'img/fx/safe-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  // 공중 판 — 기준점 = 프레임 (180, 380) = 점프 중 플레이어 발(화면 좌표). 땅 없이 위에서 아래로
+  'safe-destroy-air': { src: 'img/fx/safe-destroy-air.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0 },
   'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   'swallow-destroy': { src: 'img/fx/swallow-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   'mixer-destroy': { src: 'img/fx/mixer-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  'mixer-destroy-air': { src: 'img/fx/mixer-destroy-air.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0 },
   'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 22, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
 };
 
 const imgs = new Map<string, HTMLImageElement>();
-const plays: { key: string; x: number; y: number; t: number }[] = [];
+const plays: { key: string; x: number; y: number; t: number; mirror: boolean }[] = [];
 
 /** 그 무기의 넘김 그림을 모두 불러 둔다(이미 불렀으면 아무것도 안 한다) */
 export function flipLoad(weapon: string): void {
@@ -38,6 +41,12 @@ export function flipReady(key: string): boolean {
   return !!SHEETS[key] && !!im?.complete && im.naturalWidth > 0;
 }
 
+/** 판마다 좌우를 갈아 뒤집는 그림(방향이 한쪽에 고정돼 보이지 않게) */
+const MIRROR = new Set<string>(['lasttrain-destroy']);
+export function flipMirror(key: string): boolean {
+  return MIRROR.has(key);
+}
+
 export function flipHold(key: string): number {
   return SHEETS[key]?.hold ?? 0;
 }
@@ -47,9 +56,9 @@ export function flipActive(key: string): boolean {
 }
 
 /** (x, y) = 화면 좌표의 기준점. 재생을 걸었으면 true */
-export function flipPlay(key: string, x: number, y: number): boolean {
+export function flipPlay(key: string, x: number, y: number, mirror = false): boolean {
   if (!flipReady(key)) return false;
-  plays.push({ key, x, y, t: 0 });
+  plays.push({ key, x, y, t: 0, mirror });
   return true;
 }
 
@@ -67,10 +76,18 @@ export function drawFlip(ctx: CanvasRenderingContext2D): void {
     const f = Math.min(s.n - 1, Math.floor(p.t * s.fps));
     const sx = (f % s.cols) * s.fw;
     const sy = Math.floor(f / s.cols) * s.fh;
-    ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, p.x - s.ox, p.y - s.oy, s.fw, s.fh);
+    if (!p.mirror) { ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, p.x - s.ox, p.y - s.oy, s.fw, s.fh); continue; }
+    ctx.save(); // 좌우 뒤집기 — 기준점은 그 자리에 둔다
+    ctx.translate(p.x, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, -s.ox, p.y - s.oy, s.fw, s.fh);
+    ctx.restore();
   }
 }
 
 export function resetFlip(): void {
   plays.length = 0;
 }
+
+// 개발 빌드만 — 녹화 봇이 못 만드는 장면(공중 완파)을 손으로 틀어 보는 고리. 릴리스 빌드에서는 통째로 빠진다
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __flip: unknown }).__flip = { flipLoad, flipPlay };
