@@ -43,7 +43,7 @@ export function flipReady(key: string): boolean {
 
 /** 판마다 방향을 바꾸는 그림 — 좌우를 갈고 최대 tilt 라디안까지 기울인다(한쪽에 고정돼 보이지 않게).
  *  기울이는 그림은 땅 줄이 없어야 한다(기울면 땅이 비스듬해진다) */
-const VARY: Record<string, { tilt: number }> = { 'lasttrain-destroy': { tilt: 0.12 } };
+const VARY: Record<string, { tilt: number }> = { 'lasttrain-destroy': { tilt: 0.12 }, 'mixer-destroy': { tilt: 0 }, 'safe-destroy': { tilt: 0 } };
 /** foot = 땅 없는 그림 — 땅에서나 공중에서나 플레이어 발 화면 자리에 그린다 */
 export function flipFoot(key: string): boolean {
   return !!SHEETS[key]?.foot;
