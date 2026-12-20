@@ -10,15 +10,15 @@ const SHEETS: Record<string, Sheet> = {
   'chain-destroy': { src: 'img/fx/chain-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 금고문 완파 — 칼끝에서 문이 위로 치솟아 건물을 아래부터 터뜨린다(땅 없음 · 땅 · 공중 같은 그림)
-  'safe-destroy': { src: 'img/fx/safe-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0, foot: true },
+  'safe-destroy': { src: 'img/fx/safe-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0, foot: true },
   'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   'swallow-destroy': { src: 'img/fx/swallow-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 레미콘 완파 — 주인공 바로 위에서 콘크리트 줄기가 부채꼴로 위로 뿜어 건물을 덮고 굳어 깨진다(땅 없음 · 땅 · 공중 같은 그림)
-  'mixer-destroy': { src: 'img/fx/mixer-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0, foot: true },
+  'mixer-destroy': { src: 'img/fx/mixer-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0, foot: true },
   'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 막차 완파 — 땅 없는 사선 돌진(Bob 기관차). 발 자리에 그리고 판마다 좌우 · 기울기가 갈린다
-  'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0, foot: true },
+  'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0, foot: true },
   'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
 };
 
@@ -43,7 +43,7 @@ export function flipReady(key: string): boolean {
 
 /** 판마다 방향을 바꾸는 그림 — 좌우를 갈고 최대 tilt 라디안까지 기울인다(한쪽에 고정돼 보이지 않게).
  *  기울이는 그림은 땅 줄이 없어야 한다(기울면 땅이 비스듬해진다) */
-const VARY: Record<string, { tilt: number }> = { 'lasttrain-destroy': { tilt: 0.3 } };
+const VARY: Record<string, { tilt: number }> = { 'lasttrain-destroy': { tilt: 0.12 } };
 /** foot = 땅 없는 그림 — 땅에서나 공중에서나 플레이어 발 화면 자리에 그린다 */
 export function flipFoot(key: string): boolean {
   return !!SHEETS[key]?.foot;
