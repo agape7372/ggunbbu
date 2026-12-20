@@ -2,7 +2,7 @@
  * 미리 그린 넘김 그림(블렌더 렌더 → 격자 한 장) 재생. 기록 대검 완파 · 필살 시안용.
  * 그림은 그 무기를 처음 잡을 때 불러온다(안 쥔 판은 메모리를 안 쓴다). 못 불러왔으면 원래 코드 그림으로 간다.
  */
-interface Sheet { src: string; cols: number; n: number; fw: number; fh: number; fps: number; ox: number; oy: number; hold: number }
+interface Sheet { src: string; cols: number; n: number; fw: number; fh: number; fps: number; ox: number; oy: number; hold: number; foot?: boolean }
 
 /** ox · oy = 프레임 안 기준점(주인공 발 = 땅 가운데). 화면 1px = 그림 1px. hold = 게임이 층을 세워 두는 틱(끊김 프레임 × 2)
  *  화면에 붙는다(카메라를 안 탄다) — 점프로 카메라가 올라가도 화면 바닥(조작판 윗선)에서 솟아 꼭대기까지 닿는다 */
@@ -18,12 +18,13 @@ const SHEETS: Record<string, Sheet> = {
   'mixer-destroy': { src: 'img/fx/mixer-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
   'mixer-destroy-air': { src: 'img/fx/mixer-destroy-air.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0 },
   'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
-  'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
-  'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 22, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  // 막차 완파 — 땅 없는 사선 돌진(Bob 기관차). 발 자리에 그리고 판마다 좌우 · 기울기가 갈린다
+  'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 380, hold: 0, foot: true },
+  'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
 };
 
 const imgs = new Map<string, HTMLImageElement>();
-const plays: { key: string; x: number; y: number; t: number; mirror: boolean }[] = [];
+const plays: { key: string; x: number; y: number; t: number; mirror: boolean; rot: number }[] = [];
 
 /** 그 무기의 넘김 그림을 모두 불러 둔다(이미 불렀으면 아무것도 안 한다) */
 export function flipLoad(weapon: string): void {
@@ -41,10 +42,16 @@ export function flipReady(key: string): boolean {
   return !!SHEETS[key] && !!im?.complete && im.naturalWidth > 0;
 }
 
-/** 판마다 좌우를 갈아 뒤집는 그림(방향이 한쪽에 고정돼 보이지 않게) */
-const MIRROR = new Set<string>(['lasttrain-destroy']);
-export function flipMirror(key: string): boolean {
-  return MIRROR.has(key);
+/** 판마다 방향을 바꾸는 그림 — 좌우를 갈고 최대 tilt 라디안까지 기울인다(한쪽에 고정돼 보이지 않게).
+ *  기울이는 그림은 땅 줄이 없어야 한다(기울면 땅이 비스듬해진다) */
+const VARY: Record<string, { tilt: number }> = { 'lasttrain-destroy': { tilt: 0.3 } };
+/** foot = 땅 없는 그림 — 땅에서나 공중에서나 플레이어 발 화면 자리에 그린다 */
+export function flipFoot(key: string): boolean {
+  return !!SHEETS[key]?.foot;
+}
+
+export function flipVary(key: string): { tilt: number } | undefined {
+  return VARY[key];
 }
 
 export function flipHold(key: string): number {
@@ -56,9 +63,9 @@ export function flipActive(key: string): boolean {
 }
 
 /** (x, y) = 화면 좌표의 기준점. 재생을 걸었으면 true */
-export function flipPlay(key: string, x: number, y: number, mirror = false): boolean {
+export function flipPlay(key: string, x: number, y: number, mirror = false, rot = 0): boolean {
   if (!flipReady(key)) return false;
-  plays.push({ key, x, y, t: 0, mirror });
+  plays.push({ key, x, y, t: 0, mirror, rot });
   return true;
 }
 
@@ -76,11 +83,12 @@ export function drawFlip(ctx: CanvasRenderingContext2D): void {
     const f = Math.min(s.n - 1, Math.floor(p.t * s.fps));
     const sx = (f % s.cols) * s.fw;
     const sy = Math.floor(f / s.cols) * s.fh;
-    if (!p.mirror) { ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, p.x - s.ox, p.y - s.oy, s.fw, s.fh); continue; }
-    ctx.save(); // 좌우 뒤집기 — 기준점은 그 자리에 둔다
-    ctx.translate(p.x, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, -s.ox, p.y - s.oy, s.fw, s.fh);
+    if (!p.mirror && !p.rot) { ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, p.x - s.ox, p.y - s.oy, s.fw, s.fh); continue; }
+    ctx.save(); // 좌우 뒤집기 · 기울이기 — 기준점(발)을 축으로
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    if (p.mirror) ctx.scale(-1, 1);
+    ctx.drawImage(imgs.get(p.key)!, sx, sy, s.fw, s.fh, -s.ox, -s.oy, s.fw, s.fh);
     ctx.restore();
   }
 }
