@@ -176,7 +176,7 @@ export function setFeedbackOptions(o: { shakeLevel?: 0 | 1 | 2; vibration?: bool
 
 let skyRun: GameState | null = null;
 let skySeed = 0;
-/** 날씨와 철이 드는 판인가 — 명물 · 본사 지시서와 특별작전은 제 배경 그대로 둔다 */
+/** 날씨와 철이 드는 판인가 — 명물 · 본사 지시서와 특별작전은 제 배경 그대로 둔다(빙결 부두의 눈은 weather가 따로) */
 function hasSky(s: GameState): boolean {
   if (s.gimmick !== 'none') return false;
   return s.mode === 'act1' || s.mode === 'tokoton' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
@@ -188,6 +188,7 @@ export function weather(s: GameState): Weather {
     skyRun = s;
     skySeed = s.rngState;
   }
+  if (s.gimmick === 'ice') return 'snow'; // 빙결 부두에는 늘 눈이 온다
   if (!hasSky(s)) return 'clear';
   return weatherOf(s.stage ? stageSeed(s.stage.id) : skySeed, s.chapter, new Date().getMonth());
 }
@@ -708,7 +709,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   const sky = weather(s);
   const paper = backdropPaper(backdropKey(s)) ?? bg;
-  const late = s.mode === 'tokoton'; // 야근은 밤이다
+  const late = s.mode === 'tokoton' || s.gimmick === 'night'; // 야근과 야간 투척은 밤이다
   drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none', overcast: overcast(sky), late });
   if (s.mode === 'act2') drawRuinScene(ctx, s.act2Phase, s.tick);
   if (s.mode === 'bonus') drawFeastScene(ctx, s.tick, paper);
