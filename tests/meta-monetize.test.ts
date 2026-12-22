@@ -342,11 +342,13 @@ describe('일일 네 칸', () => {
   });
 
   it('용접한 층은 가드로 갈랐을 때만, 딸려 온 것은 종류를 안 가리고 센다(12판)', () => {
-    const daily = { dateKey: '2026-12-22', items: ['weld_1', 'guest_3'].map((id) => ({ id, count: 0, claimed: false })) };
+    const daily = { dateKey: '2026-12-22', items: ['weld_1', 'guest_3', 'order_2'].map((id) => ({ id, count: 0, claimed: false })) };
     const send = (kind: string, n?: number) => applyMissionEvent(daily, initAchieveProgress(), { kind, n });
     expect([send('weld', 0), send('weld', 1), send('weld', -1)]).toEqual([[], [], []]);
     expect(send('weld', 2)).toEqual(['weld_1']);
     expect([send('guest'), send('guest'), send('guest')]).toEqual([[], [], ['guest_3']]);
+    expect([send('order', 0), send('order', 1), send('order', 2), send('order', 3)]).toEqual([[], [], [], []]); // 해낸 주문(1)만 센다
+    expect(send('order', 1)).toEqual(['order_2']);
   });
 
   it('모든 일일 미션이 트랙과 난이도를 가진다', () => {

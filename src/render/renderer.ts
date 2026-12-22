@@ -983,7 +983,7 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
     ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, down);
   }
   const today = new Date();
-  const sky = weatherOf(stageSeed(today.toDateString()), b.chapter, today.getMonth());
+  const sky = weatherOf(stageSeed(today.toDateString()), 0, today.getMonth());
   const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
   const ground = VIEW.GROUND_Y + down;
   drawWeather(ctx, sky, tick, paper || PALETTE.BG, ground);

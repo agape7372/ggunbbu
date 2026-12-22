@@ -29,6 +29,7 @@ export type MissionTrack =
   | 'vaultBig'
   | 'vaultRun'
   | 'weld'
+  | 'order'
   | 'guest';
 
 export interface MissionEvent {
@@ -127,6 +128,7 @@ export const DAILY_POOL: readonly MissionDef[] = [
   { id: 'crate_1', kind: 'daily', title: '보급 상자 하나', desc: '떨어지면 줍는다.', goal: 1, rewardDust: 10, rewardOrbit: 8, tier: 0 },
   { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '문 달린 강철 층을 깬다. 아케이드 · 구역 작전에 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'weld_1', kind: 'daily', title: '용접한 층 하나', desc: '용접한 층을 가드로 깬다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'order_2', kind: 'daily', title: '담당자 주문 둘', desc: '아케이드 중간에 무전으로 온다.', goal: 2, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'guest_3', kind: 'daily', title: '딸려 온 것 셋', desc: '간판이든 고양이든 붙은 층을 깬다.', goal: 3, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'play_2', kind: 'daily', title: '두 판 출근', desc: '어느 판이든 두 번 시작한다.', goal: 2, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'guard_5', kind: 'daily', title: '가드 다섯 번', desc: '건물을 튕겨 올린다.', goal: 5, rewardDust: 20, rewardOrbit: 12, tier: 1 },
@@ -304,6 +306,7 @@ export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
   vault_big: 'vaultBig',
   vault_run3: 'vaultRun',
   weld_1: 'weld',
+  order_2: 'order',
   guest_3: 'guest',
   play_2: 'play',
   guard_5: 'guard',
@@ -491,6 +494,10 @@ function applyOne(daily: DailyState, achieves: MissionProgress[], event: Mission
     addOnTrack(daily.items, 'vault', 1);
     addOnTrack(achieves, 'vaultRun', 1);
     if (event.n === 2) addOnTrack(achieves, 'vaultBig', 1);
+    return;
+  }
+  if (kind === 'order') {
+    if (event.n === 1) addOnTrack(daily.items, 'order', 1); // 1 = 해냈다
     return;
   }
   if (kind === 'weld') {

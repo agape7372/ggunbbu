@@ -949,7 +949,7 @@ describe('날짜 · 진행', () => {
   });
 
   it('증명(전수) P5 미션 · 실적 도달 가능 — id 유일 · 이벤트 미션은 올리는 트랙이 있고 · 저장 값 목표 ≤ 최댓값 · 칭호 id 실재 · 신입 일곱 칸 도달', () => {
-    const fed = new Set(['play', 'guard', 'stageClear', 'bareAct2', 'bareMoon', 'destroy', 'special', 'combo', 'crate', 'ad', 'survive', 'moon', 'act2', 'butter', 'pin', 'revive', 'vault', 'vaultBig', 'vaultRun', 'weld', 'guest']);
+    const fed = new Set(['play', 'guard', 'stageClear', 'bareAct2', 'bareMoon', 'destroy', 'special', 'combo', 'crate', 'ad', 'survive', 'moon', 'act2', 'butter', 'pin', 'revive', 'vault', 'vaultBig', 'vaultRun', 'weld', 'guest', 'order']);
     const book = bookCount(bookGroups(new Set([...WEAPON_IDS, ...BODY_IDS, ...BLADE_IDS, ...LETTERS_IDS, ...WAZA_IDS, 'mask']))).total;
     const max: Record<string, number> = { weapons: WEAPON_IDS.length, license: LICENSE_EXAMS.length, stageClears: STAGES.length, stageStamps: STAGES.length * 5, book, combo: 999 };
     const defs = [...DAILY_POOL, ...ACHIEVES];
