@@ -199,6 +199,55 @@ describe('고유 규칙', () => {
     return s;
   }
 
+  // 처음 사는 연장 셋(12판) — 세 칸만 달라 손맛이 비슷했다
+  it('오함마: 층을 collapseChain번 깰 때마다 위층도 한 번 깎인다(철거칼은 안 깎인다)', () => {
+    const next = (w: WeaponId): number => {
+      const s = makeState();
+      s.weapon = w;
+      s.chainN = WEAPON.hammer.collapseChain! - 1;
+      withStack(s, 30);
+      s.stack!.floors[0] = makeFloor('weak');
+      for (let t = 0; t < 8; t++) advance(s, { ...EMPTY_INPUT, attack: t === 0 });
+      expect(s.stack!.floors).toHaveLength(2);
+      return s.stack!.floors[0].segs[0].hp;
+    };
+    expect(next('hammer')).toBe(next('sword') - 1);
+  });
+
+  it('그라인더: 용접한 층만 두 번 깎는다', () => {
+    const left = (w: WeaponId, weld: boolean): number => {
+      const s = makeState();
+      s.weapon = w;
+      withStack(s, 30);
+      const f = s.stack!.floors[0];
+      f.segs[0].hp = 8;
+      if (weld) f.weld = 1;
+      for (let t = 0; t < 8; t++) advance(s, { ...EMPTY_INPUT, attack: t === 0 });
+      return 8 - s.stack!.floors[0].segs[0].hp;
+    };
+    expect(left('grinder', true)).toBe(2);
+    expect(left('grinder', false)).toBe(1);
+    expect(left('sword', true)).toBe(1);
+  });
+
+  it('빠루: 깔렸을 때 가드로 나오면 맨 아래층을 뜯는다 · 마지막 층이면 완파', () => {
+    const escape = (w: WeaponId, floors: number): GameState => {
+      const s = makeState();
+      s.weapon = w;
+      withStack(s, 0);
+      s.stack!.floors.length = floors;
+      s.stack!.resting = true;
+      s.player.pose = 'pinned';
+      s.player.poseTick = 1;
+      advance(s, { ...EMPTY_INPUT, guard: true });
+      expect(s.player.pose).toBe('idle');
+      return s;
+    };
+    expect(escape('sword', 3).stack!.floors).toHaveLength(3);
+    expect(escape('crowbar', 3).stack!.floors).toHaveLength(2);
+    expect(escape('crowbar', 1).stack).toBeNull();
+  });
+
   it('삽: 땅 가드로 튕겨도 콤보가 0이 안 되고 keepCombo 몫이 남는다(철거칼은 0)', () => {
     expect(bounce('shovel', 'ground').combo).toBe(Math.floor(7 * WEAPON.shovel.keepCombo!));
     expect(bounce('shovel', 'ground').peakCombo).toBe(7); // 깎이기 전 콤보는 최고 콤보로 남는다

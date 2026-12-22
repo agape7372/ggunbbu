@@ -560,10 +560,21 @@ let from: Body | null = null; // 자세가 바뀐 순간의 몸
 let lives = -1; // 직전에 본 목숨 — 줄면 몸 꺾임(부활로 늘 땐 아님)
 let hurtAt = -99;
 
+let recoilAt = -99;
+const RECOIL_TICKS = 11;
+/** 단단한 층을 쳤는데 안 깨졌다 — 칼이 튕긴다(12판). 렌더러가 타격 이벤트에서 부른다 */
+export function noteRecoil(tick: number): void { recoilAt = tick; }
+/** 튕긴 몸 — 손과 어깨가 눌렸다가 두 번 떨며 돌아온다. 칼은 머리 위에 그대로 있고 온 길로 조금 밀린다 */
+export function recoil(b: Body, r: number): Body {
+  const k = (1 - r / RECOIL_TICKS) * Math.cos(r * 1.15);
+  const back = b.sa < UP ? 1 : -1; // 위를 지난 칼은 앞으로, 못 지난 칼은 뒤로
+  return { ...b, head: [b.head[0], b.head[1] + 2.5 * k], hip: [b.hip[0], b.hip[1] + 2 * k], hF: [b.hF[0], b.hF[1] + 5 * k], hB: [b.hB[0], b.hB[1] + 5 * k], sa: b.sa + 0.32 * k * back };
+}
+
 /** 판 졸라맨의 평소 몸 — 깔림 · 사망(납작한 구운 프레임)과 필살(wazaBody)은 null */
 export function moveBody(s: GameState): Body | null {
   const p = s.player;
-  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; lives = -1; hurtAt = -99; } // 새 판
+  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; lives = -1; hurtAt = recoilAt = -99; } // 새 판
   last = s.tick;
   if (lives >= 0 && s.lives < lives) hurtAt = s.tick;
   lives = s.lives;
@@ -602,6 +613,7 @@ export function moveBody(s: GameState): Body | null {
   }
   const n = blendTicks(cur, prev, style.rec);
   if (from && dt < n) b = mix(from, b, out(dt / n));
-  drawn = b;
-  return b;
+  drawn = b; // 떨림은 다음 자세로 안 잇는다
+  const r = s.tick - recoilAt;
+  return r < RECOIL_TICKS && (cur === 'attack' || cur === 'idle' || cur === 'jump') ? recoil(b, r) : b;
 }

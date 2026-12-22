@@ -281,6 +281,10 @@ export interface WeaponSpec {
   counterTicks?: number;
   /** 단단한 층(hard) · 금고 층을 칠 때 */
   hardDouble?: true;
+  /** 용접한 층(12판)을 칠 때 */
+  weldDouble?: true;
+  /** 깔림에서 가드로 빠져나올 때 맨 아래층을 뜯어낸다(1막 · 토코톤) */
+  pry?: true;
   /** 공중(몸이 땅에서 뜬 채)에서 벨 때 */
   airDouble?: true;
   /** 필살 게이지가 가득 찬 동안 베기가 층을 두 번 깎는다(레미콘 · 1막 · 토코톤만) — 쏘면 잃는다 */
@@ -290,9 +294,9 @@ export interface WeaponSpec {
 }
 export const WEAPON: Record<WeaponId, WeaponSpec> = {
   sword: { reach: PLAYER.ATTACK_REACH, lift: STACK.HIT_LIFT_V, gauge: 1, shake: 1 },
-  hammer: { reach: 60, lift: 95, gauge: 1, shake: 1.6 },     // 띄우기 ↑ / 사거리 ↓
-  crowbar: { reach: 88, lift: STACK.HIT_LIFT_V, gauge: 0.8, shake: 1 }, // 사거리 ↑ / 필살 ↓
-  grinder: { reach: PLAYER.ATTACK_REACH, lift: 65, gauge: 1.4, shake: 0.8 }, // 필살 ↑ / 띄우기 ↓
+  hammer: { reach: 60, lift: 95, gauge: 1, shake: 1.6, collapseChain: 6 }, // 띄우기 ↑ · 여섯째 층마다 아래층까지 울림(12판) / 사거리 ↓
+  crowbar: { reach: 88, lift: STACK.HIT_LIFT_V, gauge: 0.8, shake: 1, pry: true }, // 사거리 ↑ · 깔림에서 가드로 나오며 층을 뜯음(12판) / 필살 ↓
+  grinder: { reach: PLAYER.ATTACK_REACH, lift: 65, gauge: 1.4, shake: 0.8, weldDouble: true }, // 필살 ↑ · 용접한 층을 두 번 깎음(12판) / 띄우기 ↓
   // 연장 일곱(11-20 다섯 → 맨홀 뚜껑 빼고 드릴 셋). 세 칸 + 고유 규칙 하나
   shovel: { reach: 66, lift: 82, gauge: 0.8, shake: 1.1, keepCombo: 0.5 },
   pickaxe: { reach: 72, lift: 78, gauge: 0.8, shake: 1.2, collapseGauge: 2 },

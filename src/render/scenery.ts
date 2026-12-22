@@ -180,6 +180,10 @@ const FLOCK_PERIOD = 1500; // 새 떼가 25초에 한 번 지나간다
 const FLOCK_CROSS = 620;
 const FLOCK = [[0, 0], [-13, 7], [-25, -5], [-36, 11], [-50, 2]] as const;
 
+let scareAt = -1;
+/** 필살 — 지나가던 새 떼가 흩어진다 */
+export function scareFlock(tick: number): void { scareAt = tick; }
+
 function drawFlock(c: C, tick: number): void {
   const lap = Math.floor(tick / FLOCK_PERIOD);
   const t = (tick % FLOCK_PERIOD) / FLOCK_CROSS;
@@ -187,15 +191,18 @@ function drawFlock(c: C, tick: number): void {
   const dir = lap % 2 === 0 ? 1 : -1;
   const baseY = 128 + ((lap * 53) % 130);
   const headX = dir > 0 ? -10 + (VIEW.W + 70) * t : VIEW.W + 10 - (VIEW.W + 70) * t;
+  // 이번에 지나가는 떼가 놀란 뒤 흐른 초 — 앞 새는 앞으로, 뒤 새는 뒤로, 모두 위로 빨라진다
+  const fled = scareAt >= lap * FLOCK_PERIOD && scareAt <= tick ? (tick - scareAt) / 60 : 0;
+  const run = 150 * fled * fled;
   c.strokeStyle = SCENE_WASH.bird;
   c.lineWidth = 1.3;
   c.lineCap = 'round';
   c.lineJoin = 'round';
   c.beginPath();
   for (let i = 0; i < FLOCK.length; i++) {
-    const x = headX + FLOCK[i][0] * dir;
-    const y = baseY + FLOCK[i][1] + Math.sin(tick * 0.03 + i) * 3;
-    const flap = 1.2 + 2.6 * (0.5 + 0.5 * Math.sin(tick * 0.22 + i * 1.7));
+    const x = headX + FLOCK[i][0] * dir + run * (1.2 - 0.6 * i) * dir;
+    const y = baseY + FLOCK[i][1] + Math.sin(tick * 0.03 + i) * 3 - run * (0.7 + 0.3 * (i % 3));
+    const flap = 1.2 + 2.6 * (0.5 + 0.5 * Math.sin(tick * (fled ? 0.7 : 0.22) + i * 1.7));
     c.moveTo(x - 4.5, y - flap);
     c.lineTo(x, y);
     c.lineTo(x + 4.5, y - flap);

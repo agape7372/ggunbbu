@@ -18,7 +18,7 @@ import {
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
-import { drawRubbleHeaps, drawSceneLive } from './scenery';
+import { drawRubbleHeaps, drawSceneLive, scareFlock } from './scenery';
 import { backdropPaper } from './assets';
 import { cameraClamp } from '../core/camera';
 import { spawnCueCd } from '../core/landmark';
@@ -38,7 +38,7 @@ import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
 } from './wazaShow';
-import { kitOf, moveBody, slashOf } from './moveBody';
+import { kitOf, moveBody, noteRecoil, slashOf } from './moveBody';
 import { wazaBody } from './wazaBody';
 import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } from './executor';
 import { drawGuestActors, releaseGuest, resetGuests, stepGuests } from './guests';
@@ -414,6 +414,8 @@ function react(s: GameState, e: JuiceEvent): void {
   const hitCombo = e.kind === 'hit' || e.kind === 'bossHit' || e.kind === 'wazaHit' ? e.combo ?? s.combo
     : e.kind === 'floorCollapse' || e.kind === 'butterCollapse' ? e.combo : undefined;
   if (hitCombo !== undefined && hitCombo > 0) markHit(hitCombo, e.y ?? s.player.y + PLAYER.H, pointInk(s.weapon));
+  if (e.kind === 'hit' && (e.mat === 'hard' || e.mat === 'bell') && !e.grind) noteRecoil(s.tick);
+  if (e.kind === 'special') scareFlock(s.tick);
   if (e.kind === 'guest' && e.guest) releaseGuest(e.guest, VIEW.GROUND_Y - (e.y ?? 0));
   if (e.kind === 'comboBreak') markBreak(e.combo ?? 0);
   if (e.kind === 'hatGet') hatFx = { t: 0, n: e.combo ?? s.combo };

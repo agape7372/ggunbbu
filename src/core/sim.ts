@@ -5,8 +5,8 @@
 import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
-import { stackPhysics, stepStack, damageStack, floorMidY } from './building';
-import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, guardStrike } from './combat';
+import { arcadeRule, stackPhysics, stepStack, damageStack, floorMidY } from './building';
+import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spawner';
 import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
 import type { WazaRunId } from '../config';
@@ -534,7 +534,8 @@ function stepPinned(s: GameState, input: InputFrame): void {
     p.poseTick = 0;
     p.invulnTicks = PLAYER.PIN_ESCAPE_IFRAMES_LIFT;
     s.events.push({ kind: 'guardBounce', y: 0 }, { kind: 'pinEscape' });
-    guardStrike(s, stack, WELD.GUARD);
+    if (WEAPON[s.weapon].pry && arcadeRule(s) && !stack.floors[0]?.weld) dropBottom(s, stack);
+    else guardStrike(s, stack, WELD.GUARD);
     return;
   }
 

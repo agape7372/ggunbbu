@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW } from '../src/config';
-import { drawSceneLive, paintSceneTiers, sceneTheme, sunAt } from '../src/render/scenery';
+import { drawSceneLive, paintSceneTiers, scareFlock, sceneTheme, sunAt } from '../src/render/scenery';
 
 function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: string[]; ops: string[] } {
   const calls: string[] = [];
@@ -63,4 +63,20 @@ describe('판 원경(scenery)', () => {
       }
     }
   });
+});
+
+it('필살에 놀란 새 떼는 위로 흩어지고, 다음에 지나가는 떼는 멀쩡하다', () => {
+  const birds = (tick: number): number[][] => {
+    const { ctx } = fakeCtx();
+    const at: number[][] = [];
+    (ctx as unknown as { moveTo(x: number, y: number): void }).moveTo = (x, y) => { at.push([x, y]); };
+    drawSceneLive(ctx, { key: 'bg-modern', tick, p: 0.3, night: true });
+    return at.slice(-5);
+  };
+  const [calm, calmNext] = [birds(340), birds(1500 + 340)];
+  scareFlock(300);
+  const fled = birds(340);
+  fled.forEach((b, i) => expect(b[1]).toBeLessThan(calm[i][1] - 20));
+  expect(Math.abs(fled[0][0] - fled[4][0])).toBeGreaterThan(Math.abs(calm[0][0] - calm[4][0]) + 50);
+  expect(birds(1500 + 340)).toEqual(calmNext);
 });

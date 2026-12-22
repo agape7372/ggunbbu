@@ -173,6 +173,7 @@ function weaponHit(s: GameState): number {
   if (w.counterTicks !== undefined && s.tick - s.counterAt <= w.counterTicks) return 2;
   const f0 = s.stack?.floors[0];
   if (w.hardDouble && f0 && (f0.mat === 'hard' || f0.vault)) return 2;
+  if (w.weldDouble && f0?.weld) return 2;
   if (w.airDouble && s.player.y > 0) return 2;
   if (w.fullDouble && s.wazaGauge >= WAZA_GAUGE.MAX) return 2;
   if (w.lowDouble !== undefined && f0 && s.stack!.y - s.player.y <= w.lowDouble) return 2;
@@ -209,8 +210,8 @@ function chainHit(s: GameState, stack: FallingStack): void {
   if (f.segs[0].hp <= 0) dropBottom(s, stack);
 }
 
-/** 베기가 아닌 길로 맨 아래층이 무너졌다(전류 · 용접 가르기) */
-function dropBottom(s: GameState, stack: FallingStack): void {
+/** 베기가 아닌 길로 맨 아래층이 무너졌다(전류 · 용접 가르기 · 빠루로 뜯기) */
+export function dropBottom(s: GameState, stack: FallingStack): void {
   const f = stack.floors.shift()!;
   s.events.push({ kind: 'floorCollapse', lane: s.player.lane, y: stack.y, mat: f.mat, ...(stack.floors.length === 0 ? { last: true } : {}) });
   addScore(s, SCORE.FLOOR_BONUS);
