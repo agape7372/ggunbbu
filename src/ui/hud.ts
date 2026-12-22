@@ -12,7 +12,8 @@ import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
 /** 띠 가운데 둘째 줄 — head가 있으면 구역 이름 대신 첫 줄에 선다(지시서: 「1-1 회랑 3번지」 + 시계) */
-export interface HudOp { head?: string; line: string }
+/** sub = 줄이 길어 띠 바로 아래로 내린다 */
+export interface HudOp { head?: string; line: string; sub?: boolean }
 
 export interface HudApi {
   /** op = 작전 · 지시서 한 줄(남은 시간 · 다음 도장 / 판 이름 · 시계). 작전이 아니면 생략 */
@@ -264,7 +265,7 @@ export function mountHud(
         opEl.hidden = !ot;
         opEl.textContent = ot;
         // 특별작전 줄(「85초 · 0/10채 B」)은 띠 가운데에 안 들어간다 — 띠 바로 아래 오른쪽 한 줄로 내린다
-        hudEl.classList.toggle('op-sub', !!op && !op.head);
+        hudEl.classList.toggle('op-sub', !!op?.sub);
       }
       const ft = pc ? '' : floorText(s); // 번개 · 바위 단계엔 층 대신 셈이 가운데에 선다
       if (ft !== lastFloor) {

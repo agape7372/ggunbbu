@@ -1,7 +1,7 @@
 // 층 그림 갈래(12판) — 같은 층은 깨질 때까지 같은 그림이고, 딸려 온 것이 붙은 벽은 비워 둔다.
 import { describe, expect, it } from 'vitest';
 import { makeFloor, makeStack } from '../src/core/building';
-import { FLOOR_ROWS } from '../src/render/floorSheets';
+import { FLOOR_ROWS, SPECIAL_ROWS } from '../src/render/floorSheets';
 import { dressStack, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
 import { floorLook } from '../src/render/sprites';
 
@@ -9,7 +9,11 @@ const stackOf = (n: number) => makeStack({ variant: 'building', theme: 'europe',
 
 describe('층 그림 갈래', () => {
   it('갈래 이름은 전부 시트에 있는 줄이다', () => {
-    for (const [key] of LOOK_KEYS) expect(FLOOR_ROWS).toContain(key.split(':')[1]);
+    for (const [key] of LOOK_KEYS) {
+      const [name, row] = key.split(':');
+      if (row === undefined) expect(SPECIAL_ROWS).toContain(name); // 특별작전 층은 구역이 없다
+      else expect(FLOOR_ROWS).toContain(row);
+    }
   });
 
   it('다시 입혀도 · 아래층이 깨져도 남은 층은 하나 남을 때까지 제 그림을 지킨다', () => {

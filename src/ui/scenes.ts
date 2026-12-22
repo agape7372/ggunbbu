@@ -2181,10 +2181,10 @@ export function createApp(
   function opHud(s: GameState): HudOp | null {
     if (inTraining && s.training) return { head: SCREENS.training.name, line: `${Math.min(s.training.lesson + 1, LESSONS.length)}/${LESSONS.length}` };
     if (stageRun && s.stage) return stageHudLine({ id: stageRun.id, ticks: s.stage.clearTick || s.tick });
-    if (s.gimmick === 'tour') return { line: tourHud(s) };
+    if (s.gimmick === 'tour') return { line: tourHud(s), sub: true };
     if (!opRun) return null;
     const remain = Math.max(0, Math.ceil((opLimitTicks(opRun.id) - s.tick) / 60));
-    return { line: SCREENS.ops.hud(opRun.id, remain, opNow(s)) };
+    return { head: OPERATIONS.find((o) => o.id === opRun!.id)?.name, line: SCREENS.ops.hud(opRun.id, remain, opNow(s)), sub: true };
   }
 
   /** 특별작전 판의 값 — 건물 작전은 부순 채 수, 버티기 작전은 버틴 초 */

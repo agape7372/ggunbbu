@@ -11,7 +11,7 @@ export function floorMaterialKey(mat: Material, theme: Theme): string {
 export function floorImageKey(mat: Material, theme: Theme, index: number, count: number,
   gimmick: GimmickId = 'none'): string {
   if (mat !== 'weak' && mat !== 'mid' && mat !== 'hard') return mat;
-  if (gimmick === 'glass' || gimmick === 'ice') return gimmick;
+  if (gimmick === 'ice' || (gimmick === 'glass' && mat === 'weak')) return gimmick; // 유리 작전은 한 대에 깨지는 층만 유리다
   if (count > 1 && index === count - 1) return `${theme}:roof`;
   if (count > 1 && index === 0) return `${theme}:entrance`;
   return floorMaterialKey(mat, theme);
