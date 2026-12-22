@@ -775,10 +775,13 @@ function stepTour(s: GameState): void {
   trySpawn(s);
 }
 
-/** 이벤트 「용접의 날」 — 낙하는 시간을 따라 빨라지고 필살 게이지는 안 찬다 */
+/** 이벤트 「용접의 날」 — 낙하와 구역(그림 · 곡)이 시간을 따라가고 필살 게이지는 안 찬다 */
 function stepWeldDay(s: GameState): void {
   const [from, to] = WELD_DAY.P;
-  s.p = from + (to - from) * Math.min(1, s.tick / (WELD_DAY.SEC * TPS));
+  const zones = ACT1.CHAPTER_THEMES.length;
+  const k = Math.min(1, s.tick / (WELD_DAY.SEC * TPS));
+  s.p = from + (to - from) * k;
+  s.chapter = Math.min(zones - 1, Math.floor(k * zones));
   s.wazaGauge = 0;
   trySpawn(s);
 }

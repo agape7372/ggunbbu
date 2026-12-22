@@ -44,6 +44,7 @@ describe('용접의 날', () => {
     const r = run(false, { attack: true, attackHeld: true, special: true });
     for (const k of ['hit', 'special', 'chapterUnlock', 'order', 'vault']) expect(r.kinds.has(k), k).toBe(false);
     expect(r.s.wazaGauge).toBe(0);
+    expect(r.s.chapter).toBe(3); // 구역은 60초를 넷으로 나눠 지나간다
   });
 
   it('도장 문턱과 다음 도장', () => {

@@ -1,7 +1,7 @@
 // 1막/토코톤 건물 생성 — 진행도 p 기반 층수·재질 분포, 챕터 테마.
 
 import type { Floor, GameState, GuestId, Material, StackVary, Theme } from './types';
-import { makeFloor, makeStack, makeWeldFloor } from './building';
+import { arcadeRule, makeFloor, makeStack, makeWeldFloor } from './building';
 import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
@@ -78,7 +78,7 @@ export function spawnAct1Building(s: GameState): void {
     }
   }
   if (hazardOn(s)) weldFloor(s, floors, pc);
-  if (arcade && (s.mode === 'act1' || s.mode === 'tokoton') && s.drops > 0) hangGuest(s, floors, theme);
+  if (arcade && arcadeRule(s) && s.drops > 0) hangGuest(s, floors, theme);
   const fall = s.gimmick === 'orbit' ? GIMMICK.ORBIT_SPAWN_VY : vary?.fast ? STAGE.FAST_SPAWN_VY : GIMMICK.DEFAULT_SPAWN_VY;
   s.stack = makeStack({ variant: 'building', theme, floors, vy: fall, y: arcade ? spawnTopY(s) : undefined });
   if (vary) s.stack.vary = vary;
