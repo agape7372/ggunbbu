@@ -43,9 +43,11 @@ describe('딸려 온 것', () => {
     expect([...seen.keys()].sort()).toEqual([...GUEST.ORDER].sort());
   });
 
-  it('첫 건물 · 지시서 · 토코톤엔 없다', () => {
+  it('첫 건물 · 지시서엔 없고 야근엔 있다', () => {
     expect(spawnMany(() => {}, 200).count).toBe(0);
-    for (const mode of ['stage', 'tokoton'] as const) expect(spawnMany((s) => { s.drops = 1; s.mode = mode; }, 500).count).toBe(0);
+    const inMode = (mode: 'stage' | 'tokoton'): number => spawnMany((s) => { s.drops = 1; s.mode = mode; }, 500).count;
+    expect(inMode('stage')).toBe(0);
+    expect(inMode('tokoton')).toBeGreaterThan(0);
   });
 
   it('본 난수 줄을 안 돌린다 — drops 0(안 나옴)과 1(나옴)이 같은 건물 · 같은 rngState', () => {
