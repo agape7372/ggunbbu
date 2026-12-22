@@ -935,14 +935,14 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
 };
 
 // ─── BGM 패턴 데이터 (전부 오리지널 창작 루프) ──────────────────
-// 4마디(64스텝) = A · A′ · B · A″. 마디마다 화성 하나(뿌리음이 마디 첫 베이스), 곡마다 서로 다른 화성 2~4개.
+// 4마디(64스텝) = A · A′ · B · A″. 마디마다 화성 하나(뿌리음이 마디 첫 베이스). 오래 듣는 곡(홈 · 1막 구역 넷)은 뒤 네 마디를 더해 8마디.
 // 신스는 그대로(square 멜로디 + triangle 베이스 + 킥/햇) — 두께만 audio.ts의 이중 발음이 더한다.
 
 export interface BgmStep { mel: number[] | null; bass: number | null; drum: 0 | 1 | 2 }
 
 export interface BgmPattern {
   bpm: number;
-  /** 64스텝 = 4마디 × 16스텝. 각 스텝: 멜로디 Hz 배열(동시발음) · 베이스 Hz · 퍼커션(1=킥, 2=햇). */
+  /** 4마디 또는 8마디 × 16스텝. 각 스텝: 멜로디 Hz 배열(동시발음) · 베이스 Hz · 퍼커션(1=킥, 2=햇). */
   steps: BgmStep[];
   /** 마디별 화성 이름('Am' · 'Bb' · 'F#m') — 콤보 아르페지오 층이 쓴다. */
   chords: string[];
@@ -998,43 +998,68 @@ function track(bpm: number, chords: string[], bars: Bar[]): BgmPattern {
 
 export const BGM_TRACKS: Record<BgmTrack, BgmPattern> = {
   // 100BPM — 밝은 뿅뿅 (타이틀, 통통 튀는 장조 펜타토닉) · C – Am – F – G
-  title: track(100, ['C', 'Am', 'F', 'G'], [
+  title: track(100, ['C', 'Am', 'F', 'G', 'F', 'G', 'Em', 'Am'], [
     ['C5 . E5 . G5 . E5 D5 C5 . D5 . E5 G5 A5 .', 'C3 . . . G3 . . . C3 . . . G3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['A4 . C5 . E5 . C5 B4 A4 . B4 . C5 E5 G5 .', 'A2 . . . E3 . . . A2 . . . E3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['F5 . A5 . G5 . F5 E5 F5 . A5 . C6 . A5 .', 'F2 . . . C3 . . . F2 . . . C3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['G5 . D5 . B4 . D5 G5 A5 . G5 . E5 . D5 .', 'G2 . . . D3 . . . G2 . . . D3 . . .', 'k.h.k.h.k.hhk.hh'],
+    // 뒤 네 마디 — 숨을 고르고 다시 오른다
+    ['A5 . . F5 . . C5 . F5 . G5 A5 . G5 F5 .', 'F2 . . . C3 . . . F2 . . . C3 . . .', 'k..h..h.k..h..h.'],
+    ['B5 . . G5 . . D5 . G5 . A5 B5 . A5 G5 .', 'G2 . . . D3 . . . G2 . . . D3 . . .', 'k..h..h.k..h..h.'],
+    ['G5 . . E5 . . B4 . E5 . F5 G5 . F5 E5 .', 'E3 . . . B2 . . . E3 . . . B2 . . .', 'k..h..h.k..h..h.'],
+    ['A4 . C5 . E5 . A5 . G5 . E5 . D5 . B4 .', 'A2 . . . E3 . . . A2 . . . E3 . . .', 'k.h.k.h.k.hhk.hh'],
   ]),
 
   // 128BPM — 경쾌 단조 (1막, 달리는 8분음 단조 라인) · Am – F – C – G
-  act1: track(128, ['Am', 'F', 'C', 'G'], [
+  act1: track(128, ['Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'E'], [
     ['A4 . C5 E5 . D5 F5 E5 A4 . C5 G5 . F5 E5 C5', 'A3 . . . D3 . . . A3 . . . E3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['F4 . A4 C5 . A4 C5 F5 E5 . C5 A4 . G4 A4 C5', 'F3 . . . C3 . . . F3 . . . C3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['E5 . G5 E5 . C5 E5 G5 A5 . G5 E5 . D5 C5 E5', 'C3 . . . G3 . . . C3 . . . E3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['D5 . B4 D5 . G5 F5 D5 E5 . D5 B4 . C5 B4 E5', 'G3 . . . D3 . . . G3 . . . E3 . . .', 'k.h.k.h.k.hhk.hh'],
+    // 뒤 네 마디 — 숨을 고르고 다시 오른다
+    ['D5 . . . F5 . E5 D5 A4 . . . D5 . E5 F5', 'D3 . . . A3 . . . D3 . . . F3 . . .', 'k...h...k...h...'],
+    ['E5 . . . C5 . B4 C5 A4 . . . C5 . D5 E5', 'A3 . . . E3 . . . A3 . . . C3 . . .', 'k...h...k...h.h.'],
+    ['F5 . . . A5 . G5 F5 C5 . . . F5 . G5 A5', 'F3 . . . C3 . . . F3 . . . A3 . . .', 'k.h.k.h.k.h.k.h.'],
+    ['G#5 . E5 . B4 . E5 . G#4 . B4 . E5 D5 C5 B4', 'E3 . . . B3 . . . E3 . E3 . G#3 . B3 .', 'k.h.k.h.k.hhk.hh'],
   ]),
 
   // 130BPM — 북적이는 장터 (1막 2구역 강턱 시장, 셋 · 셋 · 둘로 끊어 걷는 장조 펜타토닉) · G – Em – C – D
-  market: track(130, ['G', 'Em', 'C', 'D'], [
+  market: track(130, ['G', 'Em', 'C', 'D', 'C', 'G', 'Am', 'D'], [
     ['G4 . . B4 . . D5 . E5 . D5 B4 . A4 B4 .', 'G3 . . G3 . . D3 . G3 . . G3 . . D3 .', 'k.hk..h.k.hk..h.'],
     ['E4 . . G4 . . B4 . D5 . B4 A4 . G4 A4 .', 'E3 . . E3 . . B3 . E3 . . E3 . . B3 .', 'k.hk..h.k.hk..h.'],
     ['C5 . . E5 . . G5 . E5 . D5 C5 . D5 E5 .', 'C3 . . C3 . . G3 . C3 . . C3 . . G3 .', 'k.hk..h.k.hk..h.'],
     ['D5 . . A4 . . F#5 . E5 . D5 A4 . B4 D5 .', 'D3 . . D3 . . A3 . D3 . . D3 . . A3 .', 'k.hk..h.k.hkh.hh'],
+    // 뒤 네 마디 — 숨을 고르고 다시 오른다
+    ['E5 . D5 C5 . . G4 . C5 . D5 E5 . . G5 .', 'C3 . . C3 . . G3 . C3 . . C3 . . G3 .', 'k..h..k.k..h..k.'],
+    ['D5 . B4 G4 . . D4 . G4 . A4 B4 . . D5 .', 'G3 . . G3 . . D3 . G3 . . G3 . . D3 .', 'k..h..k.k..h..k.'],
+    ['C5 . B4 A4 . . E4 . A4 . B4 C5 . . E5 .', 'A3 . . A3 . . E3 . A3 . . A3 . . E3 .', 'k..h..k.k..h..k.'],
+    ['F#5 . E5 D5 . . A4 . D5 . E5 F#5 . A5 F#5 D5', 'D3 . . D3 . . A3 . D3 . . D3 . . A3 .', 'k.hk..h.k.hkh.hh'],
   ]),
 
   // 120BPM — 기와 위 바람 (1막 3구역 기와능선, 길게 두고 꺾어 내리는 단조 펜타토닉 + 장구 장단) · Dm – C – F – Am
-  ridge: track(120, ['Dm', 'C', 'F', 'Am'], [
+  ridge: track(120, ['Dm', 'C', 'F', 'Am', 'Gm', 'Dm', 'Bb', 'C'], [
     ['D5 . . C5 D5 . A4 . G4 . A4 C5 . A4 G4 F4', 'D3 . . . A3 . . . D3 . . . A3 . . .', 'k..hk.h.k..hk.h.'],
     ['G4 . . A4 C5 . D5 . C5 . A4 G4 . A4 C5 .', 'C3 . . . G3 . . . C3 . . . G3 . . .', 'k..hk.h.k..hk.h.'],
     ['F5 . . D5 C5 . A4 . C5 . D5 F5 . D5 C5 A4', 'F3 . . . C3 . . . F3 . . . C3 . . .', 'k..hk.h.k..hk.h.'],
     ['A4 . . C5 E5 . D5 . C5 . A4 G4 . A4 C5 .', 'A3 . . . E3 . . . A3 . . . E3 . . .', 'k..hk.h.k..hk.hh'],
+    // 뒤 네 마디 — 숨을 고르고 다시 오른다
+    ['G4 . . . Bb4 . A4 G4 D4 . . . G4 . A4 Bb4', 'G3 . . . D3 . . . G3 . . . D3 . . .', 'k...h.h.k...h.h.'],
+    ['A4 . . . D5 . C5 A4 F4 . . . A4 . C5 D5', 'D3 . . . A3 . . . D3 . . . A3 . . .', 'k...h.h.k...h.h.'],
+    ['D5 . . . F5 . D5 C5 Bb4 . . . D5 . F5 G5', 'Bb3 . . . F3 . . . Bb3 . . . F3 . . .', 'k..hk.h.k..hk.h.'],
+    ['G5 . E5 . C5 . E5 D5 C5 . G4 . C5 D5 E5 C5', 'C3 . . . G3 . . . C3 . . . G3 . . .', 'k..hk.h.k.hhk.hh'],
   ]),
 
   // 136BPM — 도는 기계 (1막 4구역 철근 해안, 같은 음을 두 번 박고 뛰어오르는 단조 + 8분 베이스) · F#m – D – A – E
-  coast: track(136, ['F#m', 'D', 'A', 'E'], [
+  coast: track(136, ['F#m', 'D', 'A', 'E', 'Bm', 'D', 'E', 'C#'], [
     ['F#4 F#4 . A4 . C#5 . F#5 E5 . C#5 . A4 . B4 C#5', 'F#3 . F#3 . F#3 . F#3 . F#3 . F#3 . C#3 . C#3 .', 'k.h.k.hhk.h.k.h.'],
     ['D4 D4 . F#4 . A4 . D5 C#5 . A4 . F#4 . A4 B4', 'D3 . D3 . D3 . D3 . D3 . D3 . A3 . A3 .', 'k.h.k.hhk.h.k.h.'],
     ['A4 A4 . C#5 . E5 . A5 G#5 . E5 . C#5 . B4 C#5', 'A3 . A3 . A3 . A3 . A3 . A3 . E3 . E3 .', 'k.h.k.hhk.h.k.h.'],
     ['E5 E5 . B4 . G#4 . E5 F#5 . E5 . B4 . G#4 B4', 'E3 . E3 . E3 . E3 . E3 . E3 . B3 . B3 .', 'k.h.k.hhk.h.k.hh'],
+    // 뒤 네 마디 — 숨을 고르고 다시 오른다
+    ['B4 . D5 . F#5 . D5 . B4 . F#4 . B4 C#5 D5 .', 'B3 . B3 . B3 . B3 . B3 . B3 . F#3 . F#3 .', 'k...k...k...k.h.'],
+    ['A4 . D5 . F#5 . A5 . F#5 . D5 . A4 B4 C#5 .', 'D3 . D3 . D3 . D3 . D3 . D3 . A3 . A3 .', 'k...k...k...k.h.'],
+    ['B4 . E5 . G#5 . E5 . B4 . G#4 . B4 C#5 E5 .', 'E3 . E3 . E3 . E3 . E3 . E3 . B3 . B3 .', 'k.h.k.h.k.h.k.h.'],
+    ['G#5 . F5 . C#5 . F5 . G#4 . C#5 . F5 G#5 F5 C#5', 'C#3 . C#3 . C#3 . C#3 . C#3 . C#3 . G#3 . G#3 .', 'k.h.k.hhk.hhk.hh'],
   ]),
 
   // 96BPM — 저음 긴장 (2막, 드문드문 저역 배회 + 페달톤) · Dm – Eb – Gm – Am

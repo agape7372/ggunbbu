@@ -22,29 +22,28 @@ const map = (e: JuiceEvent, s: GameState = state()) => mapEvent(e, s, new Set([e
 describe('BGM 10곡 — 4마디 A·A′·B 변주', () => {
   const names = Object.keys(BGM_TRACKS) as (keyof typeof BGM_TRACKS)[];
 
-  it('10곡 모두 64스텝(4마디)이고 한 바퀴가 6초 이상', () => {
+  it('10곡 — 오래 듣는 다섯(홈 · 1막 구역)은 8마디 14초 이상, 나머지는 4마디 6초 이상', () => {
     expect(names).toHaveLength(10);
+    const long = new Set<string>(['title', 'act1', 'market', 'ridge', 'coast']);
     for (const n of names) {
       const t = BGM_TRACKS[n];
-      expect(t.steps.length, n).toBe(64);
-      expect((t.steps.length * 60) / t.bpm / 4, n).toBeGreaterThanOrEqual(6);
+      expect(t.steps.length, n).toBe(long.has(n) ? 128 : 64);
+      expect((t.steps.length * 60) / t.bpm / 4, n).toBeGreaterThanOrEqual(long.has(n) ? 14 : 6);
     }
   });
 
-  it('화성은 마디마다 하나씩 4칸, 서로 다른 화성이 2~4개', () => {
+  it('화성은 마디마다 하나씩, 서로 다른 화성이 둘 이상', () => {
     for (const n of names) {
       const c = BGM_TRACKS[n].chords;
-      expect(c, n).toHaveLength(4);
-      const distinct = new Set(c).size;
-      expect(distinct, n).toBeGreaterThanOrEqual(2);
-      expect(distinct, n).toBeLessThanOrEqual(4);
+      expect(c, n).toHaveLength(BGM_TRACKS[n].steps.length / 16);
+      expect(new Set(c).size, n).toBeGreaterThanOrEqual(2);
     }
   });
 
   it('마디 첫 베이스는 그 마디 화성의 뿌리음', () => {
     for (const n of names) {
       const t = BGM_TRACKS[n];
-      for (let bar = 0; bar < 4; bar++) {
+      for (let bar = 0; bar < t.chords.length; bar++) {
         const first = t.steps[bar * 16].bass;
         expect(first, `${n} 마디${bar}`).not.toBeNull();
         expect(pcOf(first!), `${n} 마디${bar}`).toBe(chordRootPc(t.chords[bar]));
@@ -55,8 +54,8 @@ describe('BGM 10곡 — 4마디 A·A′·B 변주', () => {
   it('마디마다 멜로디가 같지 않다 — 최소 3가지 다른 마디', () => {
     for (const n of names) {
       const t = BGM_TRACKS[n];
-      const bars = [0, 1, 2, 3].map((b) => JSON.stringify(t.steps.slice(b * 16, b * 16 + 16).map((s) => s.mel)));
-      expect(new Set(bars).size, n).toBeGreaterThanOrEqual(3);
+      const bars = t.chords.map((_, b) => JSON.stringify(t.steps.slice(b * 16, b * 16 + 16).map((s) => s.mel)));
+      expect(new Set(bars).size, n).toBeGreaterThanOrEqual(t.chords.length - 1);
     }
   });
 
