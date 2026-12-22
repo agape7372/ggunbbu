@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW } from '../src/config';
 import { drawSceneLive, paintSceneTiers, scareFlock, sceneTheme, sunAt } from '../src/render/scenery';
+import { drawFeastScene } from '../src/render/feastScene';
 import { drawRuinScene } from '../src/render/ruinScene';
 
 function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: string[]; ops: string[] } {
@@ -108,4 +109,13 @@ it('2막 원경은 네 단계가 저마다 다르고, 집행기와 1막에서는
     return calls.join();
   });
   expect(new Set(looks).size).toBe(4);
+});
+
+it('버터바 장터는 종이로 먼저 가린 뒤 곱해 칠하고, 붓 상태를 되돌린다', () => {
+  const { ctx, calls, ops } = fakeCtx();
+  drawFeastScene(ctx, 120, '#FFF');
+  expect(ops[0]).toBe('source-over');
+  expect(ops.at(-1)).toBe('multiply');
+  expect(calls[0]).toBe('save');
+  expect(calls.at(-1)).toBe('restore');
 });
