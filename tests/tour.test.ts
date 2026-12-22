@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIGHT, TOUR } from '../src/config';
 import { advance, makeState } from '../src/core/sim';
-import { TOUR_TICKS, tourGrade } from '../src/meta/tour';
+import { TOUR_TICKS, tourGrade, tourLaps, validTourMarks } from '../src/meta/tour';
 import { stageBot } from './stageBot';
 
 function run(seed: number): { ids: string[]; clear: number; kinds: Set<string>; s: ReturnType<typeof makeState> } {
@@ -40,5 +40,12 @@ describe('명물 네 채', () => {
   it('도장 문턱 — 못 깨면 없음, 빠를수록 높다', () => {
     expect([0, TOUR_TICKS.S, TOUR_TICKS.S + 1, TOUR_TICKS.A + 1, TOUR_TICKS.B + 1].map(tourGrade)).toEqual([null, 'S', 'A', 'B', null]);
     expect(TOUR.P).toHaveLength(SIGHT.BY_ZONE.length);
+  });
+
+  it('구간 기록 — 채마다 걸린 시간의 합이 기록이고, 최고 기록과 안 맞는 저장은 버린다', () => {
+    const marks = [360, 800, 1500, 2200];
+    expect(tourLaps(marks)).toEqual([360, 440, 700, 700]);
+    expect(validTourMarks(marks, 2200)).toEqual(marks);
+    for (const bad of [null, 'x', [], [360, 800, 1500], [360, 300, 1500, 2200], [360, 800, 1500, 2201], [NaN, 800, 1500, 2200]]) expect(validTourMarks(bad, 2200)).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 import { GUEST, SAVE_KEY, SIGHT, TOUR, TPS, WELD } from './config';
+import { validTourMarks } from './meta/tour';
 import { sanitizeLayout, type ButtonLayout } from './input/layout';
 import {
   DEFAULT_LOADOUT, DEFAULT_OWNED_IDS, enforceOwnedLoadout, sanitizeOwned, validateLoadout, type Loadout, SCORE_WEAPON_IDS, WEAPON_IDS,
@@ -47,6 +48,7 @@ export interface SaveData {
   weldTold: number; // 용접한 층 안내를 띄운 횟수(config WELD.TELL까지, 12판)
   guests: number; // 도감 「딸려 온 것」 — 비트(config GUEST.ORDER 차례, 12판)
   sights: number; // 도감 「구역 명물」 — 비트(config SIGHT.BY_ZONE 차례, 12판)
+  tourMarks: number[]; // 그 최고 판에서 채마다 깬 시각(누적 틱 넷). 없으면 빈 줄
   tourBest: number; // 이벤트 「명물 네 채」 — 넷을 다 부순 가장 빠른 시간(틱). 0 = 아직
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
@@ -122,6 +124,7 @@ export const DEFAULT_SAVE: SaveData = {
   weldTold: 0,
   guests: 0,
   sights: 0,
+  tourMarks: [],
   tourBest: 0,
   scoreSeen: [],
   butterBest: {},
@@ -239,6 +242,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     weldTold: num(data.weldTold, DEFAULT_SAVE.weldTold, WELD.TELL),
     guests: num(data.guests, DEFAULT_SAVE.guests, 2 ** GUEST.ORDER.length - 1),
     sights: num(data.sights, DEFAULT_SAVE.sights, 2 ** SIGHT.BY_ZONE.length - 1),
+    tourMarks: validTourMarks(data.tourMarks, num(data.tourBest, 0, TOUR.LIMIT_SEC * TPS)),
     tourBest: num(data.tourBest, DEFAULT_SAVE.tourBest, TOUR.LIMIT_SEC * TPS),
     scoreSeen: Array.isArray(data.scoreSeen) ? [...new Set(data.scoreSeen.filter((x): x is string => typeof x === 'string' && (SCORE_WEAPON_IDS as readonly string[]).includes(x)))] : [],
     butterBest: clampButterBest(data.butterBest),

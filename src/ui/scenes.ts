@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
@@ -73,7 +73,7 @@ import {
   applyMissionEvent, ensureDaily, initAchieveProgress, ACHIEVES, DAILY_POOL, claim, defById, claimableCount, kstDateKey,
 } from '../meta/missions';
 import { betterGrade, isOpId, opGrade, opLimitTicks, opValue, type OpId } from '../meta/ops';
-import { TOUR_TICKS, tourGrade } from '../meta/tour';
+import { TOUR_TICKS, tourGrade, tourLaps } from '../meta/tour';
 import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
@@ -175,6 +175,8 @@ export function createApp(
   let opRun: { id: OpId; buildings: number } | null = null;
   let tourClear = 0; // 「명물 네 채」 넷째를 깬 틱
   let tourFresh = false; // 그 틱이 새 최고 기록인가
+  let tourMarks: number[] = []; // 이번 판에서 채마다 깬 틱
+  let tourPrev: readonly number[] = []; // 판을 시작할 때의 최고 판 구간 기록
   // 작업 지시서 한 판. null = 지시서 판 아님
   let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean; today?: string } | null = null;
   let todayBack = false; // 오늘의 현장에서 나왔다 — 지시서 목록 대신 이벤트 목록으로(toStageList 한 곳에서 돌린다). goTitle 이 지운다
@@ -1473,6 +1475,8 @@ export function createApp(
     state.sights = 0;
     tourClear = 0;
     tourFresh = false;
+    tourMarks = [];
+    tourPrev = save.tourMarks;
     butterChallenge = false;
     armCaps('op');
     goPlay();
@@ -2058,10 +2062,14 @@ export function createApp(
         save.stats.buildings += 1; // 평생 누적 — 철거 자격 조건 (C4)
         statTick = true;
         if (opRun) opRun.buildings += 1;
+        if (s.gimmick === 'tour') tourMarks.push(s.tick);
         if (s.gimmick === 'tour' && runBuildings === SIGHT.BY_ZONE.length) { // 카드를 기다리다 나가도 기록이 남게 여기서 적는다
           tourClear = s.tick;
           tourFresh = save.tourBest === 0 || tourClear < save.tourBest;
-          if (tourFresh) save.tourBest = tourClear;
+          if (tourFresh) {
+            save.tourBest = tourClear;
+            save.tourMarks = [...tourMarks];
+          }
         }
       }
       if (e.kind === 'special') {
@@ -2156,11 +2164,20 @@ export function createApp(
     if (dustDirty) { saveSave(save); dustDirty = false; }
   }
 
+  /** 명물 네 채 띠 — 흐른 시간 · 깬 수. 한 채 깬 직후 잠깐은 내 최고 판보다 얼마나 빠른지 */
+  function tourHud(s: GameState): string {
+    const n = tourMarks.length;
+    const at = tourMarks[n - 1] ?? 0;
+    const prev = tourPrev[n - 1];
+    if (prev && s.tick - at < TOUR.SPLIT_TICKS) return SCREENS.tour.split(n, fmtGap(Math.abs(at - prev)), at <= prev);
+    return SCREENS.tour.hud(Math.floor((tourClear || s.tick) / TPS), runBuildings);
+  }
+
   /** 판 도중 띠 가운데 둘째 줄(지시서는 첫 줄 판 이름까지) — 작전이 아니면 null */
   function opHud(s: GameState): HudOp | null {
     if (inTraining && s.training) return { head: SCREENS.training.name, line: `${Math.min(s.training.lesson + 1, LESSONS.length)}/${LESSONS.length}` };
     if (stageRun && s.stage) return stageHudLine({ id: stageRun.id, ticks: s.stage.clearTick || s.tick });
-    if (s.gimmick === 'tour') return { line: SCREENS.tour.hud(Math.floor((tourClear || s.tick) / TPS), runBuildings) };
+    if (s.gimmick === 'tour') return { line: tourHud(s) };
     if (!opRun) return null;
     const remain = Math.max(0, Math.ceil((opLimitTicks(opRun.id) - s.tick) / 60));
     return { line: SCREENS.ops.hud(opRun.id, remain, opNow(s)) };
@@ -2315,7 +2332,10 @@ export function createApp(
       title,
       grade,
       goal: m.goal,
-      rows: [grade ? [m.time, fmtStageTime(tourClear), true] : [m.broken, m.count(runBuildings), true]],
+      rows: [
+        grade ? [m.time, fmtStageTime(tourClear), true] : [m.broken, m.count(runBuildings), true],
+        ...tourLaps(tourMarks).map((lap, i): [string, string] => [SIGHT_NAME[SIGHT.BY_ZONE[i]], m.lap(fmtGap(lap))]),
+      ],
       progress,
       foot: m.foot(save.tourBest > 0 ? fmtStageTime(save.tourBest) : '', tourFresh),
     };

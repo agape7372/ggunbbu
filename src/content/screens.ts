@@ -146,6 +146,9 @@ export const SCREENS = {
     broken: '부순 명물',
     count: (n: number) => `${n}/4`,
     hud: (sec: number, n: number) => `${sec}초 · ${n}/4`,
+    /** 한 채 깬 직후 잠깐 — 내 최고 판의 같은 채와 견준다 */
+    split: (n: number, sec: string, fast: boolean) => `${n}/4 · ${sec}초 ${fast ? '빠름' : '늦음'}`,
+    lap: (sec: string) => `${sec}초`,
     goal: `S ${TOUR.S_SEC}초 · A ${TOUR.A_SEC}초 · B ${TOUR.LIMIT_SEC}초`,
     faster: (grade: string, sec: string) => `${grade} 도장까지 ${sec}초`,
     left: (n: number) => `B 도장까지 ${n}채`,
