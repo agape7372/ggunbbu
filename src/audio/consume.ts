@@ -138,7 +138,7 @@ function playLandmark(s: GameState): void {
 function floorTail(mat: Material | undefined, s: GameState): SfxName | null {
   if (!mat) return null;
   if (s.gimmick === 'ice') return 'flIce';
-  if (s.gimmick === 'glass' || mat === 'office') return 'flGlass';
+  if (mat === 'office' || (s.gimmick === 'glass' && mat === 'weak')) return 'flGlass'; // 유리 골목은 약한 층만 유리로 그린다
   if (mat !== 'mid') return null;
   // 중간재 그림은 구역마다 다르다 — 현대 구역만 유리 격자, 나머지는 판자와 나무 창살
   return (s.stack?.theme ?? ACT1.CHAPTER_THEMES[s.chapter]) === 'modern' ? 'flGlass' : 'flWood';

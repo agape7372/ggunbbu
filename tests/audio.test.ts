@@ -152,6 +152,8 @@ describe('이벤트 → 소리 배선', () => {
     expect(at('office', {})).toEqual(['floorCollapse', 'flGlass']);
     expect(at('weak', { gimmick: 'ice' })).toEqual(['floorCollapse', 'flIce']);
     expect(at('weak', { gimmick: 'glass' })).toEqual(['floorCollapse', 'flGlass']);
+    expect(at('mid', { gimmick: 'glass' })).toEqual(['floorCollapse', 'flWood']);
+    expect(at('hard', { gimmick: 'glass' })).toEqual(['floorCollapse']);
     expect(at('hard', {})).toEqual(['floorCollapse']);
     expect(at('weak', {})).toEqual(['floorCollapse']);
   });

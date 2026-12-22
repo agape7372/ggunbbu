@@ -183,7 +183,7 @@ export const SCREENS = {
     /** 도장 문턱 한 줄 */
     ladder: (id: OpId): string => {
       const g = OPERATION[id].grade;
-      return `B ${g.B} · A ${g.A} · S ${g.S}`; // 단위는 목표 한 줄이 말한다
+      return `B ${g.B} · A ${g.A} · S ${g.S}${isSeconds(id) ? '초' : '채'}`;
     },
     /** 판 도중 HUD 한 줄 — 남은 시간(건물 작전) · 다음 도장까지 */
     hud: (id: OpId, remainSec: number, value: number): string => {

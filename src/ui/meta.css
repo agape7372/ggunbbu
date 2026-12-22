@@ -386,8 +386,8 @@ button.ms-rg:active { scale: 0.97; }
   background: var(--paper);
 }
 
-/* 특별작전 칸은 그림이 없다 — 빈 윗자리를 줄인다 */
-.op-cut.sp { height: 128px; }
+/* 특별작전 칸은 그림이 없다 — 빈 윗자리를 줄인다. 좁은 폭에선 글이 두 줄로 접혀 칸이 자란다 */
+.op-cut.sp { height: auto; min-height: 128px; padding-top: 20px; }
 .op-cut:active:not(:disabled) { scale: 0.96; }
 .op-cut .frame { left: 6px; top: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
 .op-cut:disabled .frame path { stroke: var(--ink3); }
@@ -426,11 +426,11 @@ button.ms-rg:active { scale: 0.97; }
 .op-why { text-shadow: var(--halo); }
 .op-ladder { color: var(--ink2); }
 
-/* 특별작전 최고 도장 = 먹 채움 글자 하나(판정, 못 누름) */
+/* 특별작전 최고 도장 = 먹 채움 글자 하나(판정, 못 누름). 구역 그림처럼 칸 위 변을 뚫는다 — 안에 두면 좁은 폭에서 제목과 목표를 덮는다 */
 .op-grade {
   position: absolute;
-  right: 16px;
-  top: 16px;
+  right: 4px;
+  top: -10px;
   width: 50px;
   height: 50px;
   font: 700 28px/1 var(--body); /* 붓글씨 S는 5로 읽힌다 — 등급 글자만 본문 굵게 */
