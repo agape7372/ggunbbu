@@ -6,7 +6,7 @@
 import type {
   GuestId,
   PlayerPose, FallingStack, BossState, Entity, Theme, Material, GimmickId,
-  FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
+  Floor, FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
 } from '../core/types';
 import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, RECORD_LITE, JUICE_SYS, WELD } from '../config';
 import { PRESS, brushPath } from './ink';
@@ -15,6 +15,7 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
+import { lookTile } from './floorLooks';
 import { drawGuest } from './guests';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
@@ -321,13 +322,19 @@ function renderMatTile(c: CanvasRenderingContext2D, w: number, h: number, mat: M
   }
 }
 
+function sheetLook(key: string, floor?: Floor): HTMLCanvasElement | undefined {
+  const sheet = floorSheetTile(key);
+  return sheet && lookTile(key, floor, sheet);
+}
+
 function drawTileInstance(
   ctx: CanvasRenderingContext2D,
   x: number, y: number, w: number, h: number,
-  mat: Material, theme: Theme, seg: FloorSeg, imageKey = floorMaterialKey(mat, theme)
+  floor: Floor, theme: Theme, imageKey: string
 ): void {
-  const materialKey = floorMaterialKey(mat, theme);
-  const cv = floorSheetTile(imageKey) ?? floorSheetTile(materialKey) ?? tileCache!.get(materialKey);
+  const materialKey = floorMaterialKey(floor.mat, theme);
+  const seg = floor.segs[0];
+  const cv = sheetLook(imageKey, floor) ?? floorSheetTile(materialKey) ?? tileCache!.get(materialKey);
   if (cv) {
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
@@ -339,10 +346,10 @@ function drawTileInstance(
 
 /** 층 그림 캔버스(PNG 조각 → 프로시저럴 폴백). 부서진 층의 조각이 그 층 무늬를 그대로 들고 날아가게 한다. */
 export function floorTile(mat: Material, theme: Theme, index: number, count: number,
-  gimmick: GimmickId = 'none'): HTMLCanvasElement | undefined {
+  gimmick: GimmickId = 'none', floor?: Floor): HTMLCanvasElement | undefined {
   initSprites();
   const materialKey = floorMaterialKey(mat, theme);
-  return floorSheetTile(floorImageKey(mat, theme, index, count, gimmick)) ?? floorSheetTile(materialKey)
+  return sheetLook(floorImageKey(mat, theme, index, count, gimmick), floor) ?? floorSheetTile(materialKey)
     ?? tileCache!.get(materialKey);
 }
 
@@ -1810,7 +1817,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   for (const [index, floor] of stack.floors.entries()) {
     const floorTopY = bottomY - cumH - floor.h;
     const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
-    drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor.mat, stack.theme, floor.segs[0], key);
+    drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor, stack.theme, key);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);

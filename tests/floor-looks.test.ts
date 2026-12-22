@@ -1,0 +1,37 @@
+// 층 그림 갈래(12판) — 같은 층은 깨질 때까지 같은 그림이고, 딸려 온 것이 붙은 벽은 비워 둔다.
+import { describe, expect, it } from 'vitest';
+import { makeFloor, makeStack } from '../src/core/building';
+import { FLOOR_ROWS } from '../src/render/floorSheets';
+import { dressStack, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
+
+const stackOf = (n: number) => makeStack({ variant: 'building', theme: 'europe', floors: Array.from({ length: n }, () => makeFloor('weak')) });
+
+describe('층 그림 갈래', () => {
+  it('갈래 이름은 전부 시트에 있는 줄이다', () => {
+    for (const [key] of LOOK_KEYS) expect(FLOOR_ROWS).toContain(key.split(':')[1]);
+  });
+
+  it('다시 입혀도 · 아래층이 깨져도 그림이 안 바뀐다. 현관 그림은 건물에 하나다', () => {
+    const st = stackOf(6);
+    dressStack(st, 7);
+    const before = st.floors.map((f) => lookIndex('europe:weak', f));
+    const door = lookIndex('europe:entrance', st.floors[0]);
+    st.floors.shift();
+    dressStack(st, 99);
+    expect(st.floors.map((f) => lookIndex('europe:weak', f))).toEqual(before.slice(1));
+    expect(lookIndex('europe:entrance', st.floors[0])).toBe(door);
+  });
+
+  it('갈래가 골고루 나온다 · 딸려 온 것이 붙은 층과 안 입힌 층은 시트 그림 그대로', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const st = stackOf(6);
+      dressStack(st, seed * 7919);
+      for (const f of st.floors) seen.add(lookIndex('europe:weak', f));
+      st.floors[2].guest = 'cat';
+      expect(lookIndex('europe:weak', st.floors[2])).toBe(0);
+    }
+    expect(seen.size).toBe(5);
+    expect(lookIndex('europe:weak', makeFloor('weak'))).toBe(0);
+  });
+});

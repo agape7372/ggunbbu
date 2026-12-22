@@ -424,7 +424,7 @@ export function wazaShowEvent(s: GameState, e: JuiceEvent, st: FallingStack | nu
   sh.end = sh.f + (sh.id === 'nakgwan' ? 36 : sh.id === 'dalmuri' ? 40 : 30); // 몸 연기가 서기로 돌아올 때까지
   burstBeat(sh);
   if (!st || !(e.n ?? 0) || typeof document === 'undefined') return;
-  const tile = (i: number): HTMLCanvasElement | undefined => floorTile(st.floors[i].mat, st.theme, i, st.floors.length, s.gimmick);
+  const tile = (i: number): HTMLCanvasElement | undefined => floorTile(st.floors[i].mat, st.theme, i, st.floors.length, s.gimmick, st.floors[i]);
   const cut = cutOf(sh);
   if (!cut) { spawnStackShatter(st, tile); return; }
   split = { st, t: 0, cut, gimmick: s.gimmick };
@@ -576,7 +576,7 @@ export function stepWazaShow(s: GameState): void {
       const sp = split;
       split = null;
       if (typeof document !== 'undefined') {
-        spawnStackShatter(sp.st, (i) => floorTile(sp.st.floors[i].mat, sp.st.theme, i, sp.st.floors.length, sp.gimmick));
+        spawnStackShatter(sp.st, (i) => floorTile(sp.st.floors[i].mat, sp.st.theme, i, sp.st.floors.length, sp.gimmick, sp.st.floors[i]));
       }
     }
   }

@@ -1,0 +1,363 @@
+// 층 그림 갈래(12판) — 층 시트 한 장 위에 창 · 문 · 지붕 부품만 덧그려 같은 재질의 다른 층을 만든다.
+// 재질은 벽 결로 읽히므로(약재 민벽 · 중간재 판자 줄 · 강재 돌) 결은 그대로 두고 부품만 바꾼다. 판정 · 난수와 상관없다.
+// 좌표 = 층 안(왼쪽 위 0,0 · 폭 270 · 높이 68). 그림 파일을 늘리지 않게 처음 쓸 때 한 번 굽는다.
+
+import { PALETTE, VIEW } from '../config';
+import type { FallingStack, Floor } from '../core/types';
+import { rngNext } from '../core/rng';
+
+type C = CanvasRenderingContext2D;
+/** from = 지울 자리를 덮을 빈 벽(왼쪽 x · 폭). 같은 높이의 벽을 옮겨 와 결이 이어진다 */
+type Wipe = (x: number, y: number, w: number, h: number, from: number, fromW?: number) => void;
+type Paint = (c: C, wipe: Wipe) => void;
+
+const W = VIEW.LANE_W;
+const H = VIEW.FLOOR_H;
+const SHADE = 'rgba(38,32,30,0.13)';
+const DARK = 'rgba(38,32,30,0.3)';
+const LIGHT = 'rgba(255,252,242,0.38)';
+const THIN = 0.55;
+
+// ── 자 ──────────────────────────────────────────────────────────
+
+function line(c: C, ...p: number[]): void {
+  c.beginPath();
+  for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.stroke();
+}
+
+function box(c: C, x: number, y: number, w: number, h: number, fill?: string): void {
+  if (fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); }
+  c.strokeRect(x, y, w, h);
+}
+
+function ring(c: C, x: number, y: number, r: number, fill?: string): void {
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  c.stroke();
+}
+
+/** 머리가 둥글거나(point 0) 뾰족한 문 · 창. x = 가운데, y = 바닥 */
+function arch(c: C, x: number, y: number, w: number, h: number, point: number, fill?: string): void {
+  const r = w / 2;
+  c.beginPath();
+  c.moveTo(x - r, y);
+  c.lineTo(x - r, y - h + r);
+  c.quadraticCurveTo(x - r, y - h + r * 0.25, x, y - h - point);
+  c.quadraticCurveTo(x + r, y - h + r * 0.25, x + r, y - h + r);
+  c.lineTo(x + r, y);
+  c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  c.stroke();
+}
+
+function slats(c: C, x: number, y: number, w: number, h: number, step: number): void {
+  for (let k = y + step; k < y + h - 0.5; k += step) line(c, x, k, x + w, k);
+}
+
+function bars(c: C, x: number, y: number, w: number, h: number, step: number): void {
+  for (let k = x + step; k < x + w - 0.5; k += step) line(c, k, y, k, y + h);
+}
+
+/** 난간 — 손잡이 · 살 · 바닥판 */
+function rail(c: C, x: number, y: number, w: number, h: number, step = 5): void {
+  bars(c, x, y, w, h, step);
+  box(c, x - 1, y - 2, w + 2, 2.4, SHADE);
+  box(c, x - 3, y + h, w + 6, 3, SHADE);
+}
+
+function clock(c: C, x: number, y: number, r: number): void {
+  ring(c, x, y, r + 3, SHADE);
+  ring(c, x, y, r, LIGHT);
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    line(c, x + Math.sin(a) * (r - 2.5), y - Math.cos(a) * (r - 2.5), x + Math.sin(a) * (r - 0.8), y - Math.cos(a) * (r - 0.8));
+  }
+  c.lineWidth = 1.5;
+  line(c, x + 4.5, y + 3.5, x, y, x - 1.5, y - r + 4);
+}
+
+/** 겉벽이 떨어져 속 벽돌이 드러난 자리 */
+function bricks(c: C, x: number, y: number, rows: readonly (readonly [from: number, to: number])[]): void {
+  rows.forEach(([a, b], r) => {
+    for (let k = a; k < b; k++) box(c, x + k * 9 + (r % 2) * 4.5, y + r * 5, 9, 5, SHADE);
+  });
+}
+
+// ── 구역별 갈래 ──────────────────────────────────────────────────
+
+/** 유럽 약재의 네모 창 둘을 지운다 */
+const bareEurope = (wipe: Wipe): void => { for (const x of [48, 185]) wipe(x, 14, 37, 40, 110); };
+const bareAsia = (wipe: Wipe): void => { for (const x of [66, 184]) wipe(x, 28, 20, 20, 110); };
+const bareEastasia = (wipe: Wipe): void => { for (const x of [48, 172]) wipe(x, 16, 47, 43, 100, 24); };
+const bareModern = (wipe: Wipe): void => { for (const x of [56, 180]) wipe(x, 17, 34, 35, 126, 16); };
+
+const LOOKS: Record<string, readonly Paint[]> = {
+  'europe:weak': [
+    (c, wipe) => { // 덧창 달린 긴 창 셋
+      bareEurope(wipe);
+      for (const x of [45, 135, 225]) {
+        box(c, x - 11, 13, 22, 40, LIGHT);
+        line(c, x, 13, x, 53);
+        line(c, x - 11, 27, x + 11, 27);
+        for (const sx of [x - 23, x + 12]) { box(c, sx, 13, 11, 40, SHADE); slats(c, sx + 1.5, 14, 8, 38, 3.4); }
+        box(c, x - 14, 53, 28, 3, SHADE);
+      }
+    },
+    (c, wipe) => { // 쇠 난간 발코니 둘
+      bareEurope(wipe);
+      for (const x of [68, 202]) {
+        for (const dx of [-13, 1]) { box(c, x + dx, 9, 12, 48, LIGHT); box(c, x + dx + 2.5, 12, 7, 18); box(c, x + dx + 2.5, 33, 7, 20); }
+        box(c, x - 17, 6, 34, 3, SHADE);
+        rail(c, x - 27, 38, 54, 19);
+        for (const dx of [-20, 16]) line(c, x + dx, 60, x + dx + 2, 65, x + dx + 4, 60);
+      }
+    },
+    (c, wipe) => { // 둥근 창과 벽기둥
+      bareEurope(wipe);
+      for (const x of [67, 203]) {
+        ring(c, x, 34, 17, SHADE);
+        ring(c, x, 34, 13, LIGHT);
+        line(c, x - 13, 34, x + 13, 34);
+        line(c, x, 21, x, 47);
+      }
+      for (const x of [14, 128, 242]) { box(c, x, 8, 14, 52, SHADE); box(c, x - 2, 3, 18, 5, SHADE); box(c, x - 2, 60, 18, 5, SHADE); line(c, x + 5, 11, x + 5, 57); line(c, x + 9, 11, x + 9, 57); }
+    },
+    (c) => { // 겉벽이 떨어진 자리
+      bricks(c, 96, 12, [[1, 4], [0, 5], [0, 4], [1, 3]]);
+      bricks(c, 6, 44, [[0, 2], [0, 3], [0, 3], [0, 4]]);
+      bricks(c, 226, 8, [[1, 4], [0, 4], [1, 3]]);
+      line(c, 141, 30, 150, 36, 149, 42, 157, 49);
+    },
+  ],
+  'europe:mid': [
+    (c) => { // 커튼 친 창과 닫힌 덧창
+      for (const [x, shut] of [[41, 1], [103, 0], [165, 0], [228, 1]] as const) {
+        if (shut) { box(c, x - 9, 20, 18, 30, SHADE); line(c, x, 20, x, 50); slats(c, x - 9, 20, 18, 30, 3.4); continue; }
+        c.fillStyle = LIGHT;
+        c.fillRect(x - 9, 18, 18, 32);
+        for (const s of [-1, 1]) for (const d of [9, 6.5, 4]) { c.beginPath(); c.moveTo(x + s * d * 0.45, 17); c.quadraticCurveTo(x + s * d * 0.6, 34, x + s * (d * 0.4 + 5), 50); c.stroke(); }
+      }
+    },
+    (c, wipe) => { // 가운데 돌출창
+      for (const x of [88, 150]) wipe(x, 10, 31, 44, 57, 30);
+      box(c, 98, 12, 74, 42, SHADE);
+      for (const [x, w] of [[102, 14], [119, 32], [154, 14]] as const) { box(c, x, 16, w, 32, LIGHT); line(c, x, 26, x + w, 26); line(c, x + w / 2, 26, x + w / 2, 48); }
+      line(c, 94, 12, 102, 6, 168, 6, 176, 12, 94, 12);
+      line(c, 98, 54, 108, 62, 162, 62, 172, 54);
+    },
+  ],
+  'europe:hard': [
+    (c) => { // 벽을 붙드는 쇠 고정판
+      for (const x of [46, 89, 132, 175, 218]) {
+        ring(c, x, 34, 6, SHADE);
+        c.lineWidth = 1.3;
+        line(c, x - 3.4, 30.6, x + 3.4, 37.4);
+        line(c, x + 3.4, 30.6, x - 3.4, 37.4);
+        c.lineWidth = THIN;
+      }
+    },
+  ],
+  'europe:roof': [
+    (c, wipe) => { // 시계 다락
+      wipe(108, 5.5, 54, 57, 98, 14);
+      box(c, 113, 27, 44, 35, SHADE);
+      line(c, 108, 27, 135, 7, 162, 27, 108, 27);
+      clock(c, 135, 42, 13);
+    },
+  ],
+  'europe:entrance': [
+    (c, wipe) => { // 줄무늬 차양 가게
+      wipe(70, 12, 126, 56, 54, 15);
+      for (const x of [74, 151]) { box(c, x, 26, 46, 30, LIGHT); box(c, x, 56, 46, 9, SHADE); line(c, x + 23, 26, x + 23, 56); line(c, x + 6, 48, x + 16, 34); line(c, x + 10, 50, x + 19, 38); }
+      box(c, 125, 26, 21, 40, SHADE); box(c, 128, 30, 15, 22, LIGHT); ring(c, 142.6, 57, 0.9, PALETTE.INK);
+      for (let k = 0; k < 14; k++) {
+        const x = 65 + k * 10;
+        c.beginPath();
+        c.moveTo(x + 2, 12); c.lineTo(x + 12 - (k > 6 ? 4 : 0), 12); c.lineTo(x + 10, 25);
+        c.arc(x + 5, 25, 5, 0, Math.PI); c.closePath();
+        c.fillStyle = k % 2 ? LIGHT : DARK;
+        c.fill(); c.stroke();
+      }
+    },
+    (c, wipe) => { // 마차가 드나들던 큰 대문
+      wipe(70, 12, 126, 56, 54, 15);
+      arch(c, 135, 67, 62, 53, 0, SHADE);
+      arch(c, 135, 67, 52, 47, 0, LIGHT);
+      line(c, 135, 20, 135, 67);
+      for (const x of [113, 139]) { box(c, x, 36, 18, 12); box(c, x, 51, 18, 13); }
+      line(c, 109, 33, 161, 33);
+      for (const x of [88, 182]) { line(c, x, 24, x, 28); box(c, x - 4, 28, 8, 11, LIGHT); line(c, x - 6, 28, x, 23, x + 6, 28); line(c, x, 39, x, 43); }
+    },
+  ],
+  'asia:weak': [
+    (c, wipe) => { // 뾰족창 셋
+      bareAsia(wipe);
+      for (const x of [67, 135, 203]) { arch(c, x, 58, 28, 38, 3, SHADE); arch(c, x, 58, 20, 32, 2, LIGHT); bars(c, x - 10, 36, 20, 22, 5); slats(c, x - 10, 34, 20, 24, 6); }
+    },
+    (c, wipe) => { // 바람 구멍 띠
+      bareAsia(wipe);
+      line(c, 0, 22, W, 22);
+      line(c, 0, 46, W, 46);
+      for (let x = 13.5; x < W; x += 27) {
+        c.beginPath(); c.moveTo(x, 25); c.lineTo(x + 9, 34); c.lineTo(x, 43); c.lineTo(x - 9, 34); c.closePath();
+        c.fillStyle = DARK; c.fill(); c.stroke();
+        box(c, x + 11.5, 32, 4, 4, SHADE);
+      }
+    },
+    (c) => { // 겉흙이 떨어진 자리
+      bricks(c, 98, 24, [[1, 5], [0, 5], [0, 6], [2, 5]]);
+      bricks(c, 10, 46, [[0, 3], [0, 4], [0, 4]]);
+      line(c, 153, 40, 162, 46, 160, 54, 170, 62);
+    },
+  ],
+  'asia:mid': [
+    (c, wipe) => { // 큰 뾰족창 둘
+      for (const x of [14, 80, 145, 210]) wipe(x, 5, 44, 60, 57, 22);
+      for (const x of [67, 203]) {
+        box(c, x - 34, 8, 68, 54, SHADE);
+        arch(c, x, 62, 46, 46, 3, LIGHT);
+        for (const d of [-15, -7.5, 0, 7.5, 15]) line(c, x + d, 62, x + d, 30 + Math.abs(d) * 0.4);
+        slats(c, x - 22, 32, 44, 30, 7);
+      }
+    },
+  ],
+  'asia:entrance': [
+    (c) => { // 못 박은 나무문
+      for (const x of [43, 135, 227]) {
+        arch(c, x, 66, 31, 45, 2, SHADE);
+        line(c, x, 22, x, 66);
+        for (const dx of [-10, -5, 5, 10]) for (const y of [38, 46, 54, 62]) ring(c, x + dx, y, 0.8, PALETTE.INK);
+      }
+    },
+  ],
+  'eastasia:weak': [
+    (c, wipe) => { // 둥근 달창
+      bareEastasia(wipe);
+      for (const x of [72, 196]) {
+        ring(c, x, 37, 22, SHADE);
+        ring(c, x, 37, 18, LIGHT);
+        c.save();
+        c.beginPath(); c.arc(x, 37, 18, 0, Math.PI * 2); c.clip();
+        bars(c, x - 18, 19, 36, 36, 7.2);
+        line(c, x - 18, 31, x + 18, 31); line(c, x - 18, 43, x + 18, 43);
+        c.restore();
+      }
+    },
+    (c) => { // 반쯤 말아 올린 대발
+      for (const [x, y] of [[51.5, 40], [175.5, 30]] as const) {
+        box(c, x - 2, 17, 45, y - 17, '#cdbf9f');
+        slats(c, x - 2, 17, 45, y - 17, 2.2);
+        for (const dx of [9, 32]) line(c, x + dx, 17, x + dx, y);
+        box(c, x - 4, y, 49, 4.4, '#b9a985');
+        line(c, x + 20, y + 4, x + 20, y + 13);
+      }
+    },
+  ],
+  'eastasia:entrance': [
+    (c) => { // 문 위에 건 천
+      for (let k = 0; k < 5; k++) {
+        const x = 93.5 + k * 16.6;
+        c.beginPath();
+        c.moveTo(x, 13); c.lineTo(x + 15.6, 13); c.lineTo(x + 15.2, 33); c.quadraticCurveTo(x + 8, 35.5, x + 0.6, 33); c.closePath();
+        c.fillStyle = '#8f8574'; c.fill(); c.stroke();
+        ring(c, x + 7.8, 23, 3.6, '#d9cdb0');
+      }
+    },
+  ],
+  'modern:weak': [
+    (c, wipe) => { // 가로 띠창
+      bareModern(wipe);
+      box(c, 0, 20, W, 27, '#dedbd1');
+      bars(c, 0, 20, W, 27, 22.5);
+      for (const k of [1, 2, 5, 8, 9]) { box(c, k * 22.5, 20, 22.5, k % 2 ? 17 : 10, SHADE); slats(c, k * 22.5, 20, 22.5, k % 2 ? 17 : 10, 2.6); }
+      box(c, 0, 47, W, 3.4, SHADE);
+    },
+    (c) => { // 바깥 비상계단
+      line(c, 101, 0, 156, 56); line(c, 107, 0, 162, 56);
+      for (let k = 0; k < 9; k++) line(c, 104 + k * 6, 3 + k * 6.1, 110 + k * 6, 3 + k * 6.1);
+      line(c, 113, 0, 168, 44);
+      rail(c, 96, 42, 78, 15, 6);
+      for (const x of [98, 168]) line(c, x, 60, x + 2, 67);
+    },
+    (c) => { // 벽을 타고 내린 배관
+      for (const x of [20, 135, 238]) {
+        c.fillStyle = SHADE; c.fillRect(x, 0, 7, H);
+        line(c, x, 0, x, H); line(c, x + 7, 0, x + 7, H);
+        for (const y of [12, 50]) box(c, x - 2, y, 11, 4, '#a9a9a7');
+      }
+      box(c, 142, 31, 9, 6, SHADE);
+      box(c, 151, 22, 24, 24, '#b9b9b6'); slats(c, 154, 24, 18, 20, 3.2);
+    },
+  ],
+  'modern:mid': [
+    (c) => { // 블라인드와 비친 하늘
+      for (const [col, row, hgt] of [[1, 0, 20], [2, 0, 12], [5, 1, 20], [6, 1, 20], [9, 0, 9], [3, 2, 14], [8, 2, 20]] as const) {
+        const [x, y] = [0.8 + col * 24.45, 1.2 + row * 22.2];
+        box(c, x, y, 22.6, hgt, SHADE);
+        slats(c, x, y, 22.6, hgt, 2.7);
+      }
+      for (const [col, row] of [[4, 0], [7, 0], [0, 1], [9, 1], [5, 2]] as const) {
+        const [x, y] = [0.8 + col * 24.45, 1.2 + row * 22.2];
+        line(c, x + 5, y + 16, x + 14, y + 4); line(c, x + 10, y + 17, x + 18, y + 6);
+      }
+    },
+  ],
+  'modern:entrance': [
+    (c) => { // 내린 철문
+      for (const x of [59.5, 154.5]) { box(c, x, 20, 55.5, 46, '#b3b3b1'); slats(c, x, 20, 55.5, 40, 3.3); box(c, x, 60.5, 55.5, 5.5, SHADE); box(c, x + 25, 61.5, 5.5, 3.4, PALETTE.INK); }
+    },
+  ],
+};
+
+// ── 고르기 · 굽기 ────────────────────────────────────────────────
+
+const looks = new WeakMap<Floor, number>();
+const baked = new Map<string, HTMLCanvasElement>();
+
+/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞춘다 */
+export function dressStack(stack: FallingStack, seed: number): void {
+  if (!stack.floors.length || looks.has(stack.floors[0])) return;
+  let r = rngNext(seed);
+  const door = Math.floor(r.value * 64);
+  for (const f of stack.floors) {
+    r = rngNext(r.state);
+    looks.set(f, door * 64 + Math.floor(r.value * 64));
+  }
+}
+
+/** 이 층이 쓸 갈래 번호 — 0 = 시트 그림 그대로. 딸려 온 것이 붙은 벽은 비워 둔다 */
+export function lookIndex(key: string, floor: Floor | undefined): number {
+  const n = LOOKS[key]?.length ?? 0;
+  const seed = floor && looks.get(floor);
+  if (!n || seed === undefined || floor!.guest) return 0;
+  return (key.endsWith(':entrance') ? seed >> 6 : seed & 63) % (n + 1);
+}
+
+/** 시트 조각 위에 갈래를 그린 캔버스 */
+export function lookTile(key: string, floor: Floor | undefined, sheet: HTMLCanvasElement): HTMLCanvasElement {
+  const n = lookIndex(key, floor);
+  return n ? bakeLook(key, n, sheet) : sheet;
+}
+
+export function bakeLook(key: string, n: number, sheet: HTMLCanvasElement): HTMLCanvasElement {
+  const id = `${key}#${n}`;
+  const hit = baked.get(id);
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = sheet.width;
+  cv.height = sheet.height;
+  const c = cv.getContext('2d');
+  if (!c) return sheet;
+  const k = sheet.width / W;
+  c.scale(k, k);
+  c.drawImage(sheet, 0, 0, W, H);
+  c.strokeStyle = PALETTE.INK;
+  c.lineWidth = THIN;
+  LOOKS[key][n - 1](c, (x, y, w, h, from, fromW = w) => c.drawImage(sheet, from * k, y * k, fromW * k, h * k, x, y, w, h));
+  baked.set(id, cv);
+  return cv;
+}
+
+export const LOOK_KEYS: readonly (readonly [key: string, count: number])[] = Object.entries(LOOKS).map(([k, v]) => [k, v.length]);

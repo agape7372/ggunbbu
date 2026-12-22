@@ -30,6 +30,7 @@ import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
+import { dressStack } from './floorLooks';
 import { flipFoot, flipHold, flipPlay, flipReady, flipVary } from './flipFx';
 
 /** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
@@ -300,7 +301,7 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
   else if (s.stack?.floors.length) kickStack(JUICE_SYS.STACK_SQ.COLLAPSE); // 남은 층이 무게를 받는다
   const f = st?.floors[i];
   if (!st || !f || typeof document === 'undefined') return;
-  const tile = floorTile(f.mat, st.theme, i, st.floors.length, s.gimmick);
+  const tile = floorTile(f.mat, st.theme, i, st.floors.length, s.gimmick, f);
   const w = st.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const bottom = VIEW.GROUND_Y - (e.y ?? st.y);
   spawnFloorShatter(tile, VIEW.LANE_X[0] - w / 2, bottom - f.h, w, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
@@ -522,7 +523,7 @@ function releaseChainHold(s: GameState): void {
   const h = chainHold!;
   chainHold = null;
   spawnStackShatter(h.ghost, typeof document === 'undefined' ? undefined
-    : (i) => floorTile(h.ghost.floors[i].mat, h.ghost.theme, i, h.ghost.floors.length, s.gimmick));
+    : (i) => floorTile(h.ghost.floors[i].mat, h.ghost.theme, i, h.ghost.floors.length, s.gimmick, h.ghost.floors[i]));
   chainRelease = true; // 층 그림 조각은 위에서 유령으로 냈다 — 지금 lastStack(다음 건물)을 부수지 않게
   playEvents(s, h.held);
   chainRelease = false;
@@ -534,7 +535,7 @@ function releasePrelude(s: GameState): void {
   const ghost = p.ghost;
   if (ghost) {
     spawnStackShatter(ghost, typeof document === 'undefined' ? undefined
-      : (i) => floorTile(ghost.floors[i].mat, ghost.theme, i, ghost.floors.length, s.gimmick));
+      : (i) => floorTile(ghost.floors[i].mat, ghost.theme, i, ghost.floors.length, s.gimmick, ghost.floors[i]));
   }
   releasing = p;
   playEvents(s, p.held);
@@ -688,6 +689,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       drawBell(ctx, s.stack, g, hitFlashAlpha());
       ctx.restore();
     } else {
+      dressStack(s.stack, s.rngState ^ s.tick);
       // 급한 집(대본 「~」) — 최하층 HP 1이 쌓이는 동안 가로로 떨린다(급락 예고)
       const hx = hastyShakeX(s);
       ctx.save();
