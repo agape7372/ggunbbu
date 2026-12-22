@@ -13,7 +13,7 @@ function pick(s: GameState): OrderId {
   return pool[Math.floor(rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x9e3779b1)).value * pool.length)];
 }
 
-const NOT_SWING: ReadonlySet<JuiceEvent['kind']> = new Set(['guardBounce', 'guardAirBounce', 'special', 'wazaHit', 'wazaBurst']);
+const NOT_SWING: ReadonlySet<JuiceEvent['kind']> = new Set(['guardBounce', 'guardAirBounce', 'special', 'wazaSwing', 'wazaHit', 'wazaBurst']);
 
 /** 이 틱이 주문을 몇 번 채웠나 — 깔렸다 가드로 나온 것은 받은 게 아니고, 가드 · 필살이 깬 층은 벤 게 아니다 */
 function filled(id: OrderId, fresh: readonly JuiceEvent[], airborne: boolean): number {
@@ -45,7 +45,7 @@ export function stepOrder(s: GameState, evStart: number, before: FallingStack | 
     } else if (s.stack !== before) {
       o.now = null;
       s.events.push({ kind: 'order', n: fresh.some((e) => e.kind === 'stackDestroy') ? 2 : 3, order: id });
-    } else if (o.now.until !== undefined && s.tick >= o.now.until) {
+    } else if (o.now.until !== undefined && s.tick >= o.now.until && !s.wazaRun) { // 제때 쓴 필살이 터질 때까지는 기다린다
       o.now = null;
       s.events.push({ kind: 'order', n: 2, order: id });
     }

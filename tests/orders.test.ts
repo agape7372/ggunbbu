@@ -4,7 +4,7 @@ import { advance, makeState } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
 import { stepOrder } from '../src/core/orders';
 import { EMPTY_INPUT, type GameState, type JuiceEvent, type OrderId } from '../src/core/types';
-import { ORDER } from '../src/config';
+import { ORDER, WAZA_GAUGE } from '../src/config';
 
 const fresh = (seed = 1): GameState => {
   const s = makeState({ seed });
@@ -109,7 +109,18 @@ describe('담당자 주문', () => {
       stepOrder(s, 0, st);
       return orders(s)[0].n;
     };
-    expect([end(40), end(0), end(40, [{ kind: 'wazaHit' }])]).toEqual([1, 2, 2]);
+    expect([end(40), end(0), end(40, [{ kind: 'wazaHit' }]), end(40, [{ kind: 'wazaSwing' }])]).toEqual([1, 2, 2, 2]);
+  });
+
+  it('시간 주문은 제때 쓴 필살이 터질 때까지 기다린다', () => {
+    const s = asked('quick');
+    s.waza = 'mukjul';
+    s.wazaGauge = WAZA_GAUGE.MAX;
+    s.order!.now!.until = 20; // 터짐은 이보다 늦다
+    advance(s, { ...EMPTY_INPUT, special: true });
+    for (let i = 0; i < 200 && s.order!.now; i++) advance(s, EMPTY_INPUT);
+    expect(s.tick).toBeGreaterThan(20);
+    expect(orders(s).map((e) => e.n)).toEqual([1]);
   });
 
   it('order가 null인 판은 아무 주문도 안 나온다', () => {

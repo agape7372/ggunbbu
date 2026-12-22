@@ -816,7 +816,7 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
   if (e.kind === 'slash') return; // 헛스윙 획은 weaponFx(연장) · bladeFx(대검)가 긋는다
   if (e.kind === 'hit' || e.kind === 'floorCollapse') {
     // 층 조각은 renderer(shatterFloor)가 그 층 그림째 부순다 — 여기선 맞은 자리 먹만
-    if (s.gimmick === 'glass') glassBurst(x, y, e.kind === 'floorCollapse' ? JUICE_SYS.GLASS_CHIPS : JUICE_SYS.GLASS_CHIPS_HIT);
+    if (s.gimmick === 'glass' && e.mat === 'weak') glassBurst(x, y, e.kind === 'floorCollapse' ? JUICE_SYS.GLASS_CHIPS : JUICE_SYS.GLASS_CHIPS_HIT);
     const k = tierK(e.combo ?? s.combo);
     // 오함마는 맞은 자리를 제 발묵으로 누르고, 그라인더는 불티 · 쇳가루로 갈리고, 삽은 흙 덩이 · 곡괭이는 돌 조각이 튄다(weaponFx) — 먹 튐을 겹치지 않는다
     if (e.kind === 'floorCollapse') inkCollapse(x, y, k, e.mat, !isLegend(s.weapon));
