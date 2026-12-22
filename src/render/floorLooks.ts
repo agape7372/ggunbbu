@@ -559,6 +559,8 @@ const feet = new WeakSet<Floor>();
 const tops = new WeakSet<Floor>();
 export const wasFoot = (f: Floor): boolean => feet.has(f);
 export const wasRoof = (f: Floor): boolean => tops.has(f);
+/** 입힌 건물의 현관 아닌 층. 안 입힌 건물(홈의 지시서 건물 · 명물 몸 · 상점 그림)의 층은 여기 안 든다 */
+export const wasUpper = (f: Floor): boolean => looks.has(f) && !feet.has(f);
 const baked = new Map<string, HTMLCanvasElement>();
 
 /** 앞 건물의 현관 · 지붕 갈래 */

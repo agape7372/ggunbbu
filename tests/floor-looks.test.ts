@@ -25,6 +25,11 @@ describe('층 그림 갈래', () => {
     }
   });
 
+  it('안 입힌 건물(홈의 지시서 건물 · 명물 몸 · 상점 그림)은 맨 아래가 현관, 맨 위가 지붕이다', () => {
+    const st = stackOf(3);
+    expect(st.floors.map((_, i) => floorLook(st, i, 'none'))).toEqual(['europe:entrance#0', 'europe:weak#0', 'europe:roof#0']);
+  });
+
   it('현관과 지붕은 앞 건물과 늘 다르고 갈래를 다 쓴다', () => {
     for (const theme of ['europe', 'asia', 'eastasia', 'modern'] as const) for (const part of ['entrance', 'roof']) {
       const key = `${theme}:${part}`;
