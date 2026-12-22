@@ -878,7 +878,7 @@ export function createApp(
         ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음'],
         ['쓴 필살', fmt(s.specials)],
         ['연 금고', fmt(s.vaults)],
-        ['가른 용접 층', fmt(s.welds)],
+        ['용접한 층', fmt(s.welds)],
         ['딸려 온 것', fmt(s.guests)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
         ['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)],

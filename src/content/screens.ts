@@ -16,8 +16,8 @@ export const SCREENS = {
     weapon: '이게 손에 맞네',
     /** 마지막 목숨을 잃은 까닭마다 */
     loss: {
-      crush: '목이 얼얼하네', pinTime: '숨부터 쉬고', pinZ: '숨부터 쉬고', pile: '발 둘 곳이 없네',
-      bolt: '손이 저리네', rock: '돌은 왜 떨어져', shot: '저건 너무 센데', boss: '저건 너무 센데', landmark: '저건 너무 센데',
+      crush: '하마터면 납작', pinTime: '숨부터 쉬고', pinZ: '숨부터 쉬고', pile: '발 둘 곳이 없네',
+      bolt: '손이 저리네', rock: '돌은 왜 떨어져', shot: '피할 틈은 줘야지', boss: '저건 너무 센데', landmark: '저건 너무 센데',
     } satisfies Record<LossWhy, string>,
   },
 
@@ -333,7 +333,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
     lines: [
       '용접한 층은 뛰어서 가드하면 바로 갈라집니다',
       '용접한 층은 베는 것보다 가드가 빠릅니다',
-      '용접한 층은 땅에서도 가드 두 번이면 갈라집니다',
+      '가드 두 번이면 용접한 층도 갈라집니다',
     ],
   },
   {
