@@ -22,6 +22,19 @@ describe('층 그림 갈래', () => {
     expect(lookIndex('europe:entrance', st.floors[0])).toBe(door);
   });
 
+  it('현관은 앞 건물과 늘 다르고 갈래를 다 쓴다', () => {
+    for (const theme of ['europe', 'asia', 'eastasia', 'modern'] as const) {
+      const key = `${theme}:entrance`;
+      const doors = Array.from({ length: 60 }, (_, i) => {
+        const st = makeStack({ variant: 'building', theme, floors: [makeFloor('weak')] });
+        dressStack(st, i * 7919);
+        return lookIndex(key, st.floors[0]);
+      });
+      doors.forEach((d, i) => { if (i) expect(d).not.toBe(doors[i - 1]); });
+      expect(new Set(doors).size).toBe(LOOK_KEYS.find(([k]) => k === key)![1] + 1);
+    }
+  });
+
   it('갈래가 골고루 나온다 · 딸려 온 것이 붙은 층과 안 입힌 층은 시트 그림 그대로', () => {
     const seen = new Set<number>();
     for (let seed = 1; seed <= 40; seed++) {
