@@ -36,7 +36,7 @@ function spawnMany(setup: (s: GameState) => void, n = 4000): { seen: Map<string,
 }
 
 describe('딸려 온 것', () => {
-  it('빈 벽이 있는 약재 층에 하나까지, 그 구역 것만 · 열여섯 가지가 다 나온다', () => {
+  it('빈 벽이 있는 약재 층에 하나까지, 그 구역 것만 · 스물네 가지가 다 나온다', () => {
     const { seen, count } = spawnMany((s) => { s.drops = 1; });
     expect(count / 4000).toBeGreaterThan(GUEST.RATE * 0.5); // 약재 층이 없는 건물은 비운다
     expect(count / 4000).toBeLessThan(GUEST.RATE * 1.2);

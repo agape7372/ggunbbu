@@ -371,7 +371,188 @@ const PAINT: Readonly<Record<GuestId, (c: C, m: Mood) => void>> = {
     dish(c);
     bird(c, MAGPIE, 133, 16, -1, m.alarm ? Math.sin(m.t * 0.9) : null, m.alarm ? 0 : Math.max(0, Math.sin(m.t * 0.07)) * 2);
   },
+  balloons: (c, m) => {
+    for (const [i, [bx, by]] of BALLOONS.entries()) line(c, 135, 58, bx + Math.sin(m.t * 0.05 + i) * 2, by + 12 - m.lift * 12);
+    for (const [i, [bx, by, fill]] of BALLOONS.entries()) balloon(c, bx + Math.sin(m.t * 0.05 + i) * 2, by - m.lift * 12, fill); // 가벼워서 남보다 더 뜬다
+    poly(c, [128, 57, 142, 57, 142, 62, 128, 62], WOOD);
+  },
+  umbrella: (c, m) => {
+    c.save();
+    c.translate(MID, 10 - m.lift * 6);
+    c.rotate(Math.sin(m.t * 0.05) * 0.05 + m.lift * 0.35 * Math.sin(m.t * 0.2));
+    umbrella(c);
+    c.restore();
+  },
+  bike: (c, m) => {
+    for (const x of WHEELS) wheel(c, x, 46, m.t * 0.03 + m.lift * 4);
+    bikeFrame(c);
+  },
+  phono: (c, m) => {
+    horn(c);
+    phonoBox(c);
+    for (const k of [0, 0.5]) { // 노래가 샌다
+      const u = (m.t / 110 + k) % 1;
+      c.globalAlpha = Math.min(1, (1 - u) * 3, u * 6);
+      note(c, 172 + u * 16, 22 - u * 12 + Math.sin(u * 9) * 3);
+    }
+    c.globalAlpha = 1;
+  },
+  kite: (c, m) => {
+    c.save();
+    c.translate(MID, 24 - m.lift * 6);
+    c.rotate(0.3 + Math.sin(m.t * 0.06) * 0.08);
+    kite(c, 3 + Math.abs(m.lift) * 5, m.t * (1 + Math.max(0, m.lift)));
+    c.restore();
+  },
+  piano: (c, m) => {
+    c.save();
+    c.translate(MID, 0);
+    c.rotate(Math.sin(m.t * 0.05) * 0.015 + m.lift * 0.08 * Math.sin(m.t * 0.25));
+    c.translate(-MID, 0);
+    line(c, 101, 14, 135, 1, 169, 14);
+    piano(c);
+    c.restore();
+  },
+  carpet: (c, m) => {
+    rope(c, 88, 182, 9, 1);
+    c.save();
+    c.translate(MID, 31);
+    carpet(c, 78, 42, (u) => Math.sin(m.t * 0.06 + u * 5) * (0.8 + Math.max(0, m.lift) * 4));
+    c.restore();
+  },
+  melons: (c, m) => {
+    poly(c, [100, 60, 170, 60, 170, 64, 100, 64], WOOD);
+    for (const [i, [x, y, r]] of MELONS.entries()) melon(c, x, y - Math.max(0, m.lift) * (i === 2 ? 7 : 2), r);
+  },
 };
+function balloon(c: C, x: number, y: number, fill: string): void {
+  poly(c, [x - 2.5, y + 13, x, y + 9, x + 2.5, y + 13], fill);
+  oval(c, x, y, 8.5, 10, fill);
+  c.beginPath();
+  c.arc(x, y, 5, Math.PI * 1.05, Math.PI * 1.5);
+  c.stroke();
+}
+const BALLOONS = [[103, 24, BRICK], [167, 23, NAVY], [118, 14, GOLD], [152, 15, LEAF], [135, 22, PAPER]] as const;
+
+/** 편 우산 — 꼭지가 (0, 0) */
+function umbrella(c: C): void {
+  c.beginPath();
+  c.moveTo(0, 2);
+  c.lineTo(0, 42);
+  c.arc(-4.5, 42, 4.5, 0, Math.PI);
+  c.stroke();
+  for (let i = 0; i < 4; i++) {
+    const a = -34 + i * 17;
+    c.beginPath();
+    c.moveTo(0, 2);
+    c.quadraticCurveTo(a * 0.85, 4, a, 24);
+    c.quadraticCurveTo(a + 8.5, 17, a + 17, 24);
+    c.quadraticCurveTo((a + 17) * 0.85, 4, 0, 2);
+    c.fillStyle = i % 2 ? PAPER : BRICK;
+    c.fill();
+    c.stroke();
+  }
+  line(c, 0, 2, 0, -3);
+}
+
+function wheel(c: C, x: number, y: number, a: number): void {
+  c.beginPath();
+  c.arc(x, y, 12, 0, Math.PI * 2);
+  c.stroke();
+  for (let i = 0; i < 3; i++) {
+    const b = a + (i * Math.PI) / 3;
+    line(c, x - Math.cos(b) * 11, y - Math.sin(b) * 11, x + Math.cos(b) * 11, y + Math.sin(b) * 11);
+  }
+}
+const WHEELS = [111, 159];
+function bikeFrame(c: C): void {
+  c.lineWidth = 3;
+  c.strokeStyle = BRICK;
+  line(c, 111, 46, 124, 27, 150, 27, 133, 46, 111, 46);
+  line(c, 133, 46, 122, 22);
+  line(c, 159, 46, 148, 19);
+  c.strokeStyle = INK;
+  line(c, 116, 21, 128, 21);
+  line(c, 148, 19, 156, 16);
+  c.lineWidth = 1.8;
+  oval(c, 133, 46, 3.4, 3.4, PAPER);
+}
+
+function phonoBox(c: C): void {
+  poly(c, [108, 45, 152, 45, 155, 62, 105, 62], WOOD);
+  poly(c, [112, 41, 148, 41, 148, 45, 112, 45], INK);
+  line(c, 155, 53, 162, 53, 162, 48);
+}
+function horn(c: C): void {
+  poly(c, [128, 40, 131, 27, 145, 6, 171, 27, 148, 34, 135, 41], GOLD);
+  oval(c, 158, 16.5, 5.5, 16.7, CLAY, -0.89);
+}
+function note(c: C, x: number, y: number): void {
+  c.fillStyle = INK;
+  c.beginPath();
+  c.ellipse(x, y, 3.2, 2.4, -0.4, 0, Math.PI * 2);
+  c.fill();
+  line(c, x + 2.8, y, x + 2.8, y - 11, x + 7, y - 8);
+}
+
+/** 가오리연 — 가운데가 (0, 0), 꼬리는 wave 만큼 물결친다 */
+function kite(c: C, wave: number, t: number): void {
+  c.beginPath();
+  c.moveTo(0, 18);
+  for (let i = 1; i <= 5; i++) c.lineTo(Math.sin(t * 0.12 + i * 1.1) * wave, 18 + i * 5);
+  c.stroke();
+  for (const i of [2, 4]) {
+    const x = Math.sin(t * 0.12 + i * 1.1) * wave;
+    poly(c, [x - 5, 15 + i * 5, x, 18 + i * 5, x - 5, 21 + i * 5], NAVY);
+    poly(c, [x + 5, 15 + i * 5, x, 18 + i * 5, x + 5, 21 + i * 5], NAVY);
+  }
+  poly(c, [0, -18, 0, -3, -16, -3], BRICK);
+  poly(c, [0, -18, 16, -3, 0, -3], GOLD);
+  poly(c, [-16, -3, 0, -3, 0, 18], GOLD);
+  poly(c, [16, -3, 0, 18, 0, -3], BRICK);
+}
+
+function piano(c: C): void {
+  poly(c, [97, 14, 173, 14, 173, 60, 97, 60], WOOD);
+  poly(c, [102, 19, 168, 19, 168, 33, 102, 33], CLAY);
+  poly(c, [93, 38, 177, 38, 177, 46, 93, 46], PAPER);
+  for (let i = 1; i < 14; i++) line(c, 93 + i * 6, 40, 93 + i * 6, 46);
+  c.fillStyle = INK;
+  for (let i = 0; i < 13; i++) if (i % 7 !== 2 && i % 7 !== 6) c.fillRect(97 + i * 6, 38, 3.6, 5);
+  for (const x of [98, 166]) poly(c, [x, 46, x + 6, 46, x + 6, 62, x, 62], WOOD);
+}
+
+/** 술 달린 깔개 — 폭 w를 n칸으로 끊어 hem(칸)만큼 처지거나 뜬다 */
+function carpet(c: C, w: number, h: number, bend: (u: number) => number): void {
+  const n = 10;
+  const edge = (y: number, back = false): number[] => Array.from({ length: n + 1 }, (_, k) => (back ? n - k : k)).flatMap((k) => [-w / 2 + (k * w) / n, y + bend(k / n)]);
+  for (let k = 0; k <= n; k++) {
+    const x = -w / 2 + (k * w) / n;
+    line(c, x, h / 2 + bend(k / n), x, h / 2 + 5 + bend(k / n));
+  }
+  poly(c, [...edge(-h / 2), ...edge(h / 2, true)], BRICK);
+  c.strokeStyle = GOLD;
+  line(c, ...edge(-h / 2 + 4));
+  line(c, ...edge(h / 2 - 4));
+  c.strokeStyle = INK;
+  for (const u of [0.2, 0.5, 0.8]) {
+    const x = (u - 0.5) * w;
+    const y = bend(u);
+    const r = h * 0.26;
+    poly(c, [x, y - r, x + 7, y, x, y + r, x - 7, y], GOLD);
+  }
+}
+
+function melon(c: C, x: number, y: number, r: number): void {
+  oval(c, x, y, r, r, LEAF);
+  for (const k of [-0.55, 0, 0.55]) {
+    c.beginPath();
+    c.ellipse(x, y, Math.abs(k) * r + 0.6, r - 1, 0, k < 0 ? Math.PI / 2 : -Math.PI / 2, k < 0 ? Math.PI * 1.5 : Math.PI / 2);
+    c.stroke();
+  }
+}
+const MELONS = [[118, 49, 11], [152, 49, 11], [135, 31, 11]] as const;
+
 function dish(c: C): void {
   poly(c, [136, 52, 141, 52, 143, 64, 134, 64], GREY);
   oval(c, 138, 38, 17, 16, PAPER, -0.3);
@@ -388,6 +569,8 @@ const BOX: Readonly<Record<GuestId, Box>> = {
   closing: [77, 4, 116, 48], cat: [48, 12, 32, 54], lanterns: [82, 7, 106, 38], fish: [82, 7, 106, 36],
   origin: [94, 1, 82, 54], parrot: [114, 0, 42, 58], chime: [84, 0, 24, 61], jars: [90, 21, 90, 45],
   myeong: [94, 1, 82, 54], movein: [67, 4, 136, 48], aircon: [103, 13, 64, 50], magpie: [110, 2, 50, 64],
+  balloons: [92, 2, 86, 62], umbrella: [99, 5, 72, 54], bike: [97, 13, 76, 47], phono: [103, 2, 88, 62],
+  kite: [104, 5, 60, 60], piano: [92, 0, 86, 63], carpet: [87, 6, 96, 54], melons: [99, 18, 72, 48],
 };
 
 // ── 흔들림 ──────────────────────────────────────────────────────
@@ -447,7 +630,7 @@ export function drawGuestFit(c: C, id: GuestId, w: number, h: number): void {
 
 /** 층 그림 조각과 달리 제 몸짓이 있는 것: 천은 나부끼며 내려앉고, 새는 날아가고, 고양이는 착지해 한 번 돌아보고 뛴다 */
 interface Actor {
-  kind: 'cloth' | 'bird' | 'cat';
+  kind: 'cloth' | 'bird' | 'cat' | 'float' | 'roll';
   t: number; x: number; y: number; vx: number; vy: number;
   dir: number;
   down: number; // 땅에 닿은 뒤 틱(0 = 아직)
@@ -466,6 +649,19 @@ function stepActor(a: Actor): boolean {
     a.y += a.vy;
     if (a.y >= VIEW.GROUND_Y - 3) { a.y = VIEW.GROUND_Y - 3; a.down = 1; }
     return true;
+  }
+  if (a.kind === 'float') { // 풍선 · 우산 · 연 · 양탄자 — 바람을 타고 천천히 오른다
+    a.vy = Math.max(-2.6, a.vy - 0.05);
+    a.x += a.vx + Math.sin(a.t * 0.06) * 0.7;
+    a.y += a.vy;
+    return a.y > -60 && a.x > -60 && a.x < VIEW.W + 60;
+  }
+  if (a.kind === 'roll') { // 바퀴 · 수박 — 두어 번 튀고 굴러 나간다(가운데가 (x, y), 반지름 12)
+    a.vy += 0.42;
+    a.x += a.vx;
+    a.y += a.vy;
+    if (a.y >= VIEW.GROUND_Y - 12) { a.y = VIEW.GROUND_Y - 12; a.vy = a.vy > 2 ? a.vy * -0.45 : 0; }
+    return a.x > -20 && a.x < VIEW.W + 20;
   }
   if (a.kind === 'bird') {
     a.vy = Math.max(-5, a.vy - 0.09);
@@ -526,6 +722,13 @@ function addBird(p: Plume, x: number, y: number, vx: number, vy: number): void {
   actors.push({ kind: 'bird', t: 0, x, y, vx, vy, dir, down: 0, paint: (c, a) => bird(c, p, 0, 0, dir, Math.sin(a.t * 0.9)) });
 }
 
+function addFloat(x: number, y: number, vx: number, paint: (c: C, t: number) => void): void {
+  actors.push({ kind: 'float', t: 0, x, y, vx, vy: -0.6, dir: 1, down: 0, paint: (c, a) => paint(c, a.t) });
+}
+function addRoll(x: number, y: number, vx: number, vy: number, paint: (c: C) => void): void {
+  actors.push({ kind: 'roll', t: 0, x, y, vx, vy, dir: 1, down: 0, paint: (c, a) => { c.rotate((a.x - x) / 12); paint(c); } });
+}
+
 /** 조각 하나로 구워 날린다 — 칸 box 만큼만 담는다 */
 function toss(x0: number, y0: number, box: Box, vx: number, vy: number, spin: number, paint: (c: C) => void): void {
   const [bx, by, bw, bh] = box;
@@ -560,6 +763,30 @@ const RELEASE: Readonly<Record<GuestId, (x: number, y: number) => void>> = {
     toss(x, y, [118, 19, 40, 47], 190, -440, 6, dish);
     addBird(MAGPIE, x + 133, y + 16, -3.2, -2.6);
   },
+  balloons: (x, y) => BALLOONS.forEach(([bx, by, fill], i) => addFloat(x + bx, y + by, (bx - MID) * 0.018, (c, t) => {
+    line(c, 0, 12, Math.sin(t * 0.1 + i) * 4, 24, 0, 34);
+    balloon(c, 0, 0, fill);
+  })),
+  umbrella: (x, y) => addFloat(x + MID, y + 10, 1.1, (c, t) => { c.rotate(Math.sin(t * 0.06) * 0.35); umbrella(c); }),
+  bike: (x, y) => {
+    WHEELS.forEach((wx, i) => addRoll(x + wx, y + 46, i ? 3.4 : -2.6, -5 - i, (c) => wheel(c, 0, 0, 0)));
+    toss(x, y, [107, 12, 56, 40], 120, -560, 5, bikeFrame);
+  },
+  phono: (x, y) => {
+    toss(x, y, [124, 2, 50, 42], 230, -560, 6, horn);
+    toss(x, y, [102, 38, 63, 27], -170, -430, -4, phonoBox);
+  },
+  kite: (x, y) => addFloat(x + MID, y + 24, 2, (c, t) => { c.rotate(0.5 + Math.sin(t * 0.07) * 0.25); kite(c, 7, t * 1.6); }),
+  piano: (x, y) => { // 두 동강 나고 건반이 흩어진다
+    toss(x, y, [91, 12, 44, 52], -190, -400, -3, piano);
+    toss(x, y, [135, 12, 44, 52], 190, -430, 3, piano);
+    for (let i = 0; i < 8; i++) {
+      const kx = 97 + i * 10;
+      toss(x, y, [kx, 37, 8, 17], (i - 3.5) * 95, -620 - (i % 3) * 90, (i - 3.5) * 4, (c) => poly(c, [kx + 1.5, 38, kx + 6.5, 38, kx + 6.5, 52, kx + 1.5, 52], i % 3 === 1 ? INK : PAPER));
+    }
+  },
+  carpet: (x, y) => addFloat(x + MID, y + 31, 2.6, (c, t) => { c.rotate(-0.12); c.scale(1, 0.62); carpet(c, 78, 42, (u) => Math.sin(t * 0.22 - u * 6) * 7); }),
+  melons: (x, y) => MELONS.forEach(([mx, my, r], i) => addRoll(x + mx, y + my, [-2.4, 2.9, 1.5][i], [-4, -4.6, -7][i], (c) => melon(c, 0, 0, r))),
 };
 
 // 층 그림에서 나온 물건은 그림의 색(벽 톤)을 따른다

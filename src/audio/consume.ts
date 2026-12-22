@@ -35,6 +35,8 @@ const GUEST_SFX: Readonly<Record<GuestId, SfxName>> = {
   lanterns: 'guCloth', fish: 'guCloth', origin: 'guWood', parrot: 'guParrot',
   chime: 'chime', jars: 'guPot', myeong: 'guWood',
   movein: 'guCloth', aircon: 'craneClunk', magpie: 'guMagpie',
+  balloons: 'guBalloon', umbrella: 'guCloth', bike: 'guBell', phono: 'guPhono', kite: 'guCloth', piano: 'guPiano',
+  carpet: 'guCloth', melons: 'guWood',
 };
 const GUEST_DELAY = 0.09;
 

@@ -463,17 +463,20 @@ export const WELD = {
 // ── 딸려 온 것(12판) [튜닝] ──────────────────────────────────────
 // 아케이드 1막 · 야근 건물의 약재 층(현관 · 지붕 빼고)에 간판 · 손님이 하나 붙어 온다. 판정 · 점수 · 먼지는 그대로고,
 // 그 층이 깨지면 떨어져 나오며 도감 「딸려 온 것」에 찍힌다. 금고처럼 본 난수 줄은 읽기만 한다.
-// BY = 구역마다 [무엇, 무게] — 뒤로 갈수록 드물다. 1구역이 판 시간의 8할이라 여섯, 나머지는 넷 · 셋 · 셋
+// BY = 구역마다 [무엇, 무게] — 뒤로 갈수록 드물다. 1구역이 판 시간의 8할이라 열둘, 나머지는 여섯 · 셋 · 셋.
+// 여섯뿐일 때는 봇 24판 가운데 5판이면 다 봤다 → 드문 것을 더해 뒤 판에도 처음 보는 것이 남게
 export const GUEST = {
   RATE: 0.3,
   /** 저장 비트 차례(save.guests) — 새 것은 맨 뒤에만 더한다 */
   ORDER: [
     'laundry', 'pots', 'sale', 'pigeons', 'closing', 'cat', 'lanterns', 'fish', 'origin', 'parrot',
     'chime', 'jars', 'myeong', 'movein', 'aircon', 'magpie',
+    'balloons', 'umbrella', 'bike', 'phono', 'kite', 'piano', 'carpet', 'melons',
   ],
   BY: {
-    europe: [['laundry', 5], ['pots', 5], ['sale', 4], ['pigeons', 3], ['closing', 2], ['cat', 1]],
-    asia: [['lanterns', 4], ['fish', 4], ['origin', 2], ['parrot', 1]],
+    europe: [['laundry', 5], ['pots', 5], ['sale', 4], ['pigeons', 3], ['closing', 2], ['cat', 1],
+      ['balloons', 2], ['umbrella', 2], ['bike', 1.5], ['phono', 1], ['kite', 0.8], ['piano', 0.5]],
+    asia: [['lanterns', 4], ['fish', 4], ['origin', 2], ['parrot', 1], ['melons', 1.5], ['carpet', 0.8]],
     eastasia: [['jars', 3], ['chime', 3], ['myeong', 1]],
     modern: [['aircon', 3], ['movein', 2], ['magpie', 1]],
   },

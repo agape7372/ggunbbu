@@ -18,7 +18,7 @@ export type SfxName =
   // 2판 기믹 예고 — 댕댕(공중 가드 2점) · 쾅(시보) · 맑은 종(13시) · 나무 소리(구층탑) · 탁(줄 끊김)
   | 'bellTwin' | 'bellBoom' | 'bellClear' | 'pagodaCreak' | 'craneSnap'
   // 딸려 온 것(12판) — 날개 소리 · 천 · 단지 · 나무 간판 · 고양이 · 앵무새 · 까치
-  | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie';
+  | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie' | 'guBalloon' | 'guBell' | 'guPhono' | 'guPiano';
 
 export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -931,6 +931,27 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
       playNoise(ctx, dest, t + at, 0.05, 1.5, { filterType: 'bandpass', freqStart: 2700 * rate, freqEnd: 1700 * rate, q: 3.5, attack: 0.004 });
       playOsc(ctx, dest, t + at, 'sawtooth', 1350, 0.045, 0.2, rate, { freqEnd: 900, attack: 0.004 });
     });
+  },
+  // 끼익 — 풍선끼리 비비며 풀려 난다. 올라가는 세 마디
+  guBalloon: (ctx, dest, t, rate) => {
+    [[420, 620, 0], [540, 800, 0.11], [700, 1100, 0.22]].forEach(([a, b, at]) => playOsc(ctx, dest, t + at, 'triangle', a, 0.1, 0.24, rate, { freqEnd: b, attack: 0.02 }));
+  },
+  // 종 두 번 — 자전거
+  guBell: (ctx, dest, t, rate) => {
+    [0, 0.07, 0.24, 0.31].forEach((at) => {
+      playOsc(ctx, dest, t + at, 'sine', 2093, 0.22, 0.17, rate, { attack: 0.001 });
+      playOsc(ctx, dest, t + at, 'triangle', 3140, 0.12, 0.08, rate, { attack: 0.001 });
+    });
+  },
+  // 늘어지는 노래 — 힘이 풀려 음이 처진다
+  guPhono: (ctx, dest, t, rate) => {
+    playNoise(ctx, dest, t, 0.05, 0.4, { filterType: 'highpass', freqStart: 3000 });
+    [[784, 760, 0.03], [659, 600, 0.16], [523, 330, 0.29]].forEach(([a, b, at], i) => playOsc(ctx, dest, t + at, 'triangle', a, i === 2 ? 0.34 : 0.13, 0.24, rate, { freqEnd: b, attack: 0.015 }));
+  },
+  // 쾅 — 건반이 한꺼번에 눌린다
+  guPiano: (ctx, dest, t, rate) => {
+    [98, 131, 156, 185, 233, 311].forEach((f, i) => playOsc(ctx, dest, t + i * 0.008, 'triangle', f, 0.55, 0.13, rate, { attack: 0.002 }));
+    playNoise(ctx, dest, t, 0.08, 0.5, { filterType: 'lowpass', freqStart: 900, freqEnd: 200 });
   },
 };
 

@@ -42,7 +42,8 @@ export type GuestId =
   | 'laundry' | 'pots' | 'sale' | 'pigeons' | 'closing' | 'cat'
   | 'lanterns' | 'fish' | 'origin' | 'parrot'
   | 'chime' | 'jars' | 'myeong'
-  | 'movein' | 'aircon' | 'magpie';
+  | 'movein' | 'aircon' | 'magpie'
+  | 'balloons' | 'umbrella' | 'bike' | 'phono' | 'kite' | 'piano' | 'carpet' | 'melons';
 
 export type StackVariant = 'building' | 'butterbar' | 'cathedral' | 'skyscraper';
 

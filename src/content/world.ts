@@ -234,6 +234,8 @@ export const GUEST_NAME: Readonly<Record<GuestId, string>> = {
   lanterns: '꺼진 초롱', fish: '말린 생선', origin: '원조 간판', parrot: '앵무새',
   chime: '처마 풍경', jars: '장독 셋', myeong: '명당 현판',
   movein: '입주 현수막', aircon: '실외기', magpie: '까치',
+  balloons: '풍선 다발', umbrella: '두고 간 우산', bike: '벽걸이 자전거', phono: '축음기', kite: '걸린 연', piano: '이사 피아노',
+  carpet: '양탄자', melons: '수박 셋',
 };
 export const guestFound = (id: GuestId): string => `도감 · ${GUEST_NAME[id]}`;
 
