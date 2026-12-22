@@ -15,8 +15,9 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookIndex, lookTile, wasRoof, wasUpper } from './floorLooks';
+import { lookIndex, lookTile, wasRoof, wasSnowy, wasUpper } from './floorLooks';
 import { drawGuest } from './guests';
+import { drawSnowCap } from './weather';
 import { drawSight } from './sightArt';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
@@ -1848,6 +1849,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const floorTopY = bottomY - cumH - floor.h;
     const key = imageKeyOf(floor.mat, stack.theme, index, stack.floors.length, gimmick, floor);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor, stack.theme, key);
+    if (wasSnowy(floor)) drawSnowCap(ctx, baseX, floorTopY, totalW);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);

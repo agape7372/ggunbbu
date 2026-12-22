@@ -20,7 +20,7 @@ import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
 import { drawPasserby } from './passersby';
 import { drawNight, drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
-import { drawSnowGround, drawWeather, flyable, overcast, type Weather, weatherOf } from './weather';
+import { drawSnowGround, drawWeather, flyable, overcast, type Weather, todaySky, weatherOf } from './weather';
 import { drawRuinScene } from './ruinScene';
 import { backdropPaper } from './assets';
 import { cameraClamp } from '../core/camera';
@@ -725,7 +725,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       drawBell(ctx, s.stack, g, hitFlashAlpha());
       ctx.restore();
     } else {
-      dressStack(s.stack, s.rngState ^ s.tick, lastLook);
+      dressStack(s.stack, s.rngState ^ s.tick, lastLook, sky === 'snow');
       // 급한 집(대본 「~」) — 최하층 HP 1이 쌓이는 동안 가로로 떨린다(급락 예고)
       const hx = hastyShakeX(s);
       ctx.save();
@@ -986,8 +986,7 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
     ctx.fillStyle = paper;
     ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, down);
   }
-  const today = new Date();
-  const sky = weatherOf(stageSeed(today.toDateString()), 0, today.getMonth());
+  const sky = todaySky();
   const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
   const ground = VIEW.GROUND_Y + down;
   const theme = sceneTheme(backdropKey(b));

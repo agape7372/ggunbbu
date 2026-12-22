@@ -2,6 +2,7 @@
 // 문법은 scenery.ts 와 같다: 면은 한 색으로 종이에 곱하고, 움직이는 것은 짧은 먹 점 · 선뿐이다. 번쩍임 · 앞을 가리는 것 없음(건물 뒤에만 그린다).
 
 import { VIEW } from '../config';
+import { stageSeed } from '../core/stage';
 import { ceiling, hash, mistBand, mod, puff, WASH, wash } from './ruinScene';
 import { SCENE_WASH } from './scenery';
 
@@ -24,6 +25,12 @@ export function weatherOf(seed: number, chapter: number, month: number): Weather
   else if (month > 4 && month < 8) season = 'summer';
   let r = hash((seed % 99991) + chapter * 17.3) * 100;
   return (ODDS[season].find(([, k]) => (r -= k) < 0) ?? ODDS[season][0])[0];
+}
+
+/** 홈의 날씨 — 하루 동안 같다 */
+export function todaySky(): Weather {
+  const today = new Date();
+  return weatherOf(stageSeed(today.toDateString()), 0, today.getMonth());
 }
 
 /** 빗줄기 · 눈송이가 도는 자리 — i번째 것의 [가로, 세로 0~1, 몇 바퀴째] */
@@ -144,6 +151,24 @@ export function drawWeather(c: C, kind: Weather, tick: number, paper: string, gr
   else if (kind === 'rain') drawRain(c, tick, ground);
   else if (kind === 'wind') drawGusts(c, tick);
   else if (kind === 'snow') drawFlakes(c, tick, ground);
+  c.restore();
+}
+
+/** 지붕에 얹힌 눈 — 위는 둥근 더미, 아래는 처마로 흘러내린 자락. (x, y) = 지붕층 왼쪽 위, w = 폭 */
+export function drawSnowCap(c: C, x: number, y: number, w: number): void {
+  const n = 9;
+  const step = (w + 8) / n;
+  const x0 = x - 4;
+  c.save();
+  pen(c, 1.2);
+  c.fillStyle = SCENE_WASH.snow;
+  c.beginPath();
+  c.moveTo(x0, y + 3);
+  for (let i = 0; i < n; i++) c.quadraticCurveTo(x0 + step * (i + 0.5), y - 9 - 7 * hash(i * 3), x0 + step * (i + 1), i === n - 1 ? y + 3 : y - 5);
+  for (let i = n; i > 0; i--) c.quadraticCurveTo(x0 + step * (i - 0.5), y + 7 + 9 * hash(i * 7), x0 + step * (i - 1), y + 3);
+  c.closePath();
+  c.fill();
+  c.stroke();
   c.restore();
 }
 

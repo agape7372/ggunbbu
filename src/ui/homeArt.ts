@@ -4,6 +4,7 @@
 import { VIEW } from '../config';
 import { makeFloor, makeStack, makeWeldFloor } from '../core/building';
 import { dressStack } from '../render/floorLooks';
+import { todaySky } from '../render/weather';
 import { drawBoss, drawEntity, drawStack } from '../render/sprites';
 import { initBoss } from '../core/boss';
 import type { JobBuilding, StoryArt } from './homeLogic';
@@ -39,7 +40,7 @@ export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, fa
   if (!fit) return;
   const { ctx, cssW, cssH } = fit;
   const st = makeStack({ variant: b.variant, theme: b.theme, floors: b.floors.map((m, i) => (b.welds?.includes(i) ? makeWeldFloor() : makeFloor(m))), y: 0 });
-  if (b.face !== undefined) dressStack(st, b.face * 7919 + b.floors.length);
+  if (b.face !== undefined) dressStack(st, b.face * 7919 + b.floors.length, undefined, todaySky() === 'snow');
   const totalW = b.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const totalH = st.floors.reduce((a, f) => a + f.h, 0);
   const k = Math.min((cssW - 4) / totalW, (cssH - cab - 2) / totalH);

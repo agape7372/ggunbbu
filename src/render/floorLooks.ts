@@ -902,6 +902,9 @@ const feet = new WeakSet<Floor>();
 const tops = new WeakSet<Floor>();
 export const wasFoot = (f: Floor): boolean => feet.has(f);
 export const wasRoof = (f: Floor): boolean => tops.has(f);
+const snowy = new WeakSet<Floor>();
+/** 눈 오는 날 내려온 건물의 지붕층인가 */
+export const wasSnowy = (f: Floor): boolean => snowy.has(f);
 /** 입힌 건물의 현관 아닌 층. 안 입힌 건물(홈의 지시서 건물 · 명물 몸 · 상점 그림)의 층은 여기 안 든다 */
 export const wasUpper = (f: Floor): boolean => looks.has(f) && !feet.has(f);
 const baked = new Map<string, HTMLCanvasElement>();
@@ -917,7 +920,7 @@ function pickLook(key: string, roll: number, prev?: number): number {
 }
 
 /** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. last를 주면 현관과 지붕은 앞 건물과 다르게 뽑는다(판). 안 주면 같은 seed에 늘 같은 얼굴(홈) */
-export function dressStack(stack: FallingStack, seed: number, last?: LastLook): void {
+export function dressStack(stack: FallingStack, seed: number, last?: LastLook, snow = false): void {
   if (!stack.floors.length || looks.has(stack.floors[0])) return;
   let r = rngNext(seed);
   const door = pickLook(`${stack.theme}:entrance`, r.value, last?.door);
@@ -929,6 +932,7 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook): 
   if (stack.variant === 'building' && stack.floors.length > 1) {
     feet.add(foot);
     tops.add(top);
+    if (snow) snowy.add(top);
     if (last) Object.assign(last, { door, roof });
   }
   let below: number | undefined;
