@@ -525,7 +525,7 @@ function examHtml(inv: ShopInv, takeMain: (ok: boolean) => boolean): string {
   return `<div class="sh-exam">${grade(to)}
     <div class="sh-ebody">
       <p class="sh-ename">${escapeHtml(to)} ${word}</p>
-      <p class="sh-price">${escapeHtml(SCREENS.license.progress(Math.min(inv.buildings, exam.buildings), exam.buildings))} · <span class="cur">${glyph('dust')}${fmt(exam.fee)}</span></p>
+      <p class="sh-price">${escapeHtml(SCREENS.license.progress(Math.min(inv.buildings, exam.buildings), exam.buildings))} <span class="cur">· ${glyph('dust')}${fmt(exam.fee)}</span></p>
     </div>
     ${act}</div>`;
 }

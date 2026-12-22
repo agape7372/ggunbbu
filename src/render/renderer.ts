@@ -20,6 +20,7 @@ import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
 import { drawPasserby } from './passersby';
 import { drawNight, drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
+import { drawSeason, seasonOf } from './seasonScene';
 import { drawSnowGround, drawWeather, flyable, overcast, type Weather, todaySky, weatherOf } from './weather';
 import { drawFeastScene } from './feastScene';
 import { drawRuinScene } from './ruinScene';
@@ -705,6 +706,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   const theme = sceneTheme(backdropKey(s));
   if (theme && s.gimmick === 'none' && !late && flyable(sky)) drawPasserby(ctx, theme, skySeed, s.tick);
   drawWeather(ctx, sky, s.tick, paper);
+  if (theme && s.gimmick === 'none') drawSeason(ctx, seasonOf(new Date().getMonth()), { theme, tick: s.tick, paper, late, dry: flyable(sky) });
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';
@@ -1007,6 +1009,7 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
     ctx.restore();
   }
   drawWeather(ctx, sky, tick, paper || PALETTE.BG, ground);
+  if (theme) drawSeason(ctx, seasonOf(new Date().getMonth()), { theme, tick, paper: paper || PALETTE.BG, ground, late: b.mode === 'tokoton', dry: flyable(sky) });
   if (sky === 'snow') drawSnowGround(ctx, 5400, ground);
 }
 

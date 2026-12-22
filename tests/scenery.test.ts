@@ -3,6 +3,7 @@ import { VIEW } from '../src/config';
 import { drawSceneLive, paintSceneTiers, scareFlock, sceneTheme, sunAt } from '../src/render/scenery';
 import { drawFeastScene } from '../src/render/feastScene';
 import { drawRuinScene } from '../src/render/ruinScene';
+import { drawSeason, seasonOf } from '../src/render/seasonScene';
 
 function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: string[]; ops: string[] } {
   const calls: string[] = [];
@@ -118,4 +119,22 @@ it('버터바 장터는 종이로 먼저 가린 뒤 곱해 칠하고, 붓 상태
   expect(ops.at(-1)).toBe('multiply');
   expect(calls[0]).toBe('save');
   expect(calls.at(-1)).toBe('restore');
+});
+
+it('철 — 12월은 장식, 1 · 2월은 없음. 잎과 반딧불은 갠 날에만, 반딧불은 밤에만', () => {
+  expect(Array.from({ length: 12 }, (_, m) => seasonOf(m))).toEqual([
+    'none', 'none', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'yearEnd',
+  ]);
+  const fills = (season: Parameters<typeof drawSeason>[1], late: boolean, dry: boolean): number => {
+    const { ctx, calls } = fakeCtx();
+    drawSeason(ctx, season, { theme: 'europe', tick: 300, paper: '#FFF', late, dry });
+    expect([calls[0], calls.at(-1)]).toEqual(['save', 'restore']);
+    return calls.filter((k) => k === 'fill').length;
+  };
+  expect(fills('none', false, true)).toBe(0);
+  expect(fills('spring', false, true)).toBeGreaterThan(0);
+  expect(fills('autumn', false, false)).toBe(0);
+  expect(fills('summer', false, true)).toBe(0);
+  expect(fills('summer', true, true)).toBeGreaterThan(0);
+  expect(fills('yearEnd', false, false)).toBeGreaterThan(0);
 });
