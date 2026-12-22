@@ -445,7 +445,6 @@ function heroHtml(
   </section>`;
 }
 
-/** 칼꽂이 칸 — 고르는 단추. 살 수 있음 = 받침 획 · 모자람 = 옅은 먹 + 「N 더」 쪽지 · 보유 · 장착 = 먹 도장 */
 /** 칼꽂이 칸의 값 — 기본 · 기록 문턱 · 먼지. 야근 문턱은 「점」까지 쓰면 칸(83px)을 넘는다 */
 function rackPrice(it: Item, base: boolean): string {
   if (base) return '기본';
@@ -453,12 +452,13 @@ function rackPrice(it: Item, base: boolean): string {
   return it.toko ? `야근 ${man(it.rec).replace(' 점', '')}` : man(it.rec);
 }
 
+/** 칼꽂이 칸 — 고르는 단추. 살 수 있음 = 받침 획 · 모자람 = 옅은 먹 + 「N 더」 쪽지 · 보유 · 장착 = 먹 도장 */
 function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boolean, inv: ShopInv, i: number): string {
   const base = DEFAULT_OWNED_IDS.includes(it.id);
   const price = rackPrice(it, base);
   const badge = on ? '<span class="sh-stampw sh-badge"><span class="seal ink"><small>장착</small></span></span>'
     : st === 'owned' && !base ? ownStamp(fresh, 'sh-badge') : '';
-  const more = st === 'short' && !it.rec ? `<span class="tag sh-more">먼지 ${fmt(it.cost - inv.dust)} 더</span>` : '';
+  const more = st === 'short' && !it.rec ? `<span class="tag sh-more">${fmt(it.cost - inv.dust)} 더</span>` : '';
   const stand = st === 'ok' ? '<svg class="sh-stand" viewBox="0 0 60 10" aria-hidden="true"><path d="M1 3 Q30 0 59 4 L58 8 Q30 10 2 7 Z"/></svg>' : '';
   const ring = sel ? '<svg class="sh-ring" viewBox="0 0 80 104" aria-hidden="true"><path d="M40 4 C70 2 80 30 76 60 C72 92 40 104 20 96 C2 88 0 50 8 28 C14 12 28 6 44 6"/></svg>' : '';
   const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `${it.toko ? '야근 최고' : '최고 기록'} ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${fmt(it.cost)} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
