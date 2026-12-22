@@ -431,7 +431,11 @@ export function paintBook(
     }
     const go = el.closest('[data-bk-go]')?.getAttribute('data-bk-go');
     if (go) {
-      root.querySelector(`[data-bk-set="${CSS.escape(go)}"]`)?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      const head = root.querySelector<HTMLElement>(`[data-bk-set="${CSS.escape(go)}"]`);
+      if (!head) return;
+      head.tabIndex = -1; // 키보드 · 낭독도 그 묶음에서 이어 간다
+      head.focus({ preventScroll: true });
+      head.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     const key = el.closest('[data-book]')?.getAttribute('data-book');

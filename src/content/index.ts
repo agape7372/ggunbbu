@@ -45,9 +45,9 @@ export function phaseName(phase: Act2Phase): string {
   return ACT2_PHASES[phase].name;
 }
 
-/** 야근의 시각 — 밤 9시에 시작해 1분이 한 시간. 버틴 만큼 시각이 늦어진다 */
+/** 야근의 시각 — 밤 9시에 시작해 30초가 한 시간(판이 2~3분에 끝나서, 더 느리면 다들 같은 시각에 퇴근한다). 버틴 만큼 시각이 늦어진다 */
 export function overtimeClock(tick: number): string {
-  const hour = (21 + Math.floor(tick / 3600)) % 24;
+  const hour = (21 + Math.floor(tick / 1800)) % 24;
   const shown = `${hour % 12 || 12}시`;
   if (hour === 0 || hour >= 18) return `밤 ${shown}`;
   if (hour < 6) return `새벽 ${shown}`;
