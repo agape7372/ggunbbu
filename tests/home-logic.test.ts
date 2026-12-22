@@ -1,6 +1,6 @@
 // 홈 현장: 일감 순서 · 「착수」 동작과 키 얼굴이 같은 판단 · 마지막 일감 저장 · 넓은 화면 키 밀기
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { JOBS, butterTier, confirmLabel, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
+import { JOBS, butterTier, confirmLabel, heroIdleLine, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
 import { EVENT_STAGES } from '../src/content';
 import { STAGES } from '../src/core/stages';
 import { emptyRecord, type StageRecord } from '../src/meta/stageRecord';
@@ -154,4 +154,13 @@ describe('마지막 일감 저장', () => {
     expect(again.butterTierReached).toBe(2);
     expect(again.butterBest).toEqual({ 1: 12_345, 2: 67_890 });
   });
+});
+
+it('홈 주인공의 말 — 날짜 → 새벽 → 날씨 → 하품', () => {
+  const at = (m: number, d: number, h: number): Date => new Date(2026, m - 1, d, h);
+  expect(heroIdleLine(at(12, 25, 2), 'snow')).toBe('성탄절인데');
+  expect(heroIdleLine(at(1, 1, 12), 'clear')).toBe('새해다');
+  expect(heroIdleLine(at(12, 22, 4), 'rain')).toBe('안 자?');
+  expect(heroIdleLine(at(12, 22, 5), 'rain')).toBe('비 오네');
+  expect(heroIdleLine(at(12, 22, 12), 'clear')).toBe('하암');
 });

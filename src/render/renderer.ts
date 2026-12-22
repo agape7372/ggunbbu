@@ -5,16 +5,17 @@
 // ★박자: consumeEvents는 시뮬 틱마다, drawGame은 틱이 돈 프레임마다 한 번(main.ts) — draw마다 줄어드는 값은
 // 틱마다 줄어드는 값으로 읽는다.
 
-import type { Cannon, DebrisPiece, FallingStack, GameState, JuiceEvent } from '../core/types';
+import type { Cannon, DebrisPiece, FallingStack, GameState, JuiceEvent, LossWhy } from '../core/types';
 import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
-  initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
+  initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
   drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
+import { drawDeathMark } from './deathMark';
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
@@ -259,7 +260,9 @@ export function applyCosmetics(loadout: { body: string; blade: string; letters: 
 }
 
 /** 사망 — 붉은 번쩍·틀·잠깐 느린 파편. 화면 전환은 B(씬)가 늦춘 만큼 이 연출이 캔버스를 채운다. */
-function onDeath(): void {
+let deathWhy: LossWhy | undefined;
+function onDeath(why: LossWhy | undefined): void {
+  deathWhy = why;
   fx.flash({ color: PALETTE.RED, a: 0.42, ticks: JUICE_SYS.DEATH_FLASH_TICKS });
   fx.startDeath();
   fx.markDeathSlow();
@@ -273,7 +276,7 @@ function reactFlash(e: JuiceEvent): void {
       fx.flash({ color: PALETTE.RED, a: 0.3, ticks: spec.flash });
       return;
     case 'lifeLost':
-      if ((e.n ?? 1) <= 0) onDeath();
+      if ((e.n ?? 1) <= 0) onDeath(e.why);
       return;
     case 'special': // 필살 번쩍 · 반전 프레임은 wazaShow 박자(wazaCue)가 건다
     case 'wazaHit':
@@ -810,6 +813,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     }
     drawPlayer(ctx, s.player.pose, s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick, px, footY, 1, inv.ink); // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick
     drawMask(ctx, s.player.pose, s.player.poseTick, px, footY);
+    const lying = s.player.pose === 'dead' ? playerHead('dead', s.player.poseTick) : null;
+    if (lying) drawDeathMark(ctx, deathWhy, px + lying[0], footY + lying[1]);
     if (s.hat && !hatFlying()) drawHat(ctx, s.player.pose, s.player.poseTick, px, footY); // 받는 중엔 날아오는 쪽이 그린다
     if (squash) ctx.restore();
   }

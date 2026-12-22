@@ -1,6 +1,7 @@
 // 홈 일감 — 순수 계산(DOM 없음). 일감 순서 · 키 얼굴 · 「착수」가 실제로 하는 일을 한 곳에서 정한다.
 // 키 얼굴(touch.setFaces)과 확인 동작(scenes.confirmTitle)이 같은 jobAction 을 읽는다.
 
+import type { Weather } from '../render/weather';
 import { ACT1 } from '../config';
 import { STAGES, type StageDef } from '../core/stages';
 import { parseScript } from '../core/script';
@@ -167,4 +168,15 @@ export function homeFaces(job: JobId, f: HomeFacts): KeyFaces {
     attack,
     special: { label: '', tone: 'rest' },
   };
+}
+
+const SKY_LINE: Partial<Record<Weather, string>> = { rain: '비 오네', snow: '눈 온다', wind: '바람 세네', fog: '안 보여' };
+
+/** 홈 주인공을 가만두면 하는 말 — 날짜 → 새벽 → 날씨 순, 없으면 하품 */
+export function heroIdleLine(now: Date, sky: Weather): string {
+  const day = `${now.getMonth() + 1}-${now.getDate()}`;
+  if (day === '1-1') return '새해다';
+  if (day === '12-25') return '성탄절인데';
+  if (now.getHours() < 5) return '안 자?';
+  return SKY_LINE[sky] ?? '하암';
 }
