@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD, WELD_DAY } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
@@ -78,6 +78,7 @@ import {
 } from '../meta/missions';
 import { betterGrade, isOpId, opGrade, opLimitTicks, opValue, type OpId } from '../meta/ops';
 import { TOUR_TICKS, tourGrade, tourLaps } from '../meta/tour';
+import { nextGrade, weldGrade } from '../meta/weldDay';
 import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
@@ -182,6 +183,8 @@ export function createApp(
   let tourClear = 0; // 「명물 네 채」 넷째를 깬 틱
   let tourFresh = false; // 그 틱이 새 최고 기록인가
   let tourMarks: number[] = []; // 이번 판에서 채마다 깬 틱
+  let weldCut = 0; // 「용접의 날」 이번 판에 가른 층
+  let weldAir = 0; // 그 가운데 공중에서 가른 층
   let tourPrev: readonly number[] = []; // 판을 시작할 때의 최고 판 구간 기록
   // 작업 지시서 한 판. null = 지시서 판 아님
   let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean; today?: string } | null = null;
@@ -274,9 +277,15 @@ export function createApp(
     playSfx('uiBlip');
   }
 
+  /** 진하게 둘 키 — 교육판은 이 걸음 키만, 「용접의 날」은 점프 · 가드만(깔리면 다 켠다). null = 다 진하게 */
+  function focusKeys(): readonly TouchAction[] | null {
+    if (inTraining && state) return trainingKeys(state);
+    return scene === 'play' && state?.gimmick === 'weld' && state.player.pose !== 'pinned' ? ['jump', 'guard'] : null;
+  }
+
   /** 조작 키 얼굴 — 홈 · 결과(현장 화면)면 메뉴 얼굴, 아니면 플레이 얼굴. 키 얼굴은 여기 한 곳만 정한다 */
   function syncFaces(): void {
-    touch?.setFocus(inTraining && state ? trainingKeys(state) : null); // 교육판: 이 걸음 키만 진하게
+    touch?.setFocus(focusKeys());
     const onHome = scene === 'title' && overlay.getScreen() === 'title';
     document.getElementById('stage')?.classList.toggle('home', onHome); // 홈 = 조작 키 숨김(넘기기는 좌우 밀기 · 시작은 매단 일감)
     if (onHome && homeFacts) { touch?.setFaces(homeFaces(homeJob, homeFacts)); return; }
@@ -333,10 +342,10 @@ export function createApp(
       case 'retry': playSfx('uiOk'); lastRun(); break;
       case 'home': playSfx('uiBack'); goTitle(); break;
       case 'list': {
-        const tour = state?.gimmick === 'tour';
+        const event = state?.gimmick === 'tour' || state?.gimmick === 'weld';
         playSfx('uiBlip');
         goTitle(false);
-        if (tour) overlay.showEvents(titleView()); else overlay.showOps(opsOpts());
+        if (event) overlay.showEvents(titleView()); else overlay.showOps(opsOpts());
         break;
       }
       case 'next': playSfx('uiBlip'); toStageList(stageEnd?.nextId ?? undefined); break;
@@ -1469,6 +1478,7 @@ export function createApp(
       case 'butter': overlay.showButterPick(butterTier(homeFactsFromSave(save, debugOpen()))); break;
       case 'today': startTodayRun(); break;
       case 'tour': startTour(); break;
+      case 'weld': startWeldDay(); break;
     }
   }
 
@@ -1486,6 +1496,22 @@ export function createApp(
     tourFresh = false;
     tourMarks = [];
     tourPrev = save.tourMarks;
+    butterChallenge = false;
+    armCaps('op');
+    goPlay();
+  }
+
+  /** 이벤트 「용접의 날」 — 모든 층이 용접한 층, 가드로만 60초. 가른 층 수가 기록이다 */
+  function startWeldDay(): void {
+    kitPick = null; // 시작 장비는 안 묻는다 — 필살이 없는 판이라 「필살 충전」이 헛되이 사라진다
+    beacon('op');
+    lastRun = startWeldDay;
+    runLabel = EVENT_STAGES.find((e) => e.id === 'weld')!.name;
+    runExempt = true; // 아케이드 영구 기록은 안 건드린다
+    state = makeState({ seed: debugSeed(0x3e1d) });
+    applyRunMeta(state, 'weld');
+    weldCut = 0;
+    weldAir = 0;
     butterChallenge = false;
     armCaps('op');
     goPlay();
@@ -2132,9 +2158,16 @@ export function createApp(
         hud.note(tour ? SIGHT_NAME[e.sight] : sightNote(e.sight));
         if (tour) bgm(bgmFor(s)); // 구역마다 제 곡 — 이야기 화면 없이 바로 넘어간다
       }
+      // 땅에서 받아 반만 깎인 순간 — 공중에서 한 번이라도 가른 사람에게는 안 띄운다
+      if (e.kind === 'weld' && e.n === 1 && s.gimmick === 'weld' && weldAir === 0 && weldCut < 3) hud.note(SCREENS.weldDay.tip);
       if (e.kind === 'weld' && e.n === 2) {
-        save.stats.welds += 1;
-        statTick = true;
+        if (s.gimmick === 'weld') { // 1분에 수십 층이라 평생 「용접한 층」에는 안 센다
+          weldCut += 1;
+          if (s.player.y > 0) weldAir += 1;
+        } else {
+          save.stats.welds += 1;
+          statTick = true;
+        }
       }
       if (e.kind === 'weld' && e.n === 0) {
         if (save.weldTold < WELD.TELL) {
@@ -2207,6 +2240,7 @@ export function createApp(
     if (inTraining && s.training) return { head: SCREENS.training.name, line: `${Math.min(s.training.lesson + 1, LESSONS.length)}/${LESSONS.length}` };
     if (stageRun && s.stage) return stageHudLine({ id: stageRun.id, ticks: s.stage.clearTick || s.tick });
     if (s.gimmick === 'tour') return { line: tourHud(s), sub: true };
+    if (s.gimmick === 'weld') return { line: SCREENS.weldDay.hud(Math.max(0, Math.ceil(WELD_DAY.SEC - s.tick / TPS)), weldCut), sub: true };
     if (!opRun) return null;
     const remain = Math.max(0, Math.ceil((opLimitTicks(opRun.id) - s.tick) / 60));
     return { head: OPERATIONS.find((o) => o.id === opRun!.id)?.name, line: SCREENS.ops.hud(opRun.id, remain, opNow(s)), sub: true };
@@ -2340,11 +2374,16 @@ export function createApp(
       ],
       progress: SCREENS.ops.progress(id, value),
     };
-    scene = 'gameover'; // 카드가 뜰 때까지의 박자는 게임오버와 같다. 카드가 뜨면 opsend
+    holdOpsCard(dead);
+    return true;
+  }
+
+  /** 작전 · 이벤트 결과 카드(pendingOps)가 뜰 때까지의 박자 — 게임오버와 같다. 카드가 뜨면 opsend */
+  function holdOpsCard(dead: boolean): void {
+    scene = 'gameover';
     setChrome('gameover');
     gameoverDelay = dead ? UI_FLOW.GAMEOVER_CARD_DELAY : 6;
     overlayTicks = 0;
-    return true;
   }
 
   /** 「명물 네 채」가 끝나는 순간인가 — 넷째 완파를 본 뒤, 한도 시간, 죽음. 맞으면 결과 카드를 예약하고 true */
@@ -2378,10 +2417,34 @@ export function createApp(
       progress,
       foot: m.foot(save.tourBest > 0 ? fmtStageTime(save.tourBest) : '', tourFresh),
     };
-    scene = 'gameover';
-    setChrome('gameover');
-    gameoverDelay = dead ? UI_FLOW.GAMEOVER_CARD_DELAY : 6;
-    overlayTicks = 0;
+    holdOpsCard(dead);
+    return true;
+  }
+
+  /** 「용접의 날」이 끝나는 순간인가 — 60초 또는 죽음. 맞으면 결과 카드를 예약하고 true */
+  function endWeldDayIfDue(s: GameState): boolean {
+    if (s.gimmick !== 'weld') return false;
+    const dead = s.over === 'gameover';
+    if (!dead && s.tick < WELD_DAY.SEC * TPS) return false;
+    const m = SCREENS.weldDay;
+    const grade = weldGrade(weldCut);
+    const next = nextGrade(grade);
+    const fresh = weldCut > save.weldBest;
+    if (fresh) save.weldBest = weldCut;
+    persist();
+    bgm(null);
+    playSfx(grade ? 'stamp' : 'runEnd', { delay: dead ? AUDIO.RUN_END_DELAY : 0 });
+    pendingOps = {
+      name: runLabel,
+      mode: SCREENS.events.short,
+      title: dead ? m.dead : m.done,
+      grade,
+      goal: m.goal,
+      rows: [[m.floors, m.count(weldCut), true], [m.air, m.count(weldAir)]],
+      progress: next ? m.left(next, WELD_DAY[next] - weldCut) : '',
+      foot: m.foot(save.weldBest, fresh),
+    };
+    holdOpsCard(dead);
     return true;
   }
 
@@ -2389,7 +2452,7 @@ export function createApp(
     const wipe = { wipeTicks: UI_FLOW.WIPE_TICKS };
     if (s.mode === 'training') { if (s.over) finishTraining(true); return; } // 교육판은 엔딩 · 게임오버를 안 탄다
     if (endStageIfDue(s)) return; // 지시서 판은 아케이드 엔딩 · 게임오버 카드 · 부활을 절대 안 탄다
-    if (endOpIfDue(s) || endTourIfDue(s)) return;
+    if (endOpIfDue(s) || endTourIfDue(s) || endWeldDayIfDue(s)) return;
     if (wasMode !== 'act2' && s.mode === 'act2' && wasMode !== 'bonus') {
       persist();
       noteKind('act2Enter');

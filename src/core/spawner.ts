@@ -61,6 +61,7 @@ export function spawnAct1Building(s: GameState): void {
       floors[i].segs[0] = { hp: 1, maxHp: 1 };
     }
   }
+  if (s.gimmick === 'weld') floors.forEach((_, i) => { floors[i] = makeWeldFloor(); });
   // 아케이드(기믹 없음)만: 변종 추첨은 층 재질 추첨 뒤(앞 난수 순서 그대로) · 생김 높이는 지시서처럼 화면 맨 위 바로 위.
   // 특별작전은 생김 높이 · 초속 그대로(STACK.SPAWN_Y · 궤도 직하 초속)
   const arcade = s.gimmick === 'none';

@@ -583,6 +583,19 @@ export const TOUR = {
   A_SEC: 50,
 } as const;
 
+/** 이벤트 「용접의 날」 — 모든 층이 용접한 층, 공격 · 필살 없이 가드로만. 가른 층 수가 기록이다 */
+export const WELD_DAY = {
+  SEC: 60,
+  /** 낙하 진행도 p — 시작에서 끝까지 시간으로 곧게 */
+  P: [0.05, 0.3],
+  /** 한 층 가를 때 돌아오는 가드 게이지 — 공격이 없는 판이라 바닥나면 피할 길이 없다 */
+  BREATH: 6,
+  /** 도장 문턱(가른 층) — 봇 30판씩: 땅에서만 16 · 섞어 27 · 공중 위주 46 · 어긋나지 않는 손 54 */
+  S: 45,
+  A: 26,
+  B: 12,
+} as const;
+
 export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */

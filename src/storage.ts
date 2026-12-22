@@ -51,6 +51,7 @@ export interface SaveData {
   guests: number; // 도감 「딸려 온 것」 — 비트(config GUEST.ORDER 차례, 12판)
   sights: number; // 도감 「구역 명물」 — 비트(config SIGHT.ALL 차례, 12판)
   tourMarks: number[]; // 그 최고 판에서 채마다 깬 시각(누적 틱 넷). 없으면 빈 줄
+  weldBest: number; // 이벤트 「용접의 날」 — 60초 동안 가른 층 최고. 0 = 아직
   tourBest: number; // 이벤트 「명물 네 채」 — 넷을 다 부순 가장 빠른 시간(틱). 0 = 아직
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
@@ -129,6 +130,7 @@ export const DEFAULT_SAVE: SaveData = {
   guests: 0,
   sights: 0,
   tourMarks: [],
+  weldBest: 0,
   tourBest: 0,
   scoreSeen: [],
   butterBest: {},
@@ -249,6 +251,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     guests: num(data.guests, DEFAULT_SAVE.guests, 2 ** GUEST.ORDER.length - 1),
     sights: num(data.sights, DEFAULT_SAVE.sights, 2 ** SIGHT.ALL.length - 1),
     tourMarks: validTourMarks(data.tourMarks, num(data.tourBest, 0, TOUR.LIMIT_SEC * TPS)),
+    weldBest: num(data.weldBest, DEFAULT_SAVE.weldBest, 999),
     tourBest: num(data.tourBest, DEFAULT_SAVE.tourBest, TOUR.LIMIT_SEC * TPS),
     scoreSeen: Array.isArray(data.scoreSeen) ? [...new Set(data.scoreSeen.filter((x): x is string => typeof x === 'string' && (SCORE_WEAPON_IDS as readonly string[]).includes(x)))] : [],
     butterBest: clampButterBest(data.butterBest),

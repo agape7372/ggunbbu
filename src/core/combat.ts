@@ -12,7 +12,7 @@
 
 import type { FallingStack, GameState, Lane, LossWhy } from './types';
 import { arcadeRule, damageStack } from './building';
-import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, SIGHT, STACK, WEAPON, WELD } from '../config';
+import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, SIGHT, STACK, WEAPON, WELD, WELD_DAY } from '../config';
 import { VIEW } from '../config';
 import { rand } from './rng';
 import { guardHit, liftOf, perkHit, reachOf, wazaMul } from './perks';
@@ -198,6 +198,7 @@ export function guardStrike(s: GameState, stack: FallingStack, weldDmg: number):
   if (f.weld) {
     s.events.push({ kind: 'weld', n: broke ? 2 : 1, y: stack.y });
     if (broke) addGauge(s, WELD.GAUGE);
+    if (broke && s.gimmick === 'weld') s.guardGauge = Math.min(GUARD_GAUGE.MAX, s.guardGauge + WELD_DAY.BREATH);
   }
   if (broke) dropBottom(s, stack);
 }

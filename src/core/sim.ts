@@ -8,7 +8,7 @@ import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carr
 import { arcadeRule, sightOver, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
-import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SIGHT, SPECIAL, STACK, STAGE, TICK, TOKOTON, TOUR, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
+import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SIGHT, SPECIAL, STACK, STAGE, TICK, TOKOTON, TOUR, TPS, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD, WELD_DAY } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
 import { absorbWithHat, onBuildingDown, openVault } from './items';
@@ -76,6 +76,8 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
 
 export function advance(s: GameState, input: InputFrame): void {
   if (s.over) return;
+  // 이벤트 「용접의 날」 — 공격 · 필살이 없다. 깔렸을 때 빠져나오는 공격만 된다
+  if (s.gimmick === 'weld') input = { ...input, attack: input.attack && s.player.pose === 'pinned', attackHeld: false, special: false };
   // 현장 조건 쪽지가 떠 있으면 판이 선다 — 틱도 안 센다(시간 · 버터바 · 토코톤 셈이 그대로)
   if (s.perk?.offer) { stepOffer(s, input); return; }
   s.tick += 1;
@@ -736,6 +738,7 @@ const sightDone = (s: GameState): boolean => s.sights === null || (sightOver(s) 
 // 베어 둔 건물 · 쓴 게이지가 사라졌다. 넷 다 조건에 !s.wazaRun을 둔다(stepAct1 둘 · stepTokoton · stepBonus)
 function stepAct1(s: GameState): void {
   if (s.gimmick === 'tour') { stepTour(s); return; }
+  if (s.gimmick === 'weld') { stepWeldDay(s); return; }
   s.p = Math.min(1, s.score / (s.gimmick === 'none' ? ACT1.UNLOCK_SCORE : ACT1.OPS_P_SCORE));
 
   // 챕터 전환 → 해금 이벤트 + 구역 사이 현장 조건 쪽지. 버터바는 판에 끼지 않는다 — 홈 「이벤트 스테이지」에서만 고른다
@@ -769,6 +772,14 @@ function stepAct1(s: GameState): void {
 function stepTour(s: GameState): void {
   if (s.chapter < SIGHT.BY_ZONE.length - 1 && !s.wazaRun && sightDone(s)) s.chapter += 1;
   s.p = Math.min(TOUR.P[s.chapter], s.p + TOUR.P_STEP);
+  trySpawn(s);
+}
+
+/** 이벤트 「용접의 날」 — 낙하는 시간을 따라 빨라지고 필살 게이지는 안 찬다 */
+function stepWeldDay(s: GameState): void {
+  const [from, to] = WELD_DAY.P;
+  s.p = from + (to - from) * Math.min(1, s.tick / (WELD_DAY.SEC * TPS));
+  s.wazaGauge = 0;
   trySpawn(s);
 }
 

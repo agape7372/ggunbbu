@@ -996,8 +996,11 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .bt-rounds { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; }
 .bt-rounds .stroke { width: 100%; height: 64px; }
 .bt-rounds .stroke > span { font: var(--t-small); font-weight: 700; }
+[data-el="event-list"] { padding-top: 6px; gap: 10px; } /* 넷이라 조금 낮게 — 아래 「다음 현장」 이름이 안 잘리게 */
+[data-el="event-list"] .stroke { height: 58px; }
 .bt-rounds .stroke:nth-child(odd) { rotate: -1deg; }
 .bt-rounds .stroke:nth-child(even) { rotate: 1deg; }
+.bt-rounds .stroke:nth-child(3) { margin-top: 10px; } /* 이 획은 그림이 위로 붙어 있어 틈이 좁아 보인다 */
 
 /* 이벤트 화면 아래 — 앞으로 나흘의 오늘의 현장. 홈의 크레인 팔 · 매단 건물을 그대로 작게 */
 .ev-next { position: relative; margin-top: 30px; }

@@ -36,6 +36,7 @@ import type { PackView } from './packView';
 import { kitDef, type KitId, type KitPick } from '../meta/kit';
 import type { OpGrade } from '../meta/ops';
 import { tourGrade } from '../meta/tour';
+import { weldGrade } from '../meta/weldDay';
 import { licenseTitle } from '../meta/economy';
 import { dailyDone } from '../meta/missions';
 import { APP_VERSION } from '../version';
@@ -89,6 +90,7 @@ export interface TitleView {
   butterBest: Readonly<Record<number, number>>;
   /** 이벤트 「명물 네 채」 가장 빠른 시간(틱) · 0 = 아직 */
   tourBest: number;
+  weldBest: number;
   /** 이벤트 「오늘의 현장」 단추 — 열림 · 밑줄 글(그날 곳 · 완수 · 잠김) */
   todaySite?: { open: boolean; sub: string; next: readonly NextSite[] };
   /** 철거 자격 칭호 — 홈 머리 쪽지 */
@@ -892,12 +894,20 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     $('set-layout-state').textContent = isDefaultLayout(s.buttonLayout) ? '기본 배치' : '바꾼 배치';
   }
 
+  /** 이벤트 칸 아랫줄 — 내 최고 기록. 기록이 없는 이벤트는 null */
+  function eventBest(id: EventId): string | null {
+    const tour = titleView?.tourBest ?? 0;
+    const weld = titleView?.weldBest ?? 0;
+    if (id === 'tour' && tour > 0) return SCREENS.tour.best(fmtStageTime(tour), tourGrade(tour) ?? 'B');
+    if (id === 'weld' && weld > 0) return SCREENS.weldDay.best(weld, weldGrade(weld));
+    return null;
+  }
+
   function paintEvents(): void {
     $('event-list').innerHTML = EVENT_STAGES.map((e, i) => {
       const t = e.id === 'today' ? titleView?.todaySite : undefined; // 오늘의 현장 — 잠김이면 버터바 회차처럼 옅은 칸
       const open = !t || t.open;
-      const best = e.id === 'tour' ? titleView?.tourBest ?? 0 : 0;
-      const sub = best > 0 ? SCREENS.tour.best(fmtStageTime(best), tourGrade(best) ?? 'B') : t?.sub ?? e.sub;
+      const sub = eventBest(e.id) ?? t?.sub ?? e.sub;
       return `<button type="button" class="stroke s${i + 1}" style="--i:${i}"${open ? ` data-act="event" data-event="${e.id}"` : ' disabled'}>`
         + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(sub)}</span></button>`;
     }).join('');
@@ -1522,6 +1532,7 @@ export function titleViewFromSave(save: SaveData, job: JobId, debugOpen = false)
     todayTotal: today.total,
     butterBest: save.butterBest,
     tourBest: save.tourBest,
+    weldBest: save.weldBest,
     rank: licenseTitle(save.license),
     loadout: save.loadout,
     maskArt: save.maskArt,

@@ -1,6 +1,6 @@
 // 타이틀 / 게임오버 / 결과 / 보너스 / 메뉴 — 플레이어가 읽는 화면 카피.
 
-import { OPERATION, QUIP_STREAK_FROM, TOUR } from '../config';
+import { OPERATION, QUIP_STREAK_FROM, TOUR, WELD_DAY } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
 import { BOSS_NAME } from './world';
 import type { LossWhy, Mode } from '../core/types';
@@ -144,6 +144,21 @@ export const SCREENS = {
     name: '야근',
     /** 결과 카드에서 「도달 구역」 자리 */
     leftAt: '퇴근 시각',
+  },
+
+  /** 이벤트 「용접의 날」 — 60초 동안 가드로 가른 층 수 겨루기 */
+  weldDay: {
+    best: (n: number, grade: string | null) => `최고 ${n}층${grade ? ` · 도장 ${grade}` : ''}`,
+    tip: '공중에서 받으면 한 번에',
+    done: '작업 끝',
+    dead: '여기까지',
+    floors: '가른 층',
+    air: '공중에서 가른 층',
+    count: (n: number) => `${n}층`,
+    hud: (sec: number, n: number) => `${sec}초 · ${n}층`,
+    goal: `S ${WELD_DAY.S}층 · A ${WELD_DAY.A}층 · B ${WELD_DAY.B}층`,
+    left: (grade: string, n: number) => `${grade} 도장까지 ${n}층`,
+    foot: (n: number, fresh: boolean) => (n > 0 ? `최고 ${n}층${fresh ? ' · 기록 갱신' : ''}` : '아직 기록 없음'),
   },
 
   /** 이벤트 「명물 네 채」 — 넷을 차례로 부수는 시간 겨루기 */
@@ -458,6 +473,7 @@ export function butterChallengeEnd(score: number): readonly string[] {
 export const EVENT_STAGES = [
   { id: 'butter', name: '버터바 챌린지', sub: '세 회차 · 30초 안에 다 베기' },
   { id: 'tour', name: '명물 네 채', sub: '종탑부터 타워크레인까지 · 빠를수록 좋다' },
+  { id: 'weld', name: '용접의 날', sub: '공격 없이 가드로만 · 60초' },
   { id: 'today', name: '오늘의 현장', sub: '날마다 바뀌는 한 판' },
 ] as const;
 export type EventId = (typeof EVENT_STAGES)[number]['id'];
