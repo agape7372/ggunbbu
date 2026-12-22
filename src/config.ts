@@ -538,9 +538,11 @@ export const ORDER = {
   MIN_FLOORS: 3,
   PTS: 3000,
   GAUGE: 30,
-  NEED: { guard: 1, airGuard: 1, air: 2, special: 1 },
+  NEED: { guard: 1, airGuard: 1, air: 2, special: 1, quick: 1, finish: 1 },
+  /** quick = 건물이 나온 뒤 이 틱 안에 부순다. 한 채 부수는 시간의 가운데(봇): 느린 손 11.7초 · 보통 손 1구역 3.8 · 2구역 7.6 */
+  QUICK: 600,
   /** 구역마다 고르는 것(필살은 게이지가 차 있을 때만) */
-  BY_ZONE: [['guard', 'air', 'special'], ['guard', 'air', 'special', 'airGuard']],
+  BY_ZONE: [['guard', 'air', 'special', 'quick', 'finish'], ['guard', 'air', 'special', 'quick', 'finish', 'airGuard']],
 } as const;
 
 /** 구역 명물 — 경계를 넘으면 마지막으로 내려오는 높은 건물. 층은 무르게, 두 배로 높게: 어려운 관문이 아니라 몰아 베는 끝맛이다 */

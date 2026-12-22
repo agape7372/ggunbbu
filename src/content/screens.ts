@@ -217,9 +217,10 @@ export const SCREENS = {
    */
   /** 담당자 주문(12판, core/orders.ts) — 판 중간 무전 한 줄. done · miss는 돌려 쓴다 */
   order: {
-    ask: { guard: '가드로 튕겨 내기', airGuard: '공중에서 가드하기', air: '공중에서 두 층 베기', special: '필살로 싹 날리기' },
+    ask: { guard: '가드로 튕겨 내기', airGuard: '공중에서 가드하기', air: '공중에서 두 층 베기', special: '필살로 싹 날리기', quick: '10초 안에 부수기', finish: '마지막 층은 뛰어서 베기' },
     done: ['확인했습니다', '깔끔합니다', '바로 그겁니다'],
     miss: ['네, 그것도 됩니다', '다음에 하면 됩니다'],
+    late: ['다음에 하면 됩니다'],
   },
   training: {
     name: '튜토리얼',

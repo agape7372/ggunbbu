@@ -412,10 +412,11 @@ export interface JuiceEvent {
   sight?: LandmarkId;
 }
 
-/** 담당자 주문 — 가드로 받기 · 공중에서 받기 · 뛰어올라 깨기 · 필살 쓰기 */
-export type OrderId = 'guard' | 'airGuard' | 'air' | 'special';
+/** 담당자 주문 — 가드로 받기 · 공중에서 받기 · 뛰어올라 깨기 · 필살 쓰기 · 시간 안에 부수기 · 마지막 층을 공중에서 베기 */
+export type OrderId = 'guard' | 'airGuard' | 'air' | 'special' | 'quick' | 'finish';
 export interface OrderRun {
-  now: { id: OrderId; left: number; stack: FallingStack } | null;
+  /** until = 이 틱이 되면 끝난다(quick만) */
+  now: { id: OrderId; left: number; stack: FallingStack; until?: number } | null;
   last: OrderId | null;
   /** 완파 수가 이만큼 되면 다음 주문 */
   next: number;

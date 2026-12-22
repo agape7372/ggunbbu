@@ -18,15 +18,18 @@ const NOT_SWING: ReadonlySet<JuiceEvent['kind']> = new Set(['guardBounce', 'guar
 /** 이 틱이 주문을 몇 번 채웠나 — 깔렸다 가드로 나온 것은 받은 게 아니고, 가드 · 필살이 깬 층은 벤 게 아니다 */
 function filled(id: OrderId, fresh: readonly JuiceEvent[], airborne: boolean): number {
   const n = (k: JuiceEvent['kind']): number => fresh.filter((e) => e.kind === k).length;
+  const airCut = airborne && !fresh.some((e) => NOT_SWING.has(e.kind)); // 공중에서 칼로 벤 틱
   switch (id) {
     case 'guard': return n('pinEscape') ? 0 : n('guardBounce') + n('guardAirBounce');
     case 'airGuard': return n('guardAirBounce');
-    case 'air': return airborne && !fresh.some((e) => NOT_SWING.has(e.kind)) ? n('floorCollapse') : 0;
+    case 'air': return airCut ? n('floorCollapse') : 0;
     case 'special': return n('special');
+    case 'quick': return n('stackDestroy');
+    case 'finish': return airCut ? n('stackDestroy') : 0;
   }
 }
 
-/** 한 틱 — before = 틱 시작에 있던 건물. 이벤트 order: n = 0 새 주문 · 1 해냄 · 2 안 하고 깼다 · 3 건물이 사라졌다(깔림 · 구역 바뀜) */
+/** 한 틱 — before = 틱 시작에 있던 건물. 이벤트 order: n = 0 새 주문 · 1 해냄 · 2 안 하고 깼다(시간이 다 됐다) · 3 건물이 사라졌다(깔림 · 구역 바뀜) */
 export function stepOrder(s: GameState, evStart: number, before: FallingStack | null): void {
   const o = s.order;
   if (!o) return;
@@ -42,12 +45,16 @@ export function stepOrder(s: GameState, evStart: number, before: FallingStack | 
     } else if (s.stack !== before) {
       o.now = null;
       s.events.push({ kind: 'order', n: fresh.some((e) => e.kind === 'stackDestroy') ? 2 : 3, order: id });
+    } else if (o.now.until !== undefined && s.tick >= o.now.until) {
+      o.now = null;
+      s.events.push({ kind: 'order', n: 2, order: id });
     }
   }
   const st = s.stack;
   if (s.mode !== 'act1' || !st || st === before || o.now || s.drops < o.next || st.sight || st.floors.length < ORDER.MIN_FLOORS) return;
   const id = pick(s);
   o.now = { id, left: ORDER.NEED[id], stack: st };
+  if (id === 'quick') o.now.until = s.tick + ORDER.QUICK;
   o.last = id;
   o.next = s.drops + ORDER.EVERY;
   s.events.push({ kind: 'order', n: 0, order: id });

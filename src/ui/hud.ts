@@ -206,7 +206,8 @@ export function mountHud(
       const T = SCREENS.order;
       if (n === 0) orderText.textContent = T.ask[id];
       else {
-        const say = n === 1 ? T.done : T.miss;
+        const miss = id === 'quick' ? T.late : T.miss;
+        const say = n === 1 ? T.done : miss;
         orderText.textContent = say[orderSaid++ % say.length] + (n === 1 ? ` +${fmt(ORDER.PTS)}점` : '');
         orderTimer = window.setTimeout(() => { orderEl.hidden = true; }, n === 1 ? 1300 : 1000);
       }
@@ -214,6 +215,11 @@ export function mountHud(
       orderEl.hidden = false;
     },
     sync(s: GameState, op?: HudOp | null, best = 0): void {
+      const until = s.order?.now?.until;
+      if (until !== undefined) { // 시간 주문 — 남은 초를 센다
+        const say = `${SCREENS.order.ask.quick} · ${Math.max(0, Math.ceil((until - s.tick) / 60))}`;
+        if (orderText.textContent !== say) orderText.textContent = say;
+      }
       if (s.score !== lastScore) {
         // 큰 몫(완파 5000 · 콤보가 높은 타격)이 들어오면 숫자가 한 번 튄다(9판). 튀는 중엔 다시 걸지 않는다 — 연타에 떨지 않게
         if (lastScore >= 0 && s.score - lastScore >= SCORE.DESTROY_BONUS && !scoreEl.classList.contains('bump')) scoreEl.classList.add('bump');

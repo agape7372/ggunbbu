@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
 import { stepOrder } from '../src/core/orders';
-import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
+import { EMPTY_INPUT, type GameState, type JuiceEvent, type OrderId } from '../src/core/types';
 import { ORDER } from '../src/config';
 
 const fresh = (seed = 1): GameState => {
@@ -15,7 +15,7 @@ const fresh = (seed = 1): GameState => {
 const orders = (s: GameState): JuiceEvent[] => s.events.filter((e) => e.kind === 'order');
 const building = () => makeStack({ variant: 'building', theme: 'europe', floors: ['weak', 'weak', 'mid'].map((m) => makeFloor(m as 'weak' | 'mid')), y: 300 });
 /** 주문이 걸린 판 — 고르는 해시와 상관없이 id를 정해 둔다 */
-function asked(id: 'guard' | 'air'): GameState {
+function asked(id: OrderId): GameState {
   const s = fresh();
   s.stack = building();
   s.order!.now = { id, left: ORDER.NEED[id], stack: s.stack };
@@ -38,7 +38,7 @@ describe('담당자 주문', () => {
       expect(s.order!.now!.id).not.toBe(last);
       seen.add(s.order!.now!.id);
     }
-    expect([...seen].sort()).toEqual(['air', 'guard']);
+    expect([...seen].sort()).toEqual(['air', 'finish', 'guard', 'quick']);
   });
 
   it('해내면 점수와 게이지, 안 하고 깨면 아무것도 안 준다', () => {
@@ -70,6 +70,46 @@ describe('담당자 주문', () => {
     a.events = [{ kind: 'floorCollapse' }];
     stepOrder(a, 0, a.stack);
     expect(a.order!.now!.left).toBe(ORDER.NEED.air - 1);
+  });
+
+  it('시간 주문은 QUICK틱 안에 부숴야 하고, 지나면 건물이 남아 있어도 끝난다', () => {
+    const start = (): GameState => {
+      for (let seed = 1; ; seed++) {
+        const s = fresh(1);
+        s.rngState = Math.imul(seed, 0x9e3779b9) >>> 0;
+        s.stack = building();
+        stepOrder(s, 0, null);
+        if (s.order!.now!.id === 'quick') { s.events = []; return s; }
+      }
+    };
+    const ok = start();
+    const st = ok.stack;
+    ok.tick += ORDER.QUICK - 1;
+    stepOrder(ok, 0, st);
+    expect(ok.order!.now).not.toBeNull();
+    ok.tick += 1;
+    ok.stack = null;
+    ok.events = [{ kind: 'stackDestroy', n: 3 }]; // 마지막 틱에 부쉈다
+    stepOrder(ok, 0, st);
+    expect(orders(ok).map((e) => e.n)).toEqual([1]);
+
+    const late = start();
+    late.tick += ORDER.QUICK;
+    stepOrder(late, 0, late.stack);
+    expect([orders(late).map((e) => e.n), late.order!.now, late.score]).toEqual([[2], null, 0]);
+  });
+
+  it('마지막 층 주문은 공중에서 벤 완파만 — 땅에서 · 필살로 부수면 안 준다', () => {
+    const end = (y: number, extra: JuiceEvent[] = []): number | undefined => {
+      const s = asked('finish');
+      const st = s.stack;
+      s.player.y = y;
+      s.stack = null;
+      s.events = [...extra, { kind: 'floorCollapse' }, { kind: 'stackDestroy', n: 3 }];
+      stepOrder(s, 0, st);
+      return orders(s)[0].n;
+    };
+    expect([end(40), end(0), end(40, [{ kind: 'wazaHit' }])]).toEqual([1, 2, 2]);
   });
 
   it('order가 null인 판은 아무 주문도 안 나온다', () => {
