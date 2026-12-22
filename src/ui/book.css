@@ -38,6 +38,12 @@
 .bk-nh.is-full b { font: var(--t-sec); }
 .bk-goal .ms-rew { margin-top: 8px; }
 
+/* 묶음으로 가기 — 손가락 높이 40 */
+.bk-idx { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 16px; }
+.bk-idx .tag { min-height: 40px; padding: 0 8px; border-width: 2px; color: var(--ink); }
+.bk-idx small { font: var(--t-small); color: var(--ink2); }
+.bk-set[data-bk-set] { scroll-margin-top: 84px; } /* 머리 띠가 덮는 만큼 */
+
 /* ── 묶음 머리: 이름 · 모은 수 · 다 모으면 「완」 도장 ── */
 .bk-grp,
 .bk-sub { display: flex; align-items: center; gap: 8px; }

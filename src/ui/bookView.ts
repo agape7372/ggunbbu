@@ -19,7 +19,7 @@ import { ACHIEVES } from '../meta/missions';
 import { FX_SLOTS, WEAPON_TIER, filledSlots, type Tier } from '../meta/tier';
 import { escapeHtml } from './html';
 import { ICON } from './icons';
-import { fmt, frameSvg, swordSvg } from './ink';
+import { fmt, frameSvg, swordSvg, reduceMotion } from './ink';
 import { rewardHtml } from './rewardFx';
 import { guestArt, lettersArt, maskedArt, playerArt, restoreLook, sightArt, vaultArt, wazaArt } from './shopArt';
 
@@ -346,6 +346,16 @@ export function goalHtml(have: number, total: number): string {
   </section>`;
 }
 
+/** 묶음으로 바로 가는 줄 — 106칸을 끝까지 내리지 않게. 맨 위로는 아래 「도감」 도장이 돌려보낸다 */
+export function indexHtml(groups: readonly BookGroup[]): string {
+  const heads = [...new Set(groups.map((g) => g.head ?? g.title))];
+  const chips = heads.map((h) => {
+    const cells = groups.filter((g) => (g.head ?? g.title) === h).flatMap((g) => g.entries);
+    return `<button type="button" class="tag" data-bk-go="${escapeHtml(h)}">${escapeHtml(h)} <small>${cells.filter((e) => e.has).length}/${cells.length}</small></button>`;
+  });
+  return `<nav class="bk-idx" aria-label="묶음으로 가기">${chips.join('')}</nav>`;
+}
+
 /** 도감 그리기. 칸을 누르면 onPick(키) — 팝업은 overlay가 bookPopup으로 연다 */
 export function paintBook(
   root: HTMLElement,
@@ -364,8 +374,9 @@ export function paintBook(
   let head = '';
   const body = groups.map((g) => {
     let top: string;
+    const first = (g.head ?? g.title) !== head; // 이 묶음의 첫 칸 묶음 — 위 줄이 여기로 온다
     if (g.head) {
-      top = g.head !== head
+      top = first
         ? headHtml('h3', 'bk-grp', g.head, groups.filter((x) => x.head === g.head).flatMap((x) => x.entries))
         : '';
       top += headHtml('p', 'bk-sub', g.title, g.entries);
@@ -374,7 +385,7 @@ export function paintBook(
     }
     head = g.head ?? g.title;
     const cols = g.id === 'greats' || g.id === 'item' || g.id === 'tools' || g.id === 'vault' || g.id === 'guest' || g.id === 'sight' ? ' c4' : ''; // 무기 열둘 = 4 · 4 · 4, 대검 열아홉 = 4 · 4 · 4 · 4 · 3, 금고 문 넷 = 4, 딸려 온 것 열여섯 = 4 · 4 · 4 · 4
-    return `<section class="bk-set">${top}<div class="bk-grid${cols}">${g.entries.map((e) => cellHtml(e, ctx)).join('')}</div></section>`;
+    return `<section class="bk-set"${first ? ` data-bk-set="${escapeHtml(head)}"` : ''}>${top}<div class="bk-grid${cols}">${g.entries.map((e) => cellHtml(e, ctx)).join('')}</div></section>`;
   }).join('');
   root.innerHTML = `<div class="bk">
     <header class="bk-top meta-band">
@@ -382,7 +393,7 @@ export function paintBook(
       <p class="bk-count meta-side">모은 것 <b>${have}</b>/${total}</p>
     </header>
     ${record ? tabsHtml : ''}
-    <div class="bk-pane" data-pane="col">${goalHtml(have, total)}${body}</div>
+    <div class="bk-pane" data-pane="col">${goalHtml(have, total)}${indexHtml(groups)}${body}</div>
     ${record ? `<div class="bk-pane" data-pane="rec" hidden>${recordHtml(record)}</div>` : ''}
   </div>`;
   root.onclick = (ev) => {
@@ -391,6 +402,11 @@ export function paintBook(
     if (tab) {
       bookTab = tab as BookTab;
       showTab(root);
+      return;
+    }
+    const go = el.closest('[data-bk-go]')?.getAttribute('data-bk-go');
+    if (go) {
+      root.querySelector(`[data-bk-set="${CSS.escape(go)}"]`)?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     const key = el.closest('[data-book]')?.getAttribute('data-book');

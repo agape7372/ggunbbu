@@ -1,7 +1,7 @@
 // 도감 칸 목록 — 묶음 · 가짐 · 번호 · 모은 수 (순수 함수만; 그리기는 화면 검수)
 import { describe, expect, it } from 'vitest';
 import { WEAPON_IDS } from '../src/meta/loadout';
-import { bookCount, bookGroups, goalHtml } from '../src/ui/bookView';
+import { bookCount, bookGroups, goalHtml, indexHtml } from '../src/ui/bookView';
 import { ACHIEVES } from '../src/meta/missions';
 import { TITLES } from '../src/meta/progress';
 
@@ -72,6 +72,15 @@ describe('도감', () => {
         if (next) expect(shown.map(([, g]) => g)).toContain(next.goal);
       }
     }
+  });
+
+  it('묶음 바로 가기는 겹치지 않고, 칸 수를 더하면 도감 전체다', () => {
+    const groups = bookGroups(new Set());
+    const chips = [...indexHtml(groups).matchAll(/data-bk-go="([^"]+)">[^<]+<small>(\d+)\/(\d+)</g)];
+    const names = chips.map((m) => m[1]);
+    expect(new Set(names).size).toBe(names.length);
+    const sum = (i: number): number => chips.reduce((n, m) => n + Number(m[i]), 0);
+    expect({ have: sum(2), total: sum(3) }).toEqual(bookCount(groups));
   });
 
   it('46칸 · 전체 68면 완성 표시가 아니다', () => {
