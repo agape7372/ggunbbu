@@ -49,6 +49,9 @@ export function makeStack(o: StackOpts): FallingStack {
 /** 1막 · 토코톤(구역 작전 포함) — 대미지 · 낙하를 바꾸는 무기 칸(서리 fallMul · 원소 대검 넷)이 먹는 판. 2막 · 지시서 · 튜토리얼 · 버터바는 아니다 */
 export const arcadeRule = (s: GameState): boolean => s.mode === 'act1' || s.mode === 'tokoton';
 
+/** 구역 명물이 끝났고 다음 구역(2막)으로 넘어가기를 기다리는 틈 — 새 건물도 위험물도 안 낸다 */
+export const sightOver = (s: GameState): boolean => s.mode === 'act1' && s.sights !== null && s.sights > s.chapter && !s.stack;
+
 /** 페이즈별 낙하 물리 파라미터 */
 export function stackPhysics(s: GameState): { g: number; vterm: number } {
   if (s.mode === 'bonus') return { g: STACK.BUTTER_G, vterm: STACK.BUTTER_VTERM };

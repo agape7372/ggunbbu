@@ -5,7 +5,7 @@
 import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
-import { arcadeRule, stackPhysics, stepStack, damageStack, floorMidY } from './building';
+import { arcadeRule, sightOver, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
 import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
@@ -729,7 +729,7 @@ export function grantMercyLife(s: GameState): void {
 const sightDue = (s: GameState): boolean => s.mode === 'act1' && s.sights !== null && s.sights <= s.chapter
   && (chapterOf(s.p) > s.chapter || s.score >= ACT1.UNLOCK_SCORE);
 /** 다음 구역으로 가도 되나 — 명물을 깨고(또는 깔려 사라지고) 완파를 볼 틈이 지났다. 명물 없는 판은 늘 된다 */
-const sightDone = (s: GameState): boolean => s.sights === null || (s.sights > s.chapter && !s.stack && s.stackSpawnCd <= 0);
+const sightDone = (s: GameState): boolean => s.sights === null || (sightOver(s) && s.stackSpawnCd <= 0);
 
 // 모드 전환(구역 · 2막 · 버터바 들고 남)은 시간차 필살(s.wazaRun)이 터진 뒤로 미룬다 — 전환이 s.stack을 비워
 // 베어 둔 건물 · 쓴 게이지가 사라졌다. 넷 다 조건에 !s.wazaRun을 둔다(stepAct1 둘 · stepTokoton · stepBonus)
@@ -776,11 +776,12 @@ function trySpawn(s: GameState): void {
     if (holdSpawn(s)) return;
     // 구역 위험물(기와 · 번개)은 건물 사이 첫 틱에 뽑고, 판에 있는 동안은 다음 건물 대기를 안 센다(지시서 busy와 같은 뜻) — ▼ 예고는 위험물이 끝난 뒤
     const due = sightDue(s);
-    if (!due) spawnHazard(s);
+    const over = sightOver(s);
+    if (!due && !over) spawnHazard(s);
     if (liveHazard(s)) return;
     if (s.stackSpawnCd > 0) s.stackSpawnCd -= 1;
     else if (due) spawnSight(s);
-    else spawnAct1Building(s);
+    else if (!over) spawnAct1Building(s);
   }
 }
 

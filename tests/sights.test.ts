@@ -4,11 +4,11 @@ import { advance, makeState } from '../src/core/sim';
 import { destroyStack } from '../src/core/combat';
 import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
-import { ACT1, SIGHT } from '../src/config';
+import { ACT1, SIGHT, WAZA_GAUGE } from '../src/config';
 
 /** 구역 ch의 끝 — 다음 경계를 막 넘은 점수 */
-function atBound(ch: number, sights: number | null = ch): GameState {
-  const s = makeState({ seed: 5 });
+function atBound(ch: number, sights: number | null = ch, seed = 5): GameState {
+  const s = makeState({ seed });
   const bounds = [...ACT1.CHAPTER_BOUNDS, 1];
   s.chapter = ch;
   s.score = Math.ceil(ACT1.UNLOCK_SCORE * bounds[ch]);
@@ -43,6 +43,27 @@ describe('구역 명물', () => {
       expect([s.chapter, s.mode, s.stack, spawnCueCd(s)]).toEqual([ch, 'act1', null, 0]);
       for (let i = 0; i < 5; i++) advance(s, EMPTY_INPUT);
       expect(ch < 3 ? s.chapter : s.mode).toBe(ch < 3 ? ch + 1 : 'act2');
+    }
+  });
+
+  it('명물 뒤 틈엔 덤 건물도 위험물도 안 나온다 — 시간차 필살이 전환을 미뤄도', () => {
+    for (const ch of [1, 3]) for (const waza of ['mukjul', 'dalmuri', 'nakgwan', 'baram'] as const) for (let seed = 1; seed <= 20; seed++) {
+      const s = atBound(ch, ch, seed);
+      s.waza = waza;
+      s.drops = 10; // 위험물이 나올 수 있는 때
+      s.hazDrops = 10;
+      run(s, 5, (e) => e.kind === 'sight');
+      destroyStack(s);
+      s.drops += 1;
+      const at = waza === 'mukjul' ? 5 : 70;
+      let i = 0;
+      for (; i < 400 && s.chapter === ch && s.mode === 'act1'; i++) {
+        if (i === at) s.wazaGauge = WAZA_GAUGE.MAX;
+        advance(s, i === at ? { ...EMPTY_INPUT, special: true } : EMPTY_INPUT);
+        s.events.length = 0;
+        if (s.chapter === ch && s.mode === 'act1') expect([s.stack, s.entities.length]).toEqual([null, 0]);
+      }
+      expect(i).toBeLessThan(400);
     }
   });
 
