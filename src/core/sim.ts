@@ -546,6 +546,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
   if (p.bufAttack > 0) {
     // Z: 최하층에 5대미지 [정본]. 용접한 층은 한 번에 — 처음 보는 층 때문에 목숨을 더 잃지 않게(12판). 실패(고HP층) 시 라이프 추가 손실 [정본]
     clearBuffers(p);
+    const mat = stack.floors[0]?.mat; // 깨지면 floors[0]은 다음 층이다
     const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, stack.floors[0]?.weld ? WELD.HP : PLAYER.PIN_Z_DMG);
     if (p.pinGrace > 0 && !(res === 'collapse' && stack.floors.length === 0)) {
       settleCrush(s, 'crush'); // 유예 중 Z가 마지막 층을 못 깼다 — 늦춘 목숨부터
@@ -553,7 +554,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
     }
     p.pinGrace = 0; // 깼으면 목숨 · 콤보 그대로(깔림 유예)
     if (res === 'collapse') {
-      s.events.push({ kind: 'floorCollapse', mat: stack.floors[0]?.mat, y: 0, ...(stack.floors.length === 0 ? { last: true } : {}) });
+      s.events.push({ kind: 'floorCollapse', mat, y: 0, ...(stack.floors.length === 0 ? { last: true } : {}) });
       addScore(s, SCORE.FLOOR_BONUS); // 층붕괴 점수만, 타격점수/콤보 없음 [설계]
       if (stack.floors.length === 0) destroyStack(s);
       else { stack.vy = STACK.PIN_ESCAPE_V; stack.resting = false; }

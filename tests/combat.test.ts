@@ -394,3 +394,20 @@ describe('사망에도 피격 연출 이벤트가 따라간다', () => {
     expect(s.over).toBeNull();
   });
 });
+
+it('깔린 채 Z로 깬 층의 이벤트는 깬 층의 재질을 싣는다(다음 층이 아니라) — 유리 파편이 이걸 읽는다', () => {
+  for (const [broken, above] of [['weak', 'hard'], ['mid', 'weak']] as const) {
+    const s = makeState({ seed: 1 });
+    s.stackSpawnCd = 999;
+    s.stack = makeStack({ variant: 'building', theme: 'europe', floors: [makeFloor(broken), makeFloor(above)], y: 0 });
+    s.stack.resting = true;
+    s.player.pose = 'pinned';
+    const mats: unknown[] = [];
+    for (let i = 0; i < 6; i++) {
+      s.events.length = 0;
+      advance(s, { ...EMPTY_INPUT, attack: i === 1 });
+      mats.push(...s.events.filter((e) => e.kind === 'floorCollapse').map((e) => e.mat));
+    }
+    expect(mats).toEqual([broken]);
+  }
+});

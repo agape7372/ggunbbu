@@ -496,8 +496,10 @@ function noticeY(s: GameState): number | undefined {
   const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
   if (top <= ceil) return top;
   if (st.y <= 150) return ceil;
-  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어올라 거기 있으면 발밑으로
-  return s.player.y > 90 ? Math.min(st.y, s.player.y) - 70 : st.y - 70;
+  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 화면 위 끝으로
+  const under = st.y - 70;
+  if (under + 20 >= s.player.y + PLAYER.H) return under;
+  return s.player.y > 70 ? s.player.y - 70 : ceil;
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */

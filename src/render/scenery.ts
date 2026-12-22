@@ -110,6 +110,10 @@ function eastasia(c: C, w: number, h: number, far: boolean): void {
   const r = seeded(far ? 31 : 33);
   if (far) { ridge(c, w, h, 190, 300, r); return; }
   ridge(c, w, h, 84, 150, r);
+  eastasiaHouses(c, h);
+}
+
+function eastasiaHouses(c: C, h: number): void {
   // 구층탑 실루엣 — 오른쪽 여백 쪽
   const cx = 322;
   let y = h - 96;
@@ -193,7 +197,8 @@ function lampsOf(theme: SceneTheme): readonly Seat[] {
   if (c) {
     const r = seeded(77);
     c.beginPath();
-    PAINT[theme](c, VIEW.W, 300, false);
+    if (theme === 'eastasia') eastasiaHouses(c, 300); // 산등성이에는 창이 없다
+    else PAINT[theme](c, VIEW.W, 300, false);
     for (let i = 0; i < 260 && seats.length < 26; i++) {
       const x = 6 + Math.floor(r() * 38) * 9;
       const up = 62 + Math.floor(r() * 9) * 11; // 앞의 먹 선 지붕보다 위

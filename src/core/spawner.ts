@@ -6,7 +6,7 @@ import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { boltRateAdd, extraFloors, vaultHpAdd, vaultRateMul } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, SIGHT, TOUR, STAGE, VAULT, VIEW, WELD } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, CAMERA, GIMMICK, GUEST, MAT_HP, SIGHT, TOUR, STAGE, VAULT, VIEW, WELD } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -166,9 +166,10 @@ function pickMat(s: GameState, dist: [number, number, number]): Material {
   return MATS[2];
 }
 
-/** 버터바 스폰 (이벤트 스테이지) — layers 겹 */
+/** 버터바 스폰 (이벤트 스테이지) — layers 겹. 30초 판이라 뛰는 손이 손해 보지 않게 카메라가 갈 수 있는 맨 위(발 − FALL_Y) 바로 밖에서 생긴다 */
 export function spawnButterbar(s: GameState, layers: number): void {
   const floors: Floor[] = [];
   for (let i = 0; i < layers; i++) floors.push(makeFloor('butter'));
-  s.stack = makeStack({ variant: 'butterbar', theme: chapterTheme(s.chapter), floors, y: spawnTopY(s) });
+  const y = spawnTopY(s) - Math.min(CAMERA.FALL_Y, Math.max(0, s.player.y));
+  s.stack = makeStack({ variant: 'butterbar', theme: chapterTheme(s.chapter), floors, y });
 }
