@@ -821,7 +821,7 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     // 오함마는 맞은 자리를 제 발묵으로 누르고, 그라인더는 불티 · 쇳가루로 갈리고, 삽은 흙 덩이 · 곡괭이는 돌 조각이 튄다(weaponFx) — 먹 튐을 겹치지 않는다
     if (e.kind === 'floorCollapse') inkCollapse(x, y, k, e.mat, !isLegend(s.weapon));
     else if (!isLegend(s.weapon)) inkHit(x, y, e.grind ? JUICE_SYS.GRIND : k, pointInk(s.weapon), OWN_SPLASH.has(s.weapon)); // 쥔 채 반복 타격은 작게 갈아 낸다
-    if (e.kind === 'hit' && s.stack?.floors[0]?.vault) shards(x, y, 3, undefined, 0.6, PALETTE.YELLOW_DEEP, 'chip'); // 금고 문 — 놋쇠 부스러기
+    if (e.kind === 'hit' && (s.stack?.floors[0]?.vault || s.stack?.floors[0]?.weld)) shards(x, y, 3, undefined, 0.6, PALETTE.YELLOW_DEEP, 'chip'); // 금고 문 · 용접 자국 — 놋쇠 부스러기
     return;
   }
   if (e.kind === 'gaugeFull') {
@@ -833,6 +833,13 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     if (crates.length >= CRATE_MAX) crates.shift();
     crates.push({ item: e.item ?? 'hat', x, y0: y, y, vy: -200, t: 0, bounced: false, opened: false });
     dust(x, y, (JUICE.supply?.particles ?? 8) >> 1);
+    return;
+  }
+  if (e.kind === 'weld') {
+    const broke = e.n === 2;
+    if (!broke && e.n !== 1) return; // 드러남 — 글자만
+    shards(x, y, broke ? 16 : 8, undefined, broke ? 1.3 : 0.9, PALETTE.YELLOW_DEEP, 'chip'); // 떨어진 용접 자국
+    if (broke) ensoAt(x, y, 14, 80, 0.4, 7);
     return;
   }
   if (e.kind === 'vault') {

@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
@@ -159,6 +159,7 @@ export function createApp(
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   let runLoss: LossWhy | undefined; // 이번 판에 마지막으로 목숨을 잃은 원인 — 결과 비고 줄(사고 경위서)
+  let runLossWeld = false; // 그때 맨 아래가 용접한 층이었나(12판)
   let runLossVault = false; // 그때 깔린 건물에 금고 층이 있었나(9판)
   let runLossLast = false; // 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예 경위서(9판)
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
@@ -447,6 +448,7 @@ export function createApp(
     runHatBreaks = 0;
     runLoss = undefined;
     runLossVault = false;
+    runLossWeld = false;
     runLossLast = false;
     missionQ = [];
     noteHold = 0;
@@ -2022,6 +2024,12 @@ export function createApp(
         save.vaultDry = s.vaultDry;
         if (e.theme) save.vaultDoors |= 1 << ACT1.CHAPTER_THEMES.indexOf(e.theme); // 도감 「금고 문」 — 그 금고 건물의 구역(이벤트가 싣는다)
       }
+      if (e.kind === 'weld' && e.n === 0) {
+        if (save.weldTold < WELD.TELL) {
+          save.weldTold += 1;
+          statTick = true;
+        } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
+      }
       if (e.kind === 'guest' && e.guest) {
         const bit = 1 << GUEST.ORDER.indexOf(e.guest);
         if (!(save.guests & bit)) {
@@ -2034,6 +2042,7 @@ export function createApp(
       if (e.kind === 'lifeLost') {
         runLoss = e.why;
         runLossVault = s.stack?.floors.some((f) => f.vault) === true;
+        runLossWeld = s.stack?.floors[0]?.weld !== undefined;
         const f = s.stack?.floors.length === 1 ? s.stack.floors[0] : null;
         runLossLast = !!f && f.mat !== 'bell' && f.segs[0].hp <= PLAYER.PIN_Z_DMG;
       }
@@ -2103,6 +2112,7 @@ export function createApp(
       seed: s.score + s.tick,
       why: runLoss,
       vault: runLossVault,
+      weld: runLossWeld,
       lastFloor: runLossLast,
     }, lastQuip);
     lastQuip = line;

@@ -225,6 +225,9 @@ export const ITEM_COPY: Record<ItemId, ItemCopy> = {
 };
 
 /** 금고 층 등급(config VAULT.DUST 차례) — 팝업은 「이름 +먼지」 */
+/** 용접한 층(12판)이 맨 아래로 드러날 때 — 평생 세 번만 뜬다 */
+export const WELD_TELL = '용접한 층 · 가드로 깨기';
+
 /** 딸려 온 것(12판) — 도감 이름. 판에서는 처음 찍힐 때만 「도감 · 이름」으로 뜬다 */
 export const GUEST_NAME: Readonly<Record<GuestId, string>> = {
   laundry: '빨랫줄', pots: '창가 화분', sale: '급매 간판', pigeons: '비둘기 셋', closing: '폐업 현수막', cat: '창가 고양이',

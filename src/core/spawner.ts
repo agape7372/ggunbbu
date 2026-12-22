@@ -6,7 +6,7 @@ import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { extraFloors, vaultHpAdd, vaultRateMul } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, STAGE, VAULT, VIEW } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, STAGE, VAULT, VIEW, WELD } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -76,10 +76,21 @@ export function spawnAct1Building(s: GameState): void {
       floors[1 + Math.floor((r / rate) * (floors.length - 1))] = { ...makeFloor('hard'), segs: [{ hp, maxHp: hp }], vault: true };
     }
   }
+  if (hazardOn(s)) weldFloor(s, floors, pc);
   if (arcade && s.mode === 'act1' && s.drops > 0) hangGuest(s, floors, theme);
   const fall = s.gimmick === 'orbit' ? GIMMICK.ORBIT_SPAWN_VY : vary?.fast ? STAGE.FAST_SPAWN_VY : GIMMICK.DEFAULT_SPAWN_VY;
   s.stack = makeStack({ variant: 'building', theme, floors, vy: fall, y: arcade ? spawnTopY(s) : undefined });
   if (vary) s.stack.vary = vary;
+}
+
+/** 용접한 층 — 금고와 같은 꼴(읽기 전용 해시 · 다른 소금). 현관 · 지붕 · 금고 층은 빼고 하나 */
+function weldFloor(s: GameState, floors: Floor[], pc: number): void {
+  const { ch, k } = zoneAt(pc);
+  const h = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x165667b1));
+  if (h.value >= lerp(WELD.RATE[ch], k)) return;
+  const at = floors.map((_, i) => i).filter((i) => i > 0 && i < floors.length - 1 && !floors[i].vault);
+  if (!at.length) return;
+  floors[at[Math.floor(rngNext(h.state).value * at.length)]] = { ...makeFloor('hard'), segs: [{ hp: WELD.HP, maxHp: WELD.HP }], weld: 1 };
 }
 
 /** 딸려 온 것 — 읽기 전용 해시 하나로 나올지 · 무엇인지 · 몇 층인지를 정한다(금고 · 위험물과 다른 소금). 빈 벽이 있는 약재 층에만 */

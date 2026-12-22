@@ -130,13 +130,15 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       // 두 번 깎은 베기 — 제 타격음 밑에 묵직한 한 겹(히트 확인 · 12-18)
       if (e.cut2) return [own ?? 'hitStrong', own === 'hitStrong' ? 'hitBar' : 'hitStrong'];
       // 금고 층(맞고 남은 층 = 맨 아래) — 제 타격음 위에 쇠 울림을 얹는다(9판 히트 확인)
-      if (s.stack?.floors[0]?.vault) return [own ?? 'hitStrong', 'hitBar'];
+      if (s.stack?.floors[0]?.vault || s.stack?.floors[0]?.weld) return [own ?? 'hitStrong', 'hitBar'];
       if (own) return [own];
       if (e.mat && STRONG_MAT.has(e.mat)) return ['hitStrong'];
       return [HIT_VARIANTS[hitRR++ % HIT_VARIANTS.length]];
     }
     case 'supply':
       return ['supply'];
+    case 'weld': // 가드로 받은 쇠판 — 울림, 갈라지면 묵직하게 한 겹 더
+      return e.n === 2 ? ['hitBar', 'hitStrong'] : e.n === 1 ? ['hitBar'] : [];
     case 'vault': // 금고 문 철컥 + 등급만큼 짤랑(통째는 이정표 팡파르)
       return e.n === 2 ? ['craneClunk', 'milestone'] : e.n === 1 ? ['craneClunk', 'coin', 'stamp'] : ['craneClunk', 'coin'];
     case 'hatBreak':

@@ -97,11 +97,11 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     }
   });
 
-  it('원인 규칙은 boss · zero · vault(금고 깔림) · lastFloor(마지막 한 층, 9판) 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
+  it('원인 규칙은 boss · zero · vault(금고 깔림) · weld(용접한 층, 12판) · lastFloor(마지막 한 층, 9판) 뒤, 일반 규칙(hat · tokoton · act2 · deep) 앞이다', () => {
     const ids = QUIP_RULES.map((r) => r.id);
     const first = ids.findIndex((id) => id.startsWith('why:'));
     const last = ids.length - 1 - [...ids].reverse().findIndex((id) => id.startsWith('why:'));
-    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault', 'lastFloor']);
+    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault', 'weld', 'lastFloor']);
     expect(ids.slice(last + 1)).toEqual(['hat', 'tokoton', 'act2', 'deep']);
   });
 

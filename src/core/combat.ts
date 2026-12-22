@@ -12,7 +12,7 @@
 
 import type { FallingStack, GameState, Lane, LossWhy } from './types';
 import { arcadeRule, damageStack } from './building';
-import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, STACK, WEAPON } from '../config';
+import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, STACK, WEAPON, WELD } from '../config';
 import { VIEW } from '../config';
 import { rand } from './rng';
 import { liftOf, reachOf, wazaMul } from './perks';
@@ -182,13 +182,29 @@ function chainDue(s: GameState): boolean {
   return s.chainN % n === 0;
 }
 
+/** 가드가 맨 아래 용접한 층을 받았다 — 크게 깎고, 갈라지면 게이지를 준다 */
+export function guardWeld(s: GameState, stack: FallingStack, dmg: number): void {
+  const f = stack.floors[0];
+  if (!f?.weld) return;
+  f.segs[0].hp -= dmg;
+  const broke = f.segs[0].hp <= 0;
+  s.events.push({ kind: 'weld', n: broke ? 2 : 1, y: stack.y });
+  if (!broke) return;
+  addGauge(s, WELD.GAUGE);
+  dropBottom(s, stack);
+}
+
 /** 전류가 남은 맨 아래층으로 번진다 — 대미지 1. 무너지면 콤보 · 게이지 없이 층 깨기(필살 붕괴와 같은 꼴 · 이벤트 하나) */
 function chainHit(s: GameState, stack: FallingStack): void {
   const f = stack.floors[0];
   if (f.mat === 'bell') return;
   f.segs[0].hp -= 1;
-  if (f.segs[0].hp > 0) return;
-  stack.floors.shift();
+  if (f.segs[0].hp <= 0) dropBottom(s, stack);
+}
+
+/** 베기가 아닌 길로 맨 아래층이 무너졌다(전류 · 용접 가르기) */
+function dropBottom(s: GameState, stack: FallingStack): void {
+  const f = stack.floors.shift()!;
   s.events.push({ kind: 'floorCollapse', lane: s.player.lane, y: stack.y, mat: f.mat, ...(stack.floors.length === 0 ? { last: true } : {}) });
   addScore(s, SCORE.FLOOR_BONUS);
   if (stack.floors.length === 0) destroyStack(s);
@@ -252,8 +268,9 @@ export function tryGuardBounce(
       stack.resting = false;
       s.guardGauge = Math.max(0, s.guardGauge - GUARD_GAUGE.BOUNCE_COST_GROUND);
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
-      guardBounced(s, true); // [정본] 지면 가드 = 콤보 단절(삽 keepCombo는 몫만큼 남는다)
+      guardBounced(s, !stack.floors[0]?.weld); // [정본] 지면 가드 = 콤보 단절(삽 keepCombo는 몫만큼 남는다) · 용접한 층을 받은 가드는 안 끊는다
       s.events.push({ kind: 'guardBounce', y: stack.y });
+      guardWeld(s, stack, WELD.GUARD);
       s.counterAt = s.tick;
       return true;
     }
@@ -270,6 +287,7 @@ export function tryGuardBounce(
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
       guardBounced(s, false); // [정본] 점프 가드 = 콤보 유지
       s.events.push({ kind: 'guardAirBounce', y: stack.y });
+      guardWeld(s, stack, WELD.GUARD_AIR);
       s.counterAt = s.tick;
       return true;
     }

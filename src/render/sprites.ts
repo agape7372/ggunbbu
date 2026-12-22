@@ -8,7 +8,7 @@ import type {
   PlayerPose, FallingStack, BossState, Entity, Theme, Material, GimmickId,
   FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
 } from '../core/types';
-import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, RECORD_LITE, JUICE_SYS } from '../config';
+import { VIEW, PALETTE, PLAYER, ACT2, STACK, BOSS, MASK_DRAW, SLASH_INK, WEAPON_INK, WEAPON_LITE, RECORD_LITE, JUICE_SYS, WELD } from '../config';
 import { PRESS, brushPath } from './ink';
 import { drawAsset, drawAssetHalo, hasAsset } from './assets';
 import { drawHalo, haloFor } from './halo';
@@ -1812,6 +1812,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor.mat, stack.theme, floor.segs[0], key);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
+    if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);
     // 지붕/입구/기믹도 인접한 원래 층의 내구도를 짧은 잉크 눈금으로 보여준다.
     if (key !== floorMaterialKey(floor.mat, stack.theme)) {
@@ -1823,6 +1824,46 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   }
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
+}
+
+/** 용접한 층(12판) — 철판 두 장을 가운데 이음새로 붙였다. 이음새의 용접 자국 하나 = 남은 체력 하나, 떨어진 자리는 벌어진 틈으로 남는다 */
+function drawWeldPlates(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, hp: number): void {
+  const half = h / 2;
+  drawWeldPlate(ctx, x + 5, y + 4, w - 10, half - 6);
+  drawWeldPlate(ctx, x + 5, y + half + 2, w - 10, half - 6);
+  const step = (w - 26) / WELD.HP;
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.fillStyle = PALETTE.YELLOW_DEEP;
+  for (let i = 0; i < hp; i++) { // 가운데 남은 것부터 양 끝이 먼저 떨어진다
+    const k = i % 2 ? (WELD.HP + i) >> 1 : (WELD.HP - 1 - i) >> 1;
+    const cx = x + 13 + step * (k + 0.5);
+    const [bw, by] = [step * 0.44, y + half]; // 녹은 쇠가 굳은 띠 — 한쪽으로 쏠린 물결 셋이 결이다
+    ctx.beginPath();
+    ctx.roundRect(cx - bw, by - 5.5, bw * 2, 11, 5.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    for (const j of [-0.5, 0, 0.5]) {
+      ctx.moveTo(cx + j * bw - 2, by - 5);
+      ctx.quadraticCurveTo(cx + j * bw + 5, by, cx + j * bw - 2, by + 5);
+    }
+    ctx.stroke();
+  }
+}
+
+/** 용접한 철판 한 장 — 깨질 때 이 그림이 조각으로 구워져 날아간다(effects spawnPaintedPiece) */
+export function drawWeldPlate(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = WEAPON_INK.pipe;
+  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = PALETTE.INK;
+  for (const bx of [x + 9, x + w - 9]) {
+    ctx.beginPath();
+    ctx.arc(bx, y + h / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /** 금고 층 — 강재 타일 위에 금고 문 하나(곧은 먹 테 · 강철 면 · 놋쇠 쇠붙이 · 경첩 둘). 맞을수록 문이 경첩 반대쪽으로 벌어진다 */

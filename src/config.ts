@@ -444,6 +444,18 @@ export const VAULT = {
   PITY: 10,            // 통째 없이 9번 열면 10번째는 통째
 } as const;
 
+// ── 용접한 층(12판) [튜닝] ──────────────────────────────────────
+// 가드로 깨는 층. 베면 HP번이지만 가드로 받으면 크게 깎이고 콤보도 안 끊긴다 — 「때릴까 받을까」를 고르는 자리.
+// 아케이드 1막 · CALM 뒤에만. 현관 · 지붕 · 금고 층은 아니다. 확률은 ARCADE_VARY처럼 구역 안 p로 [들머리, 끝]을 잇는다
+export const WELD = {
+  RATE: [[0, 0.12], [0.12, 0.18], [0.14, 0.2], [0.2, 0.28]],
+  HP: 8,               // 이음새의 용접 자국 수 = 남은 체력
+  GUARD: 4,            // 지면 가드 한 번
+  GUARD_AIR: 8,        // 공중 가드는 한 번에
+  GAUGE: 20,           // 가드로 갈랐을 때 필살 게이지
+  TELL: 3,             // 처음 이만큼은 드러날 때 「가드로 받기」를 띄운다(save.weldTold)
+} as const;
+
 // ── 딸려 온 것(12판) [튜닝] ──────────────────────────────────────
 // 아케이드 1막 · 야근 건물의 약재 층(현관 · 지붕 빼고)에 간판 · 손님이 하나 붙어 온다. 판정 · 점수 · 먼지는 그대로고,
 // 그 층이 깨지면 떨어져 나오며 도감 「딸려 온 것」에 찍힌다. 금고처럼 본 난수 줄은 읽기만 한다.
@@ -845,6 +857,7 @@ export const JUICE: Record<string, JuiceSpec> = {
   // ⚠ 히트스톱 0 고정: 게이지 없이 필살을 연타하면 매번 나오는 이벤트라 멈춤이 붙으면 시뮬이 선다(B-10).
   guardDenied:    { hitstop: 0, shake: 1, flash: 0, particles: 0 },
   supply:         { hitstop: 0, shake: 0, flash: 0, particles: 8 },
+  weld:           { hitstop: 0, shake: 0, flash: 0, particles: 0 },  // 가드 · 층 붕괴 이벤트가 같이 나가 그쪽 손맛을 쓴다
   guest:          { hitstop: 0, shake: 0, flash: 0, particles: 0 },  // 떨어져 나오는 그림은 render/guests가 맡는다
   hatBreak:       { hitstop: 3, shake: 5, flash: 0, particles: 10 },
   pinSave:        { hitstop: 3, shake: 5, flash: 0, particles: 10 }, // 굴착 드릴이 깔림을 대신 받음(안전모 깨짐과 같은 무게)

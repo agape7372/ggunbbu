@@ -252,6 +252,8 @@ export interface QuipCtx {
   why?: LossWhy;
   /** 그때 깔린 건물에 금고 층이 있었나 — 깔림 셋(crush · pinTime · pinZ)이면 금고 경위서가 먼저 받는다 */
   vault?: boolean;
+  /** 그때 맨 아래가 용접한 층이었나(12판) */
+  weld?: boolean;
   /** 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예를 경위서로 알려 준다(9판) */
   lastFloor?: boolean;
 }
@@ -306,6 +308,15 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '금고 낀 건물에 깔렸습니다. 가드로 받으세요',
       '금고는 깔리기 전에 깨세요',
       '욕심이 과했습니다. 금고도 가드로 받습니다',
+    ],
+  },
+  {
+    id: 'weld',
+    when: (c) => c.weld === true && (c.why === 'crush' || c.why === 'pinTime' || c.why === 'pinZ'),
+    lines: [
+      '용접한 층입니다. 뛰어서 가드하면 갈라집니다',
+      '용접한 층은 베지 말고 가드로 받으세요',
+      '용접은 칼보다 가드에 약합니다',
     ],
   },
   {

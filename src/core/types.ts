@@ -31,6 +31,8 @@ export interface Floor {
   h: number;
   /** 금고 층(9판) — 강재 그림 위에 금고 문 · HP 강재+VAULT.HP_ADD. 깨지면 sim이 'vault'를 낸다 */
   vault?: true;
+  /** 용접한 층(12판) — 베기로는 오래 걸리고 가드로 받으면 쩍 갈라진다(config WELD). 2 = 맨 아래로 드러나 안내를 냈다 */
+  weld?: 1 | 2;
   /** 딸려 온 것(12판) — 약재 층에 붙어 온 간판 · 손님. 그림과 도감 몫이고 판정 · 점수는 그대로다 */
   guest?: GuestId;
 }
@@ -368,7 +370,7 @@ export type JuiceKind =
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
   | 'wazaSwing' | 'wazaHit' | 'wazaBurst'
-  | 'perkOffer' | 'perkPick' | 'vault' | 'guest';
+  | 'perkOffer' | 'perkPick' | 'vault' | 'guest' | 'weld';
 
 export interface JuiceEvent {
   kind: JuiceKind;

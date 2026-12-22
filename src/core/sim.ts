@@ -6,9 +6,9 @@ import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
 import { stackPhysics, stepStack, damageStack, floorMidY } from './building';
-import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo } from './combat';
+import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, guardWeld } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spawner';
-import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON } from '../config';
+import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
 import { absorbWithHat, onBuildingDown, openVault } from './items';
@@ -207,6 +207,11 @@ export function advance(s: GameState, input: InputFrame): void {
   const razed = (vF || gF) && s.stack !== vSt && s.events.slice(evStart).some((e) => e.kind === 'stackDestroy');
   if (vF && (vF.segs[0].hp <= 0 || razed)) openVault(s, vY, vSt!.theme);
   if (gF && (gF.segs[0].hp <= 0 || razed)) s.events.push({ kind: 'guest', guest: gF.guest, y: gY });
+  const low = s.stack?.floors[0];
+  if (low?.weld === 1) { // 용접한 층이 맨 아래로 드러났다 — 화면이 「가드로 받기」를 띄울 자리
+    low.weld = 2;
+    s.events.push({ kind: 'weld', n: 0, y: s.stack!.y });
+  }
 
   // ── 보급 상자 (완파 수) ── 완파 경로가 여럿(타격·필살·깔림 Z)이라 이벤트로 모아 센다
   if (countsDrops) {
@@ -529,13 +534,14 @@ function stepPinned(s: GameState, input: InputFrame): void {
     p.poseTick = 0;
     p.invulnTicks = PLAYER.PIN_ESCAPE_IFRAMES_LIFT;
     s.events.push({ kind: 'guardBounce', y: 0 }, { kind: 'pinEscape' });
+    guardWeld(s, stack, WELD.GUARD);
     return;
   }
 
   if (p.bufAttack > 0) {
-    // Z: 최하층에 5대미지 [정본]. 실패(고HP층) 시 라이프 추가 손실 [정본]
+    // Z: 최하층에 5대미지 [정본]. 용접한 층은 한 번에 — 처음 보는 층 때문에 목숨을 더 잃지 않게(12판). 실패(고HP층) 시 라이프 추가 손실 [정본]
     clearBuffers(p);
-    const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, PLAYER.PIN_Z_DMG);
+    const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, stack.floors[0]?.weld ? WELD.HP : PLAYER.PIN_Z_DMG);
     if (p.pinGrace > 0 && !(res === 'collapse' && stack.floors.length === 0)) {
       settleCrush(s, 'crush'); // 유예 중 Z가 마지막 층을 못 깼다 — 늦춘 목숨부터
       if (s.over) return;

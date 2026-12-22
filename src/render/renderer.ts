@@ -10,10 +10,10 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, destroyedCaption } from '../content';
+import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, drawVaultSlab, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
@@ -308,6 +308,10 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
     const d = Math.round(f.h * 0.72);
     spawnPaintedPiece((c) => drawVaultSlab(c, 0, 0, d, d, st!.theme), d, d, VIEW.LANE_X[0], bottom - f.h / 2, 230, -560, 7);
   }
+  if (f.weld) { // 용접한 철판 두 장이 위아래로 갈라져 난다
+    const [pw, ph] = [VIEW.LANE_W - 10, f.h / 2 - 6];
+    for (const d of [-1, 1]) spawnPaintedPiece((c) => drawWeldPlate(c, 0, 0, pw, ph), pw, ph, VIEW.LANE_X[0], bottom - f.h / 2 + d * f.h / 4, d * 190, d > 0 ? -380 : -600, d * 3.2);
+  }
   if (!tile) return;
   const kx = tile.width / w;
   const ky = tile.height / f.h;
@@ -422,6 +426,9 @@ function react(s: GameState, e: JuiceEvent): void {
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
   const found = e.kind === 'guest' && e.guest && e.n === 1; // 딸려 온 것 — 도감에 처음 찍힐 때만
   if (found) word = guestFound(e.guest!);
+  const tell = e.kind === 'weld' && e.n === 0; // 용접한 층이 드러났다 — 처음 몇 번만(scenes가 지난 뒤엔 이벤트를 비운다)
+  if (tell) word = WELD_TELL;
+  if (e.kind === 'weld' && e.n === 2) for (const p of popups) if (p.text === WELD_TELL) p.ticks = Math.min(p.ticks, 8); // 갈랐으니 안내는 물러난다
   if (e.kind === 'vault') {
     const g = e.n ?? 0;
     const name = e.pity ? VAULT_PITY : g === 0 && lastVault === 0 ? VAULT_AGAIN : VAULT_NAME[g];
@@ -437,11 +444,11 @@ function react(s: GameState, e: JuiceEvent): void {
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - ((e.kind === 'vault' || found ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
-      ...((e.kind === 'vault' || found) && s.stack ? { follow: s.stack } : {}),
-      ticks: found ? 70 : 40, // 처음 보는 이름이라 조금 더 둔다
-      life: found ? 70 : 40,
-      px: JUICE_SYS.ONOMATO_PX * (supply || found ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
+      y: VIEW.GROUND_Y - ((e.kind === 'vault' || found || tell ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
+      ...((e.kind === 'vault' || found || tell) && s.stack ? { follow: s.stack } : {}),
+      ticks: found || tell ? 70 : 40, // 처음 보는 말이라 조금 더 둔다
+      life: found || tell ? 70 : 40,
+      px: JUICE_SYS.ONOMATO_PX * (supply || found || tell ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
   }
@@ -451,7 +458,8 @@ function react(s: GameState, e: JuiceEvent): void {
  *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다. 그 건물이 살아 있는 동안 그릴 때마다 다시 잰다 */
 function vaultPopY(st: FallingStack | null): number | undefined {
   if (!st?.floors.length) return undefined;
-  return Math.min(st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24, 470);
+  const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
+  return top <= 470 ? top : st.y > 150 ? st.y - 70 : 470; // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판)
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
@@ -1291,7 +1299,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, stack: FallingStack | null): 
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y = VIEW.GROUND_Y - y - 30; }
+    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 - p.y) * 0.3; }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
