@@ -6,7 +6,7 @@ import { enterAct2Phase } from '../src/core/act2';
 import { startStage, stageSeed } from '../src/core/stage';
 import { STAGES } from '../src/core/stages';
 import { EMPTY_INPUT, type GameState, type InputFrame, type LossWhy } from '../src/core/types';
-import { QUIP_LADDER, QUIP_RULES, pickQuip, type QuipCtx } from '../src/content/screens';
+import { GAMEOVER_QUIPS, isBanterRun, QUIP_LADDER, QUIP_RULES, pickQuip, type QuipCtx } from '../src/content/screens';
 import { QUIP_STREAK_FROM } from '../src/config';
 import { humanBot } from './stageBot';
 
@@ -85,6 +85,15 @@ describe('lifeLost 원인(why)', () => {
 describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => {
   const base: QuipCtx = { score: 1000, hatBroke: false, chapter: 0, mode: 'act1', boss: false, streak: 0, seed: 0 };
   const linesOf = (why: LossWhy): readonly string[] | undefined => QUIP_RULES.find((r) => r.id === `why:${why}`)?.lines;
+
+  it('쉬어 가는 판은 조언 대신 만담 — 금고 조언은 그대로', () => {
+    const c: QuipCtx = { ...base, why: 'crush', banter: true };
+    const lines = (id: string): readonly string[] => QUIP_RULES.find((r) => r.id === id)!.lines;
+    expect(GAMEOVER_QUIPS).toContain(pickQuip(c, ''));
+    expect(lines('tokoton')).toContain(pickQuip({ ...c, mode: 'tokoton' }, ''));
+    expect(lines('vault')).toContain(pickQuip({ ...c, vault: true }, ''));
+    expect([1, 29, 30, 31, 32, 33].map(isBanterRun)).toEqual([false, false, false, true, false, true]);
+  });
 
   it('줄이 있는 원인마다 2줄 이상 · 줄 없는 원인은 NO_LINE 셋뿐', () => {
     for (const w of WHYS) {

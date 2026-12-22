@@ -34,6 +34,7 @@ import {
   EVENT_STAGES,
   type EventId,
   hudModeLabel,
+  isBanterRun,
   overtimeClock,
   phaseBanner,
   pickQuip,
@@ -2241,6 +2242,7 @@ export function createApp(
       vault: runLossVault,
       weld: runLossWeld,
       lastFloor: runLossLast,
+      banter: isBanterRun(save.stats.runs),
     }, lastQuip);
     lastQuip = line;
     if (best) deathStreak = 0;

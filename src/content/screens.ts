@@ -301,6 +301,8 @@ export interface QuipCtx {
   weld?: boolean;
   /** 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예를 경위서로 알려 준다(9판) */
   lastFloor?: boolean;
+  /** 조언을 다 본 사람의 쉬어 가는 판 — 원인별 조언을 건너뛰고 만담으로 간다(금고 · 용접 · 마지막 한 층은 그대로) */
+  banter?: boolean;
 }
 
 /** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
@@ -313,6 +315,10 @@ const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   bolt: ['번개는 가드로 못 막습니다. 베세요', '번개를 맞았습니다. 내려오면 베세요'],
   rock: ['돌에 맞았습니다. 가드로 받으세요', '돌은 가드로 받으면 안 다칩니다'], // 1막 기와(7판 나1)도 같은 줄 — 1막엔 더미가 안 쌓인다
 };
+
+/** 이 판수부터 한 판 걸러 만담 — 원인이 늘 붙어서 조언만 나오면 만담이 영영 안 보인다 */
+const BANTER_FROM = 30;
+export const isBanterRun = (runs: number): boolean => runs >= BANTER_FROM && runs % 2 === 1;
 
 export interface QuipRule {
   id: string;
@@ -374,7 +380,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '한 대면 끝날 층이었습니다. 바로 베세요',
     ],
   },
-  ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => c.why === why, lines: lines! })),
+  ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => !c.banter && c.why === why, lines: lines! })),
   {
     id: 'hat',
     when: (c) => c.hatBroke,
