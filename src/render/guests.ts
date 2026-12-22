@@ -392,16 +392,19 @@ const PAINT: Readonly<Record<GuestId, (c: C, m: Mood) => void>> = {
     phonoBox(c);
     for (const k of [0, 0.5]) { // 노래가 샌다
       const u = (m.t / 110 + k) % 1;
-      c.globalAlpha = Math.min(1, (1 - u) * 3, u * 6);
-      note(c, 172 + u * 16, 22 - u * 12 + Math.sin(u * 9) * 3);
+      const size = Math.min(1, (1 - u) * 3, u * 6); // 작게 나와 작아지며 사라진다
+      c.save();
+      c.translate(172 + u * 16, 22 - u * 12 + Math.sin(u * 9) * 3);
+      c.scale(size, size);
+      note(c);
+      c.restore();
     }
-    c.globalAlpha = 1;
   },
   kite: (c, m) => {
     c.save();
     c.translate(MID, 24 - m.lift * 6);
     c.rotate(0.3 + Math.sin(m.t * 0.06) * 0.08);
-    kite(c, 3 + Math.abs(m.lift) * 5, m.t * (1 + Math.max(0, m.lift)));
+    kite(c, 3 + Math.abs(m.lift) * 5, m.t * 1.3);
     c.restore();
   },
   piano: (c, m) => {
@@ -487,12 +490,12 @@ function horn(c: C): void {
   poly(c, [128, 40, 131, 27, 145, 6, 171, 27, 148, 34, 135, 41], GOLD);
   oval(c, 158, 16.5, 5.5, 16.7, CLAY, -0.89);
 }
-function note(c: C, x: number, y: number): void {
+function note(c: C): void {
   c.fillStyle = INK;
   c.beginPath();
-  c.ellipse(x, y, 3.2, 2.4, -0.4, 0, Math.PI * 2);
+  c.ellipse(0, 0, 3.2, 2.4, -0.4, 0, Math.PI * 2);
   c.fill();
-  line(c, x + 2.8, y, x + 2.8, y - 11, x + 7, y - 8);
+  line(c, 2.8, 0, 2.8, -11, 7, -8);
 }
 
 /** 가오리연 — 가운데가 (0, 0), 꼬리는 wave 만큼 물결친다 */
@@ -650,11 +653,11 @@ function stepActor(a: Actor): boolean {
     if (a.y >= VIEW.GROUND_Y - 3) { a.y = VIEW.GROUND_Y - 3; a.down = 1; }
     return true;
   }
-  if (a.kind === 'float') { // 풍선 · 우산 · 연 · 양탄자 — 바람을 타고 천천히 오른다
+  if (a.kind === 'float') { // 풍선 · 우산 · 연 · 양탄자 — 바람을 타고 천천히 오른다. 뛰면 카메라가 285px까지 올라가니 그 위까지 산다
     a.vy = Math.max(-2.6, a.vy - 0.05);
     a.x += a.vx + Math.sin(a.t * 0.06) * 0.7;
     a.y += a.vy;
-    return a.y > -60 && a.x > -60 && a.x < VIEW.W + 60;
+    return a.y > -400 && a.x > -60 && a.x < VIEW.W + 60;
   }
   if (a.kind === 'roll') { // 바퀴 · 수박 — 두어 번 튀고 굴러 나간다(가운데가 (x, y), 반지름 12)
     a.vy += 0.42;

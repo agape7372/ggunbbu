@@ -7,8 +7,8 @@ import { SCENE_WASH, type SceneTheme } from './scenery';
 
 type C = CanvasRenderingContext2D;
 type Paint = (c: C, t: number, dir: number) => void;
-/** 한 칸(틱)에 하나 · 화면을 건너는 데 걸리는 틱 */
-export const PASSERBY = { SLOT: 1500, EDGE: 90 } as const;
+/** 한 칸(틱)에 하나 · 화면 밖 여유(가장 긴 현수막이 98px) */
+export const PASSERBY = { SLOT: 1500, EDGE: 110 } as const;
 
 const FILL = { near: '#E4DED1', far: '#EEE9DE' } as const;
 const TAU = Math.PI * 2;

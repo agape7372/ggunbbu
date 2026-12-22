@@ -9,7 +9,6 @@ type C = CanvasRenderingContext2D;
 export type Weather = 'clear' | 'cloud' | 'wind' | 'rain' | 'fog' | 'snow';
 const W = VIEW.W;
 const TOP = VIEW.FIELD_TOP;
-const G = VIEW.GROUND_Y;
 
 /** 철마다 [날씨, 무게] — 겨울엔 비 대신 눈, 여름엔 비가 잦다 */
 const ODDS: Readonly<Record<'winter' | 'summer' | 'mild', readonly (readonly [Weather, number])[]>> = {
@@ -40,15 +39,15 @@ function pen(c: C, width: number): void {
   c.lineCap = 'round';
 }
 
-function drawRain(c: C, tick: number): void {
+function drawRain(c: C, tick: number, ground: number): void {
   pen(c, 1);
   for (let i = 0; i < 34; i++) { // 줄기마다 따로 긋는다(drawFlakes와 같은 까닭)
     const [x, a] = fall(tick, i, 52 + (i % 5) * 6, -34);
-    const y = TOP + a * (G - TOP);
+    const y = TOP + a * (ground - TOP);
     const len = 13 + (i % 4) * 4;
     c.beginPath();
     c.moveTo(x, y);
-    c.lineTo(x - len * 0.09, Math.min(G, y + len));
+    c.lineTo(x - len * 0.09, Math.min(ground, y + len));
     c.stroke();
   }
   c.beginPath();
@@ -56,10 +55,10 @@ function drawRain(c: C, tick: number): void {
     const [x, a] = fall(tick, i + 40, 34 + i * 3, 0);
     const spread = 2 + a * 5;
     const up = 4 * (1 - a);
-    c.moveTo(x - spread, G - 2 - up);
-    c.lineTo(x - spread * 0.6, G - 2);
-    c.moveTo(x + spread, G - 2 - up);
-    c.lineTo(x + spread * 0.6, G - 2);
+    c.moveTo(x - spread, ground - 2 - up);
+    c.lineTo(x - spread * 0.6, ground - 2);
+    c.moveTo(x + spread, ground - 2 - up);
+    c.lineTo(x + spread * 0.6, ground - 2);
   }
   c.stroke();
 }
@@ -102,11 +101,11 @@ function drawGusts(c: C, tick: number): void {
   c.stroke();
 }
 
-function drawFlakes(c: C, tick: number): void {
+function drawFlakes(c: C, tick: number, ground: number): void {
   for (let i = 0; i < 38; i++) { // 송이마다 따로 칠한다 — 한 경로로 묶으면 화면 전체를 훑어 몇 배 느리다
     const [x, a] = fall(tick, i, 420 + (i % 6) * 60, -26);
     const r = 1.5 + (i % 4) * 0.6;
-    wash(c, SCENE_WASH.flake, () => puff(c, x + Math.sin(a * 13 + i) * 9, TOP + a * (G - TOP), r, r));
+    wash(c, SCENE_WASH.flake, () => puff(c, x + Math.sin(a * 13 + i) * 9, TOP + a * (ground - TOP), r, r));
   }
 }
 
@@ -121,16 +120,16 @@ export function flyable(kind: Weather): boolean {
 }
 
 /** 안개 — 종이색 띠가 원경을 군데군데 지운다(어둡게 하지 않는다). 띠마다 흐르는 빠르기가 다르다 */
-function drawFog(c: C, tick: number, paper: string): void {
+function drawFog(c: C, tick: number, paper: string, ground: number): void {
   wash(c, paper, () => {
-    mistBand(c, tick, G - 232, 0.1, 1.5, 250, 40);
-    mistBand(c, tick + 900, G - 148, -0.16, 1.9, 290, 190);
-    mistBand(c, tick, G - 66, 0.24, 1.6, 230, 90);
+    mistBand(c, tick, ground - 232, 0.1, 1.5, 250, 40);
+    mistBand(c, tick + 900, ground - 148, -0.16, 1.9, 290, 190);
+    mistBand(c, tick, ground - 66, 0.24, 1.6, 230, 90);
   });
 }
 
-/** 배경 바로 위, 땅 · 건물보다 뒤. paper = 그 구역 배경의 종이색 */
-export function drawWeather(c: C, kind: Weather, tick: number, paper: string): void {
+/** 배경 바로 위, 땅 · 건물보다 뒤. paper = 그 구역 배경의 종이색 · ground = 땅선 높이(홈은 더 낮다) */
+export function drawWeather(c: C, kind: Weather, tick: number, paper: string, ground: number = VIEW.GROUND_Y): void {
   if (kind === 'clear') return;
   c.save();
   c.globalCompositeOperation = 'multiply';
@@ -141,26 +140,26 @@ export function drawWeather(c: C, kind: Weather, tick: number, paper: string): v
     wash(c, WASH.cloudFar, () => ceiling(c, tick, TOP + low, 0.18, 50, 2));
   }
   c.globalCompositeOperation = 'source-over';
-  if (kind === 'fog') drawFog(c, tick, paper);
-  else if (kind === 'rain') drawRain(c, tick);
+  if (kind === 'fog') drawFog(c, tick, paper, ground);
+  else if (kind === 'rain') drawRain(c, tick, ground);
   else if (kind === 'wind') drawGusts(c, tick);
-  else if (kind === 'snow') drawFlakes(c, tick);
+  else if (kind === 'snow') drawFlakes(c, tick, ground);
   c.restore();
 }
 
 /** 쌓인 눈 — 땅 금 위에 판이 가는 만큼(3분에 10px) 두꺼워진다. 월드 좌표, 졸라맨 · 건물보다 뒤 */
-export function drawSnowGround(c: C, tick: number): void {
+export function drawSnowGround(c: C, tick: number, ground: number = VIEW.GROUND_Y): void {
   const deep = 4 + 6 * Math.min(1, tick / 10800);
   c.save();
   pen(c, 1.2);
   c.fillStyle = SCENE_WASH.snow;
   c.beginPath();
-  c.moveTo(-20, G);
+  c.moveTo(-20, ground);
   for (let i = 0; i <= 10; i++) {
     const x = -20 + i * 40;
-    c.quadraticCurveTo(x + 20, G - deep * (1.1 + 0.9 * hash(i * 3)), x + 40, G - deep * (0.35 + 0.4 * hash(i * 5)));
+    c.quadraticCurveTo(x + 20, ground - deep * (1.1 + 0.9 * hash(i * 3)), x + 40, ground - deep * (0.35 + 0.4 * hash(i * 5)));
   }
-  c.lineTo(W + 60, G);
+  c.lineTo(W + 60, ground);
   c.fill();
   c.stroke();
   c.restore();

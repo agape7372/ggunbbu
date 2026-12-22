@@ -963,6 +963,7 @@ function syncFieldBg(drawn: boolean, b: BackdropInput, bg: string): void {
 /**
  * 홈(현장 화면) 캔버스 — 플레이가 카메라 0에서 보이는 그대로: 바탕 + 원경 + 땅선.
  * 땅 채움(#DDD8CC)은 필드 클립 밖이라 카메라 0에선 안 보인다. 바탕은 PALETTE.BG 고정.
+ * 하늘엔 그날의 날씨가 걸린다(모션 줄이기면 멈춘 그림).
  */
 export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, down = 0): void {
   syncPageVar('--fr-bg', PALETTE.BG);
@@ -981,6 +982,12 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
     ctx.fillStyle = paper;
     ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, down);
   }
+  const today = new Date();
+  const sky = weatherOf(stageSeed(today.toDateString()), b.chapter, today.getMonth());
+  const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
+  const ground = VIEW.GROUND_Y + down;
+  drawWeather(ctx, sky, tick, paper || PALETTE.BG, ground);
+  if (sky === 'snow') drawSnowGround(ctx, 5400, ground);
 }
 
 function bgColor(s: GameState): string {
