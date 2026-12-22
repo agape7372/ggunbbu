@@ -91,6 +91,12 @@ export function floorSpan(stack: FallingStack, i: number): [number, number] {
   return [bottom, bottom + stack.floors[i].h];
 }
 
+/** 층 가운데 고도(물리 좌표) */
+export function floorMidY(stack: FallingStack, floor: Floor): number {
+  const [bottom, top] = floorSpan(stack, stack.floors.indexOf(floor));
+  return (bottom + top) / 2;
+}
+
 /**
  * 히트박스 [lo, hi]와 겹치는 가장 낮은 층에 dmg.
  * 반환: 'miss' | 'hit' | 'collapse'

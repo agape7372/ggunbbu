@@ -1,4 +1,4 @@
-import { SAVE_KEY } from './config';
+import { GUEST, SAVE_KEY } from './config';
 import { sanitizeLayout, type ButtonLayout } from './input/layout';
 import {
   DEFAULT_LOADOUT, DEFAULT_OWNED_IDS, enforceOwnedLoadout, sanitizeOwned, validateLoadout, type Loadout, SCORE_WEAPON_IDS,
@@ -43,6 +43,7 @@ export interface SaveData {
   bookSeen: number; // 도감을 마지막에 열었을 때 찬 칸 수 — 이보다 많으면 도감 탭에 점(9판). −1 = 아직 안 셈(처음 홈에서 지금 수로)
   scoreSeen: string[]; // 알린 점수 무기(10판) — 결과 카드 · 엔딩 쪽지 · 홈 창(불러올 때 소급으로 들어온 것) 중 한 번
   vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
+  guests: number; // 도감 「딸려 온 것」 — 비트(config GUEST.ORDER 차례, 12판)
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
   dust: number;
@@ -109,6 +110,7 @@ export const DEFAULT_SAVE: SaveData = {
   bookSeen: -1,
   week: { id: -1, best: 0, prev: 0 },
   vaultDoors: 0,
+  guests: 0,
   scoreSeen: [],
   butterBest: {},
   settings: {
@@ -221,6 +223,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     week: loadWeek(data.week),
     bookSeen: typeof data.bookSeen === 'number' && data.bookSeen >= 0 ? num(data.bookSeen, 0) : -1, // num은 음수를 0으로 자른다 — −1(안 셈)은 따로
     vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
+    guests: num(data.guests, DEFAULT_SAVE.guests, 2 ** GUEST.ORDER.length - 1),
     scoreSeen: Array.isArray(data.scoreSeen) ? [...new Set(data.scoreSeen.filter((x): x is string => typeof x === 'string' && (SCORE_WEAPON_IDS as readonly string[]).includes(x)))] : [],
     butterBest: clampButterBest(data.butterBest),
     settings: validateSettings(data.settings),

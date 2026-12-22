@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
@@ -646,6 +646,7 @@ export function createApp(
   function ownedSet(): Set<string> {
     const o = new Set(save.owned);
     ACT1.CHAPTER_THEMES.forEach((t, i) => { if (save.vaultDoors & (1 << i)) o.add(`vault:${t}`); }); // 도감 「금고 문」
+    GUEST.ORDER.forEach((id, i) => { if (save.guests & (1 << i)) o.add(`guest:${id}`); }); // 도감 「딸려 온 것」
     return o;
   }
 
@@ -2020,6 +2021,14 @@ export function createApp(
         runVaultDust += earnDust(VAULT.DUST[e.n ?? 0]);
         save.vaultDry = s.vaultDry;
         if (e.theme) save.vaultDoors |= 1 << ACT1.CHAPTER_THEMES.indexOf(e.theme); // 도감 「금고 문」 — 그 금고 건물의 구역(이벤트가 싣는다)
+      }
+      if (e.kind === 'guest' && e.guest) {
+        const bit = 1 << GUEST.ORDER.indexOf(e.guest);
+        if (!(save.guests & bit)) {
+          save.guests |= bit;
+          statTick = true;
+          e.n = 1; // 렌더가 「도감 · 이름」을 띄운다
+        }
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;
       if (e.kind === 'lifeLost') {

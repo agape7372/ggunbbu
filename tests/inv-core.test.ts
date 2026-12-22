@@ -216,7 +216,7 @@ describe('반례 재현', () => {
 const MATERIALS = ['weak', 'mid', 'hard', 'butter', 'cathedral', 'lobby', 'office', 'penthouse', 'bell'];
 const KINDS: JuiceKind[] = ['hit', 'floorCollapse', 'stackDestroy', 'butterCollapse', 'special', 'hurt', 'guardBounce', 'guardAirBounce', 'bossHit', 'bossDefeat',
   'boltCue', 'boltStrike', 'gaugeFull', 'comboBreak', 'chapterUnlock', 'bonusEnter', 'bonusPerfect', 'phaseClear', 'jump', 'land', 'headBonk', 'guardDenied',
-  'lifeLost', 'slash', 'supply', 'hatBreak', 'hatGet', 'pinEscape', 'pinSave', 'pinReady', 'wazaSwing', 'wazaHit', 'wazaBurst', 'perkOffer', 'perkPick', 'vault'];
+  'lifeLost', 'slash', 'supply', 'hatBreak', 'hatGet', 'pinEscape', 'pinSave', 'pinReady', 'wazaSwing', 'wazaHit', 'wazaBurst', 'perkOffer', 'perkPick', 'vault', 'guest'];
 const PERK_IDS = Object.keys(PERK) as PerkId[];
 // 고를 수 있는 쪽지 조합 — 7개 중 최대 PERK_RUN.MAX개
 const SUBSETS: PerkId[][] = [];

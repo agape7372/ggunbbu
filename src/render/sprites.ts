@@ -4,6 +4,7 @@
 // 원작(대불·달토끼·사무라이) 도상 금지 — 순수 창작 도안.
 
 import type {
+  GuestId,
   PlayerPose, FallingStack, BossState, Entity, Theme, Material, GimmickId,
   FloorSeg, Bolt, Rock, Shot, Rabbit, Cannon, WeaponId, GreatswordId, ScoreWeaponId,
 } from '../core/types';
@@ -14,6 +15,7 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
+import { drawGuest } from './guests';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
@@ -1804,10 +1806,12 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   }
 
   let cumH = 0;
+  let guest: { id: GuestId; top: number } | null = null;
   for (const [index, floor] of stack.floors.entries()) {
     const floorTopY = bottomY - cumH - floor.h;
     const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor.mat, stack.theme, floor.segs[0], key);
+    if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);
     // 지붕/입구/기믹도 인접한 원래 층의 내구도를 짧은 잉크 눈금으로 보여준다.
     if (key !== floorMaterialKey(floor.mat, stack.theme)) {
@@ -1817,6 +1821,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     }
     cumH += floor.h;
   }
+  if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }
 

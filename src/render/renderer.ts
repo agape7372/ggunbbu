@@ -10,7 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, destroyedCaption } from '../content';
+import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
   drawGroundRocks, drawStackShadow, drawVaultSlab, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
@@ -41,6 +41,7 @@ import {
 import { kitOf, moveBody, slashOf } from './moveBody';
 import { wazaBody } from './wazaBody';
 import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } from './executor';
+import { drawGuestActors, releaseGuest, resetGuests, stepGuests } from './guests';
 import { addTrauma, defeatSlow, kickPx, pickHaptic, shakePx, shakeSample, type HapticCounters } from './feel';
 import * as fx from './screenfx';
 
@@ -168,6 +169,7 @@ function resetRunState(): void {
   resetBossFx();
   resetLandmarkFx();
   resetWazaShow();
+  resetGuests();
   shakeT = 0;
   popupSeed = 0;
   trauma = 0;
@@ -408,6 +410,7 @@ function react(s: GameState, e: JuiceEvent): void {
   const hitCombo = e.kind === 'hit' || e.kind === 'bossHit' || e.kind === 'wazaHit' ? e.combo ?? s.combo
     : e.kind === 'floorCollapse' || e.kind === 'butterCollapse' ? e.combo : undefined;
   if (hitCombo !== undefined && hitCombo > 0) markHit(hitCombo, e.y ?? s.player.y + PLAYER.H, pointInk(s.weapon));
+  if (e.kind === 'guest' && e.guest) releaseGuest(e.guest, VIEW.GROUND_Y - (e.y ?? 0));
   if (e.kind === 'comboBreak') markBreak(e.combo ?? 0);
   if (e.kind === 'hatGet') hatFx = { t: 0, n: e.combo ?? s.combo };
   // 글자 팝업 (동시 3개 상한) — 먹 붓글씨, 테 · 노랑 · 그림자 없이(불변 13 · 글자 딱지 없음)
@@ -417,6 +420,8 @@ function react(s: GameState, e: JuiceEvent): void {
   // 상자는 뭘 받았는지가 정보다
   const supply = e.kind === 'supply';
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
+  const found = e.kind === 'guest' && e.guest && e.n === 1; // 딸려 온 것 — 도감에 처음 찍힐 때만
+  if (found) word = guestFound(e.guest!);
   if (e.kind === 'vault') {
     const g = e.n ?? 0;
     const name = e.pity ? VAULT_PITY : g === 0 && lastVault === 0 ? VAULT_AGAIN : VAULT_NAME[g];
@@ -432,11 +437,11 @@ function react(s: GameState, e: JuiceEvent): void {
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - ((e.kind === 'vault' ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
-      ...(e.kind === 'vault' && s.stack ? { follow: s.stack } : {}),
-      ticks: 40,
-      life: 40,
-      px: JUICE_SYS.ONOMATO_PX * (supply ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
+      y: VIEW.GROUND_Y - ((e.kind === 'vault' || found ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
+      ...((e.kind === 'vault' || found) && s.stack ? { follow: s.stack } : {}),
+      ticks: found ? 70 : 40, // 처음 보는 이름이라 조금 더 둔다
+      life: found ? 70 : 40,
+      px: JUICE_SYS.ONOMATO_PX * (supply || found ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
   }
@@ -548,6 +553,7 @@ export function consumeEvents(s: GameState): void {
   watchBoss(s);
   watchCannons(s);
   stepWazaShow(s);
+  stepGuests(s.stack);
   if (prelude) {
     prelude.left -= 1;
     if (prelude.left <= 0) releasePrelude(s);
@@ -701,6 +707,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   }
   drawDebris(ctx, s, g);
   drawBackEffects(ctx); // 층 조각·먼지 구름은 건물과 같은 층 — 졸라맨을 덮지 않게 플레이어보다 먼저
+  drawGuestActors(ctx); // 딸려 온 것 — 층 조각에 묻히지 않게 그 앞
   drawGroundRocks(ctx, s.groundRocks, g);
   for (const e of s.entities) {
     if (e.kind === 'stack') continue;

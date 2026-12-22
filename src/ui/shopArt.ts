@@ -3,9 +3,10 @@
 // drawPlayer는 sprites의 전역 상태(무기·몸 색·칼빛)를 쓰므로, 찍고 나면 restoreLook으로 장착 상태로 되돌린다.
 
 import { COSMETIC_COLORS, PALETTE, PLAYER } from '../config';
-import type { PlayerPose, Theme, WazaId } from '../core/types';
+import type { GuestId, PlayerPose, Theme, WazaId } from '../core/types';
 import type { Loadout, WeaponId } from '../meta/types';
 import { hs, inkBlot } from '../render/ink';
+import { drawGuestFit } from '../render/guests';
 import { drawWazaShot } from '../render/wazaShow';
 import { MASK_DRAW } from '../config';
 import { drawMask, drawPlayer, drawVaultSlab, playerHead, setPlayerCosmetics, setPlayerWeapon } from '../render/sprites';
@@ -182,6 +183,11 @@ export function vaultArt(theme: Theme): string {
     ctx.fillRect(x - 7, y + d - 13, 7, 6);
     drawVaultSlab(ctx, x, y, d, d, theme);
   });
+}
+
+/** 딸려 온 것 — 판에서 층에 붙어 오는 그림 그대로 */
+export function guestArt(id: GuestId): string {
+  return snap(`g|${id}`, ART_H, (ctx) => drawGuestFit(ctx, id, ART_W, ART_H));
 }
 
 /** 필살 그림 — lock(도감 못 가진 칸)이면 건물 · 달 없이 졸라맨 + 먹 연출만 키운 판. 판 화면을 줄인 한 장면: 건물 · 필살 자세 졸라맨(장착한 칼 · 색) · 그 필살의 먹 연출(여섯이 다 다르다). 글자 딱지 없음(11-01) */

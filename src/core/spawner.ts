@@ -1,12 +1,12 @@
 // 1막/토코톤 건물 생성 — 진행도 p 기반 층수·재질 분포, 챕터 테마.
 
-import type { Floor, GameState, Material, StackVary, Theme } from './types';
+import type { Floor, GameState, GuestId, Material, StackVary, Theme } from './types';
 import { makeFloor, makeStack } from './building';
 import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { extraFloors, vaultHpAdd, vaultRateMul } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, MAT_HP, STAGE, VAULT, VIEW } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, STAGE, VAULT, VIEW } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -76,9 +76,22 @@ export function spawnAct1Building(s: GameState): void {
       floors[1 + Math.floor((r / rate) * (floors.length - 1))] = { ...makeFloor('hard'), segs: [{ hp, maxHp: hp }], vault: true };
     }
   }
+  if (arcade && s.mode === 'act1' && s.drops > 0) hangGuest(s, floors, theme);
   const fall = s.gimmick === 'orbit' ? GIMMICK.ORBIT_SPAWN_VY : vary?.fast ? STAGE.FAST_SPAWN_VY : GIMMICK.DEFAULT_SPAWN_VY;
   s.stack = makeStack({ variant: 'building', theme, floors, vy: fall, y: arcade ? spawnTopY(s) : undefined });
   if (vary) s.stack.vary = vary;
+}
+
+/** 딸려 온 것 — 읽기 전용 해시 하나로 나올지 · 무엇인지 · 몇 층인지를 정한다(금고 · 위험물과 다른 소금). 빈 벽이 있는 약재 층에만 */
+function hangGuest(s: GameState, floors: Floor[], theme: Theme): void {
+  const h = rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x27d4eb2f));
+  if (h.value >= GUEST.RATE) return;
+  const at = floors.filter((f, i) => i > 0 && i < floors.length - 1 && f.mat === 'weak' && !f.vault);
+  if (!at.length) return;
+  const table: readonly (readonly [GuestId, number])[] = GUEST.BY[theme];
+  let w = (h.value / GUEST.RATE) * table.reduce((n, [, k]) => n + k, 0);
+  const id = (table.find(([, k]) => (w -= k) < 0) ?? table[0])[0];
+  at[Math.floor(rngNext(h.state).value * at.length)].guest = id;
 }
 
 /** 구역 index와 구역 안 진행 k(0~1) — 변종 · 위험물 표가 [들머리, 끝]을 k로 잇는다 */

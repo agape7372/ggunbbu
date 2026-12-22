@@ -2,7 +2,7 @@
 // 수치/페이즈 id는 config·core가 정본. 여기는 표시용 문자열만.
 // 멸망해가는 지구. 하늘이 건물을 뽑아 던지고, 자격 없는 졸라맨이 벤다.
 
-import type { Act2Phase, GimmickId, ItemId, Theme, WazaId, WeaponId } from '../core/types';
+import type { Act2Phase, GimmickId, GuestId, ItemId, Theme, WazaId, WeaponId } from '../core/types';
 import type { FxSlot, Tier } from '../meta/tier';
 
 /** 주인공. 얼굴 없는 졸라맨. 자격증은 없다. */
@@ -225,6 +225,15 @@ export const ITEM_COPY: Record<ItemId, ItemCopy> = {
 };
 
 /** 금고 층 등급(config VAULT.DUST 차례) — 팝업은 「이름 +먼지」 */
+/** 딸려 온 것(12판) — 도감 이름. 판에서는 처음 찍힐 때만 「도감 · 이름」으로 뜬다 */
+export const GUEST_NAME: Readonly<Record<GuestId, string>> = {
+  laundry: '빨랫줄', pots: '창가 화분', sale: '급매 간판', pigeons: '비둘기 셋', closing: '폐업 현수막', cat: '창가 고양이',
+  lanterns: '꺼진 초롱', fish: '말린 생선', origin: '원조 간판', parrot: '앵무새',
+  chime: '처마 풍경', jars: '장독 셋', myeong: '명당 현판',
+  movein: '입주 현수막', aircon: '실외기', magpie: '까치',
+};
+export const guestFound = (id: GuestId): string => `도감 · ${GUEST_NAME[id]}`;
+
 export const VAULT_NAME = ['빈 금고', '금고', '꽉 찬 금고'] as const; // 빈 금고에도 먼지는 있다
 /** 반복 사다리 — 빈 금고가 잇달면 · 천장이 꽉 찬 금고를 냈으면(gs-detail-pass) */
 export const VAULT_AGAIN = '또 빈 금고';

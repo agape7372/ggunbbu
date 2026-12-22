@@ -31,7 +31,16 @@ export interface Floor {
   h: number;
   /** 금고 층(9판) — 강재 그림 위에 금고 문 · HP 강재+VAULT.HP_ADD. 깨지면 sim이 'vault'를 낸다 */
   vault?: true;
+  /** 딸려 온 것(12판) — 약재 층에 붙어 온 간판 · 손님. 그림과 도감 몫이고 판정 · 점수는 그대로다 */
+  guest?: GuestId;
 }
+
+/** 건물에 딸려 오는 것 — 구역 차례. 저장 비트 차례는 config GUEST.ORDER */
+export type GuestId =
+  | 'laundry' | 'pots' | 'sale' | 'pigeons' | 'closing' | 'cat'
+  | 'lanterns' | 'fish' | 'origin' | 'parrot'
+  | 'chime' | 'jars' | 'myeong'
+  | 'movein' | 'aircon' | 'magpie';
 
 export type StackVariant = 'building' | 'butterbar' | 'cathedral' | 'skyscraper';
 
@@ -359,7 +368,7 @@ export type JuiceKind =
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
   | 'wazaSwing' | 'wazaHit' | 'wazaBurst'
-  | 'perkOffer' | 'perkPick' | 'vault';
+  | 'perkOffer' | 'perkPick' | 'vault' | 'guest';
 
 export interface JuiceEvent {
   kind: JuiceKind;
@@ -390,6 +399,8 @@ export interface JuiceEvent {
   pity?: boolean;
   /** vault: 그 금고 건물의 구역 — 도감 「금고 문」. 깨는 타격이 구역 경계를 넘기면 같은 틱에 구역이 바뀌어 s.chapter로는 못 읽는다(9판 검토) */
   theme?: Theme;
+  /** guest: 층이 깨지며 떨어져 나온 것(y = 그 층 가운데 고도). n = 1이면 도감에 처음 찍혔다(scenes가 채운다) */
+  guest?: GuestId;
 }
 
 /** 목숨을 잃은 원인. crush = 건물에 깔림(진입) · pinTime = 깔린 채 시간 초과 · pinZ = 깔린 채 공격이 단단한 층에 막힘 ·

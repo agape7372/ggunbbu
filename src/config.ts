@@ -11,7 +11,7 @@
 // (행동 불변식 주장 위주). 근거는 CLAUDE.md 불변 규칙 2 — 여기 숫자는 그 사본이다.
 // 체크포인트 산술(30/40/148/168/180/228/230)은 tests/checkpoints.test.ts가 가드한다.
 
-import type { ItemId, PerkId, WeaponId } from './core/types';
+import type { GuestId, ItemId, PerkId, Theme, WeaponId } from './core/types';
 
 export const TICK = 1 / 60;
 export const TPS = 60;
@@ -444,6 +444,25 @@ export const VAULT = {
   PITY: 10,            // 통째 없이 9번 열면 10번째는 통째
 } as const;
 
+// ── 딸려 온 것(12판) [튜닝] ──────────────────────────────────────
+// 아케이드 1막 · 야근 건물의 약재 층(현관 · 지붕 빼고)에 간판 · 손님이 하나 붙어 온다. 판정 · 점수 · 먼지는 그대로고,
+// 그 층이 깨지면 떨어져 나오며 도감 「딸려 온 것」에 찍힌다. 금고처럼 본 난수 줄은 읽기만 한다.
+// BY = 구역마다 [무엇, 무게] — 뒤로 갈수록 드물다. 1구역이 판 시간의 8할이라 여섯, 나머지는 넷 · 셋 · 셋
+export const GUEST = {
+  RATE: 0.3,
+  /** 저장 비트 차례(save.guests) — 새 것은 맨 뒤에만 더한다 */
+  ORDER: [
+    'laundry', 'pots', 'sale', 'pigeons', 'closing', 'cat', 'lanterns', 'fish', 'origin', 'parrot',
+    'chime', 'jars', 'myeong', 'movein', 'aircon', 'magpie',
+  ],
+  BY: {
+    europe: [['laundry', 5], ['pots', 5], ['sale', 4], ['pigeons', 3], ['closing', 2], ['cat', 1]],
+    asia: [['lanterns', 4], ['fish', 4], ['origin', 2], ['parrot', 1]],
+    eastasia: [['jars', 3], ['chime', 3], ['myeong', 1]],
+    modern: [['aircon', 3], ['movein', 2], ['magpie', 1]],
+  },
+} as const satisfies { RATE: number; ORDER: readonly GuestId[]; BY: Record<Theme, readonly (readonly [GuestId, number])[]> };
+
 // ── 현장 조건(11-19) [튜닝] ─────────────────────────────────────
 // 아케이드 구역 경계를 넘는 틱에 쪽지 둘 중 하나를 골라 판 끝까지 단다. 한 판에 MAX번.
 // 왼쪽 = 안전, 오른쪽 = 욕심(얻는 것과 치르는 것이 함께). 점수 배수 · 목숨은 넣지 않는다(SUPPLY 주석과 같은 이유).
@@ -826,6 +845,7 @@ export const JUICE: Record<string, JuiceSpec> = {
   // ⚠ 히트스톱 0 고정: 게이지 없이 필살을 연타하면 매번 나오는 이벤트라 멈춤이 붙으면 시뮬이 선다(B-10).
   guardDenied:    { hitstop: 0, shake: 1, flash: 0, particles: 0 },
   supply:         { hitstop: 0, shake: 0, flash: 0, particles: 8 },
+  guest:          { hitstop: 0, shake: 0, flash: 0, particles: 0 },  // 떨어져 나오는 그림은 render/guests가 맡는다
   hatBreak:       { hitstop: 3, shake: 5, flash: 0, particles: 10 },
   pinSave:        { hitstop: 3, shake: 5, flash: 0, particles: 10 }, // 굴착 드릴이 깔림을 대신 받음(안전모 깨짐과 같은 무게)
   pinReady:       { hitstop: 0, shake: 0, flash: 0, particles: 4 },  // 굴착 드릴 구제가 다시 찼다(가볍게)
