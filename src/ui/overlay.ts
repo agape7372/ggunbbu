@@ -35,6 +35,7 @@ import { goods } from './goodsArt';
 import type { PackView } from './packView';
 import { kitDef, type KitId, type KitPick } from '../meta/kit';
 import type { OpGrade } from '../meta/ops';
+import { tourGrade } from '../meta/tour';
 import { licenseTitle } from '../meta/economy';
 import { dailyDone } from '../meta/missions';
 import { APP_VERSION } from '../version';
@@ -85,6 +86,8 @@ export interface TitleView {
   todayTotal: number;
   /** 회차별 최고 점수 (회차 고르기 단추) */
   butterBest: Readonly<Record<number, number>>;
+  /** 이벤트 「명물 네 채」 가장 빠른 시간(틱) · 0 = 아직 */
+  tourBest: number;
   /** 이벤트 「오늘의 현장」 단추 — 열림 · 밑줄 글(그날 곳 · 완수 · 잠김) */
   todaySite?: { open: boolean; sub: string; next: readonly NextSite[] };
   /** 철거 자격 칭호 — 홈 머리 쪽지 */
@@ -140,12 +143,14 @@ export interface GameOverView {
 export interface OpsEndView {
   /** 작전 이름 */
   name: string;
-  /** 이번 판 도장. 없으면 null(시간 종료) */
+  /** 맨 위 띠 — 구역 작전 · 이벤트 */
+  mode: string;
+  /** 판정 글 — 작전 완료 · 시간 종료 … */
+  title: string;
+  /** 이번 판 도장. 없으면 null */
   grade: OpGrade | null;
-  /** 이번 도장이 이전 최고를 넘었나 */
-  improved: boolean;
-  /** 최고 도장 (이번 판 반영 후) */
-  best: OpGrade | null;
+  /** 맨 아래 한 줄 — 최고 도장 · 최고 기록 */
+  foot: string;
   /** 목표 한 줄 */
   goal: string;
   /** 표 — [이름, 값, 크게?]. 첫 줄이 큰 값 */
@@ -877,8 +882,10 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     $('event-list').innerHTML = EVENT_STAGES.map((e, i) => {
       const t = e.id === 'today' ? titleView?.todaySite : undefined; // 오늘의 현장 — 잠김이면 버터바 회차처럼 옅은 칸
       const open = !t || t.open;
+      const best = e.id === 'tour' ? titleView?.tourBest ?? 0 : 0;
+      const sub = best > 0 ? SCREENS.tour.best(fmtStageTime(best), tourGrade(best) ?? 'B') : t?.sub ?? e.sub;
       return `<button type="button" class="stroke s${i + 1}" style="--i:${i}"${open ? ` data-act="event" data-event="${e.id}"` : ' disabled'}>`
-        + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(t?.sub ?? e.sub)}</span></button>`;
+        + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(sub)}</span></button>`;
     }).join('');
     const next = titleView?.todaySite?.next ?? [];
     $('event-next').hidden = !next.length;
@@ -1370,19 +1377,18 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     },
     showOpsEnd(v: OpsEndView): void {
       enter('opsend', () => {
-        const o = SCREENS.ops;
         const [label, value] = v.rows[0] ?? ['', ''];
         const rest = v.rows.slice(1).map(([k, val]) => cell(escapeHtml(k), escapeHtml(val))).join('');
         paintRp('opsend', {
           goal: v.progress,
-          mode: SCREENS.menu.ops,
+          mode: v.mode,
           stamp: v.grade ?? undefined,
           grade: true,
-          body: verdict(v.grade ? o.doneTitle : o.timeUpTitle)
+          body: verdict(v.title)
             + `<div class="rp-sc">${lb(escapeHtml(label ? `${v.name} · ${label}` : v.name))}<b class="n">${escapeHtml(value)}</b></div>`
             + (rest ? `<dl class="rp-tb">${rest}</dl>` : '')
             + `<p class="rp-ln">목표 · ${escapeHtml(v.goal)}</p>`
-            + `<p class="rp-ln muted">${o.bestStamp} ${v.best ?? o.noStamp}${v.improved ? ` · ${o.stampNew}` : ''}</p>`,
+            + `<p class="rp-ln muted">${escapeHtml(v.foot)}</p>`,
         });
       });
     },
@@ -1500,6 +1506,7 @@ export function titleViewFromSave(save: SaveData, job: JobId, debugOpen = false)
     todayDone: today.done,
     todayTotal: today.total,
     butterBest: save.butterBest,
+    tourBest: save.tourBest,
     rank: licenseTitle(save.license),
     loadout: save.loadout,
     maskArt: save.maskArt,

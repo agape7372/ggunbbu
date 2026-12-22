@@ -8,7 +8,7 @@ import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carr
 import { arcadeRule, sightOver, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
-import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
+import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SIGHT, SPECIAL, STACK, STAGE, TICK, TOKOTON, TOUR, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
 import { absorbWithHat, onBuildingDown, openVault } from './items';
@@ -727,13 +727,14 @@ export function grantMercyLife(s: GameState): void {
 // ── 1막 ─────────────────────────────────────────────────────────
 /** 구역 경계를 넘었는데 그 구역 명물이 아직 안 나왔다 */
 const sightDue = (s: GameState): boolean => s.mode === 'act1' && s.sights !== null && s.sights <= s.chapter
-  && (chapterOf(s.p) > s.chapter || s.score >= ACT1.UNLOCK_SCORE);
+  && (s.gimmick === 'tour' || chapterOf(s.p) > s.chapter || s.score >= ACT1.UNLOCK_SCORE);
 /** 다음 구역으로 가도 되나 — 명물을 깨고(또는 깔려 사라지고) 완파를 볼 틈이 지났다. 명물 없는 판은 늘 된다 */
 const sightDone = (s: GameState): boolean => s.sights === null || (sightOver(s) && s.stackSpawnCd <= 0);
 
 // 모드 전환(구역 · 2막 · 버터바 들고 남)은 시간차 필살(s.wazaRun)이 터진 뒤로 미룬다 — 전환이 s.stack을 비워
 // 베어 둔 건물 · 쓴 게이지가 사라졌다. 넷 다 조건에 !s.wazaRun을 둔다(stepAct1 둘 · stepTokoton · stepBonus)
 function stepAct1(s: GameState): void {
+  if (s.gimmick === 'tour') { stepTour(s); return; }
   s.p = Math.min(1, s.score / (s.gimmick === 'none' ? ACT1.UNLOCK_SCORE : ACT1.OPS_P_SCORE));
 
   // 챕터 전환 → 해금 이벤트 + 구역 사이 현장 조건 쪽지. 버터바는 판에 끼지 않는다 — 홈 「이벤트 스테이지」에서만 고른다
@@ -760,6 +761,13 @@ function stepAct1(s: GameState): void {
 
   stepEntities(s); // 구역 위험물(7판 나1) — 2막 · 지시서와 같은 엔티티
   stepVary(s);
+  trySpawn(s);
+}
+
+/** 이벤트 「명물 네 채」 — 명물을 깨면 이야기 화면 없이 바로 다음 구역. 넷째를 깨면 빈 하늘로 끝을 기다린다 */
+function stepTour(s: GameState): void {
+  if (s.chapter < SIGHT.BY_ZONE.length - 1 && !s.wazaRun && sightDone(s)) s.chapter += 1;
+  s.p = TOUR.P[s.chapter];
   trySpawn(s);
 }
 

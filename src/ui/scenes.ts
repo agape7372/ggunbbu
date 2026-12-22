@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
@@ -39,7 +39,8 @@ import {
   ENDING_FULL_COMBO,
 } from '../content';
 import { introFor } from '../content/story';
-import { STAGE_MODE, setStageText, stageText } from '../content/stages';
+import { STAGE_MODE, fmtStageTime, setStageText, stageText } from '../content/stages';
+import { SIGHT_NAME } from '../content/juice';
 import { STAMP_KEYS, diffUnlocked, hasStamp, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
 import { bossName, endView, newHintMemo, nextHint, nextZone, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
 import { HERO, OPERATIONS, WEAPON_COPY } from '../content/world';
@@ -72,6 +73,7 @@ import {
   applyMissionEvent, ensureDaily, initAchieveProgress, ACHIEVES, DAILY_POOL, claim, defById, claimableCount, kstDateKey,
 } from '../meta/missions';
 import { betterGrade, isOpId, opGrade, opLimitTicks, opValue, type OpId } from '../meta/ops';
+import { TOUR_TICKS, tourGrade } from '../meta/tour';
 import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
@@ -171,6 +173,7 @@ export function createApp(
   let runLossLast = false; // 마지막 한 층(Z 한 번에 깨질 층)에 깔렸나 — 깔림 유예 경위서(9판)
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
+  let tourClear = 0; // 「명물 네 채」 넷째를 깬 틱
   // 작업 지시서 한 판. null = 지시서 판 아님
   let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean; today?: string } | null = null;
   let todayBack = false; // 오늘의 현장에서 나왔다 — 지시서 목록 대신 이벤트 목록으로(toStageList 한 곳에서 돌린다). goTitle 이 지운다
@@ -320,7 +323,13 @@ export function createApp(
         break;
       case 'retry': playSfx('uiOk'); lastRun(); break;
       case 'home': playSfx('uiBack'); goTitle(); break;
-      case 'list': playSfx('uiBlip'); goTitle(false); overlay.showOps(opsOpts()); break;
+      case 'list': {
+        const tour = state?.gimmick === 'tour';
+        playSfx('uiBlip');
+        goTitle(false);
+        if (tour) overlay.showEvents(titleView()); else overlay.showOps(opsOpts());
+        break;
+      }
       case 'next': playSfx('uiBlip'); toStageList(stageEnd?.nextId ?? undefined); break;
       case 'back': playSfx('uiBack'); toStageList(); break;
     }
@@ -1447,7 +1456,24 @@ export function createApp(
     switch (id) {
       case 'butter': overlay.showButterPick(butterTier(homeFactsFromSave(save, debugOpen()))); break;
       case 'today': startTodayRun(); break;
+      case 'tour': startTour(); break;
     }
+  }
+
+  /** 이벤트 「명물 네 채」 — 구역 명물 넷만 차례로. 넷을 다 부순 시간이 기록이다 */
+  function startTour(): void {
+    if (askKit(startTour, false)) return;
+    beacon('op');
+    lastRun = startTour;
+    runLabel = EVENT_STAGES.find((e) => e.id === 'tour')!.name;
+    runExempt = true; // 아케이드 영구 기록은 안 건드린다
+    state = makeState({ seed: debugSeed(0x4a11) });
+    applyRunMeta(state, 'tour');
+    state.sights = 0;
+    tourClear = 0;
+    butterChallenge = false;
+    armCaps('op');
+    goPlay();
   }
 
   function startButterChallenge(round: number): void {
@@ -2030,6 +2056,7 @@ export function createApp(
         save.stats.buildings += 1; // 평생 누적 — 철거 자격 조건 (C4)
         statTick = true;
         if (opRun) opRun.buildings += 1;
+        if (s.gimmick === 'tour' && runBuildings === SIGHT.BY_ZONE.length) tourClear = s.tick;
       }
       if (e.kind === 'special') {
         earnDust(DUST_PER_SPECIAL);
@@ -2057,7 +2084,11 @@ export function createApp(
         statTick = true;
       }
       if (e.kind === 'order' && e.order) hud.order(e.order, e.n ?? 0);
-      if (e.kind === 'sight' && e.n === 0 && e.sight) hud.note(sightNote(e.sight));
+      if (e.kind === 'sight' && e.n === 0 && e.sight) {
+        const tour = s.gimmick === 'tour';
+        hud.note(tour ? SIGHT_NAME[e.sight] : sightNote(e.sight));
+        if (tour) bgm(bgmFor(s)); // 구역마다 제 곡 — 이야기 화면 없이 바로 넘어간다
+      }
       if (e.kind === 'weld' && e.n === 2) {
         save.stats.welds += 1;
         statTick = true;
@@ -2069,7 +2100,7 @@ export function createApp(
         } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
       }
       if (e.kind === 'sight' && e.n === 1 && e.sight) {
-        save.stats.bosses += 1; // 「쓰러뜨린 명물」 — 아케이드 명물도 명물이다
+        if (s.gimmick !== 'tour') save.stats.bosses += 1; // 「쓰러뜨린 명물」 — 아케이드 명물도 명물이다. 1분에 넷인 이벤트는 뺀다
         statTick = true;
         const bit = 1 << SIGHT.BY_ZONE.indexOf(e.sight);
         if (!(save.sights & bit)) {
@@ -2123,6 +2154,7 @@ export function createApp(
   function opHud(s: GameState): HudOp | null {
     if (inTraining && s.training) return { head: SCREENS.training.name, line: `${Math.min(s.training.lesson + 1, LESSONS.length)}/${LESSONS.length}` };
     if (stageRun && s.stage) return stageHudLine({ id: stageRun.id, ticks: s.stage.clearTick || s.tick });
+    if (s.gimmick === 'tour') return { line: SCREENS.tour.hud(Math.floor((tourClear || s.tick) / TPS), runBuildings) };
     if (!opRun) return null;
     const remain = Math.max(0, Math.ceil((opLimitTicks(opRun.id) - s.tick) / 60));
     return { line: SCREENS.ops.hud(opRun.id, remain, opNow(s)) };
@@ -2235,9 +2267,10 @@ export function createApp(
     const seconds = OPERATION[id].metric === 'seconds';
     pendingOps = {
       name: runLabel,
+      mode: SCREENS.menu.ops,
+      title: grade ? SCREENS.ops.doneTitle : SCREENS.ops.timeUpTitle,
       grade,
-      improved,
-      best: best ?? null,
+      foot: `${SCREENS.ops.bestStamp} ${best ?? SCREENS.ops.noStamp}${improved ? ` · ${SCREENS.ops.stampNew}` : ''}`,
       goal: SCREENS.ops.goal(id),
       // 점수엔 시작 진행 주입분이 들어 있어 작전 판에선 뜻이 없다 — 건물·초만
       rows: [
@@ -2252,11 +2285,48 @@ export function createApp(
     return true;
   }
 
+  /** 「명물 네 채」가 끝나는 순간인가 — 넷째 완파를 본 뒤, 한도 시간, 죽음. 맞으면 결과 카드를 예약하고 true */
+  function endTourIfDue(s: GameState): boolean {
+    if (s.gimmick !== 'tour') return false;
+    const dead = s.over === 'gameover';
+    const done = tourClear > 0 && s.stackSpawnCd <= 0;
+    if (!done && !dead && (tourClear > 0 || s.tick < TOUR_TICKS.B)) return false;
+    const m = SCREENS.tour;
+    const grade = tourGrade(tourClear);
+    const fresh = tourClear > 0 && (save.tourBest === 0 || tourClear < save.tourBest);
+    if (fresh) save.tourBest = tourClear;
+    persist();
+    bgm(null);
+    playSfx(grade ? 'stamp' : 'runEnd', { delay: dead ? AUDIO.RUN_END_DELAY : 0 });
+    let title: string = dead ? m.dead : m.timeUp;
+    let progress = m.left(SIGHT.BY_ZONE.length - runBuildings);
+    if (grade) {
+      const next = grade === 'B' ? 'A' : 'S';
+      title = m.done;
+      progress = grade === 'S' ? '' : m.faster(next, ((tourClear - TOUR_TICKS[next]) / TPS).toFixed(1));
+    }
+    pendingOps = {
+      name: runLabel,
+      mode: SCREENS.events.short,
+      title,
+      grade,
+      goal: m.goal,
+      rows: [grade ? [m.time, fmtStageTime(tourClear), true] : [m.broken, m.count(runBuildings), true]],
+      progress,
+      foot: m.foot(save.tourBest > 0 ? fmtStageTime(save.tourBest) : '', fresh),
+    };
+    scene = 'gameover';
+    setChrome('gameover');
+    gameoverDelay = dead ? UI_FLOW.GAMEOVER_CARD_DELAY : 6;
+    overlayTicks = 0;
+    return true;
+  }
+
   function handleTransitions(s: GameState, wasMode: GameState['mode'], wasPhase: GameState['act2Phase']): void {
     const wipe = { wipeTicks: UI_FLOW.WIPE_TICKS };
     if (s.mode === 'training') { if (s.over) finishTraining(true); return; } // 교육판은 엔딩 · 게임오버를 안 탄다
     if (endStageIfDue(s)) return; // 지시서 판은 아케이드 엔딩 · 게임오버 카드 · 부활을 절대 안 탄다
-    if (endOpIfDue(s)) return;
+    if (endOpIfDue(s) || endTourIfDue(s)) return;
     if (wasMode !== 'act2' && s.mode === 'act2' && wasMode !== 'bonus') {
       persist();
       noteKind('act2Enter');
@@ -2291,7 +2361,7 @@ export function createApp(
       persist();
       showOverlay(butterChallengeEnd(s.score), 60 * 3, () => {
         goTitle(false); // 이벤트 스테이지 목록으로 — 다른 이벤트 · 다음 회차를 바로 고르게
-        overlay.showEvents();
+        overlay.showEvents(titleView());
       }, {
         ...wipe,
         stamps: [...(newBest ? [SCREENS.stamps.best] : []), ...(perfect ? [SCREENS.stamps.perfect] : [])],

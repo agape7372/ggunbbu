@@ -340,7 +340,7 @@ export interface LandmarkState {
 }
 
 /** 구역 작전 기믹. none = 아케이드 기본. 수치 테이블 MAT_HP 구조는 유지. */
-export type GimmickId = 'none' | 'glass' | 'ice' | 'night' | 'orbit';
+export type GimmickId = 'none' | 'glass' | 'ice' | 'night' | 'orbit' | 'tour';
 
 /** 장착 필살. 체크포인트 타격 수에 영향을 주면 안 된다. */
 export type WazaId = 'tenchi' | 'ageba' | 'mukjul' | 'dalmuri' | 'nakgwan' | 'baram';

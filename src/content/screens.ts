@@ -1,6 +1,6 @@
 // 타이틀 / 게임오버 / 결과 / 보너스 / 메뉴 — 플레이어가 읽는 화면 카피.
 
-import { OPERATION, QUIP_STREAK_FROM } from '../config';
+import { OPERATION, QUIP_STREAK_FROM, TOUR } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
 import { BOSS_NAME } from './world';
 import type { LossWhy, Mode } from '../core/types';
@@ -134,6 +134,22 @@ export const SCREENS = {
 
   tokoton: {
     name: '야근',
+  },
+
+  /** 이벤트 「명물 네 채」 — 넷을 차례로 부수는 시간 겨루기 */
+  tour: {
+    best: (time: string, grade: string) => `최고 ${time} · 도장 ${grade}`,
+    done: '네 채 철거',
+    timeUp: '시간 종료',
+    dead: '여기까지',
+    time: '걸린 시간',
+    broken: '부순 명물',
+    count: (n: number) => `${n}/4`,
+    hud: (sec: number, n: number) => `${sec}초 · ${n}/4`,
+    goal: `S ${TOUR.S_SEC}초 · A ${TOUR.A_SEC}초 · B ${TOUR.LIMIT_SEC}초`,
+    faster: (grade: string, sec: string) => `${grade} 도장까지 ${sec}초`,
+    left: (n: number) => `B 도장까지 ${n}채`,
+    foot: (time: string, fresh: boolean) => (time ? `최고 기록 ${time}${fresh ? ' · 기록 갱신' : ''}` : '아직 기록 없음'),
   },
 
   /** 특별작전 — 목표 한 줄 · 도장 · 결과 카드 (C3) */
@@ -412,6 +428,7 @@ export function butterChallengeEnd(score: number): readonly string[] {
 /** 이벤트 스테이지 목록 — 위에서부터 그 순서로 보인다. 새 이벤트는 여기 한 줄 + scenes `openEvent`의 들어가는 길 */
 export const EVENT_STAGES = [
   { id: 'butter', name: '버터바 챌린지', sub: '세 회차 · 30초 안에 다 베기' },
+  { id: 'tour', name: '명물 네 채', sub: '종탑부터 타워크레인까지 · 빠를수록 좋다' },
   { id: 'today', name: '오늘의 현장', sub: '날마다 바뀌는 한 판' },
 ] as const;
 export type EventId = (typeof EVENT_STAGES)[number]['id'];

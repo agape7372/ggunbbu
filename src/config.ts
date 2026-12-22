@@ -556,6 +556,17 @@ export const SIGHT = {
   SAVOR: 80,
 } as const;
 
+/** 이벤트 「명물 네 채」 — 구역 명물 넷만 차례로 떨어진다. 낙하 진행도 p는 점수 대신 구역마다 고정 */
+export const TOUR = {
+  P: [0.1, 0.18, 0.26, 0.34],
+  /** 아케이드 명물보다 더 높은 층 수 */
+  TALLER: 8,
+  LIMIT_SEC: 120,
+  /** 도장 — 봇 30판씩: 늦지 않는 봇 33초 · 사용자 대역 35~42~52초 · 느린 손은 세 채까지 */
+  S_SEC: 36,
+  A_SEC: 50,
+} as const;
+
 export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */
