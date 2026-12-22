@@ -562,6 +562,63 @@ const RELEASE: Readonly<Record<GuestId, (x: number, y: number) => void>> = {
   },
 };
 
+// 층 그림에서 나온 물건은 그림의 색(벽 톤)을 따른다
+const TONE = { dark: '#8b7f73', light: '#d8ccbe' } as const;
+function chair(c: C, x: number, dir: number): void {
+  line(c, x - dir * 7, 40, x - dir * 5, 54, x + dir * 5, 54, x + dir * 5, 67);
+  line(c, x - dir * 5, 54, x - dir * 7, 67);
+}
+function table(c: C, x: number): void {
+  poly(c, [x - 11, 51, x + 11, 51, x + 11, 54, x - 11, 54], WOOD);
+  line(c, x, 54, x, 65, x - 6, 67);
+  line(c, x, 65, x + 6, 67);
+}
+function tossJars(x: number, y: number, at: readonly number[], floor: number): void {
+  at.forEach((jx, i) => toss(x, y, [jx - 13, floor - 26, 26, 28], (i - 1) * 230 + 20, -440 - (i % 2) * 90, (i - 1) * 5 + 2, (c) => jar(c, jx, floor, 10, 20, 0)));
+}
+/** 차양 · 휘장이 떨어져 나와 내려앉는다 — 세로 줄 n칸 */
+function dropAwning(x: number, y: number, w: number, h: number, n: number, vx: number, tones: readonly [string, string]): void {
+  addCloth(x, y, vx, (c, l) => {
+    for (let k = 0; k < n; k++) {
+      const a = -w / 2 + (k * w) / n;
+      const b = a + w / n;
+      poly(c, [a, -h / 2, b, -h / 2, b + l * 8, h / 2, a + l * 8, h / 2], tones[k % 2]);
+    }
+  });
+}
+
+/** 층 그림 갈래에 그려진 물건 — 그 층이 깨질 때 제 모습으로 튀어나온다(floorLooks LOOKS의 차례 = # 뒤 번호) */
+const PROPS: Readonly<Record<string, (x: number, y: number) => void>> = {
+  'europe:roof#1': (x, y) => toss(x, y, [117, 24, 36, 36], 190, -560, 7, (c) => { // 시계
+    oval(c, 135, 42, 16, 16, GREY);
+    oval(c, 135, 42, 12.5, 12.5, PAPER);
+    line(c, 140, 46, 135, 42, 133, 34);
+  }),
+  'europe:entrance#1': (x, y) => dropAwning(x + MID, y + 20, 110, 18, 10, 2.4, [TONE.light, TONE.dark]),
+  'europe:entrance#5': (x, y) => [58, 212].forEach((tx, i) => {
+    const d = i ? 1 : -1;
+    toss(x, y, [tx - 13, 49, 26, 20], d * 150, -520, d * 4, (c) => table(c, tx));
+    toss(x, y, [tx + d * 17 - 10, 38, 20, 31], d * 260, -430, d * 7, (c) => chair(c, tx + d * 17, -d));
+  }),
+  'asia:roof#2': (x, y) => { dropAwning(x + MID, y + 20, 130, 14, 3, -2.4, [TONE.light, TONE.light]); tossJars(x, y, [88, 135, 182], 48); },
+  'asia:entrance#2': (x, y) => tossJars(x, y, [43, 135, 227], 51),
+  'asia:entrance#3': (x, y) => [89, 181].forEach((lx, i) => toss(x, y, [lx - 11, 11, 22, 26], i ? 210 : -210, -500, i ? 5 : -5, (c) => poly(c, [lx - 3, 14, lx + 3, 14, lx + 8, 23, lx, 34, lx - 8, 23], TONE.light))),
+  'eastasia:entrance#1': (x, y) => dropAwning(x + MID, y + 26, 82, 22, 5, -2.2, [TONE.dark, TONE.dark]),
+  'eastasia:entrance#3': (x, y) => [52, 218].forEach((lx, i) => toss(x, y, [lx - 12, 9, 24, 34], i ? 220 : -220, -500, i ? 5 : -5, (c) => lantern(c, lx, 25, TONE.light))),
+  'modern:roof#1': (x, y) => toss(x - 70, y - 22, [118, 19, 40, 47], -200, -540, -6, dish),
+  'modern:roof#2': (x, y) => toss(x, y, [58, 5, 154, 30], 120, -520, 3, (c) => { // 광고판
+    poly(c, [59, 6, 211, 6, 211, 33, 59, 33], GREY);
+    poly(c, [64, 10, 206, 10, 206, 29, 64, 29], PAPER);
+  }),
+  'modern:entrance#3': (x, y) => toss(x, y, [66, 23, 90, 9], 230, -540, 8, (c) => { // 높이 막대
+    poly(c, [68, 25, 154, 25, 154, 30, 68, 30], PAPER);
+    for (let k = 0; k < 7; k++) line(c, 72 + k * 12, 30, 77 + k * 12, 25);
+  }),
+};
+export function releaseProps(look: string, midY: number): void {
+  PROPS[look]?.(VIEW.LANE_X[0] - MID, midY - VIEW.FLOOR_H / 2);
+}
+
 /** 층이 깨졌다 — midY = 층 가운데 화면 y */
 export function releaseGuest(id: GuestId, midY: number): void {
   if (typeof document === 'undefined') return;

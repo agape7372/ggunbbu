@@ -15,7 +15,7 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookTile } from './floorLooks';
+import { lookIndex, lookTile, wasRoof } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSight } from './sightArt';
 import { entityAssetKey, playerSheetFrame } from './frames';
@@ -345,12 +345,25 @@ function drawTileInstance(
   drawCrackOverlay(ctx, x, y, w, h, seg.hp, seg.maxHp);
 }
 
+/** 이 층에 붙일 그림 이름. 지붕이던 층은 하나만 남아도 지붕이다(끝에 벽으로 바뀌며 튀지 않게) */
+function imageKeyOf(mat: Material, theme: Theme, index: number, count: number, gimmick: GimmickId, floor?: Floor): string {
+  if (count === 1 && floor && wasRoof(floor)) return floorImageKey(mat, theme, 1, 2, gimmick);
+  return floorImageKey(mat, theme, index, count, gimmick);
+}
+
+/** 이 층이 입은 갈래 이름 — 「europe:roof#1」 */
+export function floorLook(st: FallingStack, i: number, gimmick: GimmickId): string {
+  const f = st.floors[i];
+  const key = imageKeyOf(f.mat, st.theme, i, st.floors.length, gimmick, f);
+  return `${key}#${lookIndex(key, f)}`;
+}
+
 /** 층 그림 캔버스(PNG 조각 → 프로시저럴 폴백). 부서진 층의 조각이 그 층 무늬를 그대로 들고 날아가게 한다. */
 export function floorTile(mat: Material, theme: Theme, index: number, count: number,
   gimmick: GimmickId = 'none', floor?: Floor): HTMLCanvasElement | undefined {
   initSprites();
   const materialKey = floorMaterialKey(mat, theme);
-  return sheetLook(floorImageKey(mat, theme, index, count, gimmick), floor) ?? floorSheetTile(materialKey)
+  return sheetLook(imageKeyOf(mat, theme, index, count, gimmick, floor), floor) ?? floorSheetTile(materialKey)
     ?? tileCache!.get(materialKey);
 }
 
@@ -1832,7 +1845,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
   let guest: { id: GuestId; top: number } | null = null;
   for (const [index, floor] of stack.floors.entries()) {
     const floorTopY = bottomY - cumH - floor.h;
-    const key = floorImageKey(floor.mat, stack.theme, index, stack.floors.length, gimmick);
+    const key = imageKeyOf(floor.mat, stack.theme, index, stack.floors.length, gimmick, floor);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor, stack.theme, key);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);

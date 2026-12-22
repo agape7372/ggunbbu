@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFloor, makeStack } from '../src/core/building';
 import { FLOOR_ROWS } from '../src/render/floorSheets';
 import { dressStack, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
+import { floorLook } from '../src/render/sprites';
 
 const stackOf = (n: number) => makeStack({ variant: 'building', theme: 'europe', floors: Array.from({ length: n }, () => makeFloor('weak')) });
 
@@ -44,6 +45,18 @@ describe('층 그림 갈래', () => {
       return [lookIndex('europe:entrance', st.floors[0]), lookIndex('europe:roof', st.floors[2])];
     };
     expect(face()).toEqual(face());
+  });
+
+  it('지붕층은 하나만 남아도 지붕이고, 처음부터 1층짜리는 벽이다', () => {
+    const st = stackOf(3);
+    dressStack(st, 7919);
+    const roof = floorLook(st, 2, 'none');
+    expect(roof).toMatch(/^europe:roof#/);
+    st.floors.splice(0, 2);
+    expect(floorLook(st, 0, 'none')).toBe(roof);
+    const one = stackOf(1);
+    dressStack(one, 7919);
+    expect(floorLook(one, 0, 'none')).toMatch(/^europe:weak#/);
   });
 
   it('갈래가 골고루 나온다 · 딸려 온 것이 붙은 층과 안 입힌 층은 시트 그림 그대로', () => {

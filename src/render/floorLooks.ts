@@ -554,6 +554,11 @@ const LOOKS: Record<string, readonly Paint[]> = {
 // ── 고르기 · 굽기 ────────────────────────────────────────────────
 
 const looks = new WeakMap<Floor, number>();
+/** 처음부터 맨 아래 · 맨 위였던 층(2층 이상 건물) */
+const feet = new WeakSet<Floor>();
+const tops = new WeakSet<Floor>();
+export const wasFoot = (f: Floor): boolean => feet.has(f);
+export const wasRoof = (f: Floor): boolean => tops.has(f);
 const baked = new Map<string, HTMLCanvasElement>();
 
 /** 앞 건물의 현관 · 지붕 갈래 */
@@ -573,9 +578,13 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook): 
   const door = pickLook(`${stack.theme}:entrance`, r.value, last?.door);
   r = rngNext(r.state);
   const roof = pickLook(`${stack.theme}:roof`, r.value, last?.roof);
-  // 1층짜리와 버터바는 현관도 지붕도 안 보인다 — 「앞 건물」로 안 친다
-  if (last && stack.variant === 'building' && stack.floors.length > 1) Object.assign(last, { door, roof });
   const top = stack.floors[stack.floors.length - 1];
+  // 1층짜리와 버터바는 현관도 지붕도 안 보인다 — 「앞 건물」로 안 친다
+  if (stack.variant === 'building' && stack.floors.length > 1) {
+    feet.add(stack.floors[0]);
+    tops.add(top);
+    if (last) Object.assign(last, { door, roof });
+  }
   for (const f of stack.floors) {
     r = rngNext(r.state);
     looks.set(f, door * 64 + (f === top ? roof : Math.floor(r.value * 64)));

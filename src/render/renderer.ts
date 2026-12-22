@@ -13,7 +13,7 @@ import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
@@ -31,7 +31,7 @@ import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
-import { dressStack, type LastLook } from './floorLooks';
+import { dressStack, wasFoot, wasRoof, type LastLook } from './floorLooks';
 import { flipFoot, flipHold, flipPlay, flipReady, flipVary } from './flipFx';
 
 /** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
@@ -43,7 +43,7 @@ import {
 import { kitOf, moveBody, noteRecoil, slashOf } from './moveBody';
 import { wazaBody } from './wazaBody';
 import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } from './executor';
-import { drawGuestActors, releaseGuest, resetGuests, stepGuests } from './guests';
+import { drawGuestActors, releaseGuest, releaseProps, resetGuests, stepGuests } from './guests';
 import { addTrauma, defeatSlow, kickPx, pickHaptic, shakePx, shakeSample, type HapticCounters } from './feel';
 import * as fx from './screenfx';
 
@@ -313,6 +313,7 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
   const w = st.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const bottom = VIEW.GROUND_Y - (e.y ?? st.y);
   spawnFloorShatter(tile, VIEW.LANE_X[0] - w / 2, bottom - f.h, w, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
+  if (wasFoot(f) || wasRoof(f)) releaseProps(floorLook(st, i, s.gimmick), bottom - f.h / 2); // 현관 물건은 처음 현관에서 한 번만
   if (f.vault) { // 금고 문짝 — 층 그림에 없어 그냥 사라졌다. 경첩(왼쪽)에서 떨어져 오른쪽 위로 돌며 난다(9판)
     const d = Math.round(f.h * 0.72);
     spawnPaintedPiece((c) => drawVaultSlab(c, 0, 0, d, d, st!.theme), d, d, VIEW.LANE_X[0], bottom - f.h / 2, 230, -560, 7);
