@@ -2132,7 +2132,7 @@ export function createApp(
         save.stats.specials += 1;
         statTick = true;
       }
-      if (e.kind === 'guardBounce' || e.kind === 'guardAirBounce') {
+      if ((e.kind === 'guardBounce' || e.kind === 'guardAirBounce') && s.gimmick !== 'weld') { // 가드로만 하는 이벤트는 1분에 수십 번이라 뺀다
         save.stats.guards += 1;
         statTick = true;
       }
@@ -2170,7 +2170,9 @@ export function createApp(
         }
       }
       if (e.kind === 'weld' && e.n === 0) {
-        if (save.weldTold < WELD.TELL) {
+        if (s.gimmick === 'weld') { // 아케이드 안내 횟수는 안 쓴다 — 첫 층을 가를 때까지만
+          if (weldCut > 0) e.n = -1;
+        } else if (save.weldTold < WELD.TELL) {
           save.weldTold += 1;
           statTick = true;
         } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
