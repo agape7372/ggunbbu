@@ -6,7 +6,7 @@ import { makeFloor, makeStack } from './building';
 import { registerHit, hurtPlayer, addScore, addGauge, addCombo, hitGauge } from './combat';
 import { guardActive, makePlayer } from './player';
 import { ACT2, LANDMARK, PLAYER, SCORE, STACK, TICK, VIEW } from '../config';
-import { guardMax, liftOf } from './perks';
+import { boltGauge, guardMax, liftOf } from './perks';
 import { initBoss, stepBoss, tryHitBoss } from './boss';
 import { tryHitLandmark } from './landmark';
 
@@ -244,6 +244,7 @@ export function tryHitAct2Targets(s: GameState): boolean {
     if (e.kind === 'bolt' && e.lane === p.lane && e.cueTicks <= 0 && e.y >= lo && e.y <= hi) {
       s.entities.splice(i, 1);
       registerHit(s, { scoreBonus: SCORE.BOLT_BONUS });
+      addGauge(s, boltGauge(s));
       s.events.push({ kind: 'hit', lane: p.lane, y: e.y, combo: s.combo });
       return true;
     }

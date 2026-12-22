@@ -5,7 +5,7 @@ import { makeFloor, makeStack } from './building';
 import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
-import { extraFloors, vaultHpAdd, vaultRateMul } from './perks';
+import { boltRateAdd, extraFloors, vaultHpAdd, vaultRateMul } from './perks';
 import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, STAGE, VAULT, VIEW, WELD } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
@@ -132,7 +132,7 @@ export function spawnHazard(s: GameState): void {
       s.entities.push({ kind: 'rock', lane: 0, y: VIEW.H + i * STAGE.ROCK_SPACING, vy: 0, hp: ACT2.ROCK_HP, fall: STAGE.ROCK_FALL[1] });
     }
     s.events.push({ kind: 'boltCue', lane: 0 });
-  } else if (r < rock + lerp(ARCADE_HAZARD.RATE[ch].bolt, k)) {
+  } else if (r < rock + lerp(ARCADE_HAZARD.RATE[ch].bolt, k) + boltRateAdd(s)) {
     const n = k >= ARCADE_HAZARD.BOLT2_FROM ? 2 : 1;
     for (let i = 0; i < n; i++) spawnBolt(s, 0, i * STAGE.BOLT_STAGGER);
   }

@@ -7,7 +7,8 @@ import { destroyStack, hitGauge } from '../src/core/combat';
 import { spawnTopY } from '../src/core/camera';
 import { dustMul, guardMax, liftOf, reachOf } from '../src/core/perks';
 import { advance, enterBonus, makeState } from '../src/core/sim';
-import { rollVary, spawnAct1Building } from '../src/core/spawner';
+import { tryHitAct2Targets } from '../src/core/act2';
+import { rollVary, spawnAct1Building, spawnHazard } from '../src/core/spawner';
 import { EMPTY_INPUT, type GameState, type InputFrame, type PerkId, type StackVary } from '../src/core/types';
 import { rngSkip } from '../src/core/rng';
 
@@ -397,6 +398,77 @@ describe('현장 조건 — 효과', () => {
     expect(t.stack!.floors.length).toBe(n + 1);
     expect(dustMul(t)).toBe(1.5);
     expect(dustMul(s)).toBe(1);
+  });
+
+  /** 단단한 층 셋짜리 건물 밑에서 한 번 벤다 — 맨 아래층이 잃은 HP */
+  function cutOnce(id: PerkId | null, set: (s: GameState) => void = () => {}): number {
+    const s = arcade(5);
+    if (id) take(s, id);
+    s.stack = makeStack({ variant: 'building', theme: 'asia', floors: [makeFloor('hard'), makeFloor('hard'), makeFloor('hard')], y: 50, vy: 0 });
+    s.stack.floors[0].segs[0].hp = 9;
+    s.hitAt = s.tick;
+    set(s);
+    for (let t = 0; t < 30 && s.stack!.floors[0].segs[0].hp === 9; t++) advance(s, t === 0 ? ATTACK : EMPTY_INPUT);
+    return 9 - s.stack!.floors[0].segs[0].hp;
+  }
+
+  it('숨 고르기 — REST틱 쉬고 벤 첫 대만 3, 이어 베면 1', () => {
+    const rested = (s: GameState) => { s.hitAt = s.tick - PERK_RUN.REST - 30; };
+    expect(cutOnce('breath')).toBe(1);
+    expect(cutOnce('breath', rested)).toBe(3);
+    expect(cutOnce(null, rested)).toBe(1);
+  });
+
+  it('외줄 작업 — 공중에서 벤 것만 2, 땅 띄우기는 -12 · 공중 띄우기는 그대로', () => {
+    const air = (s: GameState) => { s.player.y = 40; s.player.vy = 0; s.player.pose = 'jump'; s.stack!.y = 90; };
+    expect(cutOnce('rope')).toBe(1);
+    expect(cutOnce('rope', air)).toBe(2);
+    expect(cutOnce(null, air)).toBe(1);
+    const s = makeState();
+    const base = liftOf(s);
+    take(s, 'rope');
+    expect(liftOf(s)).toBe(base - 12);
+    s.player.y = 40;
+    expect(liftOf(s)).toBe(base);
+  });
+
+  it('받아치기 — 가드로 받으면 맨 아래층이 2 깎이고, 없으면 그대로', () => {
+    const guarded = (id: PerkId | null) => {
+      const s = arcade(5);
+      if (id) take(s, id);
+      s.stack = makeStack({ variant: 'building', theme: 'asia', floors: [makeFloor('hard'), makeFloor('hard')], y: 60, vy: -200 });
+      s.stack.floors[0].segs[0].hp = 9;
+      for (let t = 0; t < 60 && s.stack!.vy <= 0; t++) advance(s, { ...EMPTY_INPUT, guard: true });
+      expect(s.stack!.vy).toBeGreaterThan(0); // 정말 튕겼다
+      return 9 - s.stack!.floors[0].segs[0].hp;
+    };
+    expect(guarded('counter')).toBe(2);
+    expect(guarded(null)).toBe(0);
+  });
+
+  it('피뢰침 — 1구역에도 번개가 오고, 베면 필살 게이지가 30 더 찬다', () => {
+    const bolts = (id: PerkId | null) => {
+      let n = 0;
+      for (let i = 0; i < 300; i++) {
+        const s = arcade(i + 1);
+        if (id) take(s, id);
+        s.p = 0.1;
+        s.drops = ARCADE_VARY.CALM + 5;
+        spawnHazard(s);
+        n += s.entities.filter((e) => e.kind === 'bolt').length;
+      }
+      return n;
+    };
+    expect(bolts(null)).toBe(0);
+    expect(bolts('rod')).toBeGreaterThan(60);
+    const gain = (id: PerkId | null) => {
+      const s = arcade(5);
+      if (id) take(s, id);
+      s.entities = [{ kind: 'bolt', lane: 0, y: 30, vy: 0, cueTicks: 0 } as unknown as GameState['entities'][number]];
+      expect(tryHitAct2Targets(s)).toBe(true);
+      return s.wazaGauge;
+    };
+    expect(gain('rod') - gain(null)).toBeCloseTo(30, 6);
   });
 
   it('버터바 · 토코톤엔 쪽지가 없다(돌아갈 곳이 토코톤)', () => {

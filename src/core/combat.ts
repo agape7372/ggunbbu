@@ -15,7 +15,7 @@ import { arcadeRule, damageStack } from './building';
 import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, STACK, WEAPON, WELD } from '../config';
 import { VIEW } from '../config';
 import { rand } from './rng';
-import { liftOf, reachOf, wazaMul } from './perks';
+import { guardHit, liftOf, perkHit, reachOf, wazaMul } from './perks';
 
 export function addScore(s: GameState, n: number): void {
   s.score = Math.min(s.score + n, SCORE.CAP);
@@ -116,8 +116,9 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
   if (res === 'miss') return false;
   s.hitAt = s.tick;
   // 정말 두 번 깎였나 — 체력 1 층 · 종(안 깎임)에선 한 번과 같다. 그땐 히트 확인도 없고 쇠사슬 반격도 남는다
-  const cut2 = dmg === 2 && mat !== 'bell' && hp0 >= 2;
-  if (dmg !== 2 || cut2) s.counterAt = -1e9; // 쇠사슬 대검 — 튕긴 뒤 「첫」 베기만
+  const more = dmg === 2 || dmg === 3; // 3 = 숨 고르기(그림자 대검의 통째 깨기 1e9는 층 붕괴로 이미 읽힌다)
+  const cut2 = more && mat !== 'bell' && hp0 >= 2;
+  if (!more || cut2) s.counterAt = -1e9; // 쇠사슬 대검 — 튕긴 뒤 「첫」 베기만
 
   // 종은 세게 밀린다(저글링) · 바람탑 들숨은 두 배 — 아케이드 재질은 배율 1.
   // 쥔 채 반복 타격(드릴류)은 밀지 않고 드릴이 박혀 끌어내린다(WeaponSpec.holdPull · 명물 포함 · 2막 빼고): 쥐고만 있으면 건물이 금방 내려와 깔린다(tests/weapons.test.ts)
@@ -162,6 +163,10 @@ export function tryHitStack(s: GameState, lane: Lane, footY: number): boolean {
 /** 베기 한 번의 층 대미지 — 1. 원소 대검 둘만 1막 · 토코톤에서 늘린다:
  *  그림자 restBreak = 베기가 그 틱 넘게 안 닿았으면 맨 아래층 통째로 · 해일 comboDouble = 콤보가 그 배수가 되는 베기는 2 */
 function hitDamage(s: GameState): number {
+  return Math.max(weaponHit(s), perkHit(s));
+}
+
+function weaponHit(s: GameState): number {
   const w = WEAPON[s.weapon];
   if (!arcadeRule(s)) return 1;
   if (w.restBreak !== undefined && s.tick - s.hitAt > w.restBreak) return 1e9;
@@ -182,16 +187,18 @@ function chainDue(s: GameState): boolean {
   return s.chainN % n === 0;
 }
 
-/** 가드가 맨 아래 용접한 층을 받았다 — 크게 깎고, 갈라지면 게이지를 준다 */
-export function guardWeld(s: GameState, stack: FallingStack, dmg: number): void {
+/** 가드로 받은 건물의 맨 아래층이 깎인다 — 용접한 층은 weldDmg만큼(갈라지면 게이지), 다른 층은 현장 조건 「받아치기」만큼 */
+export function guardStrike(s: GameState, stack: FallingStack, weldDmg: number): void {
   const f = stack.floors[0];
-  if (!f?.weld) return;
+  const dmg = f?.weld ? weldDmg : guardHit(s);
+  if (!f || !dmg) return;
   f.segs[0].hp -= dmg;
   const broke = f.segs[0].hp <= 0;
-  s.events.push({ kind: 'weld', n: broke ? 2 : 1, y: stack.y });
-  if (!broke) return;
-  addGauge(s, WELD.GAUGE);
-  dropBottom(s, stack);
+  if (f.weld) {
+    s.events.push({ kind: 'weld', n: broke ? 2 : 1, y: stack.y });
+    if (broke) addGauge(s, WELD.GAUGE);
+  }
+  if (broke) dropBottom(s, stack);
 }
 
 /** 전류가 남은 맨 아래층으로 번진다 — 대미지 1. 무너지면 콤보 · 게이지 없이 층 깨기(필살 붕괴와 같은 꼴 · 이벤트 하나) */
@@ -270,7 +277,7 @@ export function tryGuardBounce(
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
       guardBounced(s, !stack.floors[0]?.weld); // [정본] 지면 가드 = 콤보 단절(삽 keepCombo는 몫만큼 남는다) · 용접한 층을 받은 가드는 안 끊는다
       s.events.push({ kind: 'guardBounce', y: stack.y });
-      guardWeld(s, stack, WELD.GUARD);
+      guardStrike(s, stack, WELD.GUARD);
       s.counterAt = s.tick;
       return true;
     }
@@ -287,7 +294,7 @@ export function tryGuardBounce(
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
       guardBounced(s, false); // [정본] 점프 가드 = 콤보 유지
       s.events.push({ kind: 'guardAirBounce', y: stack.y });
-      guardWeld(s, stack, WELD.GUARD_AIR);
+      guardStrike(s, stack, WELD.GUARD_AIR);
       s.counterAt = s.tick;
       return true;
     }

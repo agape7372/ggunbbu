@@ -498,16 +498,31 @@ export interface PerkSpec {
   /** 금고 층이 나올 확률에 곱한다 · 금고 층 HP에 더한다(9판) */
   vault?: number;
   vaultHp?: number;
+  // 손이 달라지는 조건(12판) — 숫자를 키우는 대신 언제 무엇을 누르나를 바꾼다
+  /** 가드로 받을 때 맨 아래층에 주는 대미지 */
+  guardHit?: number;
+  /** PERK_RUN.REST틱 쉬고 벤 대미지 · 공중에서 벤 대미지(무기 두 배와 겹치면 큰 쪽) */
+  restHit?: number;
+  airHit?: number;
+  /** 땅에서 벨 때만 띄우기에 더한다 */
+  groundLift?: number;
+  /** 건물 사이 번개 확률에 더한다(1구역 포함) · 번개를 벨 때 필살 게이지에 더한다 */
+  bolt?: number;
+  boltGauge?: number;
 }
 export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   reach: { side: 'safe', name: '긴 자루', gain: '사거리 +10', reach: 10 },
   glove: { side: 'safe', name: '두꺼운 장갑', gain: '가드 회복 ×1.4', guardRegen: 1.4 },
   coffee: { side: 'safe', name: '진한 커피', gain: '필살 게이지 ×1.3', waza: 1.3 },
   hat: { side: 'safe', name: '새 안전모', gain: '안전모 +1', hat: true },
+  breath: { side: 'safe', name: '숨 고르기', gain: '1초 쉬고 베면 ×3', restHit: 3 },
   overtime: { side: 'greed', name: '야근', gain: '먼지 ×1.5', cost: '건물 +1층', dust: 1.5, floors: 1 },
   rush: { side: 'greed', name: '속전속결', gain: '필살 게이지 ×1.6', cost: '가드 최대 −25', waza: 1.6, guardMax: -25 },
   bare: { side: 'greed', name: '짧은 자루', gain: '띄우기 +12', cost: '사거리 −14', lift: 12, reach: -14 },
   vault: { side: 'greed', name: '금고 냄새', gain: '금고 ×2', cost: '금고 단단함 +3', vault: 2, vaultHp: 3 }, // 9판 — 단단한 층이 늘어 깔릴 위험이 곧 값이다
+  counter: { side: 'greed', name: '받아치기', gain: '가드하면 2대 친다', cost: '가드 회복 ×0.7', guardHit: 2, guardRegen: 0.7 },
+  rope: { side: 'greed', name: '외줄 작업', gain: '공중 베기 ×2', cost: '땅 띄우기 −12', airHit: 2, groundLift: -12 },
+  rod: { side: 'greed', name: '피뢰침', gain: '번개 베면 필살 +30', cost: '번개가 따라온다', bolt: 0.3, boltGauge: 30 },
 };
 export const PERK_RUN = {
   MAX: 3,
@@ -517,6 +532,8 @@ export const PERK_RUN = {
   AUTO: 600,
   /** 손을 이만큼 놓았다가 새로 눌러야 고른다 — 버터바 연타가 쪽지를 고르지 않게(결과 키 KEY_QUIET_MS 250과 같은 뜻) */
   CALM: 15,
+  /** 숨 고르기 — 이만큼 안 닿았으면 쉰 것이다 */
+  REST: 60,
   /** 띄우기 상한 — WEAPON 주석의 lift < ACT1_G[0]·8/120 ≈ 102(tests/weapons.test.ts) */
   LIFT_MAX: 101,
   /** 사거리 상한 = 흑철 92 + 긴 자루 10(지금 가장 긴 사거리). 불새 comboReach에 퍽을 더해도 이보다 길어지지 않는다 */

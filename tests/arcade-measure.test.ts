@@ -101,7 +101,7 @@ function firstTwo(who: string, seed: number): { idle: number; firstSeen: number 
 }
 
 // 쪽지 일곱 × 구역 1~4 × 봇 둘(PERKS=1) — 같은 시드(판 시작 상태)를 쪽지 없음(none)과 짝지어 돌린다.
-//   PERKS=1 [PSEEDS=1,2,..] [MIN=2.5] [OUT=<파일>] npx vitest run --no-cache tests/arcade-measure.test.ts -t 쪽지
+//   PERKS=1 [PERK_ONLY=rope,rod] [ZONES=0,1] [PSEEDS=1,2,..] [MIN=2.5] [OUT=<파일>] npx vitest run --no-cache tests/arcade-measure.test.ts -t 쪽지
 // 분당 Δp = 진행 속도(구역 안 p 오름) · 분당 목숨 = 손실률. 둘은 다른 양이다 — 따로 적는다.
 const PSEEDS = (process.env.PSEEDS ?? Array.from({ length: 24 }, (_, i) => i + 1).join(',')).split(',').map(Number);
 const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
@@ -114,8 +114,8 @@ describe.skipIf(!process.env.PERKS)('쪽지 계측', () => {
     log(`# 쪽지 계측 — 시드 ${PSEEDS.length}개 × 구역당 최대 ${MIN}분 · 필살 = 게이지 ${WAZA_GAUGE.COST} 이상 + 건물이 머리 위 260px 안 · 같은 시드로 none과 짝`);
     log('# Δp = 분당 진행(구역 안 p) ±표준오차 · 목숨 = 분당 목숨 손실 ±표준오차 · ×배율 = none 대비 · [시드별 최소~최대] · 짝차 = (쪽지−none) 시드별 평균 ±표준오차 · 모자 = 안전모가 깨진 횟수(합)');
     for (const who of Object.keys(PERK_BOTS)) {
-      for (let ch = 0; ch < 4; ch++) {
-        const ids = [undefined, ...Object.keys(PERK)] as (PerkId | undefined)[];
+      for (const ch of (process.env.ZONES ?? '0,1,2,3').split(',').map(Number)) {
+        const ids = [undefined, ...(process.env.PERK_ONLY?.split(',') ?? Object.keys(PERK))] as (PerkId | undefined)[];
         const runs = new Map(ids.map((id) => [id, PSEEDS.map((seed) => runChapter(PERK_BOTS[who], seed, ch, id))]));
         const base = runs.get(undefined)!;
         const bLo = base.map((x) => x.lost / x.min);

@@ -518,7 +518,7 @@ export interface GameState {
 }
 
 /** 현장 조건 — config PERK의 키 */
-export type PerkId = 'reach' | 'glove' | 'coffee' | 'hat' | 'overtime' | 'rush' | 'bare' | 'vault';
+export type PerkId = 'reach' | 'glove' | 'coffee' | 'hat' | 'counter' | 'breath' | 'overtime' | 'rush' | 'bare' | 'vault' | 'rope' | 'rod';
 
 export interface PerkRun {
   /** 고른 조건(판 끝까지) · 내민 적 있는 조건(같은 판에 두 번 안 나온다) */
