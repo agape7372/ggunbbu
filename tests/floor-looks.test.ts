@@ -49,6 +49,17 @@ describe('층 그림 갈래', () => {
     }
   });
 
+  it('건물도 같은 재질이 위아래로 붙으면 다른 그림이고, 네 구역 세 재질 모두 갈래를 다 쓴다', () => {
+    for (const theme of ['europe', 'asia', 'eastasia', 'modern'] as const) for (const mat of ['weak', 'mid', 'hard'] as const) {
+      const key = `${theme}:${mat}`;
+      const st = makeStack({ variant: 'building', theme, floors: Array.from({ length: 60 }, () => makeFloor(mat)) });
+      dressStack(st, 7919);
+      const faces = st.floors.slice(1, -1).map((f) => lookIndex(key, f)); // 현관 · 지붕 빼고
+      faces.forEach((x, i) => { if (i) expect(x, `${key} ${i}층`).not.toBe(faces[i - 1]); });
+      expect(new Set(faces).size).toBe(LOOK_KEYS.find(([k]) => k === key)![1] + 1);
+    }
+  });
+
   it('버터바 · 대성당 · 마천루는 위아래로 붙은 층이 다른 그림이고 갈래를 다 쓴다', () => {
     for (const mat of ['butter', 'cathedral', 'office'] as const) {
       const st = makeStack({ variant: 'skyscraper', theme: 'modern', floors: Array.from({ length: 108 }, () => makeFloor(mat)) });

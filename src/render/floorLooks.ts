@@ -16,6 +16,7 @@ const H = VIEW.FLOOR_H;
 const SHADE = 'rgba(38,32,30,0.13)';
 const DARK = 'rgba(38,32,30,0.3)';
 const LIGHT = 'rgba(255,252,242,0.38)';
+const PLATE = '#9d9d9d'; // 4구역 강재의 철판 바탕
 const THIN = 0.55;
 
 // ── 자 ──────────────────────────────────────────────────────────
@@ -641,6 +642,28 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
   ],
+  'asia:hard': [
+    (c) => { // 문살 창 — 아치마다 빗살을 끼웠다
+      for (const x of [36, 76, 115, 154, 192, 231]) {
+        c.save();
+        c.beginPath();
+        c.rect(x - 11, 24, 22, 42);
+        c.clip();
+        c.fillStyle = SHADE;
+        c.fillRect(x - 11, 24, 22, 42);
+        for (let k = -48; k < 48; k += 7) { line(c, x - 24, 45 + k, x + 24, 45 + k + 48); line(c, x - 24, 45 + k, x + 24, 45 + k - 48); }
+        c.restore();
+      }
+    },
+    (c) => { // 하나 건너 쇠띠 두른 널문
+      for (const x of [36, 115, 192]) {
+        box(c, x - 11, 26, 22, 40, DARK);
+        bars(c, x - 11, 26, 22, 40, 5.5);
+        for (const y of [34, 54]) { box(c, x - 11, y, 22, 3.4, '#8d8577'); for (const d of [-8, 0, 8]) ring(c, x + d, y + 1.7, 0.7); }
+        ring(c, x + 6, 46, 2.2, LIGHT);
+      }
+    },
+  ],
   'asia:roof': [
     (c, wipe) => { // 작은 돔 셋
       bareAsiaRoof(wipe);
@@ -734,6 +757,41 @@ const LOOKS: Record<string, readonly Paint[]> = {
         for (const dx of [9, 32]) line(c, x + dx, 17, x + dx, y);
         box(c, x - 4, y, 49, 4.4, '#b9a985');
         line(c, x + 20, y + 4, x + 20, y + 13);
+      }
+    },
+  ],
+  'eastasia:mid': [
+    (c, wipe) => { // 가운데 두 칸은 미닫이 넉 짝
+      for (const x of [72, 138]) {
+        wipe(x + 12, 26, 36, 34, 8, 11);
+        for (let k = 0; k < 4; k++) {
+          const l = x + k * 14.8;
+          box(c, l, 25, 14.8, 42, LIGHT);
+          box(c, l + 2.2, 28, 10.4, 26);
+          bars(c, l + 2.2, 28, 10.4, 26, 3.5);
+          for (const y of [34, 41, 48]) line(c, l + 2.2, y, l + 12.6, y);
+          box(c, l + 2.2, 57, 10.4, 7, SHADE);
+        }
+      }
+    },
+    (c) => { // 창 밑 마루 난간
+      for (const x of [6, 72, 138, 204]) {
+        rail(c, x, 51, 59, 11, 59);
+        for (let k = 0; k < 4; k++) { const l = x + 2 + k * 14; line(c, l, 51, l + 13, 62); line(c, l + 13, 51, l, 62); }
+      }
+    },
+  ],
+  'eastasia:hard': [
+    (c) => { // 세로 쇠띠와 못
+      for (const x of [48, 88, 131, 175, 217]) {
+        box(c, x - 4, 4, 8, H - 4, SHADE);
+        for (let y = 9; y < H; y += 9) ring(c, x, y, 1.3, DARK);
+      }
+    },
+    (c) => { // 빗장 지른 널벽
+      for (const y of [17, 49]) {
+        box(c, 0, y, W, 6, '#a59c8e');
+        for (const x of [48, 88, 131, 175, 217]) { box(c, x - 5, y - 3, 10, 12, SHADE); ring(c, x, y + 3, 1.4, DARK); }
       }
     },
   ],
@@ -831,6 +889,38 @@ const LOOKS: Record<string, readonly Paint[]> = {
       for (const [col, row] of [[4, 0], [7, 0], [0, 1], [9, 1], [5, 2]] as const) {
         const [x, y] = [0.8 + col * 24.45, 1.2 + row * 22.2];
         line(c, x + 5, y + 16, x + 14, y + 4); line(c, x + 10, y + 17, x + 18, y + 6);
+      }
+    },
+  ],
+  'modern:hard': [
+    (c) => { // 골판 — 짐 상자 벽. 가운데 칸은 빗장 문
+      for (const x of [7, 94, 180.5]) {
+        c.fillStyle = PLATE;
+        c.fillRect(x, 4.6, 81, 58);
+        for (let k = 3; k < 80; k += 9) { c.fillStyle = SHADE; c.fillRect(x + k, 6, 4, 55); line(c, x + k, 6, x + k, 61); line(c, x + k + 4, 6, x + k + 4, 61); }
+      }
+      box(c, 104, 7, 61, 54, PLATE);
+      line(c, 134.5, 7, 134.5, 61);
+      for (const x of [115, 127, 142, 154]) { box(c, x - 1, 7, 2, 54, LIGHT); for (const y of [14, 52]) box(c, x - 3, y, 6, 3, SHADE); box(c, x - 1, 36, 7, 2.4, DARK); }
+    },
+    (c) => { // 환풍기 셋
+      for (const x of [47.5, 134.5, 221]) {
+        c.fillStyle = PLATE;
+        c.fillRect(x - 40.5, 4.6, 81, 58);
+        for (const s of [-1, 1]) { box(c, x + s * 33 - 5, 12, 10, 43, SHADE); slats(c, x + s * 33 - 5, 12, 10, 43, 4.3); }
+        ring(c, x, 33.5, 25, SHADE);
+        ring(c, x, 33.5, 22, DARK);
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2 + 0.35;
+          c.beginPath();
+          c.moveTo(x, 33.5);
+          c.arc(x, 33.5, 20, a, a + 0.85);
+          c.closePath();
+          c.fillStyle = PLATE;
+          c.fill();
+          c.stroke();
+        }
+        ring(c, x, 33.5, 4.5, LIGHT);
       }
     },
   ],
@@ -936,12 +1026,19 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook, s
     if (last) Object.assign(last, { door, roof });
   }
   let below: number | undefined;
+  let prev: Floor | undefined;
   for (const f of stack.floors) {
     r = rngNext(r.state);
     if (LOOKS[f.mat]) { // 버터바 · 대성당 · 마천루는 바로 아래층과 다른 그림
       below = pickLook(f.mat, r.value, below);
       looks.set(f, below);
-    } else looks.set(f, Math.floor(r.value * 64));
+    } else {
+      looks.set(f, Math.floor(r.value * 64));
+      // 같은 재질이 붙으면 한 칸 옮긴다 — 똑같은 그림이 잇달아 쌓이지 않게
+      const key = `${stack.theme}:${f.mat}`;
+      if (prev?.mat === f.mat && lookIndex(key, prev) === lookIndex(key, f)) looks.set(f, looks.get(f)! + 1);
+    }
+    prev = f;
   }
   if (!feet.has(foot)) return;
   looks.set(foot, door);
