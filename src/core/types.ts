@@ -538,6 +538,8 @@ export interface GameState {
   order: OrderRun | null;
   /** 명물이 나온 구역 수 — 아케이드 판만. null = 이 판엔 명물이 없다 */
   sights: number | null;
+  /** 도감에 찍힌 명물(SIGHT.ALL 비트) — 한 구역에서 하나만 봤으면 다른 하나가 온다 */
+  sightSeen?: number;
 }
 
 /** 현장 조건 — config PERK의 키 */

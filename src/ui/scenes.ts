@@ -667,6 +667,7 @@ export function createApp(
     applyRunMeta(state);
     state.perk = { picked: [], seen: [], offer: null }; // 현장 조건은 아케이드 판만
     state.sights = 0; // 구역 끝마다 명물 한 채
+    state.sightSeen = save.sights;
     if (!lifetimeFirst) state.order = { now: null, last: null, next: ORDER.FIRST }; // 담당자 주문 — 첫 판은 조작부터
     butterChallenge = false;
     armCaps('arcade');

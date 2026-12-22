@@ -82,6 +82,15 @@ describe('구역 명물', () => {
     }
   });
 
+  it('하나만 본 구역에는 안 본 쪽이 온다', () => {
+    for (let ch = 0; ch < 4; ch++) for (const [seen, want] of [[ch, ch + 4], [ch + 4, ch]]) for (let seed = 1; seed <= 20; seed++) {
+      const s = atBound(ch, ch, seed);
+      s.sightSeen = 1 << seen;
+      run(s, 5, (e) => e.kind === 'sight');
+      expect(s.stack!.sight).toBe(SIGHT.ALL[want]);
+    }
+  });
+
   it('명물이 없는 판(sights null)은 경계에서 바로 넘어간다', () => {
     const s = atBound(0, null);
     expect(run(s, 2, (e) => e.kind === 'chapterUnlock')).toBeDefined();
