@@ -2069,10 +2069,11 @@ export function createApp(
         } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
       }
       if (e.kind === 'sight' && e.n === 1 && e.sight) {
+        save.stats.bosses += 1; // 「쓰러뜨린 명물」 — 아케이드 명물도 명물이다
+        statTick = true;
         const bit = 1 << SIGHT.BY_ZONE.indexOf(e.sight);
         if (!(save.sights & bit)) {
           save.sights |= bit;
-          statTick = true;
           hud.note(sightFound(e.sight));
         }
       }

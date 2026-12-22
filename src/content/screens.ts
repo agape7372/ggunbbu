@@ -117,7 +117,7 @@ export const SCREENS = {
   today: {
     open: (site: string, weld: boolean) => `${site} · ${weld ? '용접한 층이 섞인 날' : '날마다 바뀐다'}`,
     done: (site: string, stamps: number, total: number) => `${site} · 오늘 완수 · 도장 ${stamps}/${total}`,
-    locked: '종탑을 깨면 열린다',
+    locked: '작업 지시서 종탑을 깨면 열린다', // 아케이드에도 종탑(구역 명물)이 있다
     order: (site: string, weld: boolean) => ['오늘의 현장.', `${site}.`, weld ? '용접한 층이 섞였다.' : '하루짜리 일이다.'] as const,
     reward: '오늘의 현장 완수',
   },
