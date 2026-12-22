@@ -23,7 +23,7 @@ import { STAGE_MODE, STAGE_TEXT, fmtStageTime } from '../content/stages';
 import { STAGES } from '../core/stages';
 import type { Theme } from '../core/types';
 import { STAMP_KEYS, recordOf } from '../meta/stageRecord';
-import { JOBS, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobId } from './homeLogic';
+import { JOBS, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId } from './homeLogic';
 import { paintHang } from './homeArt';
 import type { StageDiff } from '../core/types';
 import { paintMissions, type MissionView, type TakeKind } from './missionView';
@@ -65,6 +65,9 @@ export type OverlayScreen =
 
 export interface HomeAfter { line: string; down: boolean }
 
+/** 이벤트 화면 「다음 현장」 한 칸 */
+export interface NextSite { day: string; name: string; weld: boolean; building: JobBuilding }
+
 export interface TitleView {
   /** 크레인에 매단 일감 */
   job: JobId;
@@ -83,7 +86,7 @@ export interface TitleView {
   /** 회차별 최고 점수 (회차 고르기 단추) */
   butterBest: Readonly<Record<number, number>>;
   /** 이벤트 「오늘의 현장」 단추 — 열림 · 밑줄 글(그날 곳 · 완수 · 잠김) */
-  todaySite?: { open: boolean; sub: string };
+  todaySite?: { open: boolean; sub: string; next: readonly NextSite[] };
   /** 철거 자격 칭호 — 홈 머리 쪽지 */
   rank: string;
   /** 홈 뿌뿌 그림(장착 그대로) */
@@ -350,9 +353,10 @@ const JOB_SHORT: Record<JobId, string> = {
 
 /** 크레인 팔 — 위 · 아래 현 + X자 격자 */
 /** 크레인 팔 — 위아래 레일 2.5 · 사이는 1.5 먹 선 지그재그 살, 속은 비어 한지가 비친다 */
-const JIB_SVG = `<svg class="hf-jib" aria-hidden="true"><defs><pattern id="hf-lat" y="2.5" width="18" height="15" patternUnits="userSpaceOnUse">`
+/** 크레인 팔 — 무늬 id 는 화면마다 따로(숨은 화면의 무늬는 안 그려진다) */
+const jibSvg = (id: string): string => `<svg class="hf-jib" aria-hidden="true"><defs><pattern id="${id}" y="2.5" width="18" height="15" patternUnits="userSpaceOnUse">`
   + `<path d="M0 15 L9 0 L18 15" fill="none" stroke="#1A1A20" stroke-width="1.5"/></pattern></defs>`
-  + `<rect x="0" y="2.5" width="100%" height="15" fill="url(#hf-lat)"/><rect x="0" y="0" width="100%" height="2.5"/><rect x="0" y="17.5" width="100%" height="2.5"/></svg>`;
+  + `<rect x="0" y="2.5" width="100%" height="15" fill="url(#${id})"/><rect x="0" y="0" width="100%" height="2.5"/><rect x="0" y="17.5" width="100%" height="2.5"/></svg>`;
 
 /** 띠 밑 먹 획 — 홈 · 결과 현장 화면이 같이 쓴다 */
 const BAND_LINE = '<svg class="hud-line" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 Q150 -1 296 3.5 L306 6 L294 8.5 Q150 11 0 11 Z"/></svg>';
@@ -428,7 +432,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       </div>
       ${BAND_LINE}
       <button type="button" class="hf-note" data-act="home-note" data-el="home-note" hidden><span class="tag ink" data-el="note-tag"></span><span class="hf-note-t" data-el="note-line"></span></button>
-      ${JIB_SVG}
+      ${jibSvg('hf-lat')}
       <button type="button" class="hf-peek hf-pl" data-act="job-prev"><canvas data-el="peek-prev-cv" aria-hidden="true"></canvas><span data-el="peek-prev"></span></button>
       <button type="button" class="hf-peek hf-pr" data-act="job-next"><canvas data-el="peek-next-cv" aria-hidden="true"></canvas><span data-el="peek-next"></span></button>
       <button type="button" class="hf-trolley" data-act="logo" aria-label="건뿌"><span aria-hidden="true">건뿌</span></button>
@@ -519,6 +523,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       <div class="ov-body">
         <header class="meta-band"><h2 class="meta-title">${SCREENS.events.title}</h2></header>
         <div class="bt-rounds" data-el="event-list"></div>
+        <section class="ev-next" data-el="event-next" hidden>
+          <h3>${SCREENS.events.next}</h3>
+          ${jibSvg('ev-lat')}
+          <ol data-el="event-days"></ol>
+        </section>
       </div>
       <nav class="ov-nav" aria-label="이동"><button type="button" class="inkseal" data-act="events-back">홈</button><span class="nav-stamp">${SCREENS.events.short}</span><span></span></nav>
     </div>
@@ -868,6 +877,16 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       return `<button type="button" class="stroke s${i + 1}" style="--i:${i}"${open ? ` data-act="event" data-event="${e.id}"` : ' disabled'}>`
         + `<b>${escapeHtml(e.name)}</b><span>${escapeHtml(t?.sub ?? e.sub)}</span></button>`;
     }).join('');
+    const next = titleView?.todaySite?.next ?? [];
+    $('event-next').hidden = !next.length;
+    $('event-days').innerHTML = next.map((d, i) => `<li style="--i:${i}"><canvas aria-hidden="true"></canvas><b>${d.day}</b>`
+      + `<span>${escapeHtml(d.name).replace(/ (?=\S*$)/, '<br>')}</span>${d.weld ? `<i class="tag ink">${SCREENS.events.weld}</i>` : ''}</li>`).join('');
+  }
+
+  /** 「다음 현장」 건물 — 캔버스 크기를 재야 해서 화면이 선 뒤에 그린다 */
+  function hangNext(): void {
+    const next = titleView?.todaySite?.next ?? [];
+    $('event-days').querySelectorAll('canvas').forEach((cv, i) => paintHang(cv, next[i].building, 26));
   }
 
   function paintButter(tier: number): void {
@@ -1321,7 +1340,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         $('training-row').hidden = fromPause; // 수습 교육도 홈에서만 — 판 도중에 새 판을 열지 않는다
       });
     },
-    showEvents(v?: TitleView): void { if (v) titleView = v; enter('events', paintEvents); },
+    showEvents(v?: TitleView): void { if (v) titleView = v; enter('events', paintEvents); hangNext(); },
     showButterPick(tier: number): void { enter('butter', () => paintButter(tier)); },
     showGameOver(v: GameOverView): void {
       enter('gameover', () => {

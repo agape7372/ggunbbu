@@ -1,7 +1,7 @@
 // 홈 일감 — 순수 계산(DOM 없음). 일감 순서 · 키 얼굴 · 「착수」가 실제로 하는 일을 한 곳에서 정한다.
 // 키 얼굴(touch.setFaces)과 확인 동작(scenes.confirmTitle)이 같은 jobAction 을 읽는다.
 
-import { STAGES } from '../core/stages';
+import { STAGES, type StageDef } from '../core/stages';
 import { parseScript } from '../core/script';
 import type { Material, StageDiff, Theme } from '../core/types';
 import { STAMP_KEYS, diffUnlocked, hasStamp, recordOf, type StageRecord } from '../meta/stageRecord';
@@ -93,7 +93,7 @@ export function slipLabel(job: JobId, f: HomeFacts): '착수' | '고르기' | ''
 }
 
 /** 매달린 건물 — 판에서 쓰는 층(core makeStack · makeFloor)으로만 짓는다 */
-export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[]; face?: number }
+export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[]; face?: number; /** 용접한 층 자리 */ welds?: readonly number[] }
 
 const ARCADE_FLOORS: readonly Material[] = ['mid', 'weak', 'mid', 'mid'];
 const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
@@ -124,18 +124,20 @@ export function nextStageDef(recs: Readonly<Record<string, StageRecord>>) {
   return STAGES.find((d) => d.id === id) ?? STAGES[STAGES.length - 1];
 }
 
+/** 그 판 대본의 첫 건물(용접한 층이 있는 판은 그 층이 있는 첫 건물). 보스판(대본 없음)은 그 지역 건물 */
+export function siteBuilding(def: StageDef, face?: number): JobBuilding {
+  const builds = parseScript(def.script).flatMap((st) => st.items).filter((it) => it.k === 'build');
+  const b = builds.find((it) => it.welds) ?? builds[0];
+  return { variant: 'building', theme: def.theme, floors: b?.floors ?? ARCADE_FLOORS, face, welds: b?.welds };
+}
+
 export function jobBuilding(job: JobId, f: HomeFacts, homeTheme: Theme): JobBuilding {
   switch (job) {
     case 'event': return { variant: 'butterbar', theme: homeTheme, floors: BUTTER_FLOORS };
     case 'tokoton': return { variant: 'building', theme: 'modern', floors: TOKOTON_FLOORS, face: f.runs };
     case 'ops': return { variant: 'building', theme: homeTheme, floors: OPS_FLOORS, face: f.runs };
     case 'arcade': return { variant: 'building', theme: homeTheme, floors: ARCADE_FLOORS, face: f.runs };
-    case 'stage': {
-      // 그 판 대본의 첫 건물. 보스판(대본 없음)은 그 지역 건물
-      const def = nextStageDef(f.stages);
-      const first = parseScript(def.script).flatMap((st) => st.items).find((it) => it.k === 'build');
-      return { variant: 'building', theme: def.theme, floors: first?.k === 'build' ? first.floors : ARCADE_FLOORS };
-    }
+    case 'stage': return siteBuilding(nextStageDef(f.stages));
   }
 }
 

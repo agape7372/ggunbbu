@@ -1,6 +1,6 @@
 // 오늘의 현장 기록 · 보상(src/meta/today.ts) — 시계를 오가도 같은 날 보상 두 번 없음 · 하루 안 단계 고정 · 판은 날로 정해짐.
 import { describe, it, expect } from 'vitest';
-import { TODAY_EMPTY, TODAY_ROTATE_FROM, claimToday, enterToday, settleToday, todayDef, todayIndex, todayName, todayTier, todayWelded, validateToday, type TodaySave } from '../src/meta/today';
+import { TODAY_EMPTY, TODAY_ROTATE_FROM, claimToday, enterToday, settleToday, todayDef, todayIndex, todayName, todayTier, todayWelded, upcomingSites, validateToday, type TodaySave } from '../src/meta/today';
 import { hash32 } from '../src/meta/missions';
 import { hasStamp } from '../src/meta/stageRecord';
 import type { StageResult } from '../src/core/stage';
@@ -47,6 +47,13 @@ describe('오늘의 현장 — 판 고르기', () => {
       for (let i = 0; i + 2 <= weld.length; i++) expect(weld[i] && weld[i + 1], `${tier} ${keys[i]}`).toBe(false);
     }
     for (const key of keys) expect(new Set([1, 2, 3, 4].map((tier) => todayIndex(key, tier, 21))).size, key).toBe(4);
+  });
+  it('다음 현장(이벤트 화면): 내일부터 나흘 · 그날 들어가서 받는 판과 같다', () => {
+    const next = upcomingSites('2026-12-30', 3, 4);
+    expect(next.map((d) => d.date.toISOString().slice(0, 10))).toEqual(['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    const t = enterToday({ ...TODAY_EMPTY, key: '2026-12-30', tier: 3 }, '2027-01-01', 3);
+    expect(next[1].def).toEqual(todayDef(t));
+    expect(next[1].name).toBe(todayName(t));
   });
   it('묶음이 늘기 전에 들어온 날은 업데이트를 받아도 판이 그대로다(저장에 묶음 크기가 없으면 14)', () => {
     const old = validateToday({ key: '2026-12-22', tier: 2, done: true, stamps: 3, best: 900 });

@@ -76,6 +76,17 @@ export const todayWelded = (def: StageDef): boolean => def.script.includes('k');
 
 export const todayName = (t: TodaySave): string => demoSite(t.key).name;
 
+const DAY_MS = 86_400_000;
+
+/** key 다음 날부터 n일 — 이벤트 화면 「다음 현장」. 단계는 지금 것(그날 들어올 때 다시 묶인다) */
+export function upcomingSites(key: string, tier: number, n: number): { date: Date; name: string; def: StageDef }[] {
+  return Array.from({ length: n }, (_, i) => {
+    const date = new Date(Date.parse(key) + (i + 1) * DAY_MS);
+    const t = enterToday(TODAY_EMPTY, date.toISOString().slice(0, 10), tier);
+    return { date, name: todayName(t), def: todayDef(t)! };
+  });
+}
+
 /** 판을 깼을 때. 시작 때 쥔 날(runKey)이 지금 기록의 날이고 아직 안 받았으면 true(부르는 쪽이 보상을 준다) */
 export function claimToday(t: TodaySave, runKey: string): boolean {
   if (runKey !== t.key || t.done || t.tier < 1) return false;

@@ -2,7 +2,7 @@
 // DOM 캔버스에 줄여 그린다(선례 render/wazaShow.ts drawWazaShot · ui/heroArt.ts). 일감이 바뀔 때만 다시 그린다.
 
 import { VIEW } from '../config';
-import { makeFloor, makeStack } from '../core/building';
+import { makeFloor, makeStack, makeWeldFloor } from '../core/building';
 import { dressStack } from '../render/floorLooks';
 import { drawStack } from '../render/sprites';
 import type { JobBuilding } from './homeLogic';
@@ -30,7 +30,7 @@ export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, fa
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
 
-  const st = makeStack({ variant: b.variant, theme: b.theme, floors: b.floors.map((m) => makeFloor(m)), y: 0 });
+  const st = makeStack({ variant: b.variant, theme: b.theme, floors: b.floors.map((m, i) => (b.welds?.includes(i) ? makeWeldFloor() : makeFloor(m))), y: 0 });
   if (b.face !== undefined) dressStack(st, b.face * 7919 + b.floors.length);
   const totalW = b.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const totalH = st.floors.reduce((a, f) => a + f.h, 0);

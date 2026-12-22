@@ -7,13 +7,13 @@ import type { GameState, GimmickId, LossWhy, ScoreWeaponId, StageDiff, WeaponId 
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
-import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded } from '../meta/today';
+import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
-import { butterTier, homeFaces, jobAction, stepJob, type HomeFacts, type JobId } from './homeLogic';
+import { butterTier, homeFaces, jobAction, siteBuilding, stepJob, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -99,6 +99,8 @@ type Chrome = 'boot' | 'title' | 'playing' | 'paused' | 'story' | 'gameover' | '
 
 const CHROME: readonly Chrome[] = ['boot', 'title', 'playing', 'paused', 'story', 'gameover', 'ending'];
 type TitleNote = TitleView['note'];
+/** 이벤트 화면 「다음 현장」에 매다는 날 수 */
+const NEXT_DAYS = 4;
 
 export interface App {
   update(dt: number): void;
@@ -977,13 +979,17 @@ export function createApp(
   }
 
   /** 이벤트 목록 「오늘의 현장」 단추 — 보기만(저장은 판을 시작할 때) */
-  function todaySiteView(): { open: boolean; sub: string } {
+  function todaySiteView(): NonNullable<TitleView['todaySite']> {
     const t = enterToday(save.today, todayKey(), debugOpen() ? 4 : todayTier(save.stages));
     const def = todayDef(t);
-    if (!def) return { open: false, sub: SCREENS.today.locked };
+    if (!def) return { open: false, sub: SCREENS.today.locked, next: [] };
     const site = todayName(t);
     const n = STAMP_KEYS.filter((k) => hasStamp(t.stamps, k)).length;
-    return { open: true, sub: t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site, todayWelded(def)) };
+    const sub = t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site, todayWelded(def));
+    const next = upcomingSites(t.key, t.tier, NEXT_DAYS).map((d, i) => ({
+      day: SCREENS.events.day(i, d.date.getUTCDay()), name: d.name, weld: todayWelded(d.def), building: siteBuilding(d.def, d.date.getUTCDate()),
+    }));
+    return { open: true, sub, next };
   }
 
   /** 이벤트 「오늘의 현장」 — 그날 쥔 판을 정규 · 맨몸으로. 기록은 save.today 하나(지시서 업적 · 신입 단계 · 일일 셈에 안 들어감) */

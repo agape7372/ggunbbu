@@ -985,6 +985,17 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .bt-rounds .stroke:nth-child(odd) { rotate: -1deg; }
 .bt-rounds .stroke:nth-child(even) { rotate: 1deg; }
 
+/* 이벤트 화면 아래 — 앞으로 나흘의 오늘의 현장. 홈의 크레인 팔 · 매단 건물을 그대로 작게 */
+.ev-next { position: relative; margin-top: 30px; }
+.ev-next h3 { margin: 0 10px 10px; font: 400 32px/1 var(--brush); }
+.ev-next .hf-jib { position: static; display: block; }
+.ev-next ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0 8px; list-style: none; }
+.ev-next li { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ev-next canvas { width: 100%; height: 148px; transform-origin: 50% 0; animation: hang-sway 4s ease-in-out calc(var(--i) * -1.3s) infinite; }
+.ev-next b { font: 700 15px/1.3 var(--body); }
+.ev-next span { font: 700 13.5px/1.25 var(--body); color: var(--ink2); }
+.ev-next .tag { margin-top: 5px; font-style: normal; }
+
 /* ── 결과 넷 = 현장 화면 + 철거 보고서 한 장(「B 현장」 11-11 · overlay paintRp) ─────────
    띠(모드 꼬리표) · 보고서(필드 기둥 x 14~346, 위 62 · 아래 끝 ≤ 480, 끝 줄 = 다음 목표 + 상점 · 미션 단추).
    그 아래로 진짜 판(무너진 건물 · 깔린 뿌뿌)이 보이고, 조작 구역엔 결과 단추(.rp-acts)만 — 조작 키는 숨는다(11-14 배치 시안).

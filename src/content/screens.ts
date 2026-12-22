@@ -126,6 +126,10 @@ export const SCREENS = {
   events: {
     title: '이벤트 스테이지',
     short: '이벤트',
+    /** 이벤트 화면 아래 — 앞으로 나흘의 「오늘의 현장」 */
+    next: '다음 현장',
+    weld: '용접',
+    day: (ahead: number, weekday: number) => ['내일', '모레'][ahead] ?? `${'일월화수목금토'[weekday]}요일`,
   },
 
   tokoton: {
