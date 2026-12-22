@@ -169,6 +169,7 @@ export function mountHud(
   function floorText(s: GameState): string {
     const st = s.stack;
     if (!st || st.floors.length === 0) return '';
+    if (st.floors[0].mat === 'bell') return `종 ${st.floors.length}개`; // 안 깎이는 종의 속값(999)은 안 보인다
     const seg = st.floors[0].segs[0];
     return `${st.floors.length}층 ${seg?.hp ?? 0}/${seg?.maxHp ?? 0}`; // 남은 층 · 맨 아래층 남은 내구
   }
