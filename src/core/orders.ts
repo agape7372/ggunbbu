@@ -24,9 +24,17 @@ function filled(id: OrderId, fresh: readonly JuiceEvent[], airborne: boolean): n
     case 'airGuard': return n('guardAirBounce');
     case 'air': return airCut ? n('floorCollapse') : 0;
     case 'special': return n('special');
-    case 'quick': return n('stackDestroy');
+    case 'quick':
+    case 'noGuard':
+    case 'noJump': return n('stackDestroy');
     case 'finish': return airCut ? n('stackDestroy') : 0;
   }
+}
+
+/** 「하지 않기」 주문을 어겼나 — 어긴 틱에 바로 끝난다 */
+function broke(id: OrderId, fresh: readonly JuiceEvent[]): boolean {
+  if (id === 'noGuard') return fresh.some((e) => e.kind === 'guardBounce' || e.kind === 'guardAirBounce');
+  return id === 'noJump' && fresh.some((e) => e.kind === 'jump');
 }
 
 /** 한 틱 — before = 틱 시작에 있던 건물. 이벤트 order: n = 0 새 주문 · 1 해냄 · 2 안 하고 깼다(시간이 다 됐다) · 3 건물이 사라졌다(깔림 · 구역 바뀜) */
@@ -37,7 +45,10 @@ export function stepOrder(s: GameState, evStart: number, before: FallingStack | 
   if (o.now && before === o.now.stack) {
     const { id } = o.now;
     o.now.left -= filled(id, fresh, s.player.y > 0);
-    if (o.now.left <= 0) {
+    if (broke(id, fresh)) {
+      o.now = null;
+      s.events.push({ kind: 'order', n: 2, order: id });
+    } else if (o.now.left <= 0) {
       o.now = null;
       addScore(s, ORDER.PTS);
       addGauge(s, ORDER.GAUGE);

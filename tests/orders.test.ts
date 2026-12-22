@@ -38,7 +38,7 @@ describe('담당자 주문', () => {
       expect(s.order!.now!.id).not.toBe(last);
       seen.add(s.order!.now!.id);
     }
-    expect([...seen].sort()).toEqual(['air', 'finish', 'guard', 'quick']);
+    expect([...seen].sort()).toEqual(['air', 'finish', 'guard', 'noGuard', 'noJump', 'quick']);
   });
 
   it('해내면 점수와 게이지, 안 하고 깨면 아무것도 안 준다', () => {
@@ -121,6 +121,25 @@ describe('담당자 주문', () => {
     for (let i = 0; i < 200 && s.order!.now; i++) advance(s, EMPTY_INPUT);
     expect(s.tick).toBeGreaterThan(20);
     expect(orders(s).map((e) => e.n)).toEqual([1]);
+  });
+
+  it('「하지 않기」 주문은 어긴 틱에 끝나고, 안 어기고 부수면 받는다', () => {
+    for (const [id, bad] of [['noGuard', 'guardBounce'], ['noGuard', 'guardAirBounce'], ['noJump', 'jump']] as const) {
+      const no = asked(id);
+      no.events = [{ kind: bad }];
+      stepOrder(no, 0, no.stack);
+      expect([no.score, no.order!.now, orders(no)[0].n]).toEqual([0, null, 2]);
+
+      const ok = asked(id);
+      const st = ok.stack;
+      ok.events = [{ kind: id === 'noGuard' ? 'jump' : 'guardBounce' }];
+      stepOrder(ok, 0, st);
+      expect(ok.order!.now).not.toBeNull();
+      ok.stack = null;
+      ok.events = [{ kind: 'floorCollapse' }, { kind: 'stackDestroy', n: 3 }];
+      stepOrder(ok, 0, st);
+      expect([ok.score, orders(ok)[0].n]).toEqual([ORDER.PTS, 1]);
+    }
   });
 
   it('order가 null인 판은 아무 주문도 안 나온다', () => {
