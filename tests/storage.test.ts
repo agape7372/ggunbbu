@@ -51,6 +51,13 @@ describe('저장 마이그레이션 사다리', () => {
     expect(d.dust).toBe(3);
   });
 
+  it('이벤트 문 점 기준 eventsSeen(12판): 없으면 0(업데이트한 사람에게 점이 켜진다), 본 수는 남는다', () => {
+    saveSave({ ...structuredClone(DEFAULT_SAVE), eventsSeen: undefined as unknown as number });
+    expect(loadSave().eventsSeen).toBe(0);
+    saveSave({ ...structuredClone(DEFAULT_SAVE), eventsSeen: 3 });
+    expect(loadSave().eventsSeen).toBe(3);
+  });
+
   it('도감 탭 점 기준 bookSeen(9판): 없거나 −1이면 −1(안 셈 — 업데이트 직후 점이 안 켜진다), 0 이상은 그대로', () => {
     store.set(SAVE_KEY, JSON.stringify({ v: 1 }));
     expect(loadSave().bookSeen).toBe(-1);

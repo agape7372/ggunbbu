@@ -216,6 +216,10 @@ export interface OverlayHandlers {
   shopBadge(): boolean;
   /** 도감을 마지막에 본 뒤 새로 찬 칸이 있나(9판 · 금고 문처럼 몰래 차는 칸을 알린다) */
   bookBadge(): boolean;
+  /** 아직 안 본 이벤트가 있나 — 홈 「이벤트」 문의 점 */
+  eventBadge(): boolean;
+  /** 이벤트 화면이 열렸다 */
+  onEventsSeen(): void;
   onLogoTap(): void;
   onOpsPick(id: string): void;
   /** 쪽지 · 매단 건물 — 작업 지시서는 지도, 나머지는 공격 키와 같은 확인 */
@@ -440,8 +444,8 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       ${BAND_LINE}
       <button type="button" class="hf-note" data-act="home-note" data-el="home-note" hidden><span class="tag ink" data-el="note-tag"></span><span class="hf-note-t" data-el="note-line"></span></button>
       ${jibSvg('hf-lat')}
-      <button type="button" class="hf-peek hf-pl" data-act="job-prev"><canvas data-el="peek-prev-cv" aria-hidden="true"></canvas><span data-el="peek-prev"></span></button>
-      <button type="button" class="hf-peek hf-pr" data-act="job-next"><canvas data-el="peek-next-cv" aria-hidden="true"></canvas><span data-el="peek-next"></span></button>
+      <button type="button" class="hf-peek hf-pl" data-act="job-prev"><canvas data-el="peek-prev-cv" aria-hidden="true"></canvas><span data-el="peek-prev"></span><b class="dot" data-el="peek-prev-dot" hidden></b></button>
+      <button type="button" class="hf-peek hf-pr" data-act="job-next"><canvas data-el="peek-next-cv" aria-hidden="true"></canvas><span data-el="peek-next"></span><b class="dot" data-el="peek-next-dot" hidden></b></button>
       <button type="button" class="hf-trolley" data-act="logo" aria-label="건뿌"><span aria-hidden="true">건뿌</span></button>
       <button type="button" class="hf-hang" data-act="hang" data-el="hang" tabindex="-1" aria-hidden="true"><canvas data-el="hang-cv"></canvas></button>
       <button type="button" class="hf-slip" data-act="stage" data-el="slip">
@@ -798,6 +802,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     const next = stepJob(v.job, 1);
     $('peek-prev').textContent = `‹\u00a0${JOB_SHORT[prev]}`;
     $('peek-next').textContent = `${JOB_SHORT[next]}\u00a0›`;
+    const fresh = h.eventBadge();
+    $('peek-prev-dot').hidden = !fresh || prev !== 'event';
+    $('peek-next-dot').hidden = !fresh || next !== 'event';
   }
 
   /** 매단 건물 · 이웃 둘 — 일감이 바뀔 때만 다시 그린다. 화면이 보일 때만 그릴 수 있다(캔버스 크기) */
@@ -1353,7 +1360,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         $('training-row').hidden = fromPause; // 수습 교육도 홈에서만 — 판 도중에 새 판을 열지 않는다
       });
     },
-    showEvents(v?: TitleView): void { if (v) titleView = v; enter('events', paintEvents); hangNext(); },
+    showEvents(v?: TitleView): void { if (v) titleView = v; enter('events', paintEvents); hangNext(); h.onEventsSeen(); },
     showButterPick(tier: number): void { enter('butter', () => paintButter(tier)); },
     showGameOver(v: GameOverView): void {
       enter('gameover', () => {

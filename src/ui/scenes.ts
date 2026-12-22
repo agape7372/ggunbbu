@@ -1730,6 +1730,10 @@ export function createApp(
         + Number(seasonReady(save.season));
     },
     shopBadge: () => coffeeReady(save.coffee, kstDateKey(Date.now())),
+    eventBadge: () => save.stats.runs > 0 && save.eventsSeen < EVENT_STAGES.length,
+    onEventsSeen: () => {
+      if (save.eventsSeen !== EVENT_STAGES.length) { save.eventsSeen = EVENT_STAGES.length; saveSave(save); }
+    },
     bookBadge: () => {
       const have = bookHave();
       if (save.bookSeen < 0 || have < save.bookSeen) { save.bookSeen = have; saveSave(save); } // 처음 셈 · 칸이 줄었으면(가면 지움) 지금 수에서 다시

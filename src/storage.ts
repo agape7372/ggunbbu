@@ -43,6 +43,7 @@ export interface SaveData {
   /** 지난주의 나(9판) — 주 번호(월요일 시작) · 이번 주 아케이드 최고 · 지난주 아케이드 최고. id −1 = 아직 안 셈 */
   week: Week;
   bookSeen: number; // 도감을 마지막에 열었을 때 찬 칸 수 — 이보다 많으면 도감 탭에 점(9판). −1 = 아직 안 셈(처음 홈에서 지금 수로)
+  eventsSeen: number; // 이벤트 화면을 마지막에 열었을 때의 이벤트 수 — 그 뒤에 늘었으면 홈 「이벤트」 문에 점(12판)
   scoreSeen: string[]; // 알린 점수 무기(10판) — 결과 카드 · 엔딩 쪽지 · 홈 창(불러올 때 소급으로 들어온 것) 중 한 번
   vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
   weldTold: number; // 용접한 층 안내를 띄운 횟수(config WELD.TELL까지, 12판)
@@ -119,6 +120,7 @@ export const DEFAULT_SAVE: SaveData = {
   unlockedChapters: 0,
   butterTierReached: 0,
   bookSeen: -1,
+  eventsSeen: 0,
   week: { id: -1, best: 0, prev: 0 },
   vaultDoors: 0,
   weldTold: 0,
@@ -237,6 +239,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     unlockedChapters: num(data.unlockedChapters, DEFAULT_SAVE.unlockedChapters, 3),
     butterTierReached: num(data.butterTierReached, DEFAULT_SAVE.butterTierReached, 3),
     week: loadWeek(data.week),
+    eventsSeen: num(data.eventsSeen, 0),
     bookSeen: typeof data.bookSeen === 'number' && data.bookSeen >= 0 ? num(data.bookSeen, 0) : -1, // num은 음수를 0으로 자른다 — −1(안 셈)은 따로
     vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
     weldTold: num(data.weldTold, DEFAULT_SAVE.weldTold, WELD.TELL),

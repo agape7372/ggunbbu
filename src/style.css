@@ -822,6 +822,7 @@ button.nav-top { background: none; color: var(--ink); cursor: pointer; min-heigh
 .hf-peek { position: absolute; top: 120px; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 4px; color: var(--ink2); font: 700 13.5px/1.2 var(--body); text-align: center; z-index: 2; }
 .hf-peek canvas { display: block; width: 56px; height: 84px; }
 .hf-peek span { white-space: nowrap; }
+.hf-peek .dot { position: absolute; bottom: 17px; right: 12px; width: 10px; height: 10px; background: var(--ink); clip-path: var(--sealclip2); }
 button.hf-peek:active { scale: 0.95; } /* 누름 — 전환 없이 바로(기존 관례 .btn · .inkseal) */
 .hf-pl { left: max(4px, calc(var(--fr-x, 0px) / 2 - 36px)); align-items: flex-start; text-align: left; }
 .hf-pr { right: max(4px, calc(var(--fr-x, 0px) / 2 - 36px)); align-items: flex-end; text-align: right; }
