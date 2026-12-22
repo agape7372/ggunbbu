@@ -3,6 +3,7 @@
 
 import { VIEW } from '../config';
 import { makeFloor, makeStack } from '../core/building';
+import { dressStack } from '../render/floorLooks';
 import { drawStack } from '../render/sprites';
 import type { JobBuilding } from './homeLogic';
 
@@ -30,6 +31,7 @@ export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, fa
   ctx.clearRect(0, 0, cssW, cssH);
 
   const st = makeStack({ variant: b.variant, theme: b.theme, floors: b.floors.map((m) => makeFloor(m)), y: 0 });
+  if (b.face !== undefined) dressStack(st, b.face * 7919 + b.floors.length);
   const totalW = b.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
   const totalH = st.floors.reduce((a, f) => a + f.h, 0);
   const k = Math.min((cssW - 4) / totalW, (cssH - cab - 2) / totalH);

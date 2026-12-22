@@ -525,7 +525,7 @@ export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   bare: { side: 'greed', name: '짧은 자루', gain: '띄우기 +12', cost: '사거리 −14', lift: 12, reach: -14 },
   vault: { side: 'greed', name: '금고 냄새', gain: '금고 ×2', cost: '금고 단단함 +3', vault: 2, vaultHp: 3 }, // 9판 — 단단한 층이 늘어 깔릴 위험이 곧 값이다
   counter: { side: 'greed', name: '받아치기', gain: '가드하면 2대 친다', cost: '가드 회복 ×0.7', guardHit: 2, guardRegen: 0.7 },
-  rope: { side: 'greed', name: '외줄 작업', gain: '공중 베기 ×2', cost: '땅 띄우기 −12', airHit: 2, groundLift: -12 },
+  rope: { side: 'greed', name: '외줄 작업', gain: '공중 베기 ×2', cost: '땅에서 덜 띄움', airHit: 2, groundLift: -12 },
   rod: { side: 'greed', name: '피뢰침', gain: '번개 베면 필살 +30', cost: '번개가 따라온다', bolt: 0.3, boltGauge: 30 },
 };
 export const PERK_RUN = {

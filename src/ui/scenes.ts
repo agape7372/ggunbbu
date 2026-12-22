@@ -592,10 +592,11 @@ export function createApp(
     const reward = { dust: TRAINING.REWARD_DUST };
     giveReward(save, reward);
     saveSave(save);
-    // 보상 창은 메뉴층에 뜬다 — 홈을 먼저 깔고 그 위에 찍는다. 출근부 등은 닫은 뒤에
+    // 보상 창은 메뉴층에 뜬다 — 홈을 먼저 깔고 그 위에 찍는다.
+    // 출근부는 여기서 안 연다(12판): 첫 판 앞에 창 둘이 더 끼어 네 번을 눌러야 시작했다. 첫 판을 하고 홈에 오면 뜬다
     goTitle(false);
     overlay.showTitle(titleView());
-    void showReward({ tier: 'l', title: SCREENS.training.done, seal: SCREENS.training.seal, reward }).then(homeNudge);
+    void showReward({ tier: 'l', title: SCREENS.training.done, seal: SCREENS.training.seal, reward });
   }
 
   /** 튜토리얼 한 틱 — 담당자 무전(대사 · 행동 유도 · 반응 대사) · 누를 키 꼬리표 · 「지금!」 · 판이 기다리는 키가 뛴다 */

@@ -58,7 +58,7 @@ export const SCREENS = {
     nextGoal: (name: string, short: number) => (short > 0 ? `${name}까지 먼지 ${short}` : `${name} 살 먼지가 모였다`),
     nextTag: '다음 목표',
     /** 다음 구역 문턱 가까이에서 끝난 판(12판) — 점수 밑 「최고 기록까지 n」과 같은 꼴. 길면 목표 칸이 두 줄로 접힌다 */
-    zoneGoal: (name: string, left: number) => `${name}까지 ${left.toLocaleString('ko-KR')}`,
+    zoneGoal: (name: string, left: number) => `${name}까지 ${left.toLocaleString('ko-KR')}점`,
     /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
     scoreWeaponTag: '기록 대검',
     /** 결과 카드 — 기록 대검 규칙으로 두 번 깎은 베기 수 */
@@ -314,9 +314,9 @@ export const QUIP_RULES: readonly QuipRule[] = [
     id: 'weld',
     when: (c) => c.weld === true && (c.why === 'crush' || c.why === 'pinTime' || c.why === 'pinZ'),
     lines: [
-      '용접한 층입니다. 뛰어서 가드하면 갈라집니다',
-      '용접한 층은 베지 말고 가드로 받으세요',
-      '용접은 칼보다 가드에 약합니다',
+      '용접한 층은 뛰어서 가드하면 바로 갈라집니다',
+      '용접한 층은 베는 것보다 가드가 빠릅니다',
+      '용접한 층은 땅에서도 가드 두 번이면 갈라집니다',
     ],
   },
   {

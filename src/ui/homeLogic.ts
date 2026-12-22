@@ -30,14 +30,16 @@ export interface HomeFacts {
   diffPick: StageDiff;
   /** 시험판 전해금 */
   allOpen: boolean;
+  /** 지금까지 한 판 수 — 매단 건물 얼굴이 판마다 바뀐다 */
+  runs?: number;
 }
 
 /** 저장에서 읽은 것 + 세션 난이도 + 전해금 → 판단 재료(홈 화면과 확인 동작이 같은 것을 만든다) */
 export function homeFactsOf(
-  s: { act2Cleared: boolean; butterTierReached: number; stages: Readonly<Record<string, StageRecord>> },
+  s: { act2Cleared: boolean; butterTierReached: number; stages: Readonly<Record<string, StageRecord>>; stats?: { runs: number } },
   diffPick: StageDiff, allOpen: boolean,
 ): HomeFacts {
-  return { act2Cleared: s.act2Cleared, butterTierReached: s.butterTierReached, stages: s.stages, diffPick, allOpen };
+  return { act2Cleared: s.act2Cleared, butterTierReached: s.butterTierReached, stages: s.stages, diffPick, allOpen, runs: s.stats?.runs };
 }
 
 export type JobGo =
@@ -91,7 +93,7 @@ export function slipLabel(job: JobId, f: HomeFacts): '착수' | '고르기' | ''
 }
 
 /** 매달린 건물 — 판에서 쓰는 층(core makeStack · makeFloor)으로만 짓는다 */
-export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[] }
+export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[]; face?: number }
 
 const ARCADE_FLOORS: readonly Material[] = ['mid', 'weak', 'mid', 'mid'];
 const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
@@ -125,9 +127,9 @@ export function nextStageDef(recs: Readonly<Record<string, StageRecord>>) {
 export function jobBuilding(job: JobId, f: HomeFacts, homeTheme: Theme): JobBuilding {
   switch (job) {
     case 'event': return { variant: 'butterbar', theme: homeTheme, floors: BUTTER_FLOORS };
-    case 'tokoton': return { variant: 'building', theme: 'modern', floors: TOKOTON_FLOORS };
-    case 'ops': return { variant: 'building', theme: homeTheme, floors: OPS_FLOORS };
-    case 'arcade': return { variant: 'building', theme: homeTheme, floors: ARCADE_FLOORS };
+    case 'tokoton': return { variant: 'building', theme: 'modern', floors: TOKOTON_FLOORS, face: f.runs };
+    case 'ops': return { variant: 'building', theme: homeTheme, floors: OPS_FLOORS, face: f.runs };
+    case 'arcade': return { variant: 'building', theme: homeTheme, floors: ARCADE_FLOORS, face: f.runs };
     case 'stage': {
       // 그 판 대본의 첫 건물. 보스판(대본 없음)은 그 지역 건물
       const def = nextStageDef(f.stages);

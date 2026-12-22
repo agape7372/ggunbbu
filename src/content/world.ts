@@ -167,8 +167,8 @@ export interface WeaponCopy {
 export const WEAPON_COPY: Record<WeaponId, WeaponCopy> = {
   sword: { name: '철거칼', desc: '고르게 쓴다. 기본.' },
   hammer: { name: '오함마', desc: '건물을 더 띄운다. 층을 여섯 번 깰 때마다 위층도 한 번 깎인다(지시서와 2막은 빼고). 짧게 닿는다.' },
-  crowbar: { name: '빠루', desc: '아주 멀리 닿는다. 깔렸을 때 가드로 나오면 맨 아래층을 뜯어낸다(지시서와 2막은 빼고). 필살이 느리다.' },
-  grinder: { name: '그라인더', desc: '필살이 빨리 찬다. 용접한 층은 두 번 깎는다. 덜 띄운다.' },
+  crowbar: { name: '빠루', desc: '아주 멀리 닿는다. 깔렸을 때 가드로 나오면 맨 아래층을 뜯어낸다(지시서와 2막은 빼고). 필살이 늦게 찬다.' },
+  grinder: { name: '그라인더', desc: '필살이 빨리 찬다. 용접한 층에 두 배로 먹힌다. 덜 띄운다.' },
   shovel: { name: '삽', desc: '가드로 튕겨도 콤보가 절반 남는다. 필살이 느리다.' },
   pickaxe: { name: '곡괭이', desc: '층이 무너질 때마다 필살이 더 찬다. 벨 때는 덜 찬다.' },
   jackhammer: { name: '착암기', desc: '쥐면 계속 뚫는다. 박히면 끌려 내려온다. 다시 눌러야 뜬다. 덜 띄우고 필살이 느리다.' },

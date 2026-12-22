@@ -270,12 +270,12 @@ export function drawHeatEdges(ctx: CanvasRenderingContext2D, combo: number): voi
 }
 
 // ── 예능 자막 — 잉크 판 위 노랑 글자. 왼쪽에서 박혀 들어와 버티다 오른쪽으로 빠진다 ──
-interface Caption { main: string; sub: string; t: number }
+interface Caption { main: string; sub: string; t: number; drop: number }
 let caption: Caption | null = null;
 
-/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). */
-export function startCaption(main: string, sub = ''): void {
-  caption = { main, sub, t: 0 };
+/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). drop = 더 내릴 px(튜토리얼 말풍선 밑) */
+export function startCaption(main: string, sub = '', drop = 0): void {
+  caption = { main, sub, t: 0, drop };
 }
 
 const backOut = (n: number): number => { const k = n - 1; return 1 + 2.70158 * k * k * k + 1.70158 * k * k; };
@@ -287,7 +287,7 @@ function drawCaption(ctx: CanvasRenderingContext2D): void {
   const inU = Math.min(1, c.t / 6);
   const outU = Math.max(0, (c.t - (L - 7)) / 7);
   const cx = VIEW.W / 2 - (1 - backOut(inU)) * VIEW.W + outU * outU * VIEW.W * 1.2;
-  const cy = VIEW.FIELD_TOP + 92;
+  const cy = VIEW.FIELD_TOP + 92 + c.drop;
   ctx.save();
   clipField(ctx);
   ctx.translate(cx, cy);
