@@ -19,7 +19,7 @@ import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
 import { drawPasserby } from './passersby';
-import { drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
+import { drawNight, drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
 import { drawSnowGround, drawWeather, flyable, overcast, type Weather, weatherOf } from './weather';
 import { drawRuinScene } from './ruinScene';
 import { backdropPaper } from './assets';
@@ -962,10 +962,12 @@ function syncFieldBg(drawn: boolean, b: BackdropInput, bg: string): void {
   syncPageVar('--fr-field', (drawn && backdropPaper(backdropKey(b))) || bg);
 }
 
+/** 홈의 달 자리(scenery.sunAt의 p) — 왼쪽 하늘. 가운데는 걸린 건물이 가린다 */
+const HOME_MOON_P = 0;
 /**
  * 홈(현장 화면) 캔버스 — 플레이가 카메라 0에서 보이는 그대로: 바탕 + 원경 + 땅선.
  * 땅 채움(#DDD8CC)은 필드 클립 밖이라 카메라 0에선 안 보인다. 바탕은 PALETTE.BG 고정.
- * 하늘엔 그날의 날씨가 걸린다(모션 줄이기면 멈춘 그림).
+ * 하늘엔 그날의 날씨가 걸린다(모션 줄이기면 멈춘 그림). mode가 tokoton이면 밤이다.
  */
 export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, down = 0): void {
   syncPageVar('--fr-bg', PALETTE.BG);
@@ -988,6 +990,13 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
   const sky = weatherOf(stageSeed(today.toDateString()), 0, today.getMonth());
   const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
   const ground = VIEW.GROUND_Y + down;
+  const theme = sceneTheme(backdropKey(b));
+  if (theme && b.mode === 'tokoton') {
+    ctx.save();
+    ctx.translate(0, down);
+    drawNight(ctx, theme, tick, HOME_MOON_P, overcast(sky), 0);
+    ctx.restore();
+  }
   drawWeather(ctx, sky, tick, paper || PALETTE.BG, ground);
   if (sky === 'snow') drawSnowGround(ctx, 5400, ground);
 }

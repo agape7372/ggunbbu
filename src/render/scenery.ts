@@ -214,6 +214,7 @@ function drawLamps(c: C, theme: SceneTheme, tick: number): void {
   c.globalCompositeOperation = 'source-over';
 }
 
+/** 달 · 별 · 흐르는 별 */
 function drawNightSky(c: C, tick: number, p: number): void {
   const [mx, my] = sunAt(p);
   c.globalCompositeOperation = 'multiply';
@@ -243,6 +244,12 @@ function drawNightSky(c: C, tick: number, p: number): void {
     c.lineTo(x0 + 110 * a, VIEW.FIELD_TOP + 40 + 52 * a);
   }
   c.stroke();
+}
+
+/** 야근의 밤 한 벌. lampTick = 창의 불이 꺼지는 시계(홈은 0 = 다 켜짐) */
+export function drawNight(c: C, theme: SceneTheme, tick: number, p: number, overcast: boolean, lampTick = tick): void {
+  drawLamps(c, theme, lampTick);
+  if (!overcast) drawNightSky(c, tick, p);
 }
 
 const FLOCK_PERIOD = 1500; // 새 떼가 25초에 한 번 지나간다
@@ -344,10 +351,8 @@ export function drawSceneLive(c: C, s: SceneLive): void {
   const theme = sceneTheme(s.key);
   if (!theme) return;
   c.save();
-  if (s.late) {
-    drawLamps(c, theme, s.tick);
-    if (!s.overcast) drawNightSky(c, s.tick, s.p);
-  } else if (!s.night && !s.overcast) {
+  if (s.late) drawNight(c, theme, s.tick, s.p, !!s.overcast);
+  else if (!s.night && !s.overcast) {
     const [sx, sy] = sunAt(s.p);
     c.globalCompositeOperation = 'multiply';
     c.fillStyle = SCENE_WASH.sun;
