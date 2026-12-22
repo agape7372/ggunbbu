@@ -173,16 +173,21 @@ export function setFeedbackOptions(o: { shakeLevel?: 0 | 1 | 2; vibration?: bool
   if (o.flashLevel !== undefined) fx.setFlashLevel(o.flashLevel);
 }
 
-/** 이 판의 날씨 — 아케이드 1막 · 야근(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
 let skyRun: GameState | null = null;
 let skySeed = 0;
+/** 날씨와 철이 드는 판인가 — 명물 · 본사 지시서와 특별작전은 제 배경 그대로 둔다 */
+function hasSky(s: GameState): boolean {
+  if (s.gimmick !== 'none') return false;
+  return s.mode === 'act1' || s.mode === 'tokoton' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
+}
+
+/** 이 판의 날씨 — 아케이드 1막 · 야근(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
 export function weather(s: GameState): Weather {
   if (skyRun !== s) {
     skyRun = s;
     skySeed = s.rngState;
   }
-  const outside = s.mode === 'act1' || s.mode === 'tokoton' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
-  if (!outside || s.gimmick !== 'none') return 'clear';
+  if (!hasSky(s)) return 'clear';
   return weatherOf(s.stage ? stageSeed(s.stage.id) : skySeed, s.chapter, new Date().getMonth());
 }
 
@@ -498,10 +503,10 @@ function noticeY(s: GameState): number | undefined {
   const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
   if (top <= ceil) return top;
   if (st.y <= 150) return ceil;
-  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 화면 위 끝으로
-  const under = st.y - 70;
-  if (under + 20 >= s.player.y + PLAYER.H) return under;
-  return s.player.y > 70 ? s.player.y - 70 : ceil;
+  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 그대로 둔다
+  const under = Math.min(st.y - 70, ceil);
+  const overlaps = under < s.player.y + PLAYER.H;
+  return overlaps && s.player.y > 70 ? s.player.y - 70 : under;
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
@@ -707,7 +712,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   const theme = sceneTheme(backdropKey(s));
   if (theme && s.gimmick === 'none' && !late && flyable(sky)) drawPasserby(ctx, theme, skySeed, s.tick);
   drawWeather(ctx, sky, s.tick, paper);
-  if (theme && s.gimmick === 'none') drawSeason(ctx, seasonOf(new Date().getMonth()), { theme, tick: s.tick, paper, late, dry: flyable(sky) });
+  if (theme && hasSky(s)) drawSeason(ctx, seasonOf(new Date().getMonth()), { theme, tick: s.tick, paper, late, dry: flyable(sky) });
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';

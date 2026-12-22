@@ -76,7 +76,9 @@ export function startAmbience(c: BaseAudioContext, dest: AudioNode, kind: Ambien
   src.forEach((s) => s.start());
   return () => {
     const t = c.currentTime;
+    const now = out.gain.value; // 켜지는 중에 끄면 여기서부터 줄인다
     out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(now, t);
     out.gain.setTargetAtTime(0, t, FADE_S / 4);
     src.forEach((s) => s.stop(t + FADE_S * 1.5));
     src[0].onended = () => out.disconnect();

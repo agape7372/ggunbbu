@@ -44,14 +44,25 @@ export function phaseName(phase: Act2Phase): string {
   return ACT2_PHASES[phase].name;
 }
 
-/** HUD 모드 한 줄. GameState.mode / chapter / act2Phase 훅. */
+/** 야근의 시각 — 밤 9시에 시작해 1분이 한 시간. 버틴 만큼 시각이 늦어진다 */
+export function overtimeClock(tick: number): string {
+  const hour = (21 + Math.floor(tick / 3600)) % 24;
+  const shown = `${hour % 12 || 12}시`;
+  if (hour === 0 || hour >= 18) return `밤 ${shown}`;
+  if (hour < 6) return `새벽 ${shown}`;
+  if (hour < 12) return `아침 ${shown}`;
+  return `낮 ${shown}`;
+}
+
+/** HUD 모드 한 줄. GameState.mode / chapter / act2Phase / tick 훅. */
 export function hudModeLabel(
   mode: Mode,
   chapter: number,
   phase: Act2Phase | null,
+  tick = 0,
 ): string {
   if (mode === 'bonus') return SCREENS.butter.short;
-  if (mode === 'tokoton') return SCREENS.tokoton.name;
+  if (mode === 'tokoton') return overtimeClock(tick);
   if (mode === 'act2' && phase) return ACT2_PHASES[phase].name;
   return regionOf(chapter).name;
 }

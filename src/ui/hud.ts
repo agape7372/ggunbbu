@@ -253,7 +253,7 @@ export function mountHud(
       }
 
       // 가운데 두 줄 — 첫 줄 구역(2막 단계 · 버터바 · 야근) 또는 판 이름, 둘째 줄 작전 · 지시서 시계 · 2막 셈
-      const mt = op?.head ?? hudModeLabel(s.mode, s.chapter, s.act2Phase);
+      const mt = op?.head ?? hudModeLabel(s.mode, s.chapter, s.act2Phase, s.tick);
       if (mt !== lastMode) {
         lastMode = mt;
         modeEl.textContent = mt;
