@@ -9,6 +9,7 @@ import { LANDMARK, PALETTE, STAGE, VIEW, WEAPON } from '../config';
 import { lmAct, windBreathLeft } from '../core/landmark';
 import { CLOCK_STEP, PAGODA_LOW_Y, blockProgress, craneBand } from '../audio/landmarkSfx';
 import { drawStack, floorTile } from './sprites';
+import { dressStack } from './floorLooks';
 import { spawnBellShatter, spawnFloorShatter } from './effects';
 import { hs, inkBlot, popScale } from './ink';
 import { CX, HALF, BRONZE, CLOTH, TAU, drawAwning, drawBellRoof, drawClock, drawEave, drawFinial, drawJib } from './sightArt';
@@ -211,14 +212,14 @@ export function landmarkFxView(): { flagU: number; ghost: number; marks: number;
 
 /**
  * 몸 최하층이 깨졌다 — 방금 그린 그 층 그림으로 조각을 낸다. 몸의 붕괴면 true(그 밖의 붕괴는 호출자가 처리).
- * 쓰러뜨리는 마지막 층도 같다(쓰러짐 연출 = 기존 층 붕괴).
+ * 쓰러뜨리는 마지막 층도 같다(쓰러짐 연출 = 기존 층 붕괴). 층이 무너진 틱에 명물은 벌써 rise다.
  */
 export function shatterBody(s: GameState, e: JuiceEvent): boolean {
   const lm = s.lm;
-  if (!lm?.body || !e.mat || e.mat === 'bell' || (lm.st !== 'sit' && lm.st !== 'down')) return false;
+  if (!lm?.body || !e.mat || e.mat === 'bell' || (lm.st !== 'sit' && lm.st !== 'rise' && lm.st !== 'down')) return false;
   const f = lastBody?.floors[0];
   if (!f || !lastBody || typeof document === 'undefined') return true;
-  const tile = floorTile(f.mat, BODY_THEME[lm.id], 0, lastBody.floors.length);
+  const tile = floorTile(f.mat, BODY_THEME[lm.id], 0, lastBody.floors.length, 'none', f);
   spawnFloorShatter(tile, CX - HALF, VIEW.GROUND_Y - (e.y ?? lastBody.y) - f.h, VIEW.LANE_W, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
   return true;
 }
@@ -796,6 +797,7 @@ export function drawLandmarkBack(ctx: CanvasRenderingContext2D, s: GameState, g:
       kind: 'stack', variant: 'building', theme: BODY_THEME[lm.id], floors: b.floors, y: b.y, vy: 0,
       specialImmune: true, resting: false, totalFloors: b.floors.length,
     };
+    dressStack(body, 1); // 층마다 제 그림 — 아래층이 깨져도 다음 벽이 현관으로 안 바뀐다. 번호가 하나라 명물의 얼굴은 늘 같다
     ctx.save();
     if (sq !== 0 && lm.id !== 'bell') {
       ctx.translate(CX, base);

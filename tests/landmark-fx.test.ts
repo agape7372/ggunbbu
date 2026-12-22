@@ -423,6 +423,25 @@ describe('그리기 — 가짜 ctx', () => {
     expect(late.log.length).toBe(0);
   });
 
+  it('실제 판에서 몸 층이 하나씩 무너질 때마다 조각을 낸다 — 무너진 틱에 명물은 벌써 올라가는 중(rise)이다', () => {
+    for (const id of ['1-B', '2-B', '4-B']) {
+      const s = bossStage(id);
+      let broke = 0;
+      for (let i = 0; i < 9000 && s.lm!.body!.floors.length > 0 && !s.over; i++) {
+        drawLandmarkBack(recorder().ctx, s, 610);
+        const n = s.lm!.body!.floors.length;
+        advance(s, stageBot(s));
+        const hit = s.events.find((e) => e.kind === 'floorCollapse' && e.mat && e.mat !== 'bell');
+        if (s.lm!.body!.floors.length < n) {
+          broke++;
+          expect(fxMod.shatterBody(s, hit!), `${id} ${broke}번째 층 · ${s.lm!.st}`).toBe(true);
+        }
+        s.events.length = 0;
+      }
+      expect(broke, id).toBeGreaterThan(1);
+    }
+  });
+
   it('몸 층 붕괴만 몸 조각으로 받는다 — 종 · 재질 없는 붕괴 · 창 밖은 아니다', () => {
     const s = toSit('1-B');
     const hard = { kind: 'floorCollapse' as const, mat: 'hard' as const, y: s.lm!.body!.y };
@@ -831,7 +850,7 @@ describe('2판 그림 — 종탑', () => {
     const s = bossStage('1-B', diff);
     for (let i = 0; i < LANDMARK.ENTER_TICKS + 5; i++) advance(s, EMPTY_INPUT);
     expect(s.lm!.st).toBe('play');
-    s.lm!.body!.floors.length = act === 1 ? 4 : act === 2 ? 2 : 1;
+    s.lm!.body!.floors.length = act === 1 ? 3 : act === 2 ? 2 : 1;
     s.stack = null;
     return s;
   }
