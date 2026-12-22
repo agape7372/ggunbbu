@@ -149,6 +149,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       return ['supply'];
     case 'guest': // 도감에 처음 찍히는 도장 소리는 scenes가 낸다(이 소비가 도감 표시보다 먼저 돈다)
       return e.guest ? [GUEST_SFX[e.guest]] : null;
+    case 'order': // 새 주문 = 무전 소리 · 해냄 = 도장
+      return e.n === 0 ? ['uiBlip'] : e.n === 1 ? ['stamp'] : null;
     case 'weld': // 가드로 받은 쇠판 — 울림, 갈라지면 묵직하게 한 겹 더
       return e.n === 2 ? ['hitBar', 'hitStrong'] : e.n === 1 ? ['hitBar'] : [];
     case 'vault': // 금고 문 철컥 + 등급만큼 짤랑(통째는 이정표 팡파르)

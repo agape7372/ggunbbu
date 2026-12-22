@@ -693,6 +693,12 @@ img { display: block; -webkit-user-drag: none; }
 .hud-guide .g-chip { padding: 0 5px; background: var(--ink); color: var(--paper); font-weight: 700; }
 .hud-guide .h { visibility: hidden; }
 .hud-guide .g-ok { position: absolute; top: 6px; right: 12px; padding: 4px 10px 2px; background: var(--ink); color: var(--paper); font: 400 25px/1 var(--brush); font-style: normal; animation: g-ok 120ms ease-out both; }
+/* 담당자 주문(12판) — 무전기 먹 칸 + 한지 한 줄. 해내면 줄째 먹으로 뒤집힌다. 왼쪽에 붙여 가운데 화살표와 완파 자막을 비킨다 */
+.hud-order { position: absolute; left: max(10px, calc(var(--fr-x, 0px) - 46px)); top: 58px; display: flex; align-items: center; height: 34px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); font: 700 15px/1 var(--sans); white-space: nowrap; animation: g-in 140ms ease-out both; }
+.hud-order[hidden] { display: none; }
+.hud-order .g-radio { align-self: stretch; width: 18px; height: auto; padding: 3px 7px; background: var(--ink); overflow: visible; box-sizing: content-box; }
+.hud-order span { padding: 0 10px 0 9px; }
+.hud-order.ok { background: var(--ink); color: var(--paper); }
 .hud-point { position: absolute; left: 0; top: 0; padding: 5px 10px 2px; background: var(--seal); color: var(--paper); font: 400 25px/1 var(--brush); white-space: nowrap; animation: g-bob 0.35s ease-in-out infinite alternate; }
 .hud-point::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -8px; translate: -50% 0; border-style: solid; border-width: 8px 7px 0; border-color: var(--seal) transparent transparent; }
 .hud-now { position: absolute; left: calc(var(--fr-x, 0px) + 16px); right: calc(var(--fr-x, 0px) + 16px); top: 206px; text-align: center; font: 400 76px/1 var(--brush); color: var(--ink); text-shadow: var(--halo); animation: g-now 120ms ease-out both; }

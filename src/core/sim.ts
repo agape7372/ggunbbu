@@ -15,6 +15,7 @@ import { absorbWithHat, onBuildingDown, openVault } from './items';
 import { specialHitBoss } from './boss';
 import { hastyDue, stepStage, tallyGuard } from './stage';
 import { guardMax, guardRegenMul, openOffer, stepOffer } from './perks';
+import { stepOrder } from './orders';
 import { specialHitLandmark } from './landmark';
 import { holdTraining, hoverStack, stepTraining } from './training';
 
@@ -68,6 +69,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     wazaRun: null,
     wazaHitTick: -1,
     perk: null,
+    order: null,
   };
 }
 
@@ -212,6 +214,7 @@ export function advance(s: GameState, input: InputFrame): void {
     low.weld = 2;
     s.events.push({ kind: 'weld', n: 0, y: s.stack!.y });
   }
+  stepOrder(s, evStart, vSt);
 
   // ── 보급 상자 (완파 수) ── 완파 경로가 여럿(타격·필살·깔림 Z)이라 이벤트로 모아 센다
   if (countsDrops) {

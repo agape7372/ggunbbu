@@ -528,6 +528,18 @@ export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   rope: { side: 'greed', name: '외줄 작업', gain: '공중 베기 ×2', cost: '땅에서 덜 띄움', airHit: 2, groundLift: -12 },
   rod: { side: 'greed', name: '피뢰침', gain: '번개 베면 필살 +30', cost: '번개가 따라온다', bolt: 0.3, boltGauge: 30 },
 };
+/** 담당자 주문(12판, core/orders.ts) — 아케이드 1막. 완파 FIRST채 뒤 첫 주문, 그 뒤 EVERY채마다. 해내면 PTS점 + 필살 게이지 GAUGE, 놓쳐도 벌은 없다 */
+export const ORDER = {
+  FIRST: 5,
+  EVERY: 9,
+  MIN_FLOORS: 3,
+  PTS: 3000,
+  GAUGE: 30,
+  NEED: { guard: 1, airGuard: 1, air: 2, special: 1 },
+  /** 구역마다 고르는 것(필살은 게이지가 차 있을 때만) */
+  BY_ZONE: [['guard', 'air', 'special'], ['guard', 'air', 'special', 'airGuard']],
+} as const;
+
 export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */

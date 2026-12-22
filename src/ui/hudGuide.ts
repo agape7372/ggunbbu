@@ -25,7 +25,7 @@ export interface GuideView {
 const CPS = 45;
 
 /** 무전기 — 곧은 몸통 · 안테나 한 획 · 스피커 줄 셋 · 작은 단추, 전파 호 둘(찍는 동안만 번갈아) */
-const RADIO = `<svg class="g-radio" viewBox="0 0 28 36" aria-hidden="true">
+export const RADIO = `<svg class="g-radio" viewBox="0 0 28 36" aria-hidden="true">
 <path class="g-ant" d="M7.5 12 V2"/><path class="g-w1" d="M11.5 4 Q14.5 7 11.5 10"/><path class="g-w2" d="M15.5 1.5 Q21 7 15.5 12.5"/>
 <rect class="g-body" x="2" y="12" width="19" height="23"/><path class="g-spk" d="M6 17 H17 M6 20.5 H17 M6 24 H17"/><rect class="g-btn" x="9" y="28" width="5" height="3.5"/></svg>`;
 

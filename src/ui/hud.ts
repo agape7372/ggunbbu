@@ -2,12 +2,12 @@
 // 가드·필살 게이지는 조작 키 안에 그린다(touch.ts setGuardFill · setSpecialFill, 10-31 옆 게이지 걷음).
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
-import type { GameState, PerkId } from '../core/types';
-import { ACT2, CAPTION_MS, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
+import type { GameState, OrderId, PerkId } from '../core/types';
+import { ACT2, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
-import { mountGuide, type GuideView } from './hudGuide';
+import { mountGuide, RADIO, type GuideView } from './hudGuide';
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
@@ -24,6 +24,8 @@ export interface HudApi {
   teach(label: string | null, sub?: string): void;
   /** 튜토리얼 담당자 무전 — 말풍선 · 누를 키 꼬리표 · 「지금!」(hudGuide.ts). null = 끈다 */
   guide(v: GuideView | null): void;
+  /** 담당자 주문 — 위 띠 밑 한 줄. n = 0 새 주문 · 1 해냄 · 2 안 하고 깼다 · 3 건물이 사라졌다. null = 끈다 */
+  order(id: OrderId | null, n?: number): void;
 }
 
 export type { GuideView };
@@ -76,6 +78,7 @@ export function mountHud(
         <span class="boss-mk" data-el="boss-label"></span>
         <b class="boss-end" data-el="boss-end" hidden></b>
       </div>
+      <div class="hud-order" data-el="order" role="status" hidden>${RADIO}<span></span></div>
       <div class="hud-bonus" data-el="bonus" hidden></div>
       <div class="hud-cap" data-el="cap" hidden></div>
       <div class="hud-note" data-el="note" role="status" hidden></div>
@@ -105,6 +108,10 @@ export function mountHud(
   const noteEl = el('note');
   const teachEl = el('teach');
   const offerEl = el('offer');
+  const orderEl = el('order');
+  const orderText = orderEl.querySelector('span') as HTMLElement;
+  let orderTimer = 0;
+  let orderSaid = 0; // 담당자 대꾸를 돌려 쓴다
   let noteTimer = 0;
   let noteAlt = false;
   let teaching = false;
@@ -191,6 +198,19 @@ export function mountHud(
       guiding = v !== null;
       teachEl.hidden = !teaching || guiding; // 말풍선이 떠 있으면 판 위 글은 말풍선 하나만
       if (guiding) pinEl.hidden = true;
+    },
+    order(id: OrderId | null, n = 0): void {
+      window.clearTimeout(orderTimer);
+      if (id === null || n === 3) { orderEl.hidden = true; return; }
+      const T = SCREENS.order;
+      if (n === 0) orderText.textContent = T.ask[id];
+      else {
+        const say = n === 1 ? T.done : T.miss;
+        orderText.textContent = say[orderSaid++ % say.length] + (n === 1 ? ` +${fmt(ORDER.PTS)}` : '');
+        orderTimer = window.setTimeout(() => { orderEl.hidden = true; }, n === 1 ? 1300 : 1000);
+      }
+      orderEl.classList.toggle('ok', n === 1);
+      orderEl.hidden = false;
     },
     sync(s: GameState, op?: HudOp | null, best = 0): void {
       if (s.score !== lastScore) {

@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
@@ -505,6 +505,7 @@ export function createApp(
     teachDue = false;
     hud.teach(null);
     hud.guide(null);
+    hud.order(null);
     trainingSay = '';
     touch?.setHint(null);
   }
@@ -644,6 +645,7 @@ export function createApp(
     sessionArcadeRuns += 1;
     applyRunMeta(state);
     state.perk = { picked: [], seen: [], offer: null }; // 현장 조건은 아케이드 판만
+    if (!lifetimeFirst) state.order = { now: null, last: null, next: ORDER.FIRST }; // 담당자 주문 — 첫 판은 조작부터
     butterChallenge = false;
     armCaps('arcade');
     if (save.buddhaMode && import.meta.env.DEV) {
@@ -2050,6 +2052,7 @@ export function createApp(
         save.stats.perks += 1;
         statTick = true;
       }
+      if (e.kind === 'order' && e.order) hud.order(e.order, e.n ?? 0);
       if (e.kind === 'weld' && e.n === 2) {
         save.stats.welds += 1;
         statTick = true;

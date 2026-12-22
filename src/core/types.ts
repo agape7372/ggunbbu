@@ -370,7 +370,7 @@ export type JuiceKind =
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
   | 'wazaSwing' | 'wazaHit' | 'wazaBurst'
-  | 'perkOffer' | 'perkPick' | 'vault' | 'guest' | 'weld';
+  | 'perkOffer' | 'perkPick' | 'vault' | 'guest' | 'weld' | 'order';
 
 export interface JuiceEvent {
   kind: JuiceKind;
@@ -403,6 +403,17 @@ export interface JuiceEvent {
   theme?: Theme;
   /** guest: 층이 깨지며 떨어져 나온 것(y = 그 층 가운데 고도). n = 1이면 도감에 처음 찍혔다(scenes가 채운다) */
   guest?: GuestId;
+  /** order: 담당자 주문(core/orders.ts) — n = 0 새 주문 · 1 해냄(pts = 받은 점수) · 2 안 하고 깼다 · 3 건물이 사라졌다 */
+  order?: OrderId;
+}
+
+/** 담당자 주문 — 가드로 받기 · 공중에서 받기 · 뛰어올라 깨기 · 필살 쓰기 */
+export type OrderId = 'guard' | 'airGuard' | 'air' | 'special';
+export interface OrderRun {
+  now: { id: OrderId; left: number; stack: FallingStack } | null;
+  last: OrderId | null;
+  /** 완파 수가 이만큼 되면 다음 주문 */
+  next: number;
 }
 
 /** 목숨을 잃은 원인. crush = 건물에 깔림(진입) · pinTime = 깔린 채 시간 초과 · pinZ = 깔린 채 공격이 단단한 층에 막힘 ·
@@ -515,6 +526,8 @@ export interface GameState {
   wazaHitTick: number;
   /** 현장 조건(core/perks.ts) — 아케이드 판만 있다. null = 이 판엔 없다(토코톤 · 특별작전 · 지시서 · 버터바) */
   perk: PerkRun | null;
+  /** 담당자 주문(core/orders.ts) — 아케이드 판만, 평생 첫 판은 빼고. null = 이 판엔 없다 */
+  order: OrderRun | null;
 }
 
 /** 현장 조건 — config PERK의 키 */
