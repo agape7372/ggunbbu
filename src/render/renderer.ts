@@ -20,6 +20,7 @@ import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
 import { drawPasserby } from './passersby';
 import { drawNight, drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
+import { drawHomeProp } from './homeProps';
 import { drawSeason, seasonOf } from './seasonScene';
 import { drawSnowGround, drawWeather, flyable, overcast, type Weather, todaySky, weatherOf } from './weather';
 import { drawFeastScene } from './feastScene';
@@ -1011,6 +1012,7 @@ export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, 
   drawWeather(ctx, sky, tick, paper || PALETTE.BG, ground);
   if (theme) drawSeason(ctx, seasonOf(new Date().getMonth()), { theme, tick, paper: paper || PALETTE.BG, ground, late: b.mode === 'tokoton', dry: flyable(sky) });
   if (sky === 'snow') drawSnowGround(ctx, 5400, ground);
+  drawHomeProp(ctx, sky, ground);
 }
 
 function bgColor(s: GameState): string {

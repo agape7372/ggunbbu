@@ -41,6 +41,7 @@ import { dailyDone } from '../meta/missions';
 import { APP_VERSION } from '../version';
 import type { Loadout } from '../meta/types';
 import { brushNum, escapeHtml, infoHtml } from './html';
+import { todaySky, type Weather } from '../render/weather';
 import { fmt, frameSvg, glyph, installInkVars, reduceMotion, replay, swordSvg } from './ink';
 import { CUT, cutFrom, type CutDir } from './cut';
 import { paintHero } from './heroArt';
@@ -321,6 +322,8 @@ const HERO_IDLE: PlayerPose = 'idle';
 const HERO_SLASH: PlayerPose = 'attack';
 const HERO_DOWN: PlayerPose = 'dead';
 const HERO_IDLE_MS = 6000;
+/** 가만두면 하는 말 — 홈 날씨를 본다. 없으면 하품 */
+const HERO_SAY: Partial<Record<Weather, string>> = { rain: '비 오네', snow: '눈 온다', wind: '바람 세네', fog: '안 보여' };
 const HERO_RISE_MS = 1000; // 홈이 깔린 뒤 주인공이 일어나 한마디 하기까지
 
 const RESULTS: ReadonlySet<OverlayScreen> = new Set(['gameover', 'opsend', 'ending', 'stageend']);
@@ -705,7 +708,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   function idleArm(): void {
     window.clearTimeout(heroIdleT);
     if (heroTaps >= 4 || reduceMotion()) return;
-    heroIdleT = window.setTimeout(() => { if (screen === 'title' && $('modal').hidden) bubble('하암', 1400); }, HERO_IDLE_MS);
+    heroIdleT = window.setTimeout(() => { if (screen === 'title' && $('modal').hidden) bubble(HERO_SAY[todaySky()] ?? '하암', 1400); }, HERO_IDLE_MS);
   }
 
   function heroTap(): void {

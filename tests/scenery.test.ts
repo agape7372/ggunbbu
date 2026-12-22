@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VIEW } from '../src/config';
 import { drawSceneLive, paintSceneTiers, scareFlock, sceneTheme, sunAt } from '../src/render/scenery';
 import { drawFeastScene } from '../src/render/feastScene';
+import { drawHomeProp } from '../src/render/homeProps';
 import { drawRuinScene } from '../src/render/ruinScene';
 import { drawSeason, seasonOf } from '../src/render/seasonScene';
 
@@ -137,4 +138,13 @@ it('철 — 12월은 장식, 1 · 2월은 없음. 잎과 반딧불은 갠 날에
   expect(fills('summer', false, true)).toBe(0);
   expect(fills('summer', true, true)).toBeGreaterThan(0);
   expect(fills('yearEnd', false, false)).toBeGreaterThan(0);
+});
+
+it('홈 소품은 비(우산) · 눈(눈사람) 오는 날에만 선다', () => {
+  const drawn = (['clear', 'cloud', 'wind', 'rain', 'fog', 'snow'] as const).filter((sky) => {
+    const { ctx, calls } = fakeCtx();
+    drawHomeProp(ctx, sky, 640);
+    return calls.length > 0;
+  });
+  expect(drawn).toEqual(['rain', 'snow']);
 });
