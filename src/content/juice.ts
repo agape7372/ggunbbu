@@ -1,7 +1,7 @@
 // 타격 의성어·밈 자막 — 정본 카피. 11-01 먹 개편부터 판 위 글자는 보스 격파 「작전성공」과 완파 「N층」(붓글씨)만 쓴다.
 // 나머지 의성어는 글자 딱지라 그리지 않는다(불변 13) — 다시 쓸 때를 위해 카피만 둔다.
 
-import type { LandmarkId } from '../core/types';
+import type { SightId } from '../core/types';
 
 export const ONOMATO = {
   hit: (combo: number): string =>
@@ -35,10 +35,12 @@ export const SCORE_WEAPON_NEAR = 50_000;
 export const destroyedCaption = (floors: number): string => `${floors}층 철거!`;
 
 /** 구역 명물 — 내려올 때 한 줄 · 처음 깼을 때 한 줄 · 깼을 때 자막 */
-export const SIGHT_NAME: Readonly<Record<LandmarkId, string>> = { bell: '종탑', wind: '바람탑', pagoda: '구층탑', crane: '타워크레인' };
-export const sightNote = (id: LandmarkId): string => `마지막 · ${SIGHT_NAME[id]}`;
-export const sightFound = (id: LandmarkId): string => `도감 · ${SIGHT_NAME[id]}`;
-export const sightCaption = (id: LandmarkId): string => `${SIGHT_NAME[id]} 철거!`;
+export const SIGHT_NAME: Readonly<Record<SightId, string>> = {
+  bell: '종탑', wind: '바람탑', pagoda: '구층탑', crane: '타워크레인', mill: '풍차', wheel: '물레방아', drum: '큰북 누각', light: '등대',
+};
+export const sightNote = (id: SightId): string => `마지막 · ${SIGHT_NAME[id]}`;
+export const sightFound = (id: SightId): string => `도감 · ${SIGHT_NAME[id]}`;
+export const sightCaption = (id: SightId): string => `${SIGHT_NAME[id]} 철거!`;
 
 export function onomatoFor(kind: string, combo: number): string | null {
   switch (kind) {

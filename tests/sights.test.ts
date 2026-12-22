@@ -31,7 +31,8 @@ describe('구역 명물', () => {
     for (let ch = 0; ch < 4; ch++) {
       const s = atBound(ch);
       const rng = s.rngState;
-      expect(run(s, 5, (e) => e.kind === 'sight')).toMatchObject({ n: 0, sight: SIGHT.BY_ZONE[ch] });
+      expect(run(s, 5, (e) => e.kind === 'sight')).toMatchObject({ n: 0 });
+      expect([SIGHT.ALL[ch], SIGHT.ALL[ch + 4]]).toContain(s.stack!.sight);
       expect([s.chapter, s.mode, s.stack!.floors.length, s.rngState]).toEqual([ch, 'act1', SIGHT.FLOORS[ch].length, rng]);
 
       const before = s.score;
@@ -64,6 +65,20 @@ describe('구역 명물', () => {
         if (s.chapter === ch && s.mode === 'act1') expect([s.stack, s.entities.length]).toEqual([null, 0]);
       }
       expect(i).toBeLessThan(400);
+    }
+  });
+
+  it('구역마다 두 명물이 반반쯤 온다 — 층은 같다', () => {
+    for (let ch = 0; ch < 4; ch++) {
+      let second = 0;
+      for (let seed = 1; seed <= 400; seed++) {
+        const s = atBound(ch, ch, seed);
+        run(s, 5, (e) => e.kind === 'sight');
+        expect(s.stack!.floors.map((f) => f.mat)).toEqual([...SIGHT.FLOORS[ch]]);
+        if (s.stack!.sight === SIGHT.ALL[ch + 4]) second += 1;
+      }
+      expect(second).toBeGreaterThan(150);
+      expect(second).toBeLessThan(250);
     }
   });
 

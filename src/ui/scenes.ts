@@ -684,7 +684,7 @@ export function createApp(
     const o = new Set(save.owned);
     ACT1.CHAPTER_THEMES.forEach((t, i) => { if (save.vaultDoors & (1 << i)) o.add(`vault:${t}`); }); // 도감 「금고 문」
     GUEST.ORDER.forEach((id, i) => { if (save.guests & (1 << i)) o.add(`guest:${id}`); }); // 도감 「딸려 온 것」
-    SIGHT.BY_ZONE.forEach((id, i) => { if (save.sights & (1 << i)) o.add(`sight:${id}`); }); // 도감 「구역 명물」
+    SIGHT.ALL.forEach((id, i) => { if (save.sights & (1 << i)) o.add(`sight:${id}`); }); // 도감 「구역 명물」
     return o;
   }
 
@@ -2144,7 +2144,7 @@ export function createApp(
       if (e.kind === 'sight' && e.n === 1 && e.sight) {
         if (s.gimmick !== 'tour') save.stats.bosses += 1; // 「쓰러뜨린 명물」 — 아케이드 명물도 명물이다. 1분에 넷인 이벤트는 뺀다
         statTick = true;
-        const bit = 1 << SIGHT.BY_ZONE.indexOf(e.sight);
+        const bit = 1 << SIGHT.ALL.indexOf(e.sight);
         if (!(save.sights & bit)) {
           save.sights |= bit;
           hud.note(sightFound(e.sight));

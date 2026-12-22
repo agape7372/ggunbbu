@@ -76,7 +76,7 @@ export interface FallingStack {
   /** 아케이드 변종(config ARCADE_VARY) — 없으면 보통 건물 */
   vary?: StackVary;
   /** 구역 명물(config SIGHT) — 이걸 깨야 다음 구역이 열린다 */
-  sight?: LandmarkId;
+  sight?: SightId;
   /** 얼어 멈춘 남은 틱(고드름 guardFreeze) — 그동안 떨어지지 않고 가드에 튕기지 않는다 */
   chill?: number;
 }
@@ -312,6 +312,8 @@ export interface StageTally {
 
 /** 명물 보스 — 종탑 · 바람탑 · 구층탑 · 타워크레인 (core/landmark.ts) */
 export type LandmarkId = 'bell' | 'wind' | 'pagoda' | 'crane';
+/** 구역 명물 — 명물 보스 넷 + 아케이드에만 나오는 넷(풍차 · 물레방아 · 큰북 누각 · 등대) */
+export type SightId = LandmarkId | 'mill' | 'wheel' | 'drum' | 'light';
 
 export type LandmarkSt = 'enter' | 'play' | 'sit' | 'slam' | 'rise' | 'down';
 
@@ -409,7 +411,7 @@ export interface JuiceEvent {
   /** order: 담당자 주문(core/orders.ts) — n = 0 새 주문 · 1 해냄(pts = 받은 점수) · 2 안 하고 깼다 · 3 건물이 사라졌다 */
   order?: OrderId;
   /** sight: 구역 명물 — n = 0 내려온다 · 1 깼다 */
-  sight?: LandmarkId;
+  sight?: SightId;
 }
 
 /** 담당자 주문 — 가드로 받기 · 공중에서 받기 · 뛰어올라 깨기 · 필살 쓰기 · 시간 안에 부수기 · 마지막 층을 공중에서 베기 */

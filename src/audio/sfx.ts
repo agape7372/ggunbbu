@@ -20,7 +20,9 @@ export type SfxName =
   // 딸려 온 것(12판) — 날개 소리 · 천 · 단지 · 나무 간판 · 고양이 · 앵무새 · 까치
   | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie' | 'guBalloon' | 'guBell' | 'guPhono' | 'guPiano'
   // 층 재질 꼬리(12판) — 유리 조각 · 얼음 · 판자. 무너지는 소리 위에 얇게
-  | 'flGlass' | 'flIce' | 'flWood';
+  | 'flGlass' | 'flIce' | 'flWood'
+  // 구역 명물 둘째 벌(12판) — 물레방아 · 큰북 · 등대 고동
+  | 'waterWheel' | 'bigDrum' | 'fogHorn';
 
 export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -906,6 +908,27 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playOsc(ctx, dest, t, 'sawtooth', 140, 0.34, 0.1, rate, { freqEnd: 92, attack: 0.07 });
     playNoise(ctx, dest, t, 0.3, 0.1, { filterType: 'bandpass', freqStart: 420 * rate, freqEnd: 260 * rate, q: 6, attack: 0.06 });
     playOsc(ctx, dest, t + 0.16, 'square', 190, 0.1, 0.06, rate, { freqEnd: 120, attack: 0.01 });
+  },
+
+  // 끼익 · 좌르륵 — 나무 바퀴가 돌고 두레박 물이 쏟아진다
+  waterWheel: (ctx, dest, t, rate) => {
+    playOsc(ctx, dest, t, 'sawtooth', 150, 0.26, 0.16, rate, { freqEnd: 98, attack: 0.05 });
+    playOsc(ctx, dest, t + 0.2, 'square', 205, 0.09, 0.1, rate, { freqEnd: 125, attack: 0.008 });
+    playNoise(ctx, dest, t + 0.22, 0.55, 0.5, { filterType: 'bandpass', freqStart: 1500, freqEnd: 520, q: 0.8, attack: 0.05 });
+  },
+
+  // 둥 · 둥 — 큰북 두 번. 가죽이 처지며 음이 내려간다
+  bigDrum: (ctx, dest, t, rate) => {
+    [[0, 0.5], [0.34, 0.36]].forEach(([at, a]) => {
+      playOsc(ctx, dest, t + at, 'sine', 128, 0.5, a, rate, { freqEnd: 62, attack: 0.003 });
+      playNoise(ctx, dest, t + at, 0.05, a * 0.5, { filterType: 'lowpass', freqStart: 1100, freqEnd: 240 });
+    });
+  },
+
+  // 부우 — 등대 고동. 낮은 두 음이 겹쳐 천천히 열리고 닫힌다
+  fogHorn: (ctx, dest, t, rate) => {
+    playOsc(ctx, dest, t, 'triangle', 147, 1.1, 0.24, rate, { freqEnd: 143, attack: 0.16 });
+    playOsc(ctx, dest, t, 'triangle', 220, 1.0, 0.12, rate, { freqEnd: 214, attack: 0.2 });
   },
 
   // 탁 — 크레인 줄이 끊긴다. 짧은 채찍 + 튕기는 선 소리

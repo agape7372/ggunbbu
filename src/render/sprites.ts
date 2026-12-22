@@ -19,6 +19,7 @@ import { lookIndex, lookTile, wasRoof, wasSnowy, wasUpper } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSnowCap } from './weather';
 import { drawSight } from './sightArt';
+import { drawTwin } from './sightTwins';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
@@ -1861,7 +1862,10 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     }
     cumH += floor.h;
   }
-  if (stack.sight) drawSight(ctx, stack, bottomY);
+  if (stack.sight) {
+    drawSight(ctx, stack, bottomY);
+    drawTwin(ctx, stack, bottomY);
+  }
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }

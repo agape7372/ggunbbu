@@ -10,7 +10,7 @@ import { GUEST, HAT, SIGHT, SUPPLY, WEAPON } from '../config';
 import { SIGHT_NAME } from '../content/juice';
 import { FX_SLOT_COPY, GUEST_NAME, ITEM_COPY, MASK_COPY, REGIONS, regionOf, TIER_COPY, WAZA_COPY, WEAPON_COPY } from '../content/world';
 import { LORE } from '../content/lore';
-import type { GuestId, ItemId, LandmarkId, Theme } from '../core/types';
+import type { GuestId, ItemId, SightId, Theme } from '../core/types';
 import { COSMETIC_ORBIT_COST, MASK_DUST_COST, ORBIT_COSTS, SCORE_WEAPONS, WAZA_ORBIT_COST, WEAPON_DUST_COST } from '../meta/economy';
 import type { Loadout, WeaponId } from '../meta/types';
 import { BLADE_IDS, BODY_IDS, DEFAULT_OWNED_IDS, GREATSWORD_IDS, LETTERS_IDS, LOOK_EARNED, SCORE_WEAPON_IDS, WAZA_IDS, WEAPON_IDS, isOwned } from '../meta/loadout';
@@ -86,12 +86,12 @@ const KIND: Readonly<Record<BookSlot, string>> = {
 const VAULT_DOOR: Readonly<Record<Theme, string>> = { europe: '다이얼 금고', asia: '자물쇠 궤짝', eastasia: '빗장 금고', modern: '번호판 금고' };
 
 /** 판에서 처음 깨거나 열어야 찍히는 칸 — 가진 물건(isOwned)이 아니라 찾은 기록이다. 못 찾은 칸의 한 줄 */
-const LOCK_LINE: Partial<Record<BookSlot, string>> = { vault: '그 구역 금고를 열면 채워진다.', guest: '이것이 붙은 층을 깨면 채워진다.', sight: '구역 끝이나 이벤트 「명물 네 채」에서 깨면 채워진다.' };
+const LOCK_LINE: Partial<Record<BookSlot, string>> = { vault: '그 구역 금고를 열면 채워진다.', guest: '이것이 붙은 층을 깨면 채워진다.', sight: '구역 끝에 내려올 때 깨면 채워진다. 구역마다 둘 중 하나가 온다.' };
 const FOUND: ReadonlySet<BookSlot> = new Set(Object.keys(LOCK_LINE) as BookSlot[]);
 
 function howOf(slot: BookSlot, id: string): string {
   if (slot === 'vault') return `${REGIONS.find((r) => r.theme === id)?.name ?? ''} 금고`; // 아케이드 · 구역 작전 둘 다에 나온다
-  if (slot === 'sight') return regionOf(SIGHT.BY_ZONE.indexOf(id as LandmarkId)).name;
+  if (slot === 'sight') return regionOf(SIGHT.ALL.indexOf(id as SightId) % SIGHT.BY_ZONE.length).name;
   if (slot === 'guest') return REGIONS.find((r) => GUEST.BY[r.theme].some(([g]) => g === id))?.name ?? '';
   if (slot === 'item') return id === 'hat' ? `콤보 ${HAT.COMBO_AT.join(' · ')}` : '보급 상자';
   if (DEFAULT_OWNED_IDS.includes(id)) return '기본';
@@ -133,7 +133,7 @@ export function bookGroups(owned: ReadonlySet<string>, masks?: readonly BookMask
     // 맨 뒤 — 앞 칸 번호가 그대로다
     { id: 'vault', title: '금고 문', entries: REGIONS.map((r) => entry(owned, 'vault', r.theme, VAULT_DOOR[r.theme])) },
     { id: 'guest', title: '딸려 온 것', entries: GUEST.ORDER.map((id) => entry(owned, 'guest', id, GUEST_NAME[id])) },
-    { id: 'sight', title: '구역 명물', entries: SIGHT.BY_ZONE.map((id) => entry(owned, 'sight', id, SIGHT_NAME[id])) },
+    { id: 'sight', title: '구역 명물', entries: SIGHT.ALL.map((id) => entry(owned, 'sight', id, SIGHT_NAME[id])) },
   ];
   let n = 0;
   for (const g of groups) for (const e of g.entries) e.no = ++n;
@@ -168,7 +168,7 @@ function artUrl(e: BookEntry, c: Ctx): string {
     case 'letters': return lettersArt(e.id);
     case 'vault': return vaultArt(e.id as Theme);
     case 'guest': return guestArt(e.id as GuestId);
-    case 'sight': return sightArt(e.id as LandmarkId);
+    case 'sight': return sightArt(e.id as SightId);
     default: return '';
   }
 }

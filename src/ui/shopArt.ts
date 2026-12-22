@@ -4,7 +4,7 @@
 
 import { ACT1, COSMETIC_COLORS, PALETTE, PLAYER, SIGHT, VIEW } from '../config';
 import { makeFloor, makeStack } from '../core/building';
-import type { GuestId, LandmarkId, PlayerPose, Theme, WazaId } from '../core/types';
+import type { GuestId, SightId, PlayerPose, Theme, WazaId } from '../core/types';
 import type { Loadout, WeaponId } from '../meta/types';
 import { hs, inkBlot } from '../render/ink';
 import { drawGuestFit } from '../render/guests';
@@ -191,13 +191,14 @@ export function guestArt(id: GuestId): string {
   return snap(`g|${id}`, ART_H, (ctx) => drawGuestFit(ctx, id, ART_W, ART_H));
 }
 
-/** 구역 명물 — 판에 내려오는 것의 꼭대기 세 층. 종탑 · 구층탑은 지붕 몫만큼 자리를 더 둔다 */
-export function sightArt(id: LandmarkId): string {
+const SIGHT_ROOF: Partial<Record<SightId, number>> = { bell: 48, pagoda: 48, mill: 48, drum: 48, light: 96 };
+/** 구역 명물 — 판에 내려오는 것의 꼭대기 세 층. 지붕이 있는 것은 그 높이만큼 자리를 더 둔다 */
+export function sightArt(id: SightId): string {
   return snap(`s|${id}`, ART_H, (ctx) => {
-    const zone = SIGHT.BY_ZONE.indexOf(id);
+    const zone = SIGHT.ALL.indexOf(id) % SIGHT.BY_ZONE.length;
     const st = makeStack({ variant: 'building', theme: ACT1.CHAPTER_THEMES[zone], floors: SIGHT.FLOORS[zone].slice(-3).map((m) => makeFloor(m)), vy: 0, y: 0 });
     st.sight = id;
-    const tall = st.floors.reduce((h, f) => h + f.h, 0) + (id === 'bell' || id === 'pagoda' ? 48 : 12);
+    const tall = st.floors.reduce((h, f) => h + f.h, 0) + (SIGHT_ROOF[id] ?? 12);
     const k = Math.min((ART_W - 4) / (VIEW.LANE_W + 36), (ART_H - 4) / tall);
     ctx.translate(ART_W / 2, ART_H - 2);
     ctx.scale(k, k);

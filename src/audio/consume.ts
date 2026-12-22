@@ -1,6 +1,6 @@
 // GameState.events → SFX. core는 이벤트만 발행, 이 모듈이 프레임마다 소비(클리어는 씬).
 // boltCue/land 등은 kind 재사용 — 페이즈·보스 상태로 전용 프리셋을 고른다.
-import type { GameState, GuestId, LandmarkId, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
+import type { GameState, GuestId, SightId, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
 import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN, WEAPON } from '../config';
 import { arcadeRule } from '../core/building';
 import { playSfx, pulseDuckBgm, setComboLayer } from './audio';
@@ -41,7 +41,9 @@ const GUEST_SFX: Readonly<Record<GuestId, SfxName>> = {
 const GUEST_DELAY = 0.09;
 
 /** 구역 명물이 내려올 때 — 작업 지시서 명물 소리 가운데 짧고 도장보다 안 큰 것 */
-const SIGHT_SFX: Readonly<Record<LandmarkId, SfxName>> = { bell: 'bellToss', wind: 'windIn', pagoda: 'chime', crane: 'craneClunk' };
+const SIGHT_SFX: Readonly<Record<SightId, SfxName>> = {
+  bell: 'bellToss', wind: 'windIn', pagoda: 'chime', crane: 'craneClunk', mill: 'windOut', wheel: 'waterWheel', drum: 'bigDrum', light: 'fogHorn',
+};
 
 /** 기본 타격 3변형(중음·저음·노이즈 비중) — 라운드로빈으로 반복 피로를 던다 */
 const HIT_VARIANTS: readonly SfxName[] = ['hit', 'hitLow', 'hitTick'];

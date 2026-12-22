@@ -83,12 +83,13 @@ export function spawnAct1Building(s: GameState): void {
   if (vary) s.stack.vary = vary;
 }
 
-/** 구역 명물 — 층은 난수 없이 정해져 있다 */
+/** 구역 명물 — 층은 난수 없이 정해져 있다. 둘 중 어느 것인지는 읽기 전용 해시(본 난수 줄은 안 건드린다) */
 export function spawnSight(s: GameState): void {
   const ch = s.chapter;
   const mats = s.gimmick === 'tour' ? [...SIGHT.FLOORS[ch], ...SIGHT.FLOORS[ch].slice(0, TOUR.TALLER)] : SIGHT.FLOORS[ch];
   s.stack = makeStack({ variant: 'building', theme: chapterTheme(ch), floors: mats.map((m) => makeFloor(m)), vy: GIMMICK.DEFAULT_SPAWN_VY, y: spawnTopY(s) });
-  s.stack.sight = SIGHT.BY_ZONE[ch];
+  const second = s.gimmick !== 'tour' && rngNext(s.rngState ^ 0x27d4eb2f).value < 0.5;
+  s.stack.sight = SIGHT.ALL[second ? ch + SIGHT.BY_ZONE.length : ch];
   s.sights = ch + 1;
   s.events.push({ kind: 'sight', n: 0, sight: s.stack.sight });
 }

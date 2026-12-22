@@ -550,6 +550,8 @@ export const ORDER = {
 /** 구역 명물 — 경계를 넘으면 마지막으로 내려오는 높은 건물. 층은 무르게, 두 배로 높게: 어려운 관문이 아니라 몰아 베는 끝맛이다 */
 export const SIGHT = {
   BY_ZONE: ['bell', 'wind', 'pagoda', 'crane'],
+  /** 저장 비트 · 도감 차례. 앞 넷 = BY_ZONE, 뒤 넷 = 같은 구역의 둘째 명물(층은 같고 그림 · 소리만 다르다) */
+  ALL: ['bell', 'wind', 'pagoda', 'crane', 'mill', 'wheel', 'drum', 'light'],
   FLOORS: [
     ['weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak'],
     ['weak', 'weak', 'mid', 'weak', 'weak', 'mid', 'weak', 'weak', 'mid', 'weak'],
