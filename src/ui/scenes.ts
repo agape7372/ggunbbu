@@ -2037,6 +2037,7 @@ export function createApp(
           save.guests |= bit;
           statTick = true;
           e.n = 1; // 렌더가 「도감 · 이름」을 띄운다
+          playSfx('stamp', { delay: 0.3 }); // 제 소리가 난 뒤에 쿵
         }
       }
       if (e.kind === 'hatBreak') runHatBreaks += 1;

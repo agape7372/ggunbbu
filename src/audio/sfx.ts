@@ -16,7 +16,9 @@ export type SfxName =
   // 명물 보스(작업 지시서) — 똑딱 · 댕 · 깡 · 퉁 · 휘파람 · 풍경 · 끼릭 · 철컥
   | 'clockTick' | 'bellToss' | 'bellBody' | 'bellClang' | 'bellThud' | 'windIn' | 'windOut' | 'chime' | 'craneRatchet' | 'craneClunk'
   // 2판 기믹 예고 — 댕댕(공중 가드 2점) · 쾅(시보) · 맑은 종(13시) · 나무 소리(구층탑) · 탁(줄 끊김)
-  | 'bellTwin' | 'bellBoom' | 'bellClear' | 'pagodaCreak' | 'craneSnap';
+  | 'bellTwin' | 'bellBoom' | 'bellClear' | 'pagodaCreak' | 'craneSnap'
+  // 딸려 온 것(12판) — 날개 소리 · 천 · 단지 · 나무 간판 · 고양이 · 앵무새 · 까치
+  | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie';
 
 export type BgmTrack = 'title' | 'act1' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -884,6 +886,51 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playOsc(ctx, dest, t, 'square', 320, 0.04, 0.28, rate, { freqEnd: 120, attack: 0.001 });
     playNoise(ctx, dest, t, 0.04, 0.3, { filterType: 'highpass', freqStart: 3200 });
     playOsc(ctx, dest, t + 0.01, 'sine', 720, 0.16, 0.1, rate, { freqEnd: 300, attack: 0.001 });
+  },
+
+  // 파다닥 — 갈수록 빨라지고 멀어지는 날개 소리 여섯
+  guFlap: (ctx, dest, t) => {
+    [0, 0.085, 0.16, 0.225, 0.285, 0.34].forEach((at, i) => {
+      playNoise(ctx, dest, t + at, 0.055, 1.5 - i * 0.17, { filterType: 'bandpass', freqStart: jit(1100), freqEnd: 480, q: 1.4, attack: 0.012 });
+    });
+  },
+  // 펄럭 — 천이 두 번 뒤집힌다
+  guCloth: (ctx, dest, t) => {
+    playNoise(ctx, dest, t, 0.16, 0.95, { filterType: 'bandpass', freqStart: 520, freqEnd: 1300, q: 1, attack: 0.05 });
+    playNoise(ctx, dest, t + 0.15, 0.2, 0.7, { filterType: 'bandpass', freqStart: 1100, freqEnd: 360, q: 1, attack: 0.03 });
+  },
+  // 와장창 — 단지가 깨지고 조각 셋이 튄다
+  guPot: (ctx, dest, t, rate) => {
+    playOsc(ctx, dest, t, 'triangle', 640, 0.09, 0.3, rate, { freqEnd: 330, attack: 0.001 });
+    playNoise(ctx, dest, t, 0.09, 0.3, { filterType: 'highpass', freqStart: 2600 });
+    [[1750, 0.07], [2350, 0.12], [1980, 0.19]].forEach(([f, at], i) => playOsc(ctx, dest, t + at, 'triangle', jit(f, 0.06), 0.07, 0.16 - i * 0.035, rate, { attack: 0.001 }));
+  },
+  // 딱, 따닥 — 나무 간판이 떨어져 구른다
+  guWood: (ctx, dest, t, rate) => {
+    [[430, 0, 0.32], [360, 0.12, 0.22], [390, 0.19, 0.14]].forEach(([f, at, p]) => {
+      playOsc(ctx, dest, t + at, 'triangle', f, 0.06, p, rate, { freqEnd: f * 0.62, attack: 0.001 });
+      playNoise(ctx, dest, t + at, 0.025, p * 0.6, { filterType: 'bandpass', freqStart: 1500, q: 1.5 });
+    });
+  },
+  // 고양이 울음 — 올라갔다가 길게 내려온다
+  guMeow: (ctx, dest, t, rate) => {
+    playOsc(ctx, dest, t, 'triangle', 540, 0.13, 0.24, rate, { freqEnd: 860, attack: 0.05 });
+    playOsc(ctx, dest, t + 0.1, 'triangle', 860, 0.3, 0.26, rate, { freqEnd: 500, attack: 0.03 });
+    playOsc(ctx, dest, t + 0.1, 'sawtooth', 860, 0.24, 0.045, rate, { freqEnd: 500, attack: 0.03 });
+  },
+  // 「안 사요」 — 세 마디로 꺾이는 새 소리
+  guParrot: (ctx, dest, t, rate) => {
+    [[920, 1180, 0, 0.1], [1240, 1020, 0.14, 0.09], [1120, 700, 0.26, 0.17]].forEach(([a, b, at, d]) => {
+      playOsc(ctx, dest, t + at, 'square', a, d, 0.16, rate, { freqEnd: b, attack: 0.012 });
+      playOsc(ctx, dest, t + at, 'sawtooth', a * 1.02, d, 0.12, rate, { freqEnd: b * 1.02, attack: 0.012 });
+    });
+  },
+  // 까작까작 — 마른 네 마디
+  guMagpie: (ctx, dest, t, rate) => {
+    [0, 0.095, 0.19, 0.3].forEach((at) => {
+      playNoise(ctx, dest, t + at, 0.05, 1.5, { filterType: 'bandpass', freqStart: 2700 * rate, freqEnd: 1700 * rate, q: 3.5, attack: 0.004 });
+      playOsc(ctx, dest, t + at, 'sawtooth', 1350, 0.045, 0.2, rate, { freqEnd: 900, attack: 0.004 });
+    });
   },
 };
 

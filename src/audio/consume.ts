@@ -1,6 +1,6 @@
 // GameState.events → SFX. core는 이벤트만 발행, 이 모듈이 프레임마다 소비(클리어는 씬).
 // boltCue/land 등은 kind 재사용 — 페이즈·보스 상태로 전용 프리셋을 고른다.
-import type { GameState, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
+import type { GameState, GuestId, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
 import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN, WEAPON } from '../config';
 import { arcadeRule } from '../core/building';
 import { playSfx, pulseDuckBgm, setComboLayer } from './audio';
@@ -28,6 +28,15 @@ const WEAPON_HIT: Partial<Record<WeaponId, SfxName>> = {
   shovel: 'hitLow', pickaxe: 'hitStrong', jackhammer: 'hitGrind', pipe: 'hitBar', drill: 'hitTick', coredrill: 'hitGrind', auger: 'hitLow',
   iron: 'hitStrong', saw: 'hitGrind', hazard: 'hitBar', beam: 'hitHammer', brick: 'hitHammer', rod: 'hitBar', glass: 'hitTick', chain: 'hitBar', safe: 'hitStrong', ...GREAT_OWN, ...TOOL_OWN,
 };
+
+/** 딸려 온 것이 떨어져 나오는 소리 — 무너지는 소리에 안 묻히게 조금 늦춰 낸다(GUEST_DELAY) */
+const GUEST_SFX: Readonly<Record<GuestId, SfxName>> = {
+  laundry: 'guCloth', pots: 'guPot', sale: 'guWood', pigeons: 'guFlap', closing: 'guCloth', cat: 'guMeow',
+  lanterns: 'guCloth', fish: 'guCloth', origin: 'guWood', parrot: 'guParrot',
+  chime: 'chime', jars: 'guPot', myeong: 'guWood',
+  movein: 'guCloth', aircon: 'craneClunk', magpie: 'guMagpie',
+};
+const GUEST_DELAY = 0.09;
 
 /** 기본 타격 3변형(중음·저음·노이즈 비중) — 라운드로빈으로 반복 피로를 던다 */
 const HIT_VARIANTS: readonly SfxName[] = ['hit', 'hitLow', 'hitTick'];
@@ -75,6 +84,7 @@ export function consumeAudio(s: GameState): void {
         else if (name === 'sheathe') playSfx(name, { delay: (JUICE.special.hitstop + WAZA_RUN.mukjul.burst - 8) / TPS }); // 터지기 여덟 틱 전
         else if (name === 'hatGet') playSfx(name, { delay: HAT_FX.LAND / TPS }); // 고비 소리는 지금, 「팅」은 머리에 씌워질 때
         else if ((name === 'floorCollapse' || name === 'destroy') && crumble !== 0) playSfx(name, { pitchSemitones: crumble });
+        else if (e.kind === 'guest') playSfx(name, { delay: GUEST_DELAY });
         else playSfx(name, semis !== 0 ? { pitchSemitones: semis } : undefined);
       }
     }
@@ -137,6 +147,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
     }
     case 'supply':
       return ['supply'];
+    case 'guest': // 도감에 처음 찍히는 도장 소리는 scenes가 낸다(이 소비가 도감 표시보다 먼저 돈다)
+      return e.guest ? [GUEST_SFX[e.guest]] : null;
     case 'weld': // 가드로 받은 쇠판 — 울림, 갈라지면 묵직하게 한 겹 더
       return e.n === 2 ? ['hitBar', 'hitStrong'] : e.n === 1 ? ['hitBar'] : [];
     case 'vault': // 금고 문 철컥 + 등급만큼 짤랑(통째는 이정표 팡파르)
