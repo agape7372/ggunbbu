@@ -86,6 +86,7 @@ export function lmAct(s: GameState): 1 | 2 | 3 {
  *  명물은 창 · 올라가기 · 등장 · 쓰러짐 동안 대기 값이 멈춰 있다(바람탑 STALL_GAP) — 그동안은 예고가 없다 */
 export function spawnCueCd(s: GameState): number {
   if (s.stack || s.over) return 0;
+  if (s.mode === 'act1' && s.sights !== null && s.sights > s.chapter) return 0; // 구역 명물을 깼다 — 다음은 건물이 아니라 다음 구역
   if (s.lm && s.lm.st !== 'play' && s.lm.st !== 'slam') return 0;
   return s.stackSpawnCd;
 }

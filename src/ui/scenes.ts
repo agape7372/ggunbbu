@@ -34,6 +34,7 @@ import {
   hudModeLabel,
   phaseBanner,
   pickQuip,
+  sightNote,
   ENDING_FULL_COMBO,
 } from '../content';
 import { introFor } from '../content/story';
@@ -645,6 +646,7 @@ export function createApp(
     sessionArcadeRuns += 1;
     applyRunMeta(state);
     state.perk = { picked: [], seen: [], offer: null }; // 현장 조건은 아케이드 판만
+    state.sights = 0; // 구역 끝마다 명물 한 채
     if (!lifetimeFirst) state.order = { now: null, last: null, next: ORDER.FIRST }; // 담당자 주문 — 첫 판은 조작부터
     butterChallenge = false;
     armCaps('arcade');
@@ -2053,6 +2055,7 @@ export function createApp(
         statTick = true;
       }
       if (e.kind === 'order' && e.order) hud.order(e.order, e.n ?? 0);
+      if (e.kind === 'sight' && e.n === 0 && e.sight) hud.note(sightNote(e.sight));
       if (e.kind === 'weld' && e.n === 2) {
         save.stats.welds += 1;
         statTick = true;

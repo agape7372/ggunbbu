@@ -540,6 +540,22 @@ export const ORDER = {
   BY_ZONE: [['guard', 'air', 'special'], ['guard', 'air', 'special', 'airGuard']],
 } as const;
 
+/** 구역 명물 — 경계를 넘으면 마지막으로 내려오는 높은 건물. 층은 무르게, 두 배로 높게: 어려운 관문이 아니라 몰아 베는 끝맛이다 */
+export const SIGHT = {
+  BY_ZONE: ['bell', 'wind', 'pagoda', 'crane'],
+  FLOORS: [
+    ['weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak', 'weak'],
+    ['weak', 'weak', 'mid', 'weak', 'weak', 'mid', 'weak', 'weak', 'mid', 'weak'],
+    ['mid', 'weak', 'mid', 'weak', 'mid', 'weak', 'mid', 'weak', 'mid'],
+    ['mid', 'mid', 'weak', 'mid', 'mid', 'weak', 'mid', 'mid', 'weak', 'mid'],
+  ],
+  PTS: 10_000,
+  /** 낙하 배율 — 끝맛이 관문이 되지 않게 천천히 */
+  FALL: 0.7,
+  /** 깬 뒤 다음 구역 화면까지 — 완파 자막을 읽을 틈 */
+  SAVOR: 80,
+} as const;
+
 export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */

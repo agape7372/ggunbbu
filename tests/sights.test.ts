@@ -1,0 +1,63 @@
+// 구역 명물(12판, config SIGHT) — 경계를 넘으면 명물 한 채가 먼저 내려오고, 깨야 다음 구역이 열린다.
+import { describe, expect, it } from 'vitest';
+import { advance, makeState } from '../src/core/sim';
+import { destroyStack } from '../src/core/combat';
+import { spawnCueCd } from '../src/core/landmark';
+import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
+import { ACT1, SIGHT } from '../src/config';
+
+/** 구역 ch의 끝 — 다음 경계를 막 넘은 점수 */
+function atBound(ch: number, sights: number | null = ch): GameState {
+  const s = makeState({ seed: 5 });
+  const bounds = [...ACT1.CHAPTER_BOUNDS, 1];
+  s.chapter = ch;
+  s.score = Math.ceil(ACT1.UNLOCK_SCORE * bounds[ch]);
+  s.sights = sights;
+  s.stackSpawnCd = 0;
+  return s;
+}
+function run(s: GameState, ticks: number, until: (e: JuiceEvent) => boolean): JuiceEvent | undefined {
+  for (let i = 0; i < ticks; i++) {
+    advance(s, EMPTY_INPUT);
+    const hit = s.events.find(until);
+    s.events.length = 0;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+describe('구역 명물', () => {
+  it('네 구역 모두: 명물 → 깨기 → 숨 고르기 → 다음 구역(4구역은 2막). 본 난수 줄은 안 건드린다', () => {
+    for (let ch = 0; ch < 4; ch++) {
+      const s = atBound(ch);
+      const rng = s.rngState;
+      expect(run(s, 5, (e) => e.kind === 'sight')).toMatchObject({ n: 0, sight: SIGHT.BY_ZONE[ch] });
+      expect([s.chapter, s.mode, s.stack!.floors.length, s.rngState]).toEqual([ch, 'act1', SIGHT.FLOORS[ch].length, rng]);
+
+      const before = s.score;
+      destroyStack(s);
+      expect(s.score - before).toBeGreaterThan(SIGHT.PTS);
+      expect(s.events.map((e) => e.kind)).toContain('sight');
+      s.events.length = 0;
+      for (let i = 0; i < SIGHT.SAVOR - 1; i++) { advance(s, EMPTY_INPUT); s.events.length = 0; }
+      expect([s.chapter, s.mode, s.stack, spawnCueCd(s)]).toEqual([ch, 'act1', null, 0]);
+      for (let i = 0; i < 5; i++) advance(s, EMPTY_INPUT);
+      expect(ch < 3 ? s.chapter : s.mode).toBe(ch < 3 ? ch + 1 : 'act2');
+    }
+  });
+
+  it('명물이 없는 판(sights null)은 경계에서 바로 넘어간다', () => {
+    const s = atBound(0, null);
+    expect(run(s, 2, (e) => e.kind === 'chapterUnlock')).toBeDefined();
+  });
+
+  it('서 있던 건물은 마저 깨게 둔다 — 경계를 넘어도 사라지지 않는다', () => {
+    const s = atBound(0);
+    s.score = 0;
+    for (let i = 0; i < 5; i++) advance(s, EMPTY_INPUT);
+    const st = s.stack!;
+    s.score = Math.ceil(ACT1.UNLOCK_SCORE * ACT1.CHAPTER_BOUNDS[0]);
+    for (let i = 0; i < 10; i++) advance(s, EMPTY_INPUT);
+    expect([s.stack === st, s.chapter]).toEqual([true, 0]);
+  });
+});

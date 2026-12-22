@@ -7,7 +7,7 @@ import { holdSpawn } from './camera';
 import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
 import { arcadeRule, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
-import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard } from './spawner';
+import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
 import { ACT1, ACT2, BONUS, DEBRIS, GUARD_GAUGE, JUICE, JUICE_SYS, PERK_RUN, PLAYER, SCORE, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WAZA_RUN, WEAPON, WELD } from '../config';
 import type { WazaRunId } from '../config';
 import { stepAct2, enterAct2, tryHitAct2Targets, stepEntities, liveHazard } from './act2';
@@ -70,6 +70,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     wazaHitTick: -1,
     perk: null,
     order: null,
+    sights: null,
   };
 }
 
@@ -724,6 +725,12 @@ export function grantMercyLife(s: GameState): void {
 }
 
 // ── 1막 ─────────────────────────────────────────────────────────
+/** 구역 경계를 넘었는데 그 구역 명물이 아직 안 나왔다 */
+const sightDue = (s: GameState): boolean => s.mode === 'act1' && s.sights !== null && s.sights <= s.chapter
+  && (chapterOf(s.p) > s.chapter || s.score >= ACT1.UNLOCK_SCORE);
+/** 다음 구역으로 가도 되나 — 명물을 깨고(또는 깔려 사라지고) 완파를 볼 틈이 지났다. 명물 없는 판은 늘 된다 */
+const sightDone = (s: GameState): boolean => s.sights === null || (s.sights > s.chapter && !s.stack && s.stackSpawnCd <= 0);
+
 // 모드 전환(구역 · 2막 · 버터바 들고 남)은 시간차 필살(s.wazaRun)이 터진 뒤로 미룬다 — 전환이 s.stack을 비워
 // 베어 둔 건물 · 쓴 게이지가 사라졌다. 넷 다 조건에 !s.wazaRun을 둔다(stepAct1 둘 · stepTokoton · stepBonus)
 function stepAct1(s: GameState): void {
@@ -735,7 +742,7 @@ function stepAct1(s: GameState): void {
   // 금고 낀 건물은 마저 깨게 둔다 — 전환이 건물을 비우면 금고가 열리지도 않고 사라졌다(9판 검토 · 금고 건물의 3.7%)
   const vaultUp = s.stack?.floors.some((f) => f.vault) === true;
   // 위험물(번개 · 기와)이 판에 있으면 그것부터 — 전환이 건물만 비워 기와가 홀로 남았다(7판 나1)
-  if (ch > s.chapter && s.gimmick === 'none' && !s.wazaRun && !liveHazard(s) && !vaultUp) {
+  if (ch > s.chapter && s.gimmick === 'none' && !s.wazaRun && !liveHazard(s) && !vaultUp && sightDone(s)) {
     s.chapter = ch;
     s.events.push({ kind: 'chapterUnlock', n: ch });
     // 새 구역은 새 건물부터(옛 버터바 복귀와 같은 정리). 쪽지는 perk가 있는 판만 · 다음 틱부터 판이 선다
@@ -746,7 +753,7 @@ function stepAct1(s: GameState): void {
   }
 
   // 2막 전환 [정본: 게이지 리셋, 콤보 유지]
-  if (s.score >= ACT1.UNLOCK_SCORE && s.gimmick === 'none' && !s.wazaRun && !vaultUp) {
+  if (s.score >= ACT1.UNLOCK_SCORE && s.gimmick === 'none' && !s.wazaRun && !vaultUp && sightDone(s)) {
     enterAct2(s);
     return;
   }
@@ -768,9 +775,11 @@ function trySpawn(s: GameState): void {
   if (!s.stack) {
     if (holdSpawn(s)) return;
     // 구역 위험물(기와 · 번개)은 건물 사이 첫 틱에 뽑고, 판에 있는 동안은 다음 건물 대기를 안 센다(지시서 busy와 같은 뜻) — ▼ 예고는 위험물이 끝난 뒤
-    spawnHazard(s);
+    const due = sightDue(s);
+    if (!due) spawnHazard(s);
     if (liveHazard(s)) return;
     if (s.stackSpawnCd > 0) s.stackSpawnCd -= 1;
+    else if (due) spawnSight(s);
     else spawnAct1Building(s);
   }
 }

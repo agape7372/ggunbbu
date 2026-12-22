@@ -12,7 +12,7 @@
 
 import type { FallingStack, GameState, Lane, LossWhy } from './types';
 import { arcadeRule, damageStack } from './building';
-import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, STACK, WEAPON, WELD } from '../config';
+import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, SIGHT, STACK, WEAPON, WELD } from '../config';
 import { VIEW } from '../config';
 import { rand } from './rng';
 import { guardHit, liftOf, perkHit, reachOf, wazaMul } from './perks';
@@ -248,12 +248,13 @@ export function destroyStack(s: GameState): void {
     addScore(s, stack.totalFloors * SCORE.BUTTER_DESTROY_PER_LAYER);
     if (s.bonus) s.bonus.destroyed += 1;
   } else {
-    const pts = Math.round(SCORE.DESTROY_BONUS * (WEAPON[s.weapon].destroyMul ?? 1)); // 황금 대검: 완파 점수 배율
+    const pts = Math.round(SCORE.DESTROY_BONUS * (WEAPON[s.weapon].destroyMul ?? 1)) + (stack.sight ? SIGHT.PTS : 0); // 황금 대검: 완파 점수 배율
+    if (stack.sight) s.events.push({ kind: 'sight', n: 1, sight: stack.sight });
     s.events.push({ kind: 'stackDestroy', n: stack.totalFloors, pts });
     addScore(s, pts);
   }
   s.stack = null;
-  s.stackSpawnCd = stack.vary?.joined ? STAGE.JOINED_GAP // 아케이드 변종 「붙어 오기」(대본 「>」)
+  s.stackSpawnCd = stack.sight ? SIGHT.SAVOR : stack.vary?.joined ? STAGE.JOINED_GAP // 아케이드 변종 「붙어 오기」(대본 「>」)
     : s.gimmick === 'night'
       ? Math.max(12, Math.floor(STACK.RESPAWN_TICKS * GIMMICK.NIGHT_RESPAWN_MUL))
       : STACK.RESPAWN_TICKS;

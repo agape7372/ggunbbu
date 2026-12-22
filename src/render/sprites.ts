@@ -17,6 +17,7 @@ import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
 import { lookTile } from './floorLooks';
 import { drawGuest } from './guests';
+import { drawSight } from './sightArt';
 import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
@@ -1844,6 +1845,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     }
     cumH += floor.h;
   }
+  if (stack.sight) drawSight(ctx, stack, bottomY);
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }

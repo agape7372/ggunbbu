@@ -5,7 +5,7 @@
 // docs/ORIGINAL_BENCHMARK_2026-08-30.md §5-B.
 
 import type { FallingStack, Floor, GameState, Lane, Material, Theme } from './types';
-import { ACT1, MAT_HP, STACK, STAGE, VIEW, WEAPON, WELD } from '../config';
+import { ACT1, MAT_HP, SIGHT, STACK, STAGE, VIEW, WEAPON, WELD } from '../config';
 
 // M11 단일 레인 전환 후 "층 공유 HP 풀" 특례는 세그먼트 1개로 자동 성립 —
 // sharedHp 파라미터는 무효 사문이라 08-30 제거했다 (audit ③-8).
@@ -63,7 +63,7 @@ export function stackPhysics(s: GameState): { g: number; vterm: number } {
   const p = v?.fast ? s.p + STAGE.FAST_SPEED_ADD : s.p;
   // 서리 대검 fallMul: 1막 · 토코톤(구역 작전은 1막)만. 튜토리얼 · 2막 · 지시서 · 버터바는 위에서 갈렸거나 여기서 뺀다
   const fm = arcadeRule(s) ? WEAPON[s.weapon].fallMul ?? 1 : 1;
-  const m = (v ? v.fall : 1) * fm;
+  const m = (v ? v.fall : 1) * (s.stack?.sight ? SIGHT.FALL : 1) * fm;
   if (p <= 1) {
     const g = STACK.ACT1_G[0] + (STACK.ACT1_G[1] - STACK.ACT1_G[0]) * p;
     // arcade (no gimmick) = ACT1.VTERM_EXP; ops (gimmick) and tokoton keep the p^0.7 curve (op grades, tokoton measures)

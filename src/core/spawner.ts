@@ -6,7 +6,7 @@ import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { boltRateAdd, extraFloors, vaultHpAdd, vaultRateMul } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, STAGE, VAULT, VIEW, WELD } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, SIGHT, STAGE, VAULT, VIEW, WELD } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -81,6 +81,15 @@ export function spawnAct1Building(s: GameState): void {
   const fall = s.gimmick === 'orbit' ? GIMMICK.ORBIT_SPAWN_VY : vary?.fast ? STAGE.FAST_SPAWN_VY : GIMMICK.DEFAULT_SPAWN_VY;
   s.stack = makeStack({ variant: 'building', theme, floors, vy: fall, y: arcade ? spawnTopY(s) : undefined });
   if (vary) s.stack.vary = vary;
+}
+
+/** 구역 명물 — 층은 난수 없이 정해져 있다 */
+export function spawnSight(s: GameState): void {
+  const ch = s.chapter;
+  s.stack = makeStack({ variant: 'building', theme: chapterTheme(ch), floors: SIGHT.FLOORS[ch].map((m) => makeFloor(m)), vy: GIMMICK.DEFAULT_SPAWN_VY, y: spawnTopY(s) });
+  s.stack.sight = SIGHT.BY_ZONE[ch];
+  s.sights = ch + 1;
+  s.events.push({ kind: 'sight', n: 0, sight: s.stack.sight });
 }
 
 /** 용접한 층 — 금고와 같은 꼴(읽기 전용 해시 · 다른 소금). 현관 · 지붕 · 금고 층은 빼고 하나 */

@@ -74,6 +74,8 @@ export interface FallingStack {
   totalFloors: number;
   /** 아케이드 변종(config ARCADE_VARY) — 없으면 보통 건물 */
   vary?: StackVary;
+  /** 구역 명물(config SIGHT) — 이걸 깨야 다음 구역이 열린다 */
+  sight?: LandmarkId;
   /** 얼어 멈춘 남은 틱(고드름 guardFreeze) — 그동안 떨어지지 않고 가드에 튕기지 않는다 */
   chill?: number;
 }
@@ -370,7 +372,7 @@ export type JuiceKind =
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
   | 'wazaSwing' | 'wazaHit' | 'wazaBurst'
-  | 'perkOffer' | 'perkPick' | 'vault' | 'guest' | 'weld' | 'order';
+  | 'perkOffer' | 'perkPick' | 'vault' | 'guest' | 'weld' | 'order' | 'sight';
 
 export interface JuiceEvent {
   kind: JuiceKind;
@@ -405,6 +407,8 @@ export interface JuiceEvent {
   guest?: GuestId;
   /** order: 담당자 주문(core/orders.ts) — n = 0 새 주문 · 1 해냄(pts = 받은 점수) · 2 안 하고 깼다 · 3 건물이 사라졌다 */
   order?: OrderId;
+  /** sight: 구역 명물 — n = 0 내려온다 · 1 깼다 */
+  sight?: LandmarkId;
 }
 
 /** 담당자 주문 — 가드로 받기 · 공중에서 받기 · 뛰어올라 깨기 · 필살 쓰기 */
@@ -528,6 +532,8 @@ export interface GameState {
   perk: PerkRun | null;
   /** 담당자 주문(core/orders.ts) — 아케이드 판만, 평생 첫 판은 빼고. null = 이 판엔 없다 */
   order: OrderRun | null;
+  /** 명물이 나온 구역 수 — 아케이드 판만. null = 이 판엔 명물이 없다 */
+  sights: number | null;
 }
 
 /** 현장 조건 — config PERK의 키 */

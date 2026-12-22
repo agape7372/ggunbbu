@@ -45,7 +45,7 @@ export function stepOrder(s: GameState, evStart: number, before: FallingStack | 
     }
   }
   const st = s.stack;
-  if (s.mode !== 'act1' || !st || st === before || o.now || s.drops < o.next || st.floors.length < ORDER.MIN_FLOORS) return;
+  if (s.mode !== 'act1' || !st || st === before || o.now || s.drops < o.next || st.sight || st.floors.length < ORDER.MIN_FLOORS) return;
   const id = pick(s);
   o.now = { id, left: ORDER.NEED[id], stack: st };
   o.last = id;
