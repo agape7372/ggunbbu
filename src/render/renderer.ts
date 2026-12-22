@@ -19,6 +19,7 @@ import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
 import { drawRubbleHeaps, drawSceneLive, scareFlock } from './scenery';
+import { drawRuinScene } from './ruinScene';
 import { backdropPaper } from './assets';
 import { cameraClamp } from '../core/camera';
 import { spawnCueCd } from '../core/landmark';
@@ -660,6 +661,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.translate(0, cam * CAMERA.BG_PARALLAX);
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none' });
+  if (s.mode === 'act2') drawRuinScene(ctx, s.act2Phase, s.tick);
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';

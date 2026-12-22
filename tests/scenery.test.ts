@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW } from '../src/config';
 import { drawSceneLive, paintSceneTiers, scareFlock, sceneTheme, sunAt } from '../src/render/scenery';
+import { drawRuinScene } from '../src/render/ruinScene';
 
 function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: string[]; ops: string[] } {
   const calls: string[] = [];
@@ -79,4 +80,22 @@ it('필살에 놀란 새 떼는 위로 흩어지고, 다음에 지나가는 떼�
   fled.forEach((b, i) => expect(b[1]).toBeLessThan(calm[i][1] - 20));
   expect(Math.abs(fled[0][0] - fled[4][0])).toBeGreaterThan(Math.abs(calm[0][0] - calm[4][0]) + 50);
   expect(birds(1500 + 340)).toEqual(calmNext);
+});
+
+it('2막 원경은 네 단계가 저마다 다르고, 집행기와 1막에서는 아무것도 안 그린다', () => {
+  const draw = (phase: Parameters<typeof drawRuinScene>[1]) => {
+    const f = fakeCtx();
+    drawRuinScene(f.ctx, phase, 700);
+    return f;
+  };
+  expect(draw('moon').calls).toEqual([]);
+  expect(draw(null).calls).toEqual([]);
+  const looks = (['cathedral', 'tower', 'bolt', 'rock'] as const).map((p) => {
+    const { ctx, calls, ops } = draw(p);
+    expect(ops[0], p).toBe('multiply');
+    expect('globalAlpha' in ctx, p).toBe(false);
+    expect(calls.at(-1), p).toBe('restore');
+    return calls.join();
+  });
+  expect(new Set(looks).size).toBe(4);
 });
