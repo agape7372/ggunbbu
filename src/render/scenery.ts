@@ -176,6 +176,75 @@ export function sunAt(p: number): [number, number] {
   return [52 + 256 * t, 290 - 170 * Math.sin(Math.PI * (0.12 + 0.76 * t))];
 }
 
+// ── 야근의 밤 — 초승달 · 별 · 불 켜진 창 · 흐르는 별. 종이색은 그대로 둔다(판 옆 여백과 이어진 색이다) ──
+const LAMP = '#F0D68A';
+const MOON = '#F1E2B6';
+type Seat = readonly [x: number, y: number];
+/** 창의 불이 다 꺼지기까지 — 야근이 길어질수록 하나씩 꺼진다(깜빡이지 않는다) */
+const LAMPS_OUT_TICKS = 36000;
+const lampSeats = new Map<SceneTheme, readonly Seat[]>();
+
+/** 가까운 실루엣 안에 통째로 드는 창 자리. y는 땅에서 위로 */
+function lampsOf(theme: SceneTheme): readonly Seat[] {
+  const hit = lampSeats.get(theme);
+  if (hit) return hit;
+  const seats: Seat[] = [];
+  const c = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (c) {
+    const r = seeded(77);
+    c.beginPath();
+    PAINT[theme](c, VIEW.W, 300, false);
+    for (let i = 0; i < 260 && seats.length < 26; i++) {
+      const x = 6 + Math.floor(r() * 38) * 9;
+      const up = 62 + Math.floor(r() * 9) * 11; // 앞의 먹 선 지붕보다 위
+      const inside = [[-3, -3], [7, -3], [-3, 9], [7, 9]].every(([dx, dy]) => c.isPointInPath(x + dx, 300 - up + dy));
+      if (inside && !seats.some(([sx, sy]) => sx === x && sy === up)) seats.push([x, up]);
+    }
+  }
+  lampSeats.set(theme, seats);
+  return seats;
+}
+
+function drawLamps(c: C, theme: SceneTheme, tick: number): void {
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = LAMP;
+  lampsOf(theme).forEach(([x, up], i, all) => {
+    if (tick < (LAMPS_OUT_TICKS * (i + 1)) / all.length) c.fillRect(x, VIEW.GROUND_Y - up, 4, 6);
+  });
+  c.globalCompositeOperation = 'source-over';
+}
+
+function drawNightSky(c: C, tick: number, p: number): void {
+  const [mx, my] = sunAt(p);
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = MOON;
+  c.beginPath(); // 초승달 — 바깥 호와 안쪽 호
+  c.arc(mx, my, 26, -1.1, 2.3);
+  c.quadraticCurveTo(mx + 11, my + 7, mx + 26 * Math.cos(-1.1), my + 26 * Math.sin(-1.1));
+  c.fill();
+  c.globalCompositeOperation = 'source-over';
+  c.strokeStyle = SCENE_WASH.bird;
+  c.lineWidth = 1;
+  c.lineCap = 'round';
+  c.beginPath();
+  const r = seeded(5);
+  for (let i = 0; i < 18; i++) {
+    const x = 8 + r() * (VIEW.W - 16);
+    const y = VIEW.FIELD_TOP + 16 + r() * 230;
+    const d = 1.2 + r() * 1.8;
+    c.moveTo(x - d, y); c.lineTo(x + d, y);
+    c.moveTo(x, y - d * 1.4); c.lineTo(x, y + d * 1.4);
+  }
+  const a = (tick % 1100) / 46; // 18초에 한 번 별이 흐른다 — 꼬리가 머리를 따라잡으며 짧아진다
+  if (a < 1) {
+    const x0 = 40 + ((Math.floor(tick / 1100) * 97) % 200);
+    const tail = Math.max(0, a * 1.6 - 0.6);
+    c.moveTo(x0 + 110 * tail, VIEW.FIELD_TOP + 40 + 52 * tail);
+    c.lineTo(x0 + 110 * a, VIEW.FIELD_TOP + 40 + 52 * a);
+  }
+  c.stroke();
+}
+
 const FLOCK_PERIOD = 1500; // 새 떼가 25초에 한 번 지나간다
 const FLOCK_CROSS = 620;
 const FLOCK = [[0, 0], [-13, 7], [-25, -5], [-36, 11], [-50, 2]] as const;
@@ -265,7 +334,7 @@ function drawGoalTower(c: C, p: number): void {
   c.fill();
 }
 
-export interface SceneLive { key: string; tick: number; p: number; night: boolean; goal?: boolean; /** 구름에 가려 해가 없다 */ overcast?: boolean }
+export interface SceneLive { key: string; tick: number; p: number; night: boolean; goal?: boolean; /** 구름에 가려 해가 없다 */ overcast?: boolean; /** 야근 — 해와 새 대신 밤하늘 */ late?: boolean }
 
 /**
  * 살아 있는 원경 — 배경 PNG 바로 위, 땅 · 건물보다 뒤. 배경과 같은 시차 변환 안에서 부른다.
@@ -275,7 +344,10 @@ export function drawSceneLive(c: C, s: SceneLive): void {
   const theme = sceneTheme(s.key);
   if (!theme) return;
   c.save();
-  if (!s.night && !s.overcast) {
+  if (s.late) {
+    drawLamps(c, theme, s.tick);
+    if (!s.overcast) drawNightSky(c, s.tick, s.p);
+  } else if (!s.night && !s.overcast) {
     const [sx, sy] = sunAt(s.p);
     c.globalCompositeOperation = 'multiply';
     c.fillStyle = SCENE_WASH.sun;
@@ -294,7 +366,7 @@ export function drawSceneLive(c: C, s: SceneLive): void {
   if (theme === 'europe') { drawSmoke(c, s.tick, 4, g - 122, 0, 1); drawSmoke(c, s.tick, 354, g - 118, 150, -1); }
   else if (theme === 'asia') { drawSmoke(c, s.tick, 8, g - 130, 40, 1); drawSmoke(c, s.tick, 350, g - 152, 190, -1); }
   else if (theme === 'eastasia') drawLeaves(c, s.tick);
-  drawFlock(c, s.tick);
+  if (!s.late) drawFlock(c, s.tick);
   c.restore();
 }
 

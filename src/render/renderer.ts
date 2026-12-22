@@ -689,10 +689,11 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.translate(0, cam * CAMERA.BG_PARALLAX);
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   const sky = weather(s);
-  drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none', overcast: overcast(sky) });
+  const late = s.mode === 'tokoton'; // 야근은 밤이다
+  drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none', overcast: overcast(sky), late });
   if (s.mode === 'act2') drawRuinScene(ctx, s.act2Phase, s.tick);
   const theme = sceneTheme(backdropKey(s));
-  if (theme && s.gimmick === 'none' && flyable(sky)) drawPasserby(ctx, theme, skySeed, s.tick);
+  if (theme && s.gimmick === 'none' && !late && flyable(sky)) drawPasserby(ctx, theme, skySeed, s.tick);
   drawWeather(ctx, sky, s.tick, backdropPaper(backdropKey(s)) ?? bg);
   ctx.restore();
   ctx.translate(0, cam);

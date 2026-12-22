@@ -64,6 +64,16 @@ describe('판 원경(scenery)', () => {
       }
     }
   });
+
+  it('야근은 해 대신 달과 별이 뜨고, 흐리면 둘 다 가린다', () => {
+    const late = (overcast: boolean): string[] => {
+      const { ctx, calls } = fakeCtx();
+      drawSceneLive(ctx, { key: 'bg-eastasia', tick: 300, p: 0.4, night: false, late: true, overcast });
+      return calls;
+    };
+    const moons = (calls: string[]): number => calls.filter((c) => c === 'arc').length;
+    expect([moons(late(false)), moons(late(true))]).toEqual([1, 0]);
+  });
 });
 
 it('필살에 놀란 새 떼는 위로 흩어지고, 다음에 지나가는 떼는 멀쩡하다', () => {
