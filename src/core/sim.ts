@@ -767,7 +767,7 @@ function stepAct1(s: GameState): void {
 /** 이벤트 「명물 네 채」 — 명물을 깨면 이야기 화면 없이 바로 다음 구역. 넷째를 깨면 빈 하늘로 끝을 기다린다 */
 function stepTour(s: GameState): void {
   if (s.chapter < SIGHT.BY_ZONE.length - 1 && !s.wazaRun && sightDone(s)) s.chapter += 1;
-  s.p = TOUR.P[s.chapter];
+  s.p = Math.min(TOUR.P[s.chapter], s.p + TOUR.P_STEP);
   trySpawn(s);
 }
 

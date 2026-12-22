@@ -117,7 +117,7 @@ export const SCREENS = {
   today: {
     open: (site: string, weld: boolean) => `${site} · ${weld ? '용접한 층이 섞인 날' : '날마다 바뀐다'}`,
     done: (site: string, stamps: number, total: number) => `${site} · 오늘 완수 · 도장 ${stamps}/${total}`,
-    locked: '작업 지시서 종탑을 깨면 열린다', // 아케이드에도 종탑(구역 명물)이 있다
+    locked: '지시서에서 종탑을 깨면 열린다', // 아케이드에도 종탑(구역 명물)이 있다
     order: (site: string, weld: boolean) => ['오늘의 현장.', `${site}.`, weld ? '용접한 층이 섞였다.' : '하루짜리 일이다.'] as const,
     reward: '오늘의 현장 완수',
   },
@@ -149,7 +149,7 @@ export const SCREENS = {
     goal: `S ${TOUR.S_SEC}초 · A ${TOUR.A_SEC}초 · B ${TOUR.LIMIT_SEC}초`,
     faster: (grade: string, sec: string) => `${grade} 도장까지 ${sec}초`,
     left: (n: number) => `B 도장까지 ${n}채`,
-    foot: (time: string, fresh: boolean) => (time ? `최고 기록 ${time}${fresh ? ' · 기록 갱신' : ''}` : '아직 기록 없음'),
+    foot: (time: string, fresh: boolean) => (time ? `최고 ${time}${fresh ? ' · 기록 갱신' : ''}` : '아직 기록 없음'),
   },
 
   /** 특별작전 — 목표 한 줄 · 도장 · 결과 카드 (C3) */

@@ -232,6 +232,9 @@ export function drawAssetHalo(
  */
 const BG_SS = 2;
 let bgCache: { key: string; image: LoadedImage; dw: number; dh: number; night: boolean; cv: HTMLCanvasElement } | null = null;
+/** 구역이 바뀌면 옛 배경을 잠깐 겹쳐 흐린다 — 이야기 화면 없이 넘어가는 판(명물 네 채 · 야근)에서 툭 끊기지 않게 */
+const BG_FADE_MS = 300;
+let bgFade: { cv: HTMLCanvasElement; from: number } | null = null;
 const paperByKey = new Map<string, string>();
 
 /** 배경 그림의 종이색(구울 때 키마다 한 번) — 넓은 화면 옆 띠를 기둥과 같은 색으로 칠한다. 못 읽었으면 undefined */
@@ -273,9 +276,17 @@ export function drawBackdropCached(
     measurePaper(c, key, cv.height);
     if (night) inkSkylineWindows(c, cv.width, cv.height);
     paintSceneTiers(c, key, dw, dh); // 먹 농담 원경 두 단(scenery.ts) — 창 칠하기 뒤에 얹는다(종이 색 판정이 안 흔들리게)
+    if (bgCache && bgCache.key !== key) bgFade = { cv: bgCache.cv, from: performance.now() };
     bgCache = { key, image, dw, dh, night, cv };
   }
   ctx.drawImage(bgCache.cv, dx, dy, dw, dh);
+  const left = bgFade ? 1 - (performance.now() - bgFade.from) / BG_FADE_MS : 0;
+  if (bgFade && left > 0) {
+    ctx.save();
+    ctx.globalAlpha *= left;
+    ctx.drawImage(bgFade.cv, dx, dy, dw, dh);
+    ctx.restore();
+  } else bgFade = null;
   return true;
 }
 
