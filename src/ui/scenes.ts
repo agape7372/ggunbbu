@@ -1586,8 +1586,11 @@ export function createApp(
         save.bestArcade = Math.max(save.bestArcade, sc);
         if (sc > 0) {
           save.weaponBest[state.weapon] = Math.max(save.weaponBest[state.weapon] ?? 0, sc);
-          save.recent = noteRecent(save.recent, sc, runNoted);
-          runNoted = true;
+          // 끝까지 간 판만 — 일시정지에서 그만둔 판은 최근 열 판에 안 남긴다
+          if (state.over || runNoted) {
+            save.recent = noteRecent(save.recent, sc, runNoted);
+            runNoted = true;
+          }
         }
         // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
         takeScoreWeapons();

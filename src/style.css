@@ -610,7 +610,7 @@ img { display: block; -webkit-user-drag: none; }
    게이지가 있는 동안 밑줄은 감추고, 없는 판(특별작전 · 버터바 · 야근)은 밑줄 그대로. 틀 폭 전체(틀 가장자리에서 10).
    막대(남는 폭 · 먹 테 속 한지에 왼쪽부터 차는 먹 · 칸 금 --n) · 값(앞말 작게 + 수 --black) · 끝 이름표(다음에 올 것: 2막 · 보스 이름 · 끝 · 집행기).
    누르지 않는다(.hud가 pointer-events none) — 일시정지 누름 칸은 그대로 */
-.hud-boss { position: absolute; left: 0; right: 0; top: 47px; height: 13px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--paper); }
+.hud-boss { position: absolute; left: 0; right: 0; top: 47px; height: 15px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--paper); }
 .hud:has(> .hud-boss:not([hidden])) > .hud-line { display: none; }
 .boss-bar { position: relative; flex: 1 1 0; min-width: 0; height: 12px; background: var(--paper); }
 .boss-bar .fill { position: absolute; inset: 1px; background: var(--ink); transform: scaleX(var(--f, 0)); transform-origin: 0 50%; will-change: transform; transition: transform .28s cubic-bezier(.2, 1, .4, 1); }
@@ -639,10 +639,10 @@ img { display: block; -webkit-user-drag: none; }
   background: var(--ink);
   clip-path: polygon(0 0, 100% 22%, 25% 44%, 25% 100%, 0 100%);
 }
-.boss-mk { flex: none; display: flex; align-items: baseline; gap: 3px; height: 13px; white-space: nowrap; }
-.boss-mk small { font: 700 10.5px/11px var(--body); color: var(--ink2); } /* 줄 높이 11 — 수(13)와 밑선을 맞춰도 줄(13) 밑으로 안 나간다 */
-.boss-mk b { font: 400 13px/13px var(--black); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
-.boss-end { flex: none; height: 13px; padding: 0 5px; background: var(--ink); color: var(--paper); font: 700 11px/13px var(--body); white-space: nowrap; }
+.boss-mk { flex: none; display: flex; align-items: baseline; gap: 3px; height: 15px; white-space: nowrap; }
+.boss-mk small { font: 700 13px/13px var(--body); color: var(--ink2); } /* 360폭에서 0.8배쯤으로 준다 — 13보다 작으면 못 읽는다 */
+.boss-mk b { font: 400 14px/15px var(--black); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.boss-end { flex: none; height: 15px; padding: 0 5px; background: var(--ink); color: var(--paper); font: 700 13px/15px var(--body); white-space: nowrap; }
 
 /* 버터바 · 자막 — 판 위 붓글씨, 한지 띠로 읽히게 */
 .hud-bonus { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font: 400 36px/1 var(--brush); rotate: -3deg; text-shadow: var(--halo); }
@@ -712,6 +712,7 @@ img { display: block; -webkit-user-drag: none; }
    주홍 없음 — 둘 다 고를 수 있다(누를 것 하나가 아니다). 치르는 것은 옅은 먹 금 밑 연먹 */
 .hud-offer { position: absolute; left: calc(var(--fr-x, 0px) + 16px); right: calc(var(--fr-x, 0px) + 16px); top: 170px; display: flex; gap: 12px; }
 .hud-perk { flex: 1 1 0; min-width: 0; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); text-align: center; pointer-events: auto; }
+.hud-pick { position: absolute; left: 0; right: 0; top: calc(100% + 18px); text-align: center; font: 700 16px/1.25 var(--sans); color: var(--ink); }
 .hud-perk b { font: 400 30px/1 var(--brush); white-space: nowrap; }
 .hud-perk span { font: 700 16px/1.25 var(--sans); white-space: nowrap; }
 .hud-perk .cost { padding-top: 6px; border-top: 2px solid var(--ink3); color: var(--ink2); }
@@ -1079,7 +1080,7 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .rk.shut { border-color: var(--ink3); color: var(--ink2); }
 .rk:active:not(.shut) { scale: 0.96; }
 .rp-go { flex: none; height: 44px; font-size: 15px; }
-.rp-go::after { content: ''; position: absolute; inset: -3px; }
+.rp-go::after { content: ''; position: absolute; inset: -6px; } /* 360폭에서도 누름 칸 44 */
 .rp-acts { position: absolute; left: calc(var(--fr-x, 0px) + 14px); top: calc(var(--field-h, 610px) + 14px); width: 332px; display: flex; flex-direction: column; gap: 10px; }
 .rk-main { width: 100%; height: 72px; gap: 4px; padding-top: 2px; }
 .rk-main b { font: 400 32px/0.9 var(--brush); }

@@ -516,7 +516,7 @@ export function bookPopup(key: string): BookPage | null {
     ${text}
     ${how ? `<p class="bk-how2">${escapeHtml(how)}</p>` : ''}`;
   return {
-    meta: `도감 · ${kind} · ${e.no}/${all.length}`,
+    meta: `도감 · ${kind}`,
     title: e.name,
     html,
     go: e.has ? undefined : routeOf(e),

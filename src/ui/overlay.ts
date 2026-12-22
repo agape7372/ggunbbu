@@ -775,7 +775,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           : `다음 차례 · ${rec.best > 0 ? `${STAGE_MODE.myBest} <b class="n">${fmtStageTime(rec.best)}</b>` : '기록 없음'}`;
         break;
       }
-      case 'ops': break;
+      case 'ops':
+        st = `<span class="ln">${m.opsSub}</span><span class="ln">${m.opsExtra}</span>`;
+        break;
       case 'tokoton':
         st = f.act2Cleared || f.allOpen ? `<span class="ln">${m.tokotonSub}</span><span class="ln">최고 <b class="n">${fmt(v.bestTokoton)}</b></span>` : m.tokotonLocked;
         break;

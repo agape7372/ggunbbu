@@ -508,7 +508,7 @@ function noticeY(s: GameState): number | undefined {
   if (st.y <= 150) return ceil;
   // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 그대로 둔다
   const under = Math.min(st.y - 70, ceil);
-  const overlaps = under < s.player.y + PLAYER.H;
+  const overlaps = under + 20 < s.player.y + PLAYER.H; // 글 아랫변 = 높이 + 20
   return overlaps && s.player.y > 70 ? s.player.y - 70 : under;
 }
 

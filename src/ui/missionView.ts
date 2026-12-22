@@ -287,7 +287,7 @@ function demoHtml(
   const steps = WAGE_STEPS.map((need, s) => {
     const got = s < v.wageGot;
     return `<div class="ms-wg${got ? ' got' : ''}">
-      <b class="ms-wg-n">${need}개</b>
+      <b class="ms-wg-n">작업 ${need}개</b>
       <div class="ms-rew sm">${rewardHtml(wageReward(s, v.daily.dateKey))}</div>${got ? CHECK : ''}
     </div>`;
   }).join('');

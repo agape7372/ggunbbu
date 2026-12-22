@@ -38,7 +38,12 @@ export const SCREENS = {
     tokotonLocked: '2막을 깨면 열림',
     event: '이벤트 스테이지',
     ops: '구역 작전',
+    opsSub: '구역을 골라 부순다',
+    opsExtra: '특별작전 넷',
   },
+
+  /** 현장 조건 쪽지 밑 한 줄 — 왼쪽 쪽지 밑 줄어드는 선이 무엇인지 */
+  perkPick: '하나 고르기 · 두면 왼쪽',
 
   tabs: {
     missions: '미션',

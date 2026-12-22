@@ -24,7 +24,7 @@
 .sh-worn .tag { font-size: 14px; padding: 5px 4px 4px; border-width: 2px; }
 
 /* ── 큰 칼 — 고른 무기를 크게, 28°. 글은 왼쪽(한지 띠로 칼 위에서도 읽힌다) ── */
-.sh-hero { position: relative; isolation: isolate; min-height: 290px; margin-top: 10px; }
+.sh-hero { position: relative; isolation: isolate; container-type: inline-size; min-height: 290px; margin-top: 10px; }
 
 .sh-big, .sh-ghost, .sh-aura, .sh-flash {
   position: absolute;
@@ -35,6 +35,11 @@
   translate: -50% -50%;
   rotate: 28deg;
   z-index: -1;
+}
+
+/* 390 · 412폭 폰은 칸이 320px쯤이라 서른한 자루가 능력치 증감 칸을 덮었다(12판) — 조금 작게, 덜 기울여 세운다 */
+@container (max-width: 350px) {
+  .sh-big, .sh-ghost, .sh-aura, .sh-flash { left: calc(100% - 70px); top: 36%; width: 78px; height: 196px; rotate: 20deg; }
 }
 
 /* 희귀 이상 — 잔상 한 벌(옅은 먹 사본, 정지) */
@@ -242,6 +247,7 @@ button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 .sh-name { font: 700 15px/1.2 var(--body); }
 .sh-price { display: inline-flex; align-items: center; gap: 3px; font: 700 14px/1 var(--body); color: var(--ink2); }
 .sh-price .coin { width: 20px; height: 20px; }
+.sh-cprice .coin { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
 .sh-acts { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 66px; }
 .sh-it.is-short .sh-name { color: var(--ink2); }
 

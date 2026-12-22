@@ -94,6 +94,7 @@
 .bk-cell.edge::before { inset: 0; background: var(--edge); clip-path: var(--sealclip2); z-index: -2; }
 .bk-cell.edge::after { inset: 3px; background: var(--card); clip-path: var(--sealclip); z-index: -1; }
 .bk-cell.e-dim { --edge: var(--ink3); }
+.bk-cell.is-have.e-dim { --edge: var(--ink2); } /* 가진 칸이 없는 칸보다 흐리면 잠긴 것처럼 읽힌다 */
 .bk-cell.e-ink { --edge: var(--ink); }
 .bk-cell.e-navy { --edge: var(--navy); }
 .bk-cell.e-gold { --edge: var(--gold); }

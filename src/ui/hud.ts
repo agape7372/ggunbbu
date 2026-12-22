@@ -344,7 +344,7 @@ export function mountHud(
       if (ok !== lastOffer) {
         lastOffer = ok;
         offerEl.hidden = !o;
-        offerEl.innerHTML = o ? perkNote(o.a, 'jump') + perkNote(o.b, 'attack') : '';
+        offerEl.innerHTML = o ? perkNote(o.a, 'jump') + perkNote(o.b, 'attack') + `<p class="hud-pick">${SCREENS.perkPick}</p>` : '';
       }
       // 안 고르면 왼쪽이 된다(PERK_RUN.AUTO) — 그 남은 몫을 왼쪽 쪽지 밑 먹 선 길이로(9판). 0.01 단위로만 고친다
       const left = o ? Math.max(0, 1 - o.t / PERK_RUN.AUTO).toFixed(2) : '';
