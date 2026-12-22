@@ -25,14 +25,24 @@ describe('층 그림 갈래', () => {
   it('현관과 지붕은 앞 건물과 늘 다르고 갈래를 다 쓴다', () => {
     for (const theme of ['europe', 'asia', 'eastasia', 'modern'] as const) for (const part of ['entrance', 'roof']) {
       const key = `${theme}:${part}`;
+      const last = { door: 0, roof: 0 };
       const doors = Array.from({ length: 60 }, (_, i) => {
         const st = makeStack({ variant: 'building', theme, floors: [makeFloor('weak')] });
-        dressStack(st, i * 7919);
+        dressStack(st, i * 7919, last);
         return lookIndex(key, st.floors[0]);
       });
       doors.forEach((d, i) => { if (i) expect(d).not.toBe(doors[i - 1]); });
       expect(new Set(doors).size).toBe(LOOK_KEYS.find(([k]) => k === key)![1] + 1);
     }
+  });
+
+  it('홈 건물처럼 앞 건물을 안 넘기면 같은 번호에 늘 같은 얼굴이다', () => {
+    const face = () => {
+      const st = stackOf(3);
+      dressStack(st, 5 * 7919);
+      return [lookIndex('europe:entrance', st.floors[0]), lookIndex('europe:roof', st.floors[2])];
+    };
+    expect(face()).toEqual(face());
   });
 
   it('갈래가 골고루 나온다 · 딸려 온 것이 붙은 층과 안 입힌 층은 시트 그림 그대로', () => {

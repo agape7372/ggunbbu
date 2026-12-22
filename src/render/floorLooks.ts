@@ -556,22 +556,24 @@ const LOOKS: Record<string, readonly Paint[]> = {
 const looks = new WeakMap<Floor, number>();
 const baked = new Map<string, HTMLCanvasElement>();
 
-let door = 0;
-let roof = 0;
+/** 앞 건물의 현관 · 지붕 갈래 */
+export interface LastLook { door: number; roof: number }
 
-/** 앞 건물과 다른 갈래 번호 */
-function another(prev: number, key: string, roll: number): number {
+/** 갈래 번호 하나. prev를 주면 그것과 다른 번호 */
+function pickLook(key: string, roll: number, prev?: number): number {
   const n = LOOKS[key]?.length ?? 0;
-  return n ? (prev + 1 + Math.floor(roll * n)) % (n + 1) : prev;
+  if (prev === undefined || !n) return Math.floor(roll * (n + 1));
+  return (prev + 1 + Math.floor(roll * n)) % (n + 1);
 }
 
-/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞춘다. 현관과 지붕은 앞 건물과 다르게 뽑는다 */
-export function dressStack(stack: FallingStack, seed: number): void {
+/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞춘다. last를 주면 현관과 지붕은 앞 건물과 다르게 뽑는다(판). 안 주면 같은 seed에 늘 같은 얼굴(홈) */
+export function dressStack(stack: FallingStack, seed: number, last?: LastLook): void {
   if (!stack.floors.length || looks.has(stack.floors[0])) return;
   let r = rngNext(seed);
-  door = another(door, `${stack.theme}:entrance`, r.value);
+  const door = pickLook(`${stack.theme}:entrance`, r.value, last?.door);
   r = rngNext(r.state);
-  roof = another(roof, `${stack.theme}:roof`, r.value);
+  const roof = pickLook(`${stack.theme}:roof`, r.value, last?.roof);
+  if (last) Object.assign(last, { door, roof });
   const top = stack.floors[stack.floors.length - 1];
   for (const f of stack.floors) {
     r = rngNext(r.state);

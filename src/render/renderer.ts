@@ -31,7 +31,7 @@ import {
   drawBell, drawLandmarkBack, drawLandmarkFront, hastyShakeX, isBellStack, noteBellBreak, resetLandmarkFx, shatterBody,
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
-import { dressStack } from './floorLooks';
+import { dressStack, type LastLook } from './floorLooks';
 import { flipFoot, flipHold, flipPlay, flipReady, flipVary } from './flipFx';
 
 /** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
@@ -99,6 +99,7 @@ interface DebrisSkin { tile: HTMLCanvasElement; sx: number; sy: number; sw: numb
 const debrisSkin = new WeakMap<DebrisPiece, DebrisSkin>();
 /** 방금 그린 건물 — 필살로 사라진 건물을 예비동작 동안 유령으로 다시 그리려고 쥔다 */
 let lastStack: FallingStack | null = null;
+const lastLook: LastLook = { door: 0, roof: 0 };
 /** 그 건물에서 이번에 부순 층 수 — 한 번에 두 층이 깨지면(오함마 연쇄) 둘째는 그 위층 그림이다 */
 let cutN = 0;
 /** 보스 상태 표식(`상태:틱`) — 히트스톱 동안 같은 틱이 반복돼도 한 번만 반응하려고 */
@@ -700,7 +701,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       drawBell(ctx, s.stack, g, hitFlashAlpha());
       ctx.restore();
     } else {
-      dressStack(s.stack, s.rngState ^ s.tick);
+      dressStack(s.stack, s.rngState ^ s.tick, lastLook);
       // 급한 집(대본 「~」) — 최하층 HP 1이 쌓이는 동안 가로로 떨린다(급락 예고)
       const hx = hastyShakeX(s);
       ctx.save();
