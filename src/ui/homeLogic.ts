@@ -4,7 +4,7 @@
 import { ACT1 } from '../config';
 import { STAGES, type StageDef } from '../core/stages';
 import { parseScript } from '../core/script';
-import type { Material, StageDiff, Theme } from '../core/types';
+import type { Act2Phase, FallingStack, Material, StageDiff, Theme } from '../core/types';
 import { STAMP_KEYS, diffUnlocked, hasStamp, recordOf, type StageRecord } from '../meta/stageRecord';
 import type { KeyFace, KeyFaces } from '../input/touch';
 
@@ -94,13 +94,24 @@ export function slipLabel(job: JobId, f: HomeFacts): '착수' | '고르기' | ''
 }
 
 /** 매달린 건물 — 판에서 쓰는 층(core makeStack · makeFloor)으로만 짓는다 */
-export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[]; face?: number; /** 용접한 층 자리 */ welds?: readonly number[] }
+export interface JobBuilding { variant: FallingStack['variant']; theme: Theme; floors: readonly Material[]; face?: number; /** 용접한 층 자리 */ welds?: readonly number[] }
 
 const ARCADE_FLOORS: readonly Material[] = ['mid', 'weak', 'mid', 'mid'];
 /** 구역 이야기 화면에 매다는 건물 — 그 구역 테마. face = 판마다 층 그림이 달라진다 */
 export function zoneBuilding(chapter: number, face: number): JobBuilding {
   return { variant: 'building', theme: ACT1.CHAPTER_THEMES[chapter % ACT1.CHAPTER_THEMES.length], floors: ARCADE_FLOORS, face };
 }
+
+/** 이야기 화면 그림 — 건물이거나, 국면이 던지는 것 */
+export type StoryArt = JobBuilding | 'executor' | 'bolt' | 'rock';
+/** 2막 국면 배너 그림 — 그 국면이 던지는 것(core/act2 startPhase의 건물과 같은 층) */
+export const PHASE_ART: Readonly<Record<Act2Phase, StoryArt>> = {
+  cathedral: { variant: 'cathedral', theme: 'europe', floors: ['cathedral', 'cathedral', 'cathedral', 'cathedral'] },
+  tower: { variant: 'skyscraper', theme: 'modern', floors: ['lobby', 'office', 'office', 'office', 'office', 'penthouse'] },
+  bolt: 'bolt',
+  rock: 'rock',
+  moon: 'executor',
+};
 const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
 const TOKOTON_FLOORS: readonly Material[] = ['hard', 'mid', 'hard', 'hard', 'mid', 'hard'];
 const BUTTER_FLOORS: readonly Material[] = Array<Material>(6).fill('butter');

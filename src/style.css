@@ -894,6 +894,8 @@ button.hf-tab:active { scale: 0.95; }
 .story-hang { display: none; position: absolute; left: calc(50% - 115px); top: 0; width: 230px; height: 44%; transform-origin: 50% 0; }
 .has-hang .story-hang { display: block; animation: dropin 0.42s cubic-bezier(0.3, 0, 0.6, 1) var(--wipe, 0s) both, hang-sway 4s ease-in-out infinite; }
 .has-hang .story-body { position: absolute; top: 48%; }
+.has-hang.low .story-hang { height: 27%; }
+.has-hang.low .story-body { top: 30%; }
 .story-body { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
 .story-stamps { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .story-stamps .seal { min-width: 98px; height: 98px; padding: 0 16px; font-size: 36px; white-space: nowrap; rotate: -6deg; }

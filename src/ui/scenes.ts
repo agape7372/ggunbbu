@@ -14,7 +14,7 @@ import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALET
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
-import { butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { PHASE_ART, butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -2248,7 +2248,7 @@ export function createApp(
       noteKind('act2Enter');
       if (isBare(runKit) && !runExempt) noteKind('bareAct2');
       bgm('act2a');
-      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2] });
+      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2], hang: 'executor' });
       return;
     }
     if (s.mode === 'bonus' && wasMode === 'tokoton') {
@@ -2286,7 +2286,7 @@ export function createApp(
     }
     if (s.mode === 'act2' && wasPhase && s.act2Phase && wasPhase !== s.act2Phase && !s.over) {
       bgm(bgmFor(s)); // 새 국면 곡은 배너와 같이 시작
-      showOverlay(phaseBanner(s.act2Phase), 60 * 3, undefined, wipe);
+      showOverlay(phaseBanner(s.act2Phase), 60 * 3, undefined, { ...wipe, hang: PHASE_ART[s.act2Phase] });
       return;
     }
     if (s.over === 'cleared') {

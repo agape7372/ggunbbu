@@ -23,8 +23,8 @@ import { STAGE_MODE, STAGE_TEXT, fmtStageTime } from '../content/stages';
 import { STAGES } from '../core/stages';
 import type { Theme } from '../core/types';
 import { STAMP_KEYS, recordOf } from '../meta/stageRecord';
-import { JOBS, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId } from './homeLogic';
-import { paintHang } from './homeArt';
+import { JOBS, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId, type StoryArt } from './homeLogic';
+import { paintHang, paintStoryArt } from './homeArt';
 import type { StageDiff } from '../core/types';
 import { paintMissions, type MissionView, type TakeKind } from './missionView';
 import { setRewardHost, syncBehind } from './rewardFx';
@@ -169,8 +169,8 @@ export interface EndingView {
 export interface StoryOpts {
   wipeTicks?: number;
   stamps?: readonly string[];
-  /** 위에서 내려오는 건물(구역 이야기) */
-  hang?: JobBuilding;
+  /** 위에서 내려오는 그림 */
+  hang?: StoryArt;
 }
 
 export interface PauseView {
@@ -1326,8 +1326,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         scr.classList.toggle('has-wipe', wipe > 0);
         scr.style.setProperty('--wipe', `${Math.round(wipe * TICK * 1000)}ms`);
         scr.classList.toggle('has-hang', opts.hang !== undefined);
+        scr.classList.toggle('low', lines.length > 5); // 긴 2막 도입 글에 자리를 준다
       });
-      if (opts.hang) paintHang($('story-hang') as HTMLCanvasElement, opts.hang, 40, false, true); // 화면이 선 뒤라야 크기가 잡힌다
+      if (opts.hang) paintStoryArt($('story-hang') as HTMLCanvasElement, opts.hang); // 화면이 선 뒤라야 크기가 잡힌다
     },
     showPause(v: PauseView): void {
       disarmQuit();

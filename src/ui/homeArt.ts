@@ -4,32 +4,40 @@
 import { VIEW } from '../config';
 import { makeFloor, makeStack, makeWeldFloor } from '../core/building';
 import { dressStack } from '../render/floorLooks';
-import { drawStack } from '../render/sprites';
-import type { JobBuilding } from './homeLogic';
+import { drawBoss, drawEntity, drawStack } from '../render/sprites';
+import { initBoss } from '../core/boss';
+import type { JobBuilding, StoryArt } from './homeLogic';
 
 const INK = '#1A1A20';
 const MAX_DPR = 3;
 
 const PAPER = '#F4F1E8';
 
-/**
- * cab = 캔버스 위 줄 · 고리 · 멜빵 높이(css px). 건물은 그 아래에 위를 맞춰 매단다.
- * faint = 이웃 일감 — 그린 위에 한지를 덮어 옅게(반투명 없이 불투명한 옅은 색이 된다)
- */
-export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, faint = false, drop = false): void {
+/** 캔버스를 화면 크기 · 배율에 맞추고 비운다. 아직 안 보이는 화면이면 null */
+function fitCanvas(cv: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; cssW: number; cssH: number } | null {
   const r = cv.getBoundingClientRect();
   const cssW = cv.clientWidth || r.width;
   const cssH = cv.clientHeight || r.height;
-  if (cssW < 8 || cssH < 8) return;
+  if (cssW < 8 || cssH < 8) return null;
   const dpr = Math.min(MAX_DPR, Math.max(1, (window.devicePixelRatio || 1) * (r.width / cssW || 1)));
   const w = Math.round(cssW * dpr);
   const h = Math.round(cssH * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
+  return { ctx, cssW, cssH };
+}
 
+/**
+ * cab = 캔버스 위 줄 · 고리 · 멜빵 높이(css px). 건물은 그 아래에 위를 맞춰 매단다.
+ * faint = 이웃 일감 — 그린 위에 한지를 덮어 옅게(반투명 없이 불투명한 옅은 색이 된다)
+ */
+export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, faint = false, drop = false): void {
+  const fit = fitCanvas(cv);
+  if (!fit) return;
+  const { ctx, cssW, cssH } = fit;
   const st = makeStack({ variant: b.variant, theme: b.theme, floors: b.floors.map((m, i) => (b.welds?.includes(i) ? makeWeldFloor() : makeFloor(m))), y: 0 });
   if (b.face !== undefined) dressStack(st, b.face * 7919 + b.floors.length);
   const totalW = b.variant === 'butterbar' ? VIEW.BUTTER_W : VIEW.LANE_W;
@@ -77,3 +85,33 @@ export function paintHang(cv: HTMLCanvasElement, b: JobBuilding, cab: number, fa
     ctx.globalCompositeOperation = 'source-over';
   }
 }
+
+/** 이야기 화면 그림 — 건물은 매달고, 집행기 · 번개 · 화산탄은 판의 붓 그대로 */
+export function paintStoryArt(cv: HTMLCanvasElement, art: StoryArt): void {
+  if (typeof art !== 'string') { paintHang(cv, art, 40, false, true); return; }
+  const fit = fitCanvas(cv);
+  if (!fit) return;
+  const { ctx, cssW, cssH } = fit;
+  const put = (k: number, cx: number, cy: number, draw: () => void): void => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(k, k);
+    ctx.translate(-VIEW.LANE_X[0], 0);
+    draw();
+    ctx.restore();
+  };
+  if (art === 'executor') {
+    const boss = { ...initBoss(), y: 0 };
+    put(cssW / 270, cssW / 2, Math.max(cssH * 0.45, cssH - 170), () => drawBoss(ctx, boss, 0));
+    return;
+  }
+  for (const [x, y, k] of art === 'bolt' ? BOLTS : ROCKS) {
+    put(k, cssW * x, cssH * y, () => drawEntity(ctx, art === 'bolt'
+      ? { kind: 'bolt', lane: 0, y: 0, vy: 0, cueTicks: 0 }
+      : { kind: 'rock', lane: 0, y: 0, vy: 0, hp: 1 }, 0));
+  }
+}
+
+/** 떨어지는 것 — [가로 · 세로 자리, 배율] */
+const BOLTS = [[0.24, 0.6, 1.2], [0.78, 0.7, 1.4], [0.5, 0.92, 2]] as const;
+const ROCKS = [[0.2, 0.36, 1.6], [0.7, 0.3, 1.3], [0.84, 0.62, 2.1], [0.16, 0.78, 2.3], [0.52, 0.9, 3.2]] as const;
