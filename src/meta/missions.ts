@@ -30,7 +30,9 @@ export type MissionTrack =
   | 'vaultRun'
   | 'weld'
   | 'order'
-  | 'guest';
+  | 'guest'
+  | 'sight'
+  | 'perk';
 
 export interface MissionEvent {
   kind: string;
@@ -127,8 +129,10 @@ export const DAILY_POOL: readonly MissionDef[] = [
   },
   { id: 'crate_1', kind: 'daily', title: '보급 상자 하나', desc: '떨어지면 줍는다.', goal: 1, rewardDust: 10, rewardOrbit: 8, tier: 0 },
   { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '문 달린 강철 층을 깬다. 아케이드 · 구역 작전에 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
-  { id: 'weld_1', kind: 'daily', title: '용접한 층 하나', desc: '용접한 층을 가드로 깬다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'weld_1', kind: 'daily', title: '용접한 층 가드로 깨기', desc: '용접한 층을 가드로 깬다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'order_2', kind: 'daily', title: '담당자 주문 둘', desc: '아케이드 중간에 무전으로 온다.', goal: 2, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'perk_2', kind: 'daily', title: '현장 조건 두 장', desc: '아케이드 도중에 오는 쪽지에서 고른다.', goal: 2, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'sight_1', kind: 'daily', title: '구역 명물 하나', desc: '구역 끝에 내려오는 명물을 깬다.', goal: 1, rewardDust: 60, rewardOrbit: 20, minChapter: 1, tier: 2 },
   { id: 'guest_3', kind: 'daily', title: '딸려 온 것 셋', desc: '간판이든 고양이든 붙은 층을 깬다.', goal: 3, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'play_2', kind: 'daily', title: '두 판 출근', desc: '어느 판이든 두 번 시작한다.', goal: 2, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'guard_5', kind: 'daily', title: '가드 다섯 번', desc: '건물을 튕겨 올린다.', goal: 5, rewardDust: 20, rewardOrbit: 12, tier: 1 },
@@ -308,6 +312,8 @@ export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
   weld_1: 'weld',
   order_2: 'order',
   guest_3: 'guest',
+  sight_1: 'sight',
+  perk_2: 'perk',
   play_2: 'play',
   guard_5: 'guard',
   guard_20: 'guard',
@@ -363,8 +369,8 @@ export function defById(id: string): MissionDef | undefined {
   return DEFS_BY_ID.get(id);
 }
 
-/** dateKey 해시로 칸마다(DAILY_SLOTS) 그 난이도 풀에서 중복 없이 고른다. */
-export function pickDailyIds(dateKey: string, allowAd = true, reached = 3): string[] {
+/** dateKey 해시로 칸마다(DAILY_SLOTS) 그 난이도 풀에서 중복 없이 고른다. avoid(어제 것)는 뒤로 미룬다. */
+export function pickDailyIds(dateKey: string, allowAd = true, reached = 3, avoid: readonly string[] = []): string[] {
   // 08-30: 광고 경로가 없는 환경(웹)에선 'ad' 트랙 미션이 영구 미달성이 된다 — 풀에서 제외
   // C6: 구역 조건 미션은 그 구역에 닿은 사람에게만 — 신규 플레이어가 못 깨는 항목을 안 낸다
   const pool = DAILY_POOL.filter((d) => (allowAd || TRACK_BY_ID[d.id] !== 'ad') && (d.minChapter ?? 0) <= reached);
@@ -372,7 +378,7 @@ export function pickDailyIds(dateKey: string, allowAd = true, reached = 3): stri
   let seed = hash32(dateKey);
   for (let i = ids.length - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const j = seed % (i + 1);
+    const j = (seed >>> 8) % (i + 1); // 이 난수는 아래 자리가 약하다 — 그대로 쓰면 어떤 미션은 세 배 자주 나온다
     const tmp = ids[i];
     ids[i] = ids[j];
     ids[j] = tmp;
@@ -380,7 +386,8 @@ export function pickDailyIds(dateKey: string, allowAd = true, reached = 3): stri
   // 섞은 순서에서 칸마다 그 난이도의 첫 것을 집는다
   const out: string[] = [];
   for (const tier of DAILY_SLOTS) {
-    const hit = ids.find((id) => !out.includes(id) && DEFS_BY_ID.get(id)?.tier === tier);
+    const left = ids.filter((id) => !out.includes(id) && DEFS_BY_ID.get(id)?.tier === tier);
+    const hit = left.find((id) => !avoid.includes(id)) ?? left[0];
     if (hit) out.push(hit);
   }
   return out;
@@ -405,7 +412,7 @@ export function ensureDaily(state: DailyState | null, nowMs: number, allowAd = t
   }
   return {
     dateKey,
-    items: pickDailyIds(dateKey, allowAd, reached).map(blankProgress),
+    items: pickDailyIds(dateKey, allowAd, reached, state?.items.map((p) => p.id)).map(blankProgress),
   };
 }
 
@@ -506,6 +513,14 @@ function applyOne(daily: DailyState, achieves: MissionProgress[], event: Mission
   }
   if (kind === 'guest') {
     addOnTrack(daily.items, 'guest', 1);
+    return;
+  }
+  if (kind === 'sight') {
+    if (event.n === 1) addOnTrack(daily.items, 'sight', 1); // 0 = 내려온다 · 1 = 깼다
+    return;
+  }
+  if (kind === 'perkPick') {
+    addOnTrack(daily.items, 'perk', 1);
     return;
   }
   if (kind === 'adWatched') {

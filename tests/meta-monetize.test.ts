@@ -351,6 +351,27 @@ describe('일일 네 칸', () => {
     expect(send('order', 1)).toEqual(['order_2']);
   });
 
+  it('구역 명물은 깼을 때만, 현장 조건은 고를 때마다 센다', () => {
+    const daily = { dateKey: '2026-12-22', items: ['sight_1', 'perk_2'].map((id) => ({ id, count: 0, claimed: false })) };
+    const send = (kind: string, n?: number) => applyMissionEvent(daily, initAchieveProgress(), { kind, n });
+    expect([send('sight', 0), send('perkOffer'), send('perkPick', 0)]).toEqual([[], [], []]);
+    expect(send('sight', 1)).toEqual(['sight_1']);
+    expect(send('perkPick', 1)).toEqual(['perk_2']);
+  });
+
+  it('어제 나온 미션은 오늘 안 나온다', () => {
+    for (const ad of [true, false]) {
+      for (const reached of [0, 3]) {
+        let prev = ensureDaily(null, Date.UTC(2027, 0, 1, 3), ad, reached);
+        for (let i = 1; i < 200; i++) {
+          const next = ensureDaily(prev, Date.UTC(2027, 0, 1 + i, 3), ad, reached);
+          expect(next.items.filter((p) => prev.items.some((q) => q.id === p.id))).toEqual([]);
+          prev = next;
+        }
+      }
+    }
+  });
+
   it('모든 일일 미션이 트랙과 난이도를 가진다', () => {
     for (const d of DAILY_POOL) {
       expect(TRACK_BY_ID[d.id]).toBeTruthy();
