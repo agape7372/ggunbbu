@@ -13,7 +13,7 @@ import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
-import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, weather } from '../render/renderer';
+import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
 import { todaySky } from '../render/weather';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
@@ -1890,7 +1890,7 @@ export function createApp(
     const month = new Date().getMonth();
     if (scene === 'title') return ambienceOf(todaySky(), homeJob === 'tokoton', month);
     if (!state || (scene !== 'play' && scene !== 'pause')) return null;
-    return ambienceOf(weather(state), state.mode === 'tokoton', month);
+    return ambienceOf(weather(state), isNight(state), month);
   }
 
   function update(): void {

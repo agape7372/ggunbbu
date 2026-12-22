@@ -182,6 +182,9 @@ function hasSky(s: GameState): boolean {
   return s.mode === 'act1' || s.mode === 'tokoton' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
 }
 
+/** 밤인 판 — 야근과 야간 투척 */
+export const isNight = (s: GameState): boolean => s.mode === 'tokoton' || s.gimmick === 'night';
+
 /** 이 판의 날씨 — 아케이드 1막 · 야근(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
 export function weather(s: GameState): Weather {
   if (skyRun !== s) {
@@ -709,7 +712,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   const sky = weather(s);
   const paper = backdropPaper(backdropKey(s)) ?? bg;
-  const late = s.mode === 'tokoton' || s.gimmick === 'night'; // 야근과 야간 투척은 밤이다
+  const late = isNight(s);
   drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none', overcast: overcast(sky), late });
   if (s.mode === 'act2') drawRuinScene(ctx, s.act2Phase, s.tick);
   if (s.mode === 'bonus') drawFeastScene(ctx, s.tick, paper);

@@ -387,7 +387,7 @@ button.ms-rg:active { scale: 0.97; }
 }
 
 /* 특별작전 칸은 그림이 없다 — 빈 윗자리를 줄인다. 좁은 폭에선 글이 두 줄로 접혀 칸이 자란다 */
-.op-cut.sp { height: auto; min-height: 128px; padding-top: 20px; }
+.op-cut.sp { height: auto; min-height: 128px; padding-top: 42px; } /* 42 = 도장 아래 */
 .op-cut:active:not(:disabled) { scale: 0.96; }
 .op-cut .frame { left: 6px; top: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
 .op-cut:disabled .frame path { stroke: var(--ink3); }

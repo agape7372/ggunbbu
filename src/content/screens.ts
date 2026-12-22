@@ -180,10 +180,10 @@ export const SCREENS = {
     goal: (id: OpId): string => (isSeconds(id)
       ? `${OPERATION[id].grade.B}초 버티기`
       : `${OPERATION[id].limitSec}초 안에 건물 ${OPERATION[id].grade.B}채`),
-    /** 도장 문턱 한 줄 */
+    /** 도장 문턱 한 줄 — 단위는 바로 위 목표 줄에 있다. 붙이면 좁은 폭에서 두 줄이 된다 */
     ladder: (id: OpId): string => {
       const g = OPERATION[id].grade;
-      return `B ${g.B} · A ${g.A} · S ${g.S}${isSeconds(id) ? '초' : '채'}`;
+      return `B ${g.B} · A ${g.A} · S ${g.S}`;
     },
     /** 판 도중 HUD 한 줄 — 남은 시간(건물 작전) · 다음 도장까지 */
     hud: (id: OpId, remainSec: number, value: number): string => {

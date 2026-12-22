@@ -129,8 +129,8 @@ describe('작전 문구 · 다음 도장', () => {
   it('목표 한 줄은 B 기준, 도장 문턱은 한 줄', () => {
     expect(SCREENS.ops.goal('glass')).toBe('90초 안에 건물 10채');
     expect(SCREENS.ops.goal('orbit')).toBe('20초 버티기');
-    expect(SCREENS.ops.ladder('glass')).toBe('B 10 · A 13 · S 17채');
-    expect(SCREENS.ops.ladder('orbit')).toBe('B 20 · A 35 · S 60초');
+    expect(SCREENS.ops.ladder('glass')).toBe('B 10 · A 13 · S 17');
+    expect(SCREENS.ops.ladder('orbit')).toBe('B 20 · A 35 · S 60');
   });
 
   it('판 도중 한 줄: 건물 작전은 남은 시간 · 다음 도장, 버티기 작전은 버틴 초', () => {
