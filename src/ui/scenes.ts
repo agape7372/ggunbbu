@@ -357,9 +357,9 @@ export function createApp(
     return step ? { text: `신입 과제 ${save.rookie + 1}/${ROOKIE.length} · ${step.title}`, to: 'missions' } : null;
   }
 
-  /** 홈에 돌아올 때 한 번 — 첫 출근 보상이 먼저, 그다음 오늘의 특가 창(하루 한 번, 닫으면 끝) */
+  /** 홈에 돌아올 때 한 번 — 첫 출근 보상이 먼저, 그다음 오늘의 특가 창(하루 한 번, 닫으면 끝). 첫 판을 하기 전엔 아무 창도 안 연다: 착수가 먼저다 */
   function homeNudge(): void {
-    if (!save.howtoSeen || overlay.modalOpen()) return;
+    if (!save.howtoSeen || save.stats.runs === 0 || overlay.modalOpen()) return;
     const now = Date.now();
     const key = kstDateKey(now);
     if (iap.available()) {
