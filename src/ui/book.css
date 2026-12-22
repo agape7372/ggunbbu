@@ -220,6 +220,15 @@
 .bk-rbig span { font: var(--t-small); color: var(--ink2); white-space: nowrap; }
 .bk-rbig b { font: 400 26px/1 var(--black); font-variant-numeric: tabular-nums; }
 
+/* 최근 판 — 건물 줄. 창은 짝수 채우기로 뚫는다 */
+.bk-rrun { margin: 12px 0 4px; }
+.bk-rrun figcaption { display: flex; justify-content: space-between; gap: 12px; font: var(--t-small); color: var(--ink2); }
+.bk-rrun figcaption b { color: var(--ink); }
+.bk-rrun svg { display: block; width: 100%; margin-top: 4px; }
+.bk-rrun path { fill: var(--ink3); fill-rule: evenodd; }
+.bk-rrun .top { fill: var(--ink); }
+.bk-rrun .gnd { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+
 /* 표 — 2열, 행 사이 얇은 먹 선, 값은 오른쪽 */
 .bk-rrows { margin: 6px 0 0; }
 .bk-rrows div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 3px; border-bottom: 1px solid var(--ink); }

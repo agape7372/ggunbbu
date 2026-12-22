@@ -16,6 +16,7 @@ import type { Loadout, WeaponId } from '../meta/types';
 import { BLADE_IDS, BODY_IDS, DEFAULT_OWNED_IDS, GREATSWORD_IDS, LETTERS_IDS, LOOK_EARNED, SCORE_WEAPON_IDS, WAZA_IDS, WEAPON_IDS, isOwned } from '../meta/loadout';
 import { SAMPLE_MASK, wornMask } from '../meta/mask';
 import { ACHIEVES } from '../meta/missions';
+import { RECENT_MAX, recentGain } from '../meta/recentRuns';
 import { FX_SLOTS, WEAPON_TIER, filledSlots, type Tier } from '../meta/tier';
 import { escapeHtml } from './html';
 import { ICON } from './icons';
@@ -286,7 +287,30 @@ export interface RecordView {
   rank: string;
   /** 경력증명서 맨 위 큰 숫자 셋 */
   big: readonly (readonly [string, string])[];
+  /** 최근 아케이드 점수, 오래된 것부터 */
+  recent: readonly number[];
   rows: readonly (readonly [string, string])[];
+}
+
+/** 최근 판을 건물 줄로 — 높이가 점수, 제일 높은 채는 진한 먹에 깃발. 세 판부터 보인다 */
+function recentHtml(list: readonly number[]): string {
+  if (list.length < 3) return '';
+  const top = Math.max(...list);
+  const best = list.lastIndexOf(top);
+  const gain = recentGain(list);
+  const towers = list.map((n, i) => {
+    const h = Math.round(8 + (n / top) * 44);
+    const x = i * 24 + 3;
+    let windows = '';
+    for (let y = 60 - h + 5; y < 54; y += 8) windows += `M${x + 4} ${y}h3v3h-3zM${x + 11} ${y}h3v3h-3z`;
+    const body = `M${x} 60V${60 - h}h18V60z${windows}`;
+    if (i !== best) return `<path d="${body}"/>`;
+    return `<path class="top" d="${body}M${x + 8} ${60 - h}v-12h9l-3 3 3 3h-7.8v6z"/>`;
+  }).join('');
+  return `<figure class="bk-rrun">
+    <figcaption><span>최근 ${list.length}판</span>${gain ? `<b>앞 판들보다 ${gain}% 높다</b>` : ''}</figcaption>
+    <svg viewBox="0 -5 ${RECENT_MAX * 24} 66" role="img" aria-label="최근 점수 ${list.map(fmt).join(', ')}">${towers}<path class="gnd" d="M0 60.5H${RECENT_MAX * 24}"/></svg>
+  </figure>`;
 }
 
 /** 경력증명서 — 한지 서류. 먹 이중선 틀 · 대표 칭호(성명 자리) · 큰 숫자 셋 · 표 · 받은 칭호 · 직인 */
@@ -301,6 +325,7 @@ function recordHtml(r: RecordView): string {
     <p class="bk-rname">${escapeHtml(main ?? r.rank)}</p>
     <p class="bk-rsub">칭호 ${r.titles.length}/${r.titleTotal}</p>
     <ul class="bk-rbig">${big}</ul>
+    ${recentHtml(r.recent)}
     <dl class="bk-rrows">${rows}</dl>
     <div class="bk-rfoot">
       <p class="bk-rtags">${rest ? `<span>받은 칭호</span>${rest}` : ''}</p>

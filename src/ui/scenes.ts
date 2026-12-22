@@ -83,6 +83,7 @@ import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
 import { OFFER_RUNS, armOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, type LiveOffer } from '../meta/offers';
+import { noteRecent } from '../meta/recentRuns';
 import {
   ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, TITLE_TOTAL, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
   readyAchieves, rewardText, rookieReady, salaryAdFree, salaryReady, syncAchieves, titlesOf, wageReady, type Reward,
@@ -171,6 +172,7 @@ export function createApp(
   let missionQ: string[] = [];
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
+  let runNoted = false; // 이번 판 점수를 최근 열 판에 적었나 — 다시 저장할 땐 그 칸을 고친다
   let runLoss: LossWhy | undefined; // 이번 판에 마지막으로 목숨을 잃은 원인 — 결과 비고 줄(사고 경위서)
   let runLossWeld = false; // 그때 맨 아래가 용접한 층이었나(12판)
   let runLossVault = false; // 그때 깔린 건물에 금고 층이 있었나(9판)
@@ -486,6 +488,7 @@ export function createApp(
     streakCounted = false;
     endTeach();
     save.stats.runs += 1;
+    runNoted = false;
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
     if (!save.achieves.length) save.achieves = initAchieveProgress();
@@ -895,6 +898,7 @@ export function createApp(
         ['아케이드 최고', fmt(save.bestArcade)],
         ['최고 콤보', fmt(save.maxCombo)],
       ],
+      recent: save.recent,
       rows: [
         ['철거 자격', licenseTitle(save.license)],
         // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
@@ -1580,7 +1584,11 @@ export function createApp(
         save.butterBest[butterRoundNo] = Math.max(save.butterBest[butterRoundNo] ?? 0, sc);
       } else {
         save.bestArcade = Math.max(save.bestArcade, sc);
-        if (sc > 0) save.weaponBest[state.weapon] = Math.max(save.weaponBest[state.weapon] ?? 0, sc);
+        if (sc > 0) {
+          save.weaponBest[state.weapon] = Math.max(save.weaponBest[state.weapon] ?? 0, sc);
+          save.recent = noteRecent(save.recent, sc, runNoted);
+          runNoted = true;
+        }
         // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
         takeScoreWeapons();
         save.week = rollWeek(save.week, Date.now());

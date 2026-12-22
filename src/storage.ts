@@ -16,6 +16,7 @@ import type { MaskEntry } from './meta/types';
 import type { WeaponId } from './core/types';
 import { isOpGrade, isOpId, type OpGrade, type OpId } from './meta/ops';
 import { validateStageRecords, type StageRecord } from './meta/stageRecord';
+import { RECENT_MAX } from './meta/recentRuns';
 import { TODAY_EMPTY, validateToday, type TodaySave } from './meta/today';
 import { toJob, type JobId } from './ui/homeLogic';
 
@@ -70,6 +71,7 @@ export interface SaveData {
   maskId: string; // 고른 가면 id — 쓰는지는 loadout.mask (무버전 추가 키)
   stages: Record<string, StageRecord>; // 작업 지시서 판마다 기록 — meta/stageRecord.ts (무버전 추가 키)
   weaponBest: Partial<Record<WeaponId, number>>; // 무기마다 아케이드 최고 (12판 · 무버전 추가 키)
+  recent: number[]; // 최근 아케이드 점수 열 판, 오래된 것부터 — meta/recentRuns.ts (무버전 추가 키)
   bestBare: number; // 시작 장비(목숨 · 필살) 없이 낸 아케이드 최고 (무버전 추가 키)
   vaultDry: number; // 통째 없이 연 금고 수 — 금고 천장(config VAULT.PITY) (무버전 추가 키)
   items: Items; // 시작 장비 보유량 — meta/kit.ts (무버전 추가 키)
@@ -156,6 +158,7 @@ export const DEFAULT_SAVE: SaveData = {
   maskId: '',
   stages: {},
   weaponBest: {},
+  recent: [],
   bestBare: 0,
   vaultDry: 0,
   items: emptyItems(),
@@ -267,6 +270,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     stages: validateStageRecords(data.stages),
     homeJob: toJob(data.homeJob),
     weaponBest: validateWeaponBest(data.weaponBest),
+    recent: validateRecent(data.recent),
     bestBare: num(data.bestBare, 0, 99_999_999),
     vaultDry: num(data.vaultDry, 0, 99),
     items: validateItems(data.items),
@@ -461,6 +465,11 @@ function validateWeaponBest(v: unknown): Partial<Record<WeaponId, number>> {
     if (best > 0) out[id] = best;
   }
   return out;
+}
+
+function validateRecent(v: unknown): number[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((n) => num(n, 0, 99_999_999)).filter((n) => n > 0).slice(-RECENT_MAX);
 }
 
 function clampButterBest(v: unknown): Record<number, number> {
