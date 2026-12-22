@@ -134,6 +134,8 @@ export interface GameOverView {
   toWeek?: number;
   /** 최고 기록은 못 넘었어도 이 무기로 세운 옛 기록은 넘었다(12판) */
   weaponBeat?: boolean;
+  /** 최고 기록이 멀 때 — 최근 판들 중 몇 등인가(셋째 안만). 없으면 안 쓴다 */
+  recent?: { of: number; rank: number };
   /** 띠 오른쪽 모드 이름(아케이드 · 야근 · 작전 이름 …) */
   mode: string;
   /** 고른 현장 조건 이름 한 줄 — 없으면 '' */
@@ -1313,9 +1315,10 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   const lb = (t: string): string => `<span class="lb">${t}</span>`;
   const verdict = (t: string): string => `<div class="rp-j">${lb('판정')}<b>${escapeHtml(t)}</b></div>`;
   /** 점수 옆 한 줄 — 넘은 것(지난주 · 이 무기)이 먼저, 없으면 모자란 몫 */
-  const gapText = (toBest: number, toWeek: number, weaponBeat: boolean): string => {
+  const gapText = ({ toBest, toWeek = 0, weaponBeat, recent }: GameOverView): string => {
     if (toWeek === -1) return SCREENS.gameover.weekBeat;
     if (weaponBeat) return SCREENS.gameover.weaponBeat;
+    if (recent) return SCREENS.gameover.recentRank(recent.of, recent.rank);
     if (toWeek > 0 && (toBest <= 0 || toWeek < toBest)) return SCREENS.gameover.toWeek(toWeek);
     return toBest > 0 ? SCREENS.gameover.toBest(toBest) : '';
   };
@@ -1377,7 +1380,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           mode: v.mode,
           stamp: v.best ? g.stampBest : g.stamp,
           tab: v.goalMissions ? { act: 'go-missions', label: SCREENS.tabs.missions } : { act: 'go-shop', label: SCREENS.tabs.shop },
-          body: verdict(g.title) + scoreRow('go-score', v.best, gapText(v.toBest, v.toWeek ?? 0, v.weaponBeat === true), v.toWeek === -1 || v.weaponBeat === true)
+          body: verdict(g.title) + scoreRow('go-score', v.best, gapText(v), v.toWeek === -1 || v.weaponBeat === true || !!v.recent)
             + `<dl class="rp-tb">${cell(g.buildings, `${fmt(v.buildings)}<small>채</small>`)}${cell('최고 콤보', fmt(v.combo))}`
             + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>${v.vaultDust ? `<i class="rp-gap rp-vd">${g.vaultDust(v.vaultDust)}</i>` : ''}`)}${cell(v.zoneTag ?? g.zone, escapeHtml(v.zone), 't')}</dl>`
             + `<p class="rp-bg">${lb('비고')}<span>${escapeHtml(v.line)}</span></p>`

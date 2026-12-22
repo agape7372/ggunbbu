@@ -83,7 +83,7 @@ import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
 import { OFFER_RUNS, armOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, type LiveOffer } from '../meta/offers';
-import { noteRecent } from '../meta/recentRuns';
+import { noteRecent, recentRank } from '../meta/recentRuns';
 import {
   ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, TITLE_TOTAL, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
   readyAchieves, rewardText, rookieReady, salaryAdFree, salaryReady, syncAchieves, titlesOf, wageReady, type Reward,
@@ -2238,6 +2238,12 @@ export function createApp(
     const goal = nextDustGoal(save.owned, save.dust);
     const goalName = goal ? WEAPON_COPY[goal.id as keyof typeof WEAPON_COPY]?.name : undefined;
     const best = !runExempt && s.score > 0 && s.score > prevBest;
+    const toBest = !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0;
+    // 지난주 최고까지 남은 점수 · −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다
+    const toWeek = !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : s.score > wk.prev && wk.best < wk.prev ? -1 : 0;
+    // 남은 몫이 이 판의 4분의 1보다 크면 먼 목표다 — 그때만 최근 판들과 견준다
+    const far = toBest > 0 && Math.min(toBest, toWeek > 0 ? toWeek : toBest) > s.score / 4;
+    const rank = runNoted ? recentRank(save.recent) : 0;
     // 같은 세션 연속 사망 — 한 판에서 부활해 또 죽어도 한 번. 신기록이면 흐름이 끊긴 것으로 본다 (C10)
     if (!streakCounted) { deathStreak += 1; streakCounted = true; }
     const line = pickQuip({
@@ -2286,10 +2292,10 @@ export function createApp(
       line,
       best,
       prevBest,
-      toBest: !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0,
-      // 지난주 최고까지 남은 점수 · −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다
-      toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : s.score > wk.prev && wk.best < wk.prev ? -1 : 0,
+      toBest,
+      toWeek,
       weaponBeat: !best && runWeaponPrev > 0 && s.score > runWeaponPrev,
+      recent: far && rank > 0 ? { of: save.recent.length, rank } : undefined,
       mode: runLabel,
       perks: perkNames(s),
       cut2: runCut2,

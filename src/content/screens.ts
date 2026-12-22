@@ -97,6 +97,8 @@ export const SCREENS = {
     toWeek: (n: number) => `지난주 최고까지 ${n.toLocaleString('ko-KR')}`,
     weekBeat: '지난주 최고를 넘었습니다',
     weaponBeat: '이 무기로는 최고 기록',
+    /** 기록이 멀어도 요즘 판들 가운데서는 잘한 판 */
+    recentRank: (of: number, rank: number) => `최근 ${of}판 중 ${rank}등`,
     /** 결과 먼지 칸 밑 — 그 판 먼지 중 금고 몫 */
     vaultDust: (n: number) => `금고 +${n.toLocaleString('ko-KR')}`,
   },

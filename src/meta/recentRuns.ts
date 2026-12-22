@@ -7,6 +7,14 @@ export function noteRecent(list: readonly number[], score: number, again: boolea
   return [...(again ? list.slice(0, -1) : list), score].slice(-RECENT_MAX);
 }
 
+/** 마지막 판이 최근 판들 중 몇 등인가 — 여섯 판부터 보고, 셋째 밖이면 0(나무라지 않는다) */
+export function recentRank(list: readonly number[]): number {
+  if (list.length < 6) return 0;
+  const last = list[list.length - 1];
+  const rank = 1 + list.filter((n) => n > last).length;
+  return last > 0 && rank <= 3 ? rank : 0;
+}
+
 /** 뒤 절반 평균이 앞 절반보다 몇 % 높은가 — 여섯 판부터 보고, 안 올랐으면 0(나무라지 않는다) */
 export function recentGain(list: readonly number[]): number {
   if (list.length < 6) return 0;
