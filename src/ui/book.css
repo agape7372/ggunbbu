@@ -9,7 +9,7 @@
 .ov-meta[data-screen='book'] > .ov-nav { padding-inline: 22px; }
 
 .bk { display: flex; flex-direction: column; padding-bottom: 16px; }
-.bk > :not(.bk-top) { width: 100%; max-width: 470px; margin-inline: auto; padding-inline: 20px; }
+.bk > :not(.bk-top) { width: 100%; max-width: 470px; margin-inline: auto; padding-inline: 23px; }
 
 /* ── 머리: 고동 붓 띠 + 붓 제목 + 모은 수. 스크롤해도 위에 붙어 있다 ── */
 .bk-top {

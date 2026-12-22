@@ -79,6 +79,7 @@ export const SCREENS = {
     /** 지난주의 나(9판) — 지난주 최고가 최고 기록보다 가까울 때 그 자리에 */
     toWeek: (n: number) => `지난주 최고까지 ${n.toLocaleString('ko-KR')}`,
     weekBeat: '지난주 최고를 넘었습니다',
+    weaponBeat: '이 무기로는 최고 기록',
     /** 결과 먼지 칸 밑 — 그 판 먼지 중 금고 몫 */
     vaultDust: (n: number) => `금고 +${n.toLocaleString('ko-KR')}`,
   },

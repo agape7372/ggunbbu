@@ -1,7 +1,7 @@
 import { GUEST, SAVE_KEY, WELD } from './config';
 import { sanitizeLayout, type ButtonLayout } from './input/layout';
 import {
-  DEFAULT_LOADOUT, DEFAULT_OWNED_IDS, enforceOwnedLoadout, sanitizeOwned, validateLoadout, type Loadout, SCORE_WEAPON_IDS,
+  DEFAULT_LOADOUT, DEFAULT_OWNED_IDS, enforceOwnedLoadout, sanitizeOwned, validateLoadout, type Loadout, SCORE_WEAPON_IDS, WEAPON_IDS,
 } from './meta/loadout';
 import { initAchieveProgress, mergeAchieves, type DailyState, type MissionProgress } from './meta/missions';
 import { KIT_IDS, emptyItems, validateItems, type Items } from './meta/kit';
@@ -12,6 +12,7 @@ import { ROOKIE, dayKey, validateAttend, validateSalary, validateWage, type Atte
 import { LICENSE_EXAMS, scoreWeaponsDue, type DayCount } from './meta/economy';
 import { emptyMask, isMaskArt, loadMaskBook } from './meta/mask';
 import type { MaskEntry } from './meta/types';
+import type { WeaponId } from './core/types';
 import { isOpGrade, isOpId, type OpGrade, type OpId } from './meta/ops';
 import { validateStageRecords, type StageRecord } from './meta/stageRecord';
 import { TODAY_EMPTY, validateToday, type TodaySave } from './meta/today';
@@ -63,6 +64,7 @@ export interface SaveData {
   blanks: number; // 새로 그릴 수 있는 마스크 수 — 한 장 만들 때 하나 쓴다 (무버전 추가 키)
   maskId: string; // 고른 가면 id — 쓰는지는 loadout.mask (무버전 추가 키)
   stages: Record<string, StageRecord>; // 작업 지시서 판마다 기록 — meta/stageRecord.ts (무버전 추가 키)
+  weaponBest: Partial<Record<WeaponId, number>>; // 무기마다 아케이드 최고 (12판 · 무버전 추가 키)
   bestBare: number; // 시작 장비(목숨 · 필살) 없이 낸 아케이드 최고 (무버전 추가 키)
   vaultDry: number; // 통째 없이 연 금고 수 — 금고 천장(config VAULT.PITY) (무버전 추가 키)
   items: Items; // 시작 장비 보유량 — meta/kit.ts (무버전 추가 키)
@@ -140,6 +142,7 @@ export const DEFAULT_SAVE: SaveData = {
   blanks: 0,
   maskId: '',
   stages: {},
+  weaponBest: {},
   bestBare: 0,
   vaultDry: 0,
   items: emptyItems(),
@@ -246,6 +249,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     blanks: num(data.blanks, owned.includes('mask') ? Math.max(0, 8 - book.masks.length) : 0, 9999),
     stages: validateStageRecords(data.stages),
     homeJob: toJob(data.homeJob),
+    weaponBest: validateWeaponBest(data.weaponBest),
     bestBare: num(data.bestBare, 0, 99_999_999),
     vaultDry: num(data.vaultDry, 0, 99),
     items: validateItems(data.items),
@@ -432,6 +436,16 @@ function isValidShakeLevel(value: unknown): value is 0 | 1 | 2 {
  * butterBest 항목별 구제 (08-30 검증: all-or-nothing 검증은 항목 하나 손상에 회차 전체
  * 기록을 날렸고, 값 clamp도 없어 1e300·음수가 영구 보존됐다). 키는 회차 1~3만.
  */
+function validateWeaponBest(v: unknown): Partial<Record<WeaponId, number>> {
+  const raw = typeof v === 'object' && v !== null ? v as Record<string, unknown> : {};
+  const out: Partial<Record<WeaponId, number>> = {};
+  for (const id of WEAPON_IDS) {
+    const best = num(raw[id], 0, 99_999_999);
+    if (best > 0) out[id] = best;
+  }
+  return out;
+}
+
 function clampButterBest(v: unknown): Record<number, number> {
   if (typeof v !== 'object' || v === null) return {};
   const out: Record<number, number> = {};

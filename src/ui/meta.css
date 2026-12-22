@@ -117,7 +117,7 @@
 .ms-tab:active { scale: 0.96; }
 .ms-dot { position: absolute; right: 10px; top: 7px; width: 12px; height: 12px; background: var(--seal); clip-path: var(--sealclip2); }
 
-.ms-page { max-width: 470px; margin-inline: auto; padding: 8px 20px 28px; }
+.ms-page { max-width: 470px; margin-inline: auto; padding: 8px 23px 28px; }
 .ms-in { animation: ms-in 0.22s var(--ease-out) backwards; }
 .ms-sec { display: grid; align-content: start; gap: 8px; }
 .ms-sec + .ms-sec,

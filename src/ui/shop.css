@@ -9,7 +9,8 @@
 .ov-meta[data-screen='shop'] > .ov-nav { padding-inline: 22px; }
 
 .sh { display: flex; flex-direction: column; padding-bottom: 20px; }
-.sh > :not(.sh-top) { width: 100%; max-width: 470px; margin-inline: auto; padding-inline: 20px; }
+/* 옆 23px(상점 · 도감 · 미션 같이) — 20px는 360 폭에서 글이 붓 테두리에 닿았다(12판) */
+.sh > :not(.sh-top) { width: 100%; max-width: 470px; margin-inline: auto; padding-inline: 23px; }
 
 /* ── 머리: 먹 붓 띠 + 붓 제목 + 지갑(띠 안). 스크롤해도 위에 붙어 있다 ── */
 .sh-top {
@@ -102,8 +103,8 @@
 .sh-d.dn { color: var(--ink2); }
 
 /* 이펙트 칸 다섯 — 찬 칸 = 먹 상자 · 빈 칸 = 점선 */
-.sh-fx { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
-.sh-fx span { font: 700 14px/1 var(--body); padding: 4px 5px 3px; white-space: nowrap; }
+.sh-fx { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; }
+.sh-fx span { font: 700 14px/1 var(--body); padding: 4px 4px 3px; white-space: nowrap; }
 .sh-fx .on { color: var(--paper); background: var(--ink); border: 1px solid var(--ink); }
 .sh-fx .off { color: var(--ink2); background: var(--paper); border: 1px dashed var(--ink3); }
 
@@ -134,6 +135,7 @@
 .sh-stampw { position: relative; display: inline-block; flex: none; }
 .sh-stampw .seal { width: 36px; height: 36px; rotate: 8deg; filter: none; }
 .sh-stampw .seal small { font-size: 13.5px; }
+.sh-own { text-shadow: none; } /* 값 줄의 흰 테를 물려받아 도장 글자가 뭉개졌다 */
 .sh-own .seal { width: 40px; height: 40px; rotate: -6deg; }
 .sh-fresh .seal { animation: stamp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .sh-fresh .spl { animation: splat 0.32s cubic-bezier(0.1, 0.8, 0.3, 1) 0.12s both; }

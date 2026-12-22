@@ -3,7 +3,7 @@
 // core는 씬을 모른다 — 씬이 advance 호출 여부·상태 전이를 관장한다.
 // 타이틀·HUD·일시정지·결과는 DOM(overlay/hud). 캔버스는 필드만.
 
-import type { GameState, GimmickId, LossWhy, ScoreWeaponId, StageDiff } from '../core/types';
+import type { GameState, GimmickId, LossWhy, ScoreWeaponId, StageDiff, WeaponId } from '../core/types';
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
@@ -173,6 +173,7 @@ export function createApp(
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
   let barBest = 0; // 위 진행 막대의 「내 최고 지점」 눈금 — 기록이 남는 아케이드 판만
+  let runWeaponPrev = 0; // 판 시작 때 이 무기의 최고 — 판 도중 저장이 올려도 「넘었다」를 잡는다
   let runWeek: Week | null = null;
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
@@ -480,6 +481,7 @@ export function createApp(
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
     barBest = kind === 'arcade' && !runExempt ? prevBest : 0;
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
+    runWeaponPrev = kind === 'arcade' && !runExempt ? save.weaponBest[save.loadout.weapon as WeaponId] ?? 0 : 0;
     runWeek = kind === 'arcade' && !runExempt ? { ...rollWeek(save.week, Date.now()) } : null;
   }
 
@@ -904,7 +906,7 @@ export function createApp(
     void retryIap(); // 부팅 때 결제 준비가 실패했으면 상점을 열 때 다시 붙는다
     overlay.showShop({
       dust: save.dust, orbit: save.orbit, license: save.license, buildings: save.stats.buildings, loadout: save.loadout,
-      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks, best: save.bestArcade, bestToko: save.bestTokoton,
+      maskArt: save.maskArt, masks: save.masks, maskId: save.maskId, blanks: save.blanks, best: save.bestArcade, bestToko: save.bestTokoton, weaponBest: save.weaponBest,
     }, ownedSet(), {
       ad: adPath(),
       adLeft: adOrbitLeft(save.adDay, kstDateKey(Date.now())),
@@ -1519,6 +1521,7 @@ export function createApp(
         save.butterBest[butterRoundNo] = Math.max(save.butterBest[butterRoundNo] ?? 0, sc);
       } else {
         save.bestArcade = Math.max(save.bestArcade, sc);
+        if (sc > 0) save.weaponBest[state.weapon] = Math.max(save.weaponBest[state.weapon] ?? 0, sc);
         // 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다
         takeScoreWeapons();
         save.week = rollWeek(save.week, Date.now());
@@ -2150,6 +2153,7 @@ export function createApp(
       toBest: !runExempt && !best && prevBest > 0 && s.score > 0 ? prevBest - s.score : 0,
       // 지난주 최고까지 남은 점수 · −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다
       toWeek: !wk || best || wk.prev <= 0 || s.score <= 0 ? 0 : s.score < wk.prev ? wk.prev - s.score : s.score > wk.prev && wk.best < wk.prev ? -1 : 0,
+      weaponBeat: !best && runWeaponPrev > 0 && s.score > runWeaponPrev,
       mode: runLabel,
       perks: perkNames(s),
       cut2: runCut2,

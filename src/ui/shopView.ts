@@ -132,6 +132,8 @@ export interface ShopInv {
   blanks?: number;
   /** 아케이드 최고 기록 — 점수 무기까지 남은 점수 */
   best?: number;
+  /** 무기마다 아케이드 최고 — 보유한 무기의 값 자리에 보인다 */
+  weaponBest?: Partial<Record<WeaponId, number>>;
   /** 야근 최고 기록 — 야근 트랙 점수 무기까지 남은 점수 */
   bestToko?: number;
 }
@@ -390,6 +392,13 @@ function wornHtml(l: Loadout, inv: ShopInv): string {
   return `<p class="sh-worn"><span class="sh-worn-h">장착 중</span>${tags}</p>`;
 }
 
+/** 아직 기록이 없는 무기의 값 — 기본 · 기록 문턱 · 먼지 */
+function heroPrice(it: Item, base: boolean): string {
+  if (base) return '<b>기본</b>';
+  if (it.rec) return `${it.toko ? '야근' : '기록'} <b>${man(it.rec)}</b>부터`;
+  return `<b>${fmt(it.cost)}</b> 먼지`;
+}
+
 /** 큰 칼 — 고른 무기. 이름표 · 이름 · 값 · 막대 셋 · 할 일 */
 function heroHtml(
   it: Item,
@@ -403,8 +412,9 @@ function heroHtml(
   const l = inv.loadout;
   const on = l.weapon === it.id;
   const base = DEFAULT_OWNED_IDS.includes(it.id);
-  const price = base ? '<b>기본</b>' : it.rec ? `${it.toko ? '야근' : '기록'} <b>${man(it.rec)}</b>부터` : `<b>${fmt(it.cost)}</b> 먼지`;
-  const note = st === 'owned' && !on && !base
+  const best = st === 'owned' ? inv.weaponBest?.[it.id as WeaponId] : undefined;
+  const price = best ? `내 최고 <b>${fmt(best)}</b>` : heroPrice(it, base);
+  const note = st === 'owned' && !on && !base && !best
     ? ownStamp(fresh === it.id, 'sh-own')
     : goal === it.id && st !== 'owned' ? '<span class="sh-goal">다음 목표</span>' : '';
   const eq = l.weapon as WeaponId;

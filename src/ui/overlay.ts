@@ -121,6 +121,8 @@ export interface GameOverView {
   toBest: number;
   /** 지난주 최고까지 남은 점수(9판) — −1 = 이번 주 처음 넘었다 · 0 = 안 쓴다. 최고 기록보다 가까울 때만 그 자리에 */
   toWeek?: number;
+  /** 최고 기록은 못 넘었어도 이 무기로 세운 옛 기록은 넘었다(12판) */
+  weaponBeat?: boolean;
   /** 띠 오른쪽 모드 이름(아케이드 · 야근 · 작전 이름 …) */
   mode: string;
   /** 고른 현장 조건 이름 한 줄 — 없으면 '' */
@@ -1253,13 +1255,16 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   }
   const lb = (t: string): string => `<span class="lb">${t}</span>`;
   const verdict = (t: string): string => `<div class="rp-j">${lb('판정')}<b>${escapeHtml(t)}</b></div>`;
-  const gapText = (toBest: number, toWeek: number): string =>
-    toWeek === -1 ? SCREENS.gameover.weekBeat
-      : toWeek > 0 && (toBest <= 0 || toWeek < toBest) ? SCREENS.gameover.toWeek(toWeek)
-        : toBest > 0 ? SCREENS.gameover.toBest(toBest) : '';
-  const scoreRow = (el: string, best: boolean, toBest = 0, toWeek = 0): string =>
+  /** 점수 옆 한 줄 — 넘은 것(지난주 · 이 무기)이 먼저, 없으면 모자란 몫 */
+  const gapText = (toBest: number, toWeek: number, weaponBeat: boolean): string => {
+    if (toWeek === -1) return SCREENS.gameover.weekBeat;
+    if (weaponBeat) return SCREENS.gameover.weaponBeat;
+    if (toWeek > 0 && (toBest <= 0 || toWeek < toBest)) return SCREENS.gameover.toWeek(toWeek);
+    return toBest > 0 ? SCREENS.gameover.toBest(toBest) : '';
+  };
+  const scoreRow = (el: string, best: boolean, gap = '', won = false): string =>
     `<div class="rp-sc">${lb('점수')}<b class="n" data-el="${el}"></b>${best ? `<i class="rp-best" data-el="${el}-best">${SCREENS.stamps.best}</i>` : ''}`
-    + `${gapText(toBest, toWeek) ? `<i class="rp-gap">${gapText(toBest, toWeek)}</i>` : ''}</div>`;
+    + `${gap ? `<i class="rp-gap${won ? ' won' : ''}">${gap}</i>` : ''}</div>`;
   const cell = (dt: string, dd: string, cls = 'n'): string => `<div><dt>${dt}</dt><dd class="${cls}">${dd}</dd></div>`;
 
   const api: OverlayApi = {
@@ -1311,7 +1316,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           mode: v.mode,
           stamp: v.best ? g.stampBest : g.stamp,
           tab: v.goalMissions ? { act: 'go-missions', label: SCREENS.tabs.missions } : { act: 'go-shop', label: SCREENS.tabs.shop },
-          body: verdict(g.title) + scoreRow('go-score', v.best, v.toBest, v.toWeek)
+          body: verdict(g.title) + scoreRow('go-score', v.best, gapText(v.toBest, v.toWeek ?? 0, v.weaponBeat === true), v.toWeek === -1 || v.weaponBeat === true)
             + `<dl class="rp-tb">${cell(g.buildings, `${fmt(v.buildings)}<small>채</small>`)}${cell('최고 콤보', fmt(v.combo))}`
             + `${cell(g.dust, `<span data-el="go-dust">+${fmt(v.dustGained)}</span>${v.vaultDust ? `<i class="rp-gap rp-vd">${g.vaultDust(v.vaultDust)}</i>` : ''}`)}${cell(g.zone, escapeHtml(v.zone), 't')}</dl>`
             + `<p class="rp-bg">${lb('비고')}<span>${escapeHtml(v.line)}</span></p>`
