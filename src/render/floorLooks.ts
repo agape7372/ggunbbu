@@ -142,7 +142,45 @@ const bareAsiaRoof = (wipe: Wipe): void => { wipe(58, 4, 76, 43.8, 14, 50); wipe
 const bareModernRoof = (wipe: Wipe): void => { wipe(33, 3, 34, 56, 80.75); wipe(166, 3, 34, 56, 99.15); wipe(200, 3, 36, 56, 104.5); };
 const bareModern = (wipe: Wipe): void => { for (const x of [56, 180]) wipe(x, 17, 34, 35, 126, 16); };
 
+/** 버터바는 폭 90으로 눌러 그린다 — 가로를 세 배로 늘려 90 × 68 안에 그리면 제 비율이 나온다 */
+const butter = (draw: (c: C) => void): Paint => (c) => { c.scale(3, 1); draw(c); };
+const RIND = '#e0a800';
+
 const LOOKS: Record<string, readonly Paint[]> = {
+  butter: [
+    butter((c) => { // 반쯤 벗긴 포장지
+      c.beginPath();
+      c.moveTo(0, 30);
+      for (let x = 0; x < 90; x += 15) { c.lineTo(x + 7.5, 24 + (x % 30 ? 5 : 0)); c.lineTo(x + 15, 31); }
+      c.lineTo(90, 68); c.lineTo(0, 68);
+      c.closePath();
+      c.fillStyle = '#f7f3e6'; c.fill(); c.stroke();
+      box(c, 22, 40, 46, 17, '#c8382a');
+      c.fillStyle = '#f7f3e6';
+      for (const [y, w] of [[45, 30], [50.5, 18]] as const) c.fillRect(45 - w / 2, y, w, 2.4);
+      for (const x of [9, 81]) line(c, x, 36, x, 64);
+    }),
+    butter((c) => { // 칼금 눈금
+      for (let k = 1; k < 6; k++) { line(c, k * 15, 6, k * 15, k === 3 ? 34 : 24); line(c, k * 15, 62, k * 15, k === 3 ? 48 : 54); }
+      box(c, 0, 0, 90, 6, RIND);
+      box(c, 0, 62, 90, 6, RIND);
+    }),
+    butter((c) => { // 꽃 누름틀 자국
+      c.fillStyle = RIND;
+      for (const r of [25, 22]) { c.beginPath(); c.ellipse(45, 34, r * 1.35, r, 0, 0, Math.PI * 2); c.stroke(); }
+      for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(45 + Math.cos(k * 1.047) * 11, 34 + Math.sin(k * 1.047) * 11, 7, 4.2, k * 1.047, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      ring(c, 45, 34, 4.5, '#fff1b0');
+    }),
+    butter((c) => { // 한쪽을 베어 문 자리
+      c.beginPath();
+      c.moveTo(90, 8);
+      c.quadraticCurveTo(76, 8, 75, 18); c.quadraticCurveTo(64, 20, 67, 31); c.quadraticCurveTo(60, 40, 71, 46); c.quadraticCurveTo(72, 57, 90, 58);
+      c.closePath();
+      c.fillStyle = '#fff1b0'; c.fill(); c.stroke();
+      for (const [x, y] of [[80, 24], [76, 37], [83, 48]] as const) ring(c, x, y, 1.8, RIND);
+      line(c, 10, 14, 42, 14); line(c, 10, 20, 30, 20);
+    }),
+  ],
   glass: [
     (c) => { // 병을 늘어놓은 진열창
       glassWall(c);

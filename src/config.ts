@@ -197,7 +197,9 @@ export const STACK = {
   // 페이즈별 낙하 물리 [g_b px/s², V_TERM px/s]
   ACT1_G: [1530, 3400] as const,       // p=0 → p=1 선형
   ACT1_VTERM: [238, 714] as const,    // 238 + 476·p^0.7
-  BUTTER_G: 1020, BUTTER_VTERM: 153,
+  // 12판: 153 · 생김 720 · 첫 출발 3초로는 가장 높이 뛰어 필살까지 써도 1회차 7/8 · 2회차 6/7이라 「완벽」을 받을 수 없었다.
+  // 지금 값 = 1 · 2회차를 하나도 안 놓치면 2초쯤 남기고 끝난다. 100겹이 든 3회차는 필살이 있어야 한다. tests/butter.test.ts가 지킨다
+  BUTTER_G: 1020, BUTTER_VTERM: 220, BUTTER_SPAWN_Y: 600,
   CATHEDRAL_G: 4080, CATHEDRAL_VTERM: 952,
   TOWER_G: 1190, TOWER_VTERM: 170,
   ROCK_G: 1700, ROCK_VTERM: 544,
@@ -749,7 +751,7 @@ export const BOSS = {
 // ── 버터바 이벤트 스테이지 ──────────────────────────────────────
 export const BONUS = {
   DURATION_TICKS: 1800,   // 30s
-  BANNER_TICKS: 180,      // "버터바 타임!" 3s
+  BANNER_TICKS: 90,       // 첫 버터바가 나오기까지
   // 회차별 스폰 큐 (겹수 배열)
   ROUNDS: [
     [1, 1, 1, 1, 3, 3, 3, 3],

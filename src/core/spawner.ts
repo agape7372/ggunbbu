@@ -6,7 +6,7 @@ import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
 import { boltRateAdd, extraFloors, vaultHpAdd, vaultRateMul } from './perks';
-import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, SIGHT, TOUR, STAGE, VAULT, VIEW, WELD } from '../config';
+import { ACT1, ACT2, ARCADE_HAZARD, ARCADE_VARY, GIMMICK, GUEST, MAT_HP, SIGHT, STACK, TOUR, STAGE, VAULT, VIEW, WELD } from '../config';
 
 /** p 구간 선형 보간으로 재질 분포 [weak, mid, hard] */
 export function matDist(p: number): [number, number, number] {
@@ -170,5 +170,5 @@ function pickMat(s: GameState, dist: [number, number, number]): Material {
 export function spawnButterbar(s: GameState, layers: number): void {
   const floors: Floor[] = [];
   for (let i = 0; i < layers; i++) floors.push(makeFloor('butter'));
-  s.stack = makeStack({ variant: 'butterbar', theme: chapterTheme(s.chapter), floors });
+  s.stack = makeStack({ variant: 'butterbar', theme: chapterTheme(s.chapter), floors, y: STACK.BUTTER_SPAWN_Y });
 }

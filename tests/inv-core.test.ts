@@ -174,6 +174,7 @@ describe('반례 재현', () => {
 
   it('반례④ 버터바 남은 5틱에 무음일섬 — ticksLeft는 0에서 멈춘다', () => {
     const s = makeState({ seed: 4 }); enterBonus(s, 1); s.waza = 'mukjul';
+    s.bonus!.queue.push(1, 1, 1, 1); s.bonus!.total += 4; // 손 놓은 판이 30초 전에 다 떨어져 끝나지 않게(12판부터 버터바가 빨라졌다)
     let minLeft = Infinity; let fired = false;
     for (let i = 0; i < 4000 && s.mode === 'bonus'; i++) {
       const b = s.bonus!;

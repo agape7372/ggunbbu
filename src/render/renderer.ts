@@ -436,6 +436,7 @@ function react(s: GameState, e: JuiceEvent): void {
     if (e.mat === 'bell') noteBellBreak();
     else if ((e.mat || e.last) && !shatterBody(s, e)) shatterFloor(s, e); // 재질 없는 붕괴 = 부서진 기와 · 화산탄 더미(층이 아니다)
   }
+  if (e.kind === 'butterCollapse' && e.lane !== undefined) shatterFloor(s, e); // 벤 겹만(깔려 뭉개진 것은 lane이 없다)
   // 콤보 도장 — 콤보를 올린 타격만(층 붕괴는 타격일 때만 combo가 실린다 · 보스 타격은 combo 없이 온다)
   const hitCombo = e.kind === 'hit' || e.kind === 'bossHit' || e.kind === 'wazaHit' ? e.combo ?? s.combo
     : e.kind === 'floorCollapse' || e.kind === 'butterCollapse' ? e.combo : undefined;
