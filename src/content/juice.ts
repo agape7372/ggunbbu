@@ -34,9 +34,10 @@ export const SCORE_WEAPON_NEAR = 50_000;
 /** 완파 붓글씨 — 몇 층을 무너뜨렸는지가 정보다(판 없는 먹 붓글씨, 11-01). */
 export const destroyedCaption = (floors: number): string => `${floors}층 철거!`;
 
-/** 구역 명물 — 내려올 때 한 줄 · 깼을 때 자막 */
+/** 구역 명물 — 내려올 때 한 줄 · 처음 깼을 때 한 줄 · 깼을 때 자막 */
 export const SIGHT_NAME: Readonly<Record<LandmarkId, string>> = { bell: '종탑', wind: '바람탑', pagoda: '구층탑', crane: '타워크레인' };
 export const sightNote = (id: LandmarkId): string => `마지막 · ${SIGHT_NAME[id]}`;
+export const sightFound = (id: LandmarkId): string => `도감 · ${SIGHT_NAME[id]}`;
 export const sightCaption = (id: LandmarkId): string => `${SIGHT_NAME[id]} 철거!`;
 
 export function onomatoFor(kind: string, combo: number): string | null {

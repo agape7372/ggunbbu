@@ -1,4 +1,4 @@
-import { GUEST, SAVE_KEY, WELD } from './config';
+import { GUEST, SAVE_KEY, SIGHT, WELD } from './config';
 import { sanitizeLayout, type ButtonLayout } from './input/layout';
 import {
   DEFAULT_LOADOUT, DEFAULT_OWNED_IDS, enforceOwnedLoadout, sanitizeOwned, validateLoadout, type Loadout, SCORE_WEAPON_IDS, WEAPON_IDS,
@@ -46,6 +46,7 @@ export interface SaveData {
   vaultDoors: number; // 연 금고 문 구역 — 비트(ACT1.CHAPTER_THEMES 순서 1 · 2 · 4 · 8), 도감 「금고 문」(9판)
   weldTold: number; // 용접한 층 안내를 띄운 횟수(config WELD.TELL까지, 12판)
   guests: number; // 도감 「딸려 온 것」 — 비트(config GUEST.ORDER 차례, 12판)
+  sights: number; // 도감 「구역 명물」 — 비트(config SIGHT.BY_ZONE 차례, 12판)
   butterBest: Record<number, number>; // 회차별 최고점
   settings: SaveSettings;
   dust: number;
@@ -119,6 +120,7 @@ export const DEFAULT_SAVE: SaveData = {
   vaultDoors: 0,
   weldTold: 0,
   guests: 0,
+  sights: 0,
   scoreSeen: [],
   butterBest: {},
   settings: {
@@ -234,6 +236,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     vaultDoors: num(data.vaultDoors, DEFAULT_SAVE.vaultDoors, 15),
     weldTold: num(data.weldTold, DEFAULT_SAVE.weldTold, WELD.TELL),
     guests: num(data.guests, DEFAULT_SAVE.guests, 2 ** GUEST.ORDER.length - 1),
+    sights: num(data.sights, DEFAULT_SAVE.sights, 2 ** SIGHT.BY_ZONE.length - 1),
     scoreSeen: Array.isArray(data.scoreSeen) ? [...new Set(data.scoreSeen.filter((x): x is string => typeof x === 'string' && (SCORE_WEAPON_IDS as readonly string[]).includes(x)))] : [],
     butterBest: clampButterBest(data.butterBest),
     settings: validateSettings(data.settings),

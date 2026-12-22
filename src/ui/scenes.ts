@@ -10,7 +10,7 @@ import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '.
 import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded, upcomingSites } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
-import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
+import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
@@ -34,6 +34,7 @@ import {
   hudModeLabel,
   phaseBanner,
   pickQuip,
+  sightFound,
   sightNote,
   ENDING_FULL_COMBO,
 } from '../content';
@@ -664,6 +665,7 @@ export function createApp(
     const o = new Set(save.owned);
     ACT1.CHAPTER_THEMES.forEach((t, i) => { if (save.vaultDoors & (1 << i)) o.add(`vault:${t}`); }); // 도감 「금고 문」
     GUEST.ORDER.forEach((id, i) => { if (save.guests & (1 << i)) o.add(`guest:${id}`); }); // 도감 「딸려 온 것」
+    SIGHT.BY_ZONE.forEach((id, i) => { if (save.sights & (1 << i)) o.add(`sight:${id}`); }); // 도감 「구역 명물」
     return o;
   }
 
@@ -2065,6 +2067,14 @@ export function createApp(
           save.weldTold += 1;
           statTick = true;
         } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
+      }
+      if (e.kind === 'sight' && e.n === 1 && e.sight) {
+        const bit = 1 << SIGHT.BY_ZONE.indexOf(e.sight);
+        if (!(save.sights & bit)) {
+          save.sights |= bit;
+          statTick = true;
+          hud.note(sightFound(e.sight));
+        }
       }
       if (e.kind === 'guest' && e.guest) {
         save.stats.guests += 1;

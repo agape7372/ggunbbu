@@ -2,14 +2,15 @@
 // 졸라맨 = render/sprites의 drawPlayer, 글자 = 렌더러 콤보 숫자·의성어와 같은 획(잉크 링 + 아이보리 링 + 채움).
 // drawPlayer는 sprites의 전역 상태(무기·몸 색·칼빛)를 쓰므로, 찍고 나면 restoreLook으로 장착 상태로 되돌린다.
 
-import { COSMETIC_COLORS, PALETTE, PLAYER } from '../config';
-import type { GuestId, PlayerPose, Theme, WazaId } from '../core/types';
+import { ACT1, COSMETIC_COLORS, PALETTE, PLAYER, SIGHT, VIEW } from '../config';
+import { makeFloor, makeStack } from '../core/building';
+import type { GuestId, LandmarkId, PlayerPose, Theme, WazaId } from '../core/types';
 import type { Loadout, WeaponId } from '../meta/types';
 import { hs, inkBlot } from '../render/ink';
 import { drawGuestFit } from '../render/guests';
 import { drawWazaShot } from '../render/wazaShow';
 import { MASK_DRAW } from '../config';
-import { drawMask, drawPlayer, drawVaultSlab, playerHead, setPlayerCosmetics, setPlayerWeapon } from '../render/sprites';
+import { drawMask, drawPlayer, drawStack, drawVaultSlab, playerHead, setPlayerCosmetics, setPlayerWeapon } from '../render/sprites';
 import { BLUE, GOLD, INK, PAPER, SEAL, brush, orb, paintGoods, paintPaths, patch, ring, type P } from './goodsArt';
 
 export interface Look {
@@ -188,6 +189,21 @@ export function vaultArt(theme: Theme): string {
 /** 딸려 온 것 — 판에서 층에 붙어 오는 그림 그대로 */
 export function guestArt(id: GuestId): string {
   return snap(`g|${id}`, ART_H, (ctx) => drawGuestFit(ctx, id, ART_W, ART_H));
+}
+
+/** 구역 명물 — 판에 내려오는 것의 꼭대기 세 층. 종탑 · 구층탑은 지붕 몫만큼 자리를 더 둔다 */
+export function sightArt(id: LandmarkId): string {
+  return snap(`s|${id}`, ART_H, (ctx) => {
+    const zone = SIGHT.BY_ZONE.indexOf(id);
+    const st = makeStack({ variant: 'building', theme: ACT1.CHAPTER_THEMES[zone], floors: SIGHT.FLOORS[zone].slice(-3).map((m) => makeFloor(m)), vy: 0, y: 0 });
+    st.sight = id;
+    const tall = st.floors.reduce((h, f) => h + f.h, 0) + (id === 'bell' || id === 'pagoda' ? 48 : 12);
+    const k = Math.min((ART_W - 4) / (VIEW.LANE_W + 36), (ART_H - 4) / tall);
+    ctx.translate(ART_W / 2, ART_H - 2);
+    ctx.scale(k, k);
+    ctx.translate(-VIEW.LANE_X[0], 0);
+    drawStack(ctx, st, 0);
+  });
 }
 
 /** 필살 그림 — lock(도감 못 가진 칸)이면 건물 · 달 없이 졸라맨 + 먹 연출만 키운 판. 판 화면을 줄인 한 장면: 건물 · 필살 자세 졸라맨(장착한 칼 · 색) · 그 필살의 먹 연출(여섯이 다 다르다). 글자 딱지 없음(11-01) */
