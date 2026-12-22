@@ -6,7 +6,7 @@ import { comboReachK, liftOf, reachOf } from '../src/core/perks';
 import { continueFromCheckpoint, enterAct2, enterAct2Phase } from '../src/core/act2';
 import { makeFloor, makeStack, stackPhysics } from '../src/core/building';
 import { addGauge, attackRange, breakCombo, destroyStack, gaugePerHit, tryGuardBounce, weaponGaugeMul } from '../src/core/combat';
-import { EMPTY_INPUT, type GameState, type InputFrame, type PerkId, type WeaponId } from '../src/core/types';
+import { EMPTY_INPUT, type Floor, type GameState, type InputFrame, type PerkId, type WeaponId } from '../src/core/types';
 import { GUARD_GAUGE, JUICE, MAT_HP, PERK, PERK_RUN, PLAYER, SCORE, STACK, WEAPON } from '../src/config';
 import { BLADE_IDS, BODY_IDS, DEFAULT_LOADOUT, equip, GREATSWORD_IDS, isOwned, LETTERS_IDS, MASK_IDS, slotOf, validateLoadout, WAZA_IDS, WEAPON_IDS } from '../src/meta/loadout';
 import { WEAPON_DUST_COST } from '../src/meta/economy';
@@ -231,11 +231,12 @@ describe('고유 규칙', () => {
   });
 
   it('빠루: 깔렸을 때 가드로 나오면 맨 아래층을 뜯는다 · 마지막 층이면 완파', () => {
-    const escape = (w: WeaponId, floors: number): GameState => {
+    const escape = (w: WeaponId, floors: number, mut?: (f: Floor) => void): GameState => {
       const s = makeState();
       s.weapon = w;
       withStack(s, 0);
       s.stack!.floors.length = floors;
+      mut?.(s.stack!.floors[0]);
       s.stack!.resting = true;
       s.player.pose = 'pinned';
       s.player.poseTick = 1;
@@ -246,6 +247,10 @@ describe('고유 규칙', () => {
     expect(escape('sword', 3).stack!.floors).toHaveLength(3);
     expect(escape('crowbar', 3).stack!.floors).toHaveLength(2);
     expect(escape('crowbar', 1).stack).toBeNull();
+    // 체력이 남은 금고 · 딸려 온 것도 뜯기면 깨진 것이다(12판 — 보상이 사라졌었다)
+    const kinds = (mut: (f: Floor) => void): string[] => escape('crowbar', 3, mut).events.map((e) => e.kind);
+    expect(kinds((f) => { f.vault = true; f.segs[0] = { hp: 5, maxHp: 5 }; })).toContain('vault');
+    expect(kinds((f) => { f.guest = 'cat'; })).toContain('guest');
   });
 
   it('삽: 땅 가드로 튕겨도 콤보가 0이 안 되고 keepCombo 몫이 남는다(철거칼은 0)', () => {

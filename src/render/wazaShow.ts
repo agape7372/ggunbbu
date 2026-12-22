@@ -10,7 +10,7 @@ import type { FallingStack, GameState, JuiceEvent, WazaId, WeaponId } from '../c
 import { JUICE, PALETTE, PLAYER, SEAL_INK, VIEW, WAZA_RUN } from '../config';
 import { WAZA_COPY } from '../content';
 import { brushArc, brushLine, brushPath, enso, hotCore, inkBlot, inkDrop, inkDust, PRESS, spatter, type Tone } from './ink';
-import { drawPlayer, drawStack, floorTile, greatLook, liveBlade, setLiveBody } from './sprites';
+import { drawPlayer, drawStack, stackTile, greatLook, liveBlade, setLiveBody } from './sprites';
 import { makeFloor, makeStack } from '../core/building';
 import { pointInk, spawnStackShatter } from './effects';
 import { bloodSpray, endWazaBits, paperInk, setNightTest, setWazaHoles, strokeTone, weaponAlong, weaponBloom } from './bladeFx';
@@ -424,10 +424,10 @@ export function wazaShowEvent(s: GameState, e: JuiceEvent, st: FallingStack | nu
   sh.end = sh.f + (sh.id === 'nakgwan' ? 36 : sh.id === 'dalmuri' ? 40 : 30); // 몸 연기가 서기로 돌아올 때까지
   burstBeat(sh);
   if (!st || !(e.n ?? 0) || typeof document === 'undefined') return;
-  const tile = (i: number): HTMLCanvasElement | undefined => floorTile(st.floors[i].mat, st.theme, i, st.floors.length, s.gimmick, st.floors[i]);
   const cut = cutOf(sh);
-  if (!cut) { spawnStackShatter(st, tile); return; }
-  split = { st, t: 0, cut, gimmick: s.gimmick };
+  if (!cut) { spawnStackShatter(st, (i) => stackTile(st, i, s.gimmick)); return; }
+  // 딸려 온 것은 벌써 날아갔다(guests.releaseGuest) — 갈라지는 건물엔 없다
+  split = { st: { ...st, floors: st.floors.map((f) => (f.guest ? { ...f, guest: undefined } : f)) }, t: 0, cut, gimmick: s.gimmick };
 }
 
 /**
@@ -576,7 +576,7 @@ export function stepWazaShow(s: GameState): void {
       const sp = split;
       split = null;
       if (typeof document !== 'undefined') {
-        spawnStackShatter(sp.st, (i) => floorTile(sp.st.floors[i].mat, sp.st.theme, i, sp.st.floors.length, sp.gimmick, sp.st.floors[i]));
+        spawnStackShatter(sp.st, (i) => stackTile(sp.st, i, sp.gimmick));
       }
     }
   }

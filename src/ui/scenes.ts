@@ -12,6 +12,7 @@ import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } 
 import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
+import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
 import { butterTier, homeFaces, jobAction, siteBuilding, stepJob, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
@@ -443,6 +444,7 @@ export function createApp(
     runKit = pick;
     if (pickCount(pick) > 0) save.stats.kitRuns += 1;
     revivesUsed = 0;
+    homeAfter = undefined;
     runBuildings = 0;
     runCut2 = 0;
     runDust = 0;
@@ -982,13 +984,14 @@ export function createApp(
 
   /** 이벤트 목록 「오늘의 현장」 단추 — 보기만(저장은 판을 시작할 때) */
   function todaySiteView(): NonNullable<TitleView['todaySite']> {
-    const t = enterToday(save.today, todayKey(), debugOpen() ? 4 : todayTier(save.stages));
+    const tier = debugOpen() ? 4 : todayTier(save.stages);
+    const t = enterToday(save.today, todayKey(), tier);
     const def = todayDef(t);
     if (!def) return { open: false, sub: SCREENS.today.locked, next: [] };
     const site = todayName(t);
     const n = STAMP_KEYS.filter((k) => hasStamp(t.stamps, k)).length;
     const sub = t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site, todayWelded(def));
-    const next = upcomingSites(t.key, t.tier, NEXT_DAYS).map((d, i) => ({
+    const next = upcomingSites(t.key, tier, NEXT_DAYS).map((d, i) => ({
       day: SCREENS.events.day(i, d.date.getUTCDay()), name: d.name, weld: todayWelded(d.def), building: siteBuilding(d.def, d.date.getUTCDate()),
     }));
     return { open: true, sub, next };
@@ -1473,6 +1476,7 @@ export function createApp(
     // 광고를 기다리는 사이 타이틀로 나갔으면 되살리지 않는다
     if (!state || scene !== 'gameover') return;
     revivesUsed += 1;
+    homeAfter = undefined;
     grantMercyLife(state);
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2010,7 +2014,7 @@ export function createApp(
       if (e.kind === 'chapterUnlock' && (e.n ?? 0) >= 2) {
         missionQ.push(...applyMissionEvent(daily, save.achieves, { kind: 'zoneSurvive', zone: 'eastasia' }));
       }
-      if ('cut2' in e && e.cut2) runCut2 += 1;
+      if ('cut2' in e && e.cut2 && greatLook(s.weapon)) runCut2 += 1; // 결과 줄 이름이 「대검」이다
       if (e.kind === 'stackDestroy') {
         earnDust(DUST_PER_BUILDING);
         runBuildings += 1;

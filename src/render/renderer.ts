@@ -13,7 +13,7 @@ import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorTile, setLiveBody, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
@@ -99,6 +99,8 @@ interface DebrisSkin { tile: HTMLCanvasElement; sx: number; sy: number; sw: numb
 const debrisSkin = new WeakMap<DebrisPiece, DebrisSkin>();
 /** 방금 그린 건물 — 필살로 사라진 건물을 예비동작 동안 유령으로 다시 그리려고 쥔다 */
 let lastStack: FallingStack | null = null;
+/** 그 건물에서 이번에 부순 층 수 — 한 번에 두 층이 깨지면(오함마 연쇄) 둘째는 그 위층 그림이다 */
+let cutN = 0;
 /** 보스 상태 표식(`상태:틱`) — 히트스톱 동안 같은 틱이 반복돼도 한 번만 반응하려고 */
 let bossMark = '';
 /** 마지막으로 본 시뮬 틱 — 틱이 되감기면 새 런이다(미룬 필살 연출이 다음 판에 터지지 않게) */
@@ -126,7 +128,7 @@ let releasing: Prelude | null = null;
 // 팝업은 월드 좌표로 저장하고 그릴 때 카메라를 한 번 적용한다(BL-09)
 /** 글자 팝업(먹 붓글씨) — px = 글자 크기, life = 처음 틱(등장 · 버티기 · 오그라듦을 나이로 잰다), rot = 기울기 */
 /** follow = 이 건물 지붕을 따라간다(금고 · 9판 — 깨진 뒤 남은 건물이 튀어 올라 제자리 글을 덮었다) */
-interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack }
+interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack; /** 큰 안내 글(금고 · 도감 · 용접) — 먼저 뜬 큰 글을 비켜난 거리 */ dy?: number }
 const popups: Popup[] = [];
 
 let popupSeed = 0;
@@ -172,6 +174,7 @@ function resetRunState(): void {
   resetLandmarkFx();
   resetWazaShow();
   resetGuests();
+  scareFlock(-1);
   shakeT = 0;
   popupSeed = 0;
   trauma = 0;
@@ -298,8 +301,11 @@ function shatterFloor(s: GameState, e: JuiceEvent): void {
   if (releasing) {
     st = releasing.ghost ? null : releasing.before;
     i = releasing.cut++;
-  } else if (!st || st.floors.length <= (s.stack?.floors.length ?? 0)) return;
-  else if (s.stack?.floors.length) kickStack(JUICE_SYS.STACK_SQ.COLLAPSE); // 남은 층이 무게를 받는다
+  } else {
+    if (!st || st.floors.length <= (s.stack?.floors.length ?? 0)) return;
+    if (s.stack?.floors.length) kickStack(JUICE_SYS.STACK_SQ.COLLAPSE); // 남은 층이 무게를 받는다
+    i = cutN++;
+  }
   const f = st?.floors[i];
   if (!st || !f || typeof document === 'undefined') return;
   const tile = floorTile(f.mat, st.theme, i, st.floors.length, s.gimmick, f);
@@ -444,12 +450,15 @@ function react(s: GameState, e: JuiceEvent): void {
     const same = popups.findIndex((p) => p.text === word);
     if (same >= 0) popups.splice(same, 1);
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
+    const big = e.kind === 'vault' || found || tell;
+    // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
+    const y = VIEW.GROUND_Y - ((big ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
-      // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-      y: VIEW.GROUND_Y - ((e.kind === 'vault' || found || tell ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30,
-      ...((e.kind === 'vault' || found || tell) && s.stack ? { follow: s.stack } : {}),
+      y: y + dy,
+      ...(big ? { dy, ...(s.stack ? { follow: s.stack } : {}) } : {}),
       ticks: found || tell ? 70 : 40, // 처음 보는 말이라 조금 더 둔다
       life: found || tell ? 70 : 40,
       px: JUICE_SYS.ONOMATO_PX * (supply || found || tell ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
@@ -524,7 +533,7 @@ function releaseChainHold(s: GameState): void {
   const h = chainHold!;
   chainHold = null;
   spawnStackShatter(h.ghost, typeof document === 'undefined' ? undefined
-    : (i) => floorTile(h.ghost.floors[i].mat, h.ghost.theme, i, h.ghost.floors.length, s.gimmick, h.ghost.floors[i]));
+    : (i) => stackTile(h.ghost, i, s.gimmick));
   chainRelease = true; // 층 그림 조각은 위에서 유령으로 냈다 — 지금 lastStack(다음 건물)을 부수지 않게
   playEvents(s, h.held);
   chainRelease = false;
@@ -536,7 +545,7 @@ function releasePrelude(s: GameState): void {
   const ghost = p.ghost;
   if (ghost) {
     spawnStackShatter(ghost, typeof document === 'undefined' ? undefined
-      : (i) => floorTile(ghost.floors[i].mat, ghost.theme, i, ghost.floors.length, s.gimmick, ghost.floors[i]));
+      : (i) => stackTile(ghost, i, s.gimmick));
   }
   releasing = p;
   playEvents(s, p.held);
@@ -824,6 +833,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (dropT > 0) dropT -= 1;
   // 층 배열은 복사해 둔다 — 올려베기는 층을 하나씩 splice한 뒤 건물을 지워서, 참조만 쥐면 유령이 빈 건물이 된다
   lastStack = s.stack ? { ...s.stack, floors: s.stack.floors.slice() } : null;
+  cutN = 0;
 }
 
 /** 맞은 층 흰 번쩍 세기 0..HIT_FLASH_A — 번쩍임 설정을 탄다 */
@@ -1305,7 +1315,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, stack: FallingStack | null): 
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 - p.y) * 0.3; }
+    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 + (p.dy ?? 0) - p.y) * 0.3; }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;

@@ -213,6 +213,7 @@ function chainHit(s: GameState, stack: FallingStack): void {
 /** 베기가 아닌 길로 맨 아래층이 무너졌다(전류 · 용접 가르기 · 빠루로 뜯기) */
 export function dropBottom(s: GameState, stack: FallingStack): void {
   const f = stack.floors.shift()!;
+  f.segs[0].hp = 0; // 빠루는 남은 체력째 뜯는다 — 금고 · 딸려 온 것은 체력 0으로 깨진 걸 안다(sim.ts)
   s.events.push({ kind: 'floorCollapse', lane: s.player.lane, y: stack.y, mat: f.mat, ...(stack.floors.length === 0 ? { last: true } : {}) });
   addScore(s, SCORE.FLOOR_BONUS);
   if (stack.floors.length === 0) destroyStack(s);

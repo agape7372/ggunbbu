@@ -579,7 +579,7 @@ export const SPECIAL = {
   // (히트스톱은 JUICE.special.hitstop이 단일 출처 — 08-30 이중 정의 제거)
   IMMUNE_DMG: 10,         // 2막 면역 구조물엔 최하층 10대미지만
   MOON_DMG: 10,           // 필살기가 보스에 주는 대미지
-  AGEBA_ITER_MAX: 24,     // 올려베기 연속 타격 안전 상한 (HP3×6층 + 여유)
+  AGEBA_ITER_MAX: 32,     // 올려베기 연속 타격 안전 상한 (HP3×6층, 용접한 층 8 · 금고 8이 끼면 28)
   POSE_TICKS: 48,         // 연출만. 시뮬 파괴는 발동 틱에 끝난다
   AGEBA_FLOORS: 6,        // 올려베기: 발끝에서 위로 최대 층수
 } as const;

@@ -353,6 +353,21 @@ export function floorTile(mat: Material, theme: Theme, index: number, count: num
     ?? tileCache!.get(materialKey);
 }
 
+/** 통째로 사라진 건물의 i층 조각 그림 — 용접한 층은 철판까지 얹은 한 장 */
+export function stackTile(st: FallingStack, i: number, gimmick: GimmickId): HTMLCanvasElement | undefined {
+  const f = st.floors[i];
+  const tile = floorTile(f.mat, st.theme, i, st.floors.length, gimmick, f);
+  if (!f.weld || !tile) return tile;
+  const cv = document.createElement('canvas');
+  cv.width = tile.width;
+  cv.height = tile.height;
+  const c = cv.getContext('2d')!;
+  c.drawImage(tile, 0, 0);
+  c.scale(tile.width / VIEW.LANE_W, tile.height / f.h);
+  drawWeldPlates(c, 0, 0, VIEW.LANE_W, f.h, f.segs[0].hp);
+  return cv;
+}
+
 // ══════════════════════════════════════════════════════════════
 // 플레이어 "뿌뿌" — 졸라맨 라인아트. 얼굴 없음(빈 원 머리), 선+원 조합만 사용.
 // 원작(대불·사무라이) 도상 금지 — 순수 창작 도안.

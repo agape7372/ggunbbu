@@ -1308,7 +1308,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     showTitle(v: TitleView, after?: HomeAfter): void {
       const same = screen === 'title';
       enter('title', () => paintTitle(v));
-      if (same) heroPose(heroCur);
+      if (same) heroPose(heroCur, heroCur === HERO_IDLE ? 0 : HERO_RISE_MS); // 누워 있었으면 일어날 시계를 다시 건다
       else heroReset();
       if (after) heroAfter(after);
       paintJobArt(v, true);
