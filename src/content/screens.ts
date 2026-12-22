@@ -9,6 +9,18 @@ import type { LossWhy, Mode } from '../core/types';
 const isSeconds = (id: OpId): boolean => OPERATION[id].metric === 'seconds';
 
 export const SCREENS = {
+  /** 홈에 막 돌아온 주인공의 한마디(12판) — 방금 판을 기억한다. 한 판에 한 번, 열 자 안팎 */
+  homeAfter: {
+    cleared: '오늘은 퇴근',
+    best: '오늘은 되네',
+    weapon: '이게 손에 맞네',
+    /** 마지막 목숨을 잃은 까닭마다 */
+    loss: {
+      crush: '목이 얼얼하네', pinTime: '숨부터 쉬고', pinZ: '숨부터 쉬고', pile: '발 둘 곳이 없네',
+      bolt: '손이 저리네', rock: '돌은 왜 떨어져', shot: '저건 너무 센데', boss: '저건 너무 센데', landmark: '저건 너무 센데',
+    } satisfies Record<LossWhy, string>,
+  },
+
   title: {
     buddha: '※ 2막부터 시작 (디버그)',
     best: '최고 점수',

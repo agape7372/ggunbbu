@@ -56,7 +56,7 @@ import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } f
 import { pickShopWeapon, type ShopTab } from './shopView';
 import {
   mountOverlay, ensureOverlayLayer, homeFactsFromSave, titleViewFromSave,
-  type GameOverView, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView,
+  type GameOverView, type HomeAfter, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView,
 } from './overlay';
 import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootFeedback, type SettingsSinks } from './settings';
 import {
@@ -173,6 +173,7 @@ export function createApp(
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
   let barBest = 0; // 위 진행 막대의 「내 최고 지점」 눈금 — 기록이 남는 아케이드 판만
+  let homeAfter: HomeAfter | undefined; // 방금 판 — 홈에 돌아온 주인공이 한 번 말하고 비운다
   let runWeaponPrev = 0; // 판 시작 때 이 무기의 최고 — 판 도중 저장이 올려도 「넘었다」를 잡는다
   let runWeek: Week | null = null;
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
@@ -554,9 +555,10 @@ export function createApp(
     homeJob = save.homeJob;
     setChrome('title');
     if (show) {
-      overlay.showTitle(titleView());
+      overlay.showTitle(titleView(), homeAfter);
       homeNudge();
     }
+    homeAfter = undefined;
     syncFaces();
     bgm('title');
   }
@@ -2100,6 +2102,13 @@ export function createApp(
     return `${ready ? '신입 과제 받기' : `신입 과제 ${save.rookie + 1}/${ROOKIE.length}`} · ${step.title}`;
   }
 
+  /** 홈에 돌아온 주인공의 한마디 — 잘한 것이 먼저, 아니면 진 까닭 */
+  function homeAfterOf(v: GameOverView): HomeAfter | undefined {
+    if (v.best) return { line: SCREENS.homeAfter.best, down: false };
+    if (v.weaponBeat) return { line: SCREENS.homeAfter.weapon, down: false };
+    return runLoss ? { line: SCREENS.homeAfter.loss[runLoss], down: true } : undefined;
+  }
+
   function gameoverView(s: GameState, prevBest: number, wk: Week | null = null): GameOverView {
     const goal = nextDustGoal(save.owned, save.dust);
     const goalName = goal ? WEAPON_COPY[goal.id as keyof typeof WEAPON_COPY]?.name : undefined;
@@ -2256,6 +2265,7 @@ export function createApp(
       const best = !runExempt && s.score > 0 && s.score > prevBest;
       save.act2Cleared = true;
       deathStreak = 0; // 클리어하면 연속 사망은 끝
+      homeAfter = { line: SCREENS.homeAfter.cleared, down: false };
       noteKind('moonClear');
       if (isBare(runKit) && !runExempt) noteKind('bareMoon');
       persist();
@@ -2289,6 +2299,7 @@ export function createApp(
       setChrome('gameover');
       // 카드는 잠깐 뒤에 — 그동안 캔버스가 마지막 장면을 보여 준다
       pendingOver = gameoverView(s, prevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
+      homeAfter = homeAfterOf(pendingOver);
       // 목숨 소리(lifeLost)가 끝난 뒤 판 종료 신호 — 신기록이면 가라앉는 소리 대신 고비 소리(감사 feel-05)
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;

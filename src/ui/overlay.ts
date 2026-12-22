@@ -63,6 +63,8 @@ export type OverlayScreen =
   | 'shop'
   | 'book';
 
+export interface HomeAfter { line: string; down: boolean }
+
 export interface TitleView {
   /** 크레인에 매단 일감 */
   job: JobId;
@@ -245,7 +247,8 @@ export type ModalTone = 'navy' | 'green' | 'seal' | 'brown' | 'gold' | 'ink';
 export interface OverlayApi {
   getScreen(): OverlayScreen;
   showBoot(): void;
-  showTitle(v: TitleView): void;
+  /** after = 방금 판을 기억하는 주인공 한마디 — 졌으면 누웠다 일어나고, 잘했으면 폴짝 */
+  showTitle(v: TitleView, after?: HomeAfter): void;
   /** 매단 일감을 바꾼다. dir = 넘긴 쪽(짐이 크레인을 따라 그쪽으로 빠지고 반대쪽에서 들어온다) */
   setTitleJob(job: JobId, facts: HomeFacts, dir: -1 | 1): void;
   showStory(lines: readonly string[], opts?: StoryOpts): void;
@@ -304,6 +307,7 @@ const HERO_IDLE: PlayerPose = 'idle';
 const HERO_SLASH: PlayerPose = 'attack';
 const HERO_DOWN: PlayerPose = 'dead';
 const HERO_IDLE_MS = 6000;
+const HERO_RISE_MS = 1000; // 홈이 깔린 뒤 주인공이 일어나 한마디 하기까지
 
 const RESULTS: ReadonlySet<OverlayScreen> = new Set(['gameover', 'opsend', 'ending', 'stageend']);
 const METAS: ReadonlySet<OverlayScreen> = new Set(['shop', 'missions', 'settings', 'book', 'stages']);
@@ -701,6 +705,18 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     $('ppu').classList.remove('hop');
     heroPose(HERO_IDLE);
     idleArm();
+  }
+
+  /** 판에서 막 돌아왔다 — 누워 있다 일어나거나(짐) 폴짝 뛰고(잘함) 한마디. 창이 덮었거나 먼저 건드렸으면 말은 접는다 */
+  function heroAfter(after: HomeAfter): void {
+    if (after.down) heroPose(HERO_DOWN, HERO_RISE_MS);
+    window.clearTimeout(heroIdleT);
+    heroIdleT = window.setTimeout(() => {
+      idleArm();
+      if (screen !== 'title' || !$('modal').hidden || heroTaps > 0) return;
+      if (!reduceMotion()) replay($('ppu'), 'hop');
+      bubble(after.line, 2200);
+    }, HERO_RISE_MS);
   }
 
   /* ── 홈 현장 — 띠 · 쪽지 · 크레인에 매단 일감 · 지시서 쪽지 · 꼬리표 넷. 조작은 진짜 키 넷(scenes · touch.setFaces) ── */
@@ -1270,11 +1286,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   const api: OverlayApi = {
     getScreen: () => screen,
     showBoot(): void { enter('boot'); },
-    showTitle(v: TitleView): void {
+    showTitle(v: TitleView, after?: HomeAfter): void {
       const same = screen === 'title';
       enter('title', () => paintTitle(v));
       if (same) heroPose(heroCur);
       else heroReset();
+      if (after) heroAfter(after);
       paintJobArt(v, true);
     },
     setTitleJob,
