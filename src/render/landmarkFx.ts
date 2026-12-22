@@ -8,8 +8,9 @@ import type { FallingStack, Floor, GameState, JuiceEvent, LandmarkId, LandmarkSt
 import { LANDMARK, PALETTE, STAGE, VIEW, WEAPON } from '../config';
 import { lmAct, windBreathLeft } from '../core/landmark';
 import { CLOCK_STEP, PAGODA_LOW_Y, blockProgress, craneBand } from '../audio/landmarkSfx';
-import { drawStack, floorTile } from './sprites';
-import { dressStack } from './floorLooks';
+import { drawStack, floorLook, floorTile } from './sprites';
+import { dressStack, wasFoot, wasRoof } from './floorLooks';
+import { releaseProps } from './guests';
 import { spawnBellShatter, spawnFloorShatter } from './effects';
 import { hs, inkBlot, popScale } from './ink';
 import { CX, HALF, BRONZE, CLOTH, TAU, drawAwning, drawBellRoof, drawClock, drawEave, drawFinial, drawJib } from './sightArt';
@@ -217,10 +218,13 @@ export function landmarkFxView(): { flagU: number; ghost: number; marks: number;
 export function shatterBody(s: GameState, e: JuiceEvent): boolean {
   const lm = s.lm;
   if (!lm?.body || !e.mat || e.mat === 'bell' || (lm.st !== 'sit' && lm.st !== 'rise' && lm.st !== 'down')) return false;
+  if (lastBody && !lastBody.floors.length) return false; // 몸은 벌써 다 무너졌다 — 뒤에 내려온 건물의 층이다(바람탑 장터)
   const f = lastBody?.floors[0];
   if (!f || !lastBody || typeof document === 'undefined') return true;
   const tile = floorTile(f.mat, BODY_THEME[lm.id], 0, lastBody.floors.length, 'none', f);
-  spawnFloorShatter(tile, CX - HALF, VIEW.GROUND_Y - (e.y ?? lastBody.y) - f.h, VIEW.LANE_W, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
+  const top = VIEW.GROUND_Y - (e.y ?? lastBody.y) - f.h;
+  spawnFloorShatter(tile, CX - HALF, top, VIEW.LANE_W, f.h, Math.min(1.4, WEAPON[s.weapon].shake));
+  if (wasFoot(f) || wasRoof(f)) releaseProps(floorLook({ theme: BODY_THEME[lm.id], floors: lastBody.floors }, 0, 'none'), top + f.h / 2);
   return true;
 }
 

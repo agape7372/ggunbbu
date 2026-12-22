@@ -353,7 +353,7 @@ function imageKeyOf(mat: Material, theme: Theme, index: number, count: number, g
 }
 
 /** 이 층이 입은 갈래 이름 — 「europe:roof#1」 */
-export function floorLook(st: FallingStack, i: number, gimmick: GimmickId): string {
+export function floorLook(st: Pick<FallingStack, 'theme' | 'floors'>, i: number, gimmick: GimmickId): string {
   const f = st.floors[i];
   const key = imageKeyOf(f.mat, st.theme, i, st.floors.length, gimmick, f);
   return `${key}#${lookIndex(key, f)}`;

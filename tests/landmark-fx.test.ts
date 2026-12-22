@@ -452,6 +452,18 @@ describe('그리기 — 가짜 ctx', () => {
     expect(fxMod.shatterBody(s, hard)).toBe(false);
   });
 
+  it('몸이 다 무너진 뒤(down) 내려온 건물의 층은 몸 조각으로 받지 않는다 — 바람탑 장터', () => {
+    const s = toSit('2-B');
+    const wood = { kind: 'floorCollapse' as const, mat: 'hard' as const, y: 0 };
+    s.lm!.body!.floors.length = 1;
+    drawLandmarkBack(recorder().ctx, s, 610);
+    s.lm!.body!.floors.length = 0;
+    s.lm!.st = 'down';
+    expect(fxMod.shatterBody(s, wood), '마지막 몸 층').toBe(true);
+    drawLandmarkBack(recorder().ctx, s, 610);
+    expect(fxMod.shatterBody(s, wood), '그 뒤에 온 건물').toBe(false);
+  });
+
   it('상태를 건드리지 않는다 — 그린 앞뒤 GameState가 같다', () => {
     const s = toSit('2-B');
     const before = JSON.stringify(s);
