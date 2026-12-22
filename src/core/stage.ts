@@ -10,7 +10,7 @@ import { parseScript, scriptStats, type ScriptItem, type ScriptStep } from './sc
 import { DEBRIS_RANDS } from './combat';
 import { rngSkip } from './rng';
 import { STAGES, type SecretId, type StageDef } from './stages';
-import { makeFloor, makeStack } from './building';
+import { makeFloor, makeStack, makeWeldFloor } from './building';
 import { holdSpawn, spawnTopY } from './camera';
 import { liveHazard, spawnBolt, stepEntities } from './act2';
 import { initBoss, stepBoss } from './boss';
@@ -204,7 +204,7 @@ function emit(s: GameState, it: ScriptItem, withBuild: boolean): void {
     st.hasty = it.hasty;
     st.hastyT = 0;
     s.stack = makeStack({
-      variant: 'building', theme: def.theme, floors: it.floors.map(makeFloor),
+      variant: 'building', theme: def.theme, floors: it.floors.map((m, i) => (it.welds?.includes(i) ? makeWeldFloor() : makeFloor(m))),
       y: spawnTopY(s),
       vy: it.fast ? STAGE.FAST_SPAWN_VY : STAGE.SPAWN_VY,
     });

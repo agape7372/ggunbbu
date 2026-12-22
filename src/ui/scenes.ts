@@ -7,7 +7,7 @@ import type { GameState, GimmickId, LossWhy, ScoreWeaponId, StageDiff, WeaponId 
 import { makeState, advance, applyStartKit, enterBonus, grantMercyLife } from '../core/sim';
 import { enterAct2Phase, continueFromCheckpoint } from '../core/act2';
 import { judgeStage, registerStage, stageScript, stageSeed, startStage } from '../core/stage';
-import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier } from '../meta/today';
+import { TODAY_REWARD, claimToday, enterToday, settleToday, todayDef, todayName, todayTier, todayWelded } from '../meta/today';
 import { LESSONS, startTraining as setupTraining, trainingGuide, trainingKeys } from '../core/training';
 import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, PALETTE, PERK, PLAYER, TEACH, TICK, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
@@ -979,10 +979,11 @@ export function createApp(
   /** 이벤트 목록 「오늘의 현장」 단추 — 보기만(저장은 판을 시작할 때) */
   function todaySiteView(): { open: boolean; sub: string } {
     const t = enterToday(save.today, todayKey(), debugOpen() ? 4 : todayTier(save.stages));
-    if (!todayDef(t)) return { open: false, sub: SCREENS.today.locked };
+    const def = todayDef(t);
+    if (!def) return { open: false, sub: SCREENS.today.locked };
     const site = todayName(t);
     const n = STAMP_KEYS.filter((k) => hasStamp(t.stamps, k)).length;
-    return { open: true, sub: t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site) };
+    return { open: true, sub: t.done ? SCREENS.today.done(site, n, STAMP_KEYS.length) : SCREENS.today.open(site, todayWelded(def)) };
   }
 
   /** 이벤트 「오늘의 현장」 — 그날 쥔 판을 정규 · 맨몸으로. 기록은 save.today 하나(지시서 업적 · 신입 단계 · 일일 셈에 안 들어감) */
@@ -996,7 +997,7 @@ export function createApp(
     registerStage(def);
     const site = todayName(save.today);
     const twin = STAGES.find((d) => d.secret === def.secret); // 특기 사항 수수께끼는 같은 특기 사항을 가진 정적 판 것
-    setStageText(def.id, { name: site, order: SCREENS.today.order(site), riddle: twin ? stageText(twin.id)?.riddle ?? '' : '' });
+    setStageText(def.id, { name: site, order: SCREENS.today.order(site, todayWelded(def)), riddle: twin ? stageText(twin.id)?.riddle ?? '' : '' });
     lastRun = startTodayRun; // 「다시」도 그날 키를 새로 읽는다(05:00 넘김)
     runLabel = EVENT_STAGES.find((e) => e.id === 'today')!.name;
     runExempt = true; // 아케이드 영구 기록은 안 건드린다

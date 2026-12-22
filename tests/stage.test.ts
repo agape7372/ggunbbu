@@ -23,6 +23,11 @@ describe('대본 문법', () => {
     expect(steps[7].items).toHaveLength(2);
   });
 
+  it('용접한 층(k)은 가운데에만 · 없는 건물엔 자리표가 안 붙는다', () => {
+    expect(parseScript('wkmkw')[0].items[0]).toEqual({ k: 'build', floors: ['weak', 'hard', 'mid', 'hard', 'weak'], fast: false, hasty: false, welds: [1, 3] });
+    for (const bad of ['kww', 'wwk', 'k']) expect(() => parseScript(bad), bad).toThrow();
+  });
+
   it('틀린 대본은 던진다', () => {
     for (const bad of ['wx', 'Z0', 'R13', 'ww+mm', '.+w', '>..', 'w!!', 'www~!', 'wwwwwwwwwwwww']) {
       expect(() => parseScript(bad), bad).toThrow();

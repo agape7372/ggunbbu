@@ -1,7 +1,7 @@
 // 1막/토코톤 건물 생성 — 진행도 p 기반 층수·재질 분포, 챕터 테마.
 
 import type { Floor, GameState, GuestId, Material, StackVary, Theme } from './types';
-import { makeFloor, makeStack } from './building';
+import { makeFloor, makeStack, makeWeldFloor } from './building';
 import { rand, rngNext } from './rng';
 import { spawnBolt } from './act2';
 import { spawnTopY } from './camera';
@@ -90,7 +90,7 @@ function weldFloor(s: GameState, floors: Floor[], pc: number): void {
   if (h.value >= lerp(WELD.RATE[ch], k)) return;
   const at = floors.map((_, i) => i).filter((i) => i > 0 && i < floors.length - 1 && !floors[i].vault);
   if (!at.length) return;
-  floors[at[Math.floor(rngNext(h.state).value * at.length)]] = { ...makeFloor('hard'), segs: [{ hp: WELD.HP, maxHp: WELD.HP }], weld: 1 };
+  floors[at[Math.floor(rngNext(h.state).value * at.length)]] = makeWeldFloor();
 }
 
 /** 딸려 온 것 — 읽기 전용 해시 하나로 나올지 · 무엇인지 · 몇 층인지를 정한다(금고 · 위험물과 다른 소금). 빈 벽이 있는 약재 층에만 */

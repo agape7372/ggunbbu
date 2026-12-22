@@ -5,7 +5,7 @@
 // docs/ORIGINAL_BENCHMARK_2026-08-30.md §5-B.
 
 import type { FallingStack, Floor, GameState, Lane, Material, Theme } from './types';
-import { ACT1, MAT_HP, STACK, STAGE, VIEW, WEAPON } from '../config';
+import { ACT1, MAT_HP, STACK, STAGE, VIEW, WEAPON, WELD } from '../config';
 
 // M11 단일 레인 전환 후 "층 공유 HP 풀" 특례는 세그먼트 1개로 자동 성립 —
 // sharedHp 파라미터는 무효 사문이라 08-30 제거했다 (audit ③-8).
@@ -16,6 +16,11 @@ export function makeFloor(mat: Material): Floor {
     mat,
     h: VIEW.FLOOR_H,
   };
+}
+
+/** 용접한 층 — 베면 여덟 대, 가드로 받으면 갈라진다(12판) */
+export function makeWeldFloor(): Floor {
+  return { ...makeFloor('hard'), segs: [{ hp: WELD.HP, maxHp: WELD.HP }], weld: 1 };
 }
 
 export interface StackOpts {

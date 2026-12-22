@@ -19,20 +19,28 @@ describe('오늘의 현장 묶음 — 대본 규칙', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(STAGES.some((d) => d.id === id)).toBe(false);
   });
-  it('단계마다 14판(id today-<단계>-1 ~ 14) · 56판 대본이 서로 안 겹친다 · 둘째 묶음 특기 사항은 넷이 고르게(단계마다 1~2판)', () => {
+  it('단계마다 21판(id today-<단계>-1 ~ 21) · 84판 대본이 서로 안 겹친다 · 둘째 묶음 특기 사항은 넷이 고르게(단계마다 1~2판)', () => {
     for (const t of TIERS) {
-      expect(TODAY_POOL[t].map((d) => d.id)).toEqual(Array.from({ length: 14 }, (_, i) => `today-${t}-${i + 1}`));
-      const sec = TODAY_POOL[t].slice(7).map((d) => d.secret);
+      expect(TODAY_POOL[t].map((d) => d.id)).toEqual(Array.from({ length: 21 }, (_, i) => `today-${t}-${i + 1}`));
+      const sec = TODAY_POOL[t].slice(7, 14).map((d) => d.secret);
       for (const s of ['noGuard', 'noBreak', 'noJump', 'noSpecial']) expect(sec.filter((x) => x === s).length, `${t} ${s}`).toBeGreaterThanOrEqual(1);
     }
-    expect(new Set(ALL.map((x) => x.d.script)).size).toBe(56);
+    expect(new Set(ALL.map((x) => x.d.script)).size).toBe(84);
+  });
+  it('용접한 층은 15~21판에만 · 판마다 건물 셋(첫 건물 · 기믹 건물 말고) · 막지 않기(noGuard)와 안 겹친다', () => {
+    for (const t of TIERS) TODAY_POOL[t].forEach((d, i) => {
+      const welded = d.script.split(' ').filter((x) => x.includes('k'));
+      expect(welded.length, d.id).toBe(i < 14 ? 0 : 3);
+      expect(welded.some(gimmick) || d.script.split(' ')[0].includes('k'), d.id).toBe(false);
+      if (i >= 14) expect(d.secret).not.toBe('noGuard');
+    });
   });
   for (const { t, d } of ALL) {
     it(`${d.id}: 깬 지역 토큰만 · 첫 걸음은 평범 · 기믹 셋까지 · 보스 없음`, () => {
       expect(() => parseScript(d.script)).not.toThrow();
       const toks = d.script.split(' ').filter((x) => x !== '.' && x !== '..');
       const ok = tokensUpTo(t);
-      for (const x of toks) expect(ok.has(x), `${d.id} ${x}`).toBe(true);
+      for (const x of toks.filter((y) => !y.includes('k'))) expect(ok.has(x), `${d.id} ${x}`).toBe(true);
       expect(gimmick(toks[0])).toBe(false);
       expect(toks.filter(gimmick).length).toBeLessThanOrEqual(3);
       expect(d.boss).toBeUndefined();

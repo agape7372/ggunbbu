@@ -21,6 +21,8 @@ export interface TodaySave {
   stamps: number;
   /** 그날 정규 최고 시간(틱). 0 = 아직 */
   best: number;
+  /** 그날 들어올 때의 묶음 크기 — 판을 고르는 셈이 이걸 쓴다. 업데이트로 묶음이 늘어도 하던 날의 판은 그대로. 없으면 늘기 전(14) */
+  pool?: number;
 }
 
 export const TODAY_EMPTY: TodaySave = { key: '', tier: 0, done: false, stamps: 0, best: 0 };
@@ -35,7 +37,7 @@ export function todayTier(stages: Readonly<Record<string, StageRecord>>): number
 
 /** 이벤트를 열 때. 새 날(dateKey > key)이면 단계를 묶고 done 을 비운다. 같은 날 · 시계가 뒤로 간 날은 쥔 기록 그대로 */
 export function enterToday(t: TodaySave, dateKey: string, tier: number): TodaySave {
-  if (dateKey > t.key) return { key: dateKey, tier, done: false, stamps: 0, best: 0 };
+  if (dateKey > t.key) return { key: dateKey, tier, done: false, stamps: 0, best: 0, pool: TODAY_POOL[1].length };
   if (t.tier === 0 && tier > 0) return { ...t, tier }; // 오늘 잠김으로 들어왔다가 같은 날 종탑을 깼다
   return t;
 }
@@ -45,6 +47,10 @@ export function enterToday(t: TodaySave, dateKey: string, tier: number): TodaySa
 export const TODAY_ROTATE_FROM = '2026-12-14';
 /** 순환 전 묶음 크기(첫 묶음) */
 const OLD_N = 7;
+/** 용접 현장이 붙기 전 묶음 크기 */
+const ROTATE_N = 14;
+/** 용접 현장(묶음 뒤 일곱)이 한 주에 몰리지 않게 건너뛰며 돈다 — 2~3일에 한 번꼴 */
+const WELD_STRIDE = 8;
 
 /** 그날 · 그 단계의 묶음 순번. 순환 뒤 = (날 번호 + 단계 × 4) % 판 수 — 어느 연속 판 수 날도 다 다르고, 단계끼리 같은 날 순번이 엇갈린다 */
 export function todayIndex(key: string, tier: number, n: number): number {
@@ -52,7 +58,8 @@ export function todayIndex(key: string, tier: number, n: number): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
   if (!m) return 0;
   const day = Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86_400_000);
-  return (((day + tier * 4) % n) + n) % n;
+  const stride = n > ROTATE_N ? WELD_STRIDE : 1;
+  return (((day * stride + tier * 4) % n) + n) % n;
 }
 
 /** 쥔 날의 판 — 잠김(단계 0)이면 null. id 는 묶음 id 그대로, 테마만 그날 곳의 것(그림 전용) */
@@ -60,9 +67,12 @@ export function todayDef(t: TodaySave): StageDef | null {
   if (t.tier < 1 || !t.key) return null;
   const tier = Math.min(4, t.tier) as TodayTier;
   const pool = TODAY_POOL[tier];
-  const def = pool[todayIndex(t.key, tier, pool.length)];
+  const def = pool[todayIndex(t.key, tier, t.pool ?? ROTATE_N)];
   return { ...def, theme: demoSite(t.key).theme as Theme };
 }
+
+/** 그날 판에 용접한 층이 섞였나 — 이벤트 칸 · 지시서 머리말이 미리 알린다 */
+export const todayWelded = (def: StageDef): boolean => def.script.includes('k');
 
 export const todayName = (t: TodaySave): string => demoSite(t.key).name;
 
@@ -91,7 +101,9 @@ export function validateToday(x: unknown): TodaySave {
   const key = typeof o.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.key) ? o.key : '';
   const tier = typeof o.tier === 'number' && Number.isInteger(o.tier) && o.tier >= 0 && o.tier <= 4 ? o.tier : 0;
   const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
-  return key
-    ? { key, tier, done: o.done === true, stamps: int(o.stamps, (1 << STAMP_KEYS.length) - 1), best: int(o.best, Number.MAX_SAFE_INTEGER) }
-    : { ...TODAY_EMPTY };
+  if (!key) return { ...TODAY_EMPTY };
+  const t: TodaySave = { key, tier, done: o.done === true, stamps: int(o.stamps, (1 << STAMP_KEYS.length) - 1), best: int(o.best, Number.MAX_SAFE_INTEGER) };
+  const pool = int(o.pool, TODAY_POOL[1].length);
+  if (pool > ROTATE_N) t.pool = pool;
+  return t;
 }

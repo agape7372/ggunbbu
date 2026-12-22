@@ -1,6 +1,6 @@
 // 오늘의 현장 기록 · 보상(src/meta/today.ts) — 시계를 오가도 같은 날 보상 두 번 없음 · 하루 안 단계 고정 · 판은 날로 정해짐.
 import { describe, it, expect } from 'vitest';
-import { TODAY_EMPTY, TODAY_ROTATE_FROM, claimToday, enterToday, settleToday, todayDef, todayIndex, todayName, todayTier, validateToday, type TodaySave } from '../src/meta/today';
+import { TODAY_EMPTY, TODAY_ROTATE_FROM, claimToday, enterToday, settleToday, todayDef, todayIndex, todayName, todayTier, todayWelded, validateToday, type TodaySave } from '../src/meta/today';
 import { hash32 } from '../src/meta/missions';
 import { hasStamp } from '../src/meta/stageRecord';
 import type { StageResult } from '../src/core/stage';
@@ -32,11 +32,29 @@ describe('오늘의 현장 — 판 고르기', () => {
     for (let n = 13; day(n) <= '2027-12-31'; n++) keys.push(day(n));
     expect(keys[0]).toBe(from);
     for (const tier of [1, 2, 3, 4] as const) {
-      expect(TODAY_POOL[tier].length).toBe(14);
       const ids = keys.map((key) => todayDef({ ...TODAY_EMPTY, key, tier })!.id);
       for (let i = 0; i + 14 <= ids.length; i++) expect(new Set(ids.slice(i, i + 14)).size, `${tier} ${keys[i]}`).toBe(14);
     }
     for (const key of keys) expect(new Set([1, 2, 3, 4].map((tier) => todayIndex(key, tier, 14))).size, key).toBe(4);
+  });
+  it('용접 현장이 붙은 뒤(§10): 새로 들어온 날은 21판이 연속 21일 다 다르고, 용접 날이 이틀 이어지지 않으며, 단계끼리 순번이 다르다', () => {
+    const keys: string[] = [];
+    for (let n = 21; day(n) <= '2027-12-31'; n++) keys.push(day(n));
+    for (const tier of [1, 2, 3, 4] as const) {
+      const ids = keys.map((key) => todayDef(enterToday(TODAY_EMPTY, key, tier))!.id);
+      for (let i = 0; i + 21 <= ids.length; i++) expect(new Set(ids.slice(i, i + 21)).size, `${tier} ${keys[i]}`).toBe(21);
+      const weld = keys.map((key) => todayWelded(todayDef(enterToday(TODAY_EMPTY, key, tier))!));
+      for (let i = 0; i + 2 <= weld.length; i++) expect(weld[i] && weld[i + 1], `${tier} ${keys[i]}`).toBe(false);
+    }
+    for (const key of keys) expect(new Set([1, 2, 3, 4].map((tier) => todayIndex(key, tier, 21))).size, key).toBe(4);
+  });
+  it('묶음이 늘기 전에 들어온 날은 업데이트를 받아도 판이 그대로다(저장에 묶음 크기가 없으면 14)', () => {
+    const old = validateToday({ key: '2026-12-22', tier: 2, done: true, stamps: 3, best: 900 });
+    expect(todayDef(old)!.id).toBe(TODAY_POOL[2][todayIndex('2026-12-22', 2, 14)].id);
+    expect(enterToday(old, '2026-12-22', 2)).toBe(old);
+    const next = enterToday(old, '2026-12-23', 2);
+    expect(validateToday(JSON.parse(JSON.stringify(next)))).toEqual(next);
+    expect(todayDef(next)!.id).toBe(TODAY_POOL[2][todayIndex('2026-12-23', 2, 21)].id);
   });
   it('순환 전 날(2026-11-01 ~ 12-13)은 옛 식 그대로 — 앞 7판 · hash32(today+key) % 7', () => {
     const old = (key: string, tier: 1 | 2 | 3 | 4) => TODAY_POOL[tier][hash32(`today${key}`) % 7].id; // 순환 전 todayDef 의 식

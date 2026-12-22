@@ -104,4 +104,33 @@ for (const tier of [1, 2, 3, 4]) {
     pool[tier].push(site(tier, i, script));
   }
 }
+// 용접 현장(§10 · 12판) — node scripts/today-gen.mjs weld 40 : 단계마다 후보 40개. 같은 뽑기에 용접한 층(k)을 얹는다
+//   첫 건물 · 기믹 건물엔 안 얹는다. 앞 · 가운데 · 뒤 하나씩, 단계 4의 마지막 건물은 둘(3까지 둘이면 사용자 대역이 절반도 못 깼다). 띠에 드는 것 일곱만 core/todaySites.ts 로 옮긴다
+function weld(script, tier) {
+  const toks = script.split(' ');
+  const first = toks.findIndex(isBuilding);
+  const at = toks.flatMap((t, i) => (i !== first && isBuilding(t) && !gimmicky(t) && t.length >= 4 ? [i] : []));
+  if (at.length < 3) return null;
+  for (const [n, i] of [at[0], at[at.length >> 1], at[at.length - 1]].entries()) {
+    const c = [...toks[i]];
+    const p = 1 + rnd(c.length - 2);
+    c[p] = 'k';
+    if (n === 2 && tier === 4 && c.length >= 6) c[p > 2 ? 1 : c.length - 2] = 'k';
+    toks[i] = c.join('');
+  }
+  return toks.join(' ');
+}
+if (process.argv[2] === 'weld') {
+  const secrets = SECRETS.slice(1); // 막지 않기(noGuard)는 용접과 맞지 않는다
+  for (const tier of [1, 2, 3, 4]) {
+    seed = (0x5eed1222 ^ (tier << 16)) >>> 0;
+    pool[tier] = [];
+    while (pool[tier].length < Number(process.argv[3] ?? 40)) {
+      const script = weld(draw(tier), tier);
+      if (!script || seen.has(script)) continue;
+      seen.add(script);
+      pool[tier].push({ id: `weld-${tier}-c${pool[tier].length}`, speed: SPEED[tier], secret: secrets[(pool[tier].length + tier) % secrets.length], script });
+    }
+  }
+}
 console.log(JSON.stringify(pool, null, 1));

@@ -1,6 +1,7 @@
 // 작업 지시서 대본 — 손으로 짠 고정 순서. 난수가 없어 모두가 같은 판을 받는다(공략 · 기록이 같은 판 위에서 겨룬다).
 // 토큰은 빈칸으로 나눈다. 앞 걸음이 다 치워져야 다음 걸음이 나온다. 정본 설명 = docs/STAGES_2026-10-31.md §3.
 //   층 글자(아래 → 위)  w 약 · m 중 · h 강                   예) wwm
+//   층 글자 k            용접한 층(맨 아래 · 맨 위 말고) — 12판  예) wkw
 //   끝 !                빠른 낙하                             예) hh!
 //   끝 ~                성급한 건물(최하층 HP1로 오래 두면 급락)  예) mhm~
 //   앞 >                바로 이어서(대기를 짧게)              예) >ww
@@ -13,7 +14,7 @@
 import type { Material } from './types';
 
 export type ScriptItem =
-  | { k: 'build'; floors: Material[]; fast: boolean; hasty: boolean }
+  | { k: 'build'; floors: Material[]; fast: boolean; hasty: boolean; /** 용접한 층 자리 — 있을 때만 */ welds?: number[] }
   | { k: 'bolt'; n: number }
   | { k: 'rock'; n: number }
   | { k: 'rest'; beats: number };
@@ -21,7 +22,7 @@ export type ScriptItem =
 /** 같이 나오는 묶음 하나. joined = 앞 걸음을 치우자마자 짧은 대기로 나온다 */
 export interface ScriptStep { items: ScriptItem[]; joined: boolean }
 
-const FLOOR: Readonly<Record<string, Material>> = { w: 'weak', m: 'mid', h: 'hard' };
+const FLOOR: Readonly<Record<string, Material>> = { w: 'weak', m: 'mid', h: 'hard', k: 'hard' };
 
 function parseItem(tok: string): ScriptItem {
   if (/^\.+$/.test(tok)) return { k: 'rest', beats: tok.length };
@@ -31,10 +32,13 @@ function parseItem(tok: string): ScriptItem {
     if (!(n >= 1 && n <= 12)) throw new Error(`대본: 개수 범위 밖 「${tok}」`);
     return { k: hz[1] === 'Z' ? 'bolt' : 'rock', n };
   }
-  const b = /^([wmh]+)(!?)(~?)$/.exec(tok);
+  const b = /^([wmhk]+)(!?)(~?)$/.exec(tok);
   if (b) {
     if (b[1].length > 12) throw new Error(`대본: 층이 너무 많다 「${tok}」`);
-    return { k: 'build', floors: [...b[1]].map((c) => FLOOR[c]), fast: b[2] === '!', hasty: b[3] === '~' };
+    const build: ScriptItem = { k: 'build', floors: [...b[1]].map((c) => FLOOR[c]), fast: b[2] === '!', hasty: b[3] === '~' };
+    const welds = [...b[1]].flatMap((c, i) => (c === 'k' ? [i] : []));
+    if (welds.some((i) => i === 0 || i === b[1].length - 1)) throw new Error(`대본: 용접한 층은 가운데에만 「${tok}」`);
+    return welds.length ? { ...build, welds } : build;
   }
   throw new Error(`대본: 모르는 토큰 「${tok}」`);
 }
