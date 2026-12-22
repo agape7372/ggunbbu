@@ -39,7 +39,7 @@ import {
   ENDING_FULL_COMBO,
 } from '../content';
 import { introFor } from '../content/story';
-import { STAGE_MODE, fmtStageTime, setStageText, stageText } from '../content/stages';
+import { STAGE_MODE, fmtGap, fmtStageTime, setStageText, stageText } from '../content/stages';
 import { SIGHT_NAME } from '../content/juice';
 import { STAMP_KEYS, diffUnlocked, hasStamp, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
 import { bossName, endView, newHintMemo, nextHint, nextZone, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
@@ -174,6 +174,7 @@ export function createApp(
   // 특별작전 한 판: 어느 작전인지 + 지금까지 부순 건물 수. null = 작전 아님
   let opRun: { id: OpId; buildings: number } | null = null;
   let tourClear = 0; // 「명물 네 채」 넷째를 깬 틱
+  let tourFresh = false; // 그 틱이 새 최고 기록인가
   // 작업 지시서 한 판. null = 지시서 판 아님
   let stageRun: { id: string; diff: StageDiff; fromBoss: boolean; memo: HintMemo; bossShown: boolean; today?: string } | null = null;
   let todayBack = false; // 오늘의 현장에서 나왔다 — 지시서 목록 대신 이벤트 목록으로(toStageList 한 곳에서 돌린다). goTitle 이 지운다
@@ -1471,6 +1472,7 @@ export function createApp(
     applyRunMeta(state, 'tour');
     state.sights = 0;
     tourClear = 0;
+    tourFresh = false;
     butterChallenge = false;
     armCaps('op');
     goPlay();
@@ -2056,7 +2058,11 @@ export function createApp(
         save.stats.buildings += 1; // 평생 누적 — 철거 자격 조건 (C4)
         statTick = true;
         if (opRun) opRun.buildings += 1;
-        if (s.gimmick === 'tour' && runBuildings === SIGHT.BY_ZONE.length) tourClear = s.tick;
+        if (s.gimmick === 'tour' && runBuildings === SIGHT.BY_ZONE.length) { // 카드를 기다리다 나가도 기록이 남게 여기서 적는다
+          tourClear = s.tick;
+          tourFresh = save.tourBest === 0 || tourClear < save.tourBest;
+          if (tourFresh) save.tourBest = tourClear;
+        }
       }
       if (e.kind === 'special') {
         earnDust(DUST_PER_SPECIAL);
@@ -2293,8 +2299,6 @@ export function createApp(
     if (!done && !dead && (tourClear > 0 || s.tick < TOUR_TICKS.B)) return false;
     const m = SCREENS.tour;
     const grade = tourGrade(tourClear);
-    const fresh = tourClear > 0 && (save.tourBest === 0 || tourClear < save.tourBest);
-    if (fresh) save.tourBest = tourClear;
     persist();
     bgm(null);
     playSfx(grade ? 'stamp' : 'runEnd', { delay: dead ? AUDIO.RUN_END_DELAY : 0 });
@@ -2303,7 +2307,7 @@ export function createApp(
     if (grade) {
       const next = grade === 'B' ? 'A' : 'S';
       title = m.done;
-      progress = grade === 'S' ? '' : m.faster(next, ((tourClear - TOUR_TICKS[next]) / TPS).toFixed(1));
+      progress = grade === 'S' ? '' : m.faster(next, fmtGap(tourClear - TOUR_TICKS[next]));
     }
     pendingOps = {
       name: runLabel,
@@ -2313,7 +2317,7 @@ export function createApp(
       goal: m.goal,
       rows: [grade ? [m.time, fmtStageTime(tourClear), true] : [m.broken, m.count(runBuildings), true]],
       progress,
-      foot: m.foot(save.tourBest > 0 ? fmtStageTime(save.tourBest) : '', fresh),
+      foot: m.foot(save.tourBest > 0 ? fmtStageTime(save.tourBest) : '', tourFresh),
     };
     scene = 'gameover';
     setChrome('gameover');

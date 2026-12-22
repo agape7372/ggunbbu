@@ -85,7 +85,7 @@ const KIND: Readonly<Record<BookSlot, string>> = {
 const VAULT_DOOR: Readonly<Record<Theme, string>> = { europe: '다이얼 금고', asia: '자물쇠 궤짝', eastasia: '빗장 금고', modern: '번호판 금고' };
 
 /** 판에서 처음 깨거나 열어야 찍히는 칸 — 가진 물건(isOwned)이 아니라 찾은 기록이다. 못 찾은 칸의 한 줄 */
-const LOCK_LINE: Partial<Record<BookSlot, string>> = { vault: '그 구역 금고를 열면 채워진다.', guest: '이것이 붙은 층을 깨면 채워진다.', sight: '구역 끝에서 이것을 깨면 채워진다.' };
+const LOCK_LINE: Partial<Record<BookSlot, string>> = { vault: '그 구역 금고를 열면 채워진다.', guest: '이것이 붙은 층을 깨면 채워진다.', sight: '구역 끝이나 이벤트 「명물 네 채」에서 깨면 채워진다.' };
 const FOUND: ReadonlySet<BookSlot> = new Set(Object.keys(LOCK_LINE) as BookSlot[]);
 
 function howOf(slot: BookSlot, id: string): string {
