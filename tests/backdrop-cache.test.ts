@@ -73,11 +73,22 @@ it('없는 배경은 false — 단색 폴백이 그대로 보인다', async () =
   expect(canvases).toBe(0);
 });
 
-it('drawChapterBackdrop은 챕터 배경을 캐시 경로로 그린다', async () => {
+it('drawChapterBackdrop은 챕터 배경을 캐시 경로로 그린다 — 구역이 바뀐 뒤 0.3초만 옛 배경을 겹쳐 두 장, 그 뒤 한 장', async () => {
   await preloadAssets();
-  const { ctx, draws } = fakeCtx();
-  expect(drawChapterBackdrop(ctx, { mode: 'act1', chapter: 0, act2Phase: null })).toBe(true);
-  expect(draws).toHaveLength(1);
+  const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+  drawBackdropCached(fakeCtx().ctx, 'bg-asia', 0, VIEW.FIELD_TOP, VIEW.W, FIELD_H);
+  const count = (): number => {
+    const { ctx, draws } = fakeCtx();
+    expect(drawChapterBackdrop(ctx, { mode: 'act1', chapter: 0, act2Phase: null })).toBe(true);
+    return draws.length;
+  };
+  expect(count()).toBe(2);
+  now.mockReturnValue(10_299);
+  expect(count()).toBe(2);
+  now.mockReturnValue(10_300);
+  expect(count()).toBe(1);
+  expect(count()).toBe(1);
+  now.mockRestore();
 });
 
 it('야간 배경은 낮 배경과 따로 굽고(창 채움), 낮으로 돌아오면 다시 굽는다', async () => {
