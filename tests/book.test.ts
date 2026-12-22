@@ -63,6 +63,17 @@ describe('도감', () => {
     expect(masks.every((e) => e.has)).toBe(true);
   });
 
+  it('보상 눈금 숫자는 서로 안 붙고, 다음 보상 숫자는 늘 보인다', () => {
+    for (const total of [68, 106, 200]) {
+      for (const have of [0, 9, 15, 24, 39, 45, 46]) {
+        const shown = [...goalHtml(have, total).matchAll(/left:([\d.]+)%"><b>(\d+)</g)].map((m) => [+m[1], +m[2]]);
+        shown.slice(1).forEach(([x], i) => expect(x - shown[i][0]).toBeGreaterThanOrEqual(7));
+        const next = ACHIEVES.filter((d) => d.stat === 'book').find((d) => d.goal > have);
+        if (next) expect(shown.map(([, g]) => g)).toContain(next.goal);
+      }
+    }
+  });
+
   it('46칸 · 전체 68면 완성 표시가 아니다', () => {
     const bk = ACHIEVES.find((d) => d.id === 'ach_bk46')!;
     expect(bk.goal).toBe(46);

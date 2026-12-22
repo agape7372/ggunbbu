@@ -311,14 +311,27 @@ function recordHtml(r: RecordView): string {
 
 const BOOK_GOALS = ACHIEVES.filter((d) => d.stat === 'book');
 
+/** 눈금 숫자가 서로 붙어 읽히지 않는 간격(막대 길이의 %) — 두 자리 숫자 폭 + 여백 */
+const LABEL_GAP = 7;
+/** 숫자를 적을 눈금 — 다음 보상, 끝 보상 차례로 자리를 잡고 나머지는 안 붙는 것만. 못 적은 것은 눈금 금만 남는다 */
+function labeledGoals(next: number | undefined, at: (n: number) => number): ReadonlySet<number> {
+  const goals = BOOK_GOALS.map((d) => d.goal);
+  const kept: number[] = [];
+  for (const g of [next, goals.at(-1), ...goals]) {
+    if (g !== undefined && kept.every((k) => Math.abs(at(k) - at(g)) >= LABEL_GAP)) kept.push(g);
+  }
+  return new Set(kept);
+}
+
 /** 보상 눈금 막대 + 다음 보상 — 눈금 = 도감 실적 문턱(총칸 대비 위치). 전 칸이면 「도감 완성」, 보상만 다 받았으면 남은 칸 */
 export function goalHtml(have: number, total: number): string {
   const at = (n: number): number => Math.min(100, Math.round((1000 * n) / total) / 10);
+  const next = BOOK_GOALS.find((d) => d.goal > have);
+  const labeled = labeledGoals(next?.goal, at);
   const ticks = BOOK_GOALS.map((d) => {
     const p = at(d.goal);
-    return `<span class="bk-tk${have >= d.goal ? ' on' : ''}${p >= 97 ? ' end' : ''}" style="left:${p}%"><b>${d.goal}</b></span>`;
+    return `<span class="bk-tk${have >= d.goal ? ' on' : ''}${p >= 97 ? ' end' : ''}" style="left:${p}%">${labeled.has(d.goal) ? `<b>${d.goal}</b>` : ''}</span>`;
   }).join('');
-  const next = BOOK_GOALS.find((d) => d.goal > have);
   const more = next
     ? `<p class="bk-nh"><span>다음 보상 · ${next.goal}칸</span><b>${next.goal - have}<small>칸 더</small></b></p>
       <div class="ms-rew">${rewardHtml({ dust: next.rewardDust, orbit: next.rewardOrbit, owns: next.owns })}</div>`
