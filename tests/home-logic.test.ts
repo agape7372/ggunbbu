@@ -156,11 +156,12 @@ describe('마지막 일감 저장', () => {
   });
 });
 
-it('홈 주인공의 말 — 날짜 → 새벽 → 날씨 → 하품', () => {
+it('홈 주인공의 말 — 날짜 → 새벽 → 날씨 → 맑은 날 말(분마다 다르다)', () => {
   const at = (m: number, d: number, h: number): Date => new Date(2026, m - 1, d, h);
   expect(heroIdleLine(at(12, 25, 2), 'snow')).toBe('성탄절인데');
   expect(heroIdleLine(at(1, 1, 12), 'clear')).toBe('새해다');
   expect(heroIdleLine(at(12, 22, 4), 'rain')).toBe('안 자?');
   expect(heroIdleLine(at(12, 22, 5), 'rain')).toBe('비 오네');
   expect(heroIdleLine(at(12, 22, 12), 'clear')).toBe('하암');
+  expect(heroIdleLine(new Date(2026, 11, 22, 12, 1), 'clear')).not.toBe('하암');
 });

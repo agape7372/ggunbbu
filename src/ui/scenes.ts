@@ -2231,7 +2231,9 @@ export function createApp(
   function homeAfterOf(v: GameOverView): HomeAfter | undefined {
     if (v.best) return { line: SCREENS.homeAfter.best, down: false };
     if (v.weaponBeat) return { line: SCREENS.homeAfter.weapon, down: false };
-    return runLoss ? { line: SCREENS.homeAfter.loss[runLoss], down: true } : undefined;
+    if (!runLoss) return undefined;
+    const { crushed, loss } = SCREENS.homeAfter;
+    return { line: runLoss === 'crush' ? crushed[save.stats.runs % crushed.length] : loss[runLoss], down: true };
   }
 
   function gameoverView(s: GameState, prevBest: number, wk: Week | null = null): GameOverView {

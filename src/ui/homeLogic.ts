@@ -172,11 +172,14 @@ export function homeFaces(job: JobId, f: HomeFacts): KeyFaces {
 
 const SKY_LINE: Partial<Record<Weather, string>> = { rain: '비 오네', snow: '눈 온다', wind: '바람 세네', fog: '안 보여' };
 
-/** 홈 주인공을 가만두면 하는 말 — 날짜 → 새벽 → 날씨 순, 없으면 하품 */
+/** 맑은 날 — 분마다 다른 말 */
+const CLEAR_LINES = ['하암', '칼이 무디네', '다음은 어디지', '허리 펴고', '한 채만 더', '도면 어디 뒀지'] as const;
+
+/** 홈 주인공을 가만두면 하는 말 — 날짜 → 새벽 → 날씨 순, 맑으면 아무 말 */
 export function heroIdleLine(now: Date, sky: Weather): string {
   const day = `${now.getMonth() + 1}-${now.getDate()}`;
   if (day === '1-1') return '새해다';
   if (day === '12-25') return '성탄절인데';
   if (now.getHours() < 5) return '안 자?';
-  return SKY_LINE[sky] ?? '하암';
+  return SKY_LINE[sky] ?? CLEAR_LINES[now.getMinutes() % CLEAR_LINES.length];
 }
