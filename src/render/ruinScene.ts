@@ -11,26 +11,26 @@ const G = VIEW.GROUND_Y;
 const TAU = Math.PI * 2;
 
 /** 곱하는 면 색 — 옅을수록 멀다 */
-const WASH = { hill: '#F4F1EA', cone: '#E6E1D6', cloudFar: '#F1EEE6', cloudNear: '#E2DDD1', plume: '#E9E4D9' } as const;
+export const WASH = { hill: '#F4F1EA', cone: '#E6E1D6', cloudFar: '#F1EEE6', cloudNear: '#E2DDD1', plume: '#E9E4D9' } as const;
 
-const hash = (n: number): number => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-const mod = (a: number, n: number): number => ((a % n) + n) % n;
+export const hash = (n: number): number => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+export const mod = (a: number, n: number): number => ((a % n) + n) % n;
 
 /** 한 색 면 하나 — 조각이 겹쳐도 한 번만 어두워진다 */
-function wash(c: C, color: string, path: () => void): void {
+export function wash(c: C, color: string, path: () => void): void {
   c.fillStyle = color;
   c.beginPath();
   path();
   c.fill();
 }
 
-function puff(c: C, x: number, y: number, rx: number, ry: number): void {
+export function puff(c: C, x: number, y: number, rx: number, ry: number): void {
   c.moveTo(x + rx, y);
   c.ellipse(x, y, rx, ry, 0, 0, TAU);
 }
 
 /** 먹구름 천장 — 필드 위 끝에 붙어 옆으로 천천히 흐른다. 아랫변은 크기가 제각각인 둥근 배 */
-function ceiling(c: C, tick: number, bottom: number, speed: number, step: number, salt: number): void {
+export function ceiling(c: C, tick: number, bottom: number, speed: number, step: number, salt: number): void {
   const shift = tick * speed;
   c.rect(-40, VIEW.FIELD_TOP - 60, W + 80, bottom - VIEW.FIELD_TOP + 60);
   const first = Math.floor((-60 - shift) / step);
@@ -43,7 +43,7 @@ function ceiling(c: C, tick: number, bottom: number, speed: number, step: number
 /** 운무 한 자락 — 길고 얇은 면 넷이 어긋나 겹친다 */
 const MIST = [[-46, 0, 78, 7], [18, -9, 60, 8], [58, 3, 84, 6], [-8, 9, 52, 5]] as const;
 
-function mistBand(c: C, tick: number, y: number, speed: number, k: number, gap: number, salt: number): void {
+export function mistBand(c: C, tick: number, y: number, speed: number, k: number, gap: number, salt: number): void {
   const n = Math.ceil((W + 320) / gap);
   for (let i = 0; i < n; i++) {
     const x = mod(i * gap + tick * speed + salt, n * gap) - 160;

@@ -9,7 +9,7 @@ type C = CanvasRenderingContext2D;
 export type SceneTheme = 'europe' | 'asia' | 'eastasia' | 'modern';
 
 /** 곱하기로 얹는 면 색 — 종이에 곱해 먼 단은 3%쯤, 가까운 단은 7%쯤 어둡다 */
-export const SCENE_WASH = { far: '#F7F5F0', mid: '#EEEBE3', sun: '#F4ECDB', puff: '#E6E1D5', bird: '#8E8A80' } as const;
+export const SCENE_WASH = { far: '#F7F5F0', mid: '#EEEBE3', sun: '#F4ECDB', puff: '#E6E1D5', bird: '#8E8A80', flake: '#B5AFA2', snow: '#FCFBF8' } as const;
 
 const THEMES: readonly SceneTheme[] = ['europe', 'asia', 'eastasia', 'modern'];
 export function sceneTheme(key: string): SceneTheme | null {
@@ -265,7 +265,7 @@ function drawGoalTower(c: C, p: number): void {
   c.fill();
 }
 
-export interface SceneLive { key: string; tick: number; p: number; night: boolean; goal?: boolean }
+export interface SceneLive { key: string; tick: number; p: number; night: boolean; goal?: boolean; /** 구름에 가려 해가 없다 */ overcast?: boolean }
 
 /**
  * 살아 있는 원경 — 배경 PNG 바로 위, 땅 · 건물보다 뒤. 배경과 같은 시차 변환 안에서 부른다.
@@ -275,7 +275,7 @@ export function drawSceneLive(c: C, s: SceneLive): void {
   const theme = sceneTheme(s.key);
   if (!theme) return;
   c.save();
-  if (!s.night) {
+  if (!s.night && !s.overcast) {
     const [sx, sy] = sunAt(s.p);
     c.globalCompositeOperation = 'multiply';
     c.fillStyle = SCENE_WASH.sun;

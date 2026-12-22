@@ -522,7 +522,7 @@ function piano(c: C): void {
   for (const x of [98, 166]) poly(c, [x, 46, x + 6, 46, x + 6, 62, x, 62], WOOD);
 }
 
-/** 술 달린 깔개 — 폭 w를 n칸으로 끊어 hem(칸)만큼 처지거나 뜬다 */
+/** 술 달린 깔개 — 폭 w를 열 칸으로 끊어 bend(자리 0~1)만큼 처지거나 뜬다 */
 function carpet(c: C, w: number, h: number, bend: (u: number) => number): void {
   const n = 10;
   const edge = (y: number, back = false): number[] => Array.from({ length: n + 1 }, (_, k) => (back ? n - k : k)).flatMap((k) => [-w / 2 + (k * w) / n, y + bend(k / n)]);
