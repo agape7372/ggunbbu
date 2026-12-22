@@ -87,3 +87,17 @@ describe('인간 점수 산술 가드', () => {
     expect(perSec).toBeLessThanOrEqual(45_000);    // BASE_HIT 300급 실수 → 순삭
   });
 });
+
+describe('야근 구역', () => {
+  it('40초마다 다음 구역 — 첫 버터바(2분) 전에 세 구역을 본다', () => {
+    const s = makeState({ seed: 4, mode: 'tokoton' });
+    const seen: number[] = [];
+    while (s.mode === 'tokoton' && s.tick < TOKOTON.CHAPTER_CYCLE_TICKS - 1) {
+      s.stack = null; // 구역은 시간만 따른다 — 깔려 끝나지 않게 건물을 비운다
+      advance(s, EMPTY_INPUT);
+      s.events.length = 0;
+      if (seen[seen.length - 1] !== s.chapter) seen.push(s.chapter);
+    }
+    expect(seen).toEqual([0, 1, 2]);
+  });
+});

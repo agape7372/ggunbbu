@@ -785,7 +785,9 @@ export const TOKOTON = {
   // p = min(2, score/UNLOCK + elapsedMin/10)
   P_PER_MIN: 0.1,
   P_MAX: 2,
-  CHAPTER_CYCLE_TICKS: 7200,  // 해금 챕터 2분 순환
+  CHAPTER_CYCLE_TICKS: 7200,  // 버터바 2분 순환
+  /** 구역(그림 · 곡)이 넘어가는 틱. 2분이던 때 봇 120판이 셋째 · 넷째 구역을 한 번도 못 봤다(가운데 79~164초) */
+  ZONE_TICKS: 2400,
 } as const;
 
 // ── 현장 일지(스테이지) ─────────────────────────────────────────

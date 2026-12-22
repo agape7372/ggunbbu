@@ -809,9 +809,9 @@ function trySpawn(s: GameState): void {
 function stepTokoton(s: GameState): void {
   const elapsedMin = s.tick / 3600;
   s.p = Math.min(TOKOTON.P_MAX, s.score / ACT1.OPS_P_SCORE + elapsedMin * TOKOTON.P_PER_MIN);
-  // p>1 은 현대 테마 고정. 그 전에는 2분 주기 챕터 순환 [설계]
+  // p>1 은 현대 테마 고정. 그 전에는 40초마다 다음 구역
   if (s.p > 1) s.chapter = ACT1.CHAPTER_THEMES.length - 1;
-  else s.chapter = Math.floor(s.tick / TOKOTON.CHAPTER_CYCLE_TICKS) % ACT1.CHAPTER_THEMES.length;
+  else s.chapter = Math.floor(s.tick / TOKOTON.ZONE_TICKS) % ACT1.CHAPTER_THEMES.length;
   // ★08-30: `tick % CYCLE === 0` 정확 일치는 경계 틱이 히트스톱에 삼켜지면 그 사이클의
   // 버터바가 통째로 소실됐다(검증 실측, 시드 18). 사이클 인덱스 비교로 스킵 내성 확보.
   const cyc = Math.floor(s.tick / TOKOTON.CHAPTER_CYCLE_TICKS);
