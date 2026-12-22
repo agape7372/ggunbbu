@@ -471,7 +471,7 @@ function react(s: GameState, e: JuiceEvent): void {
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
     // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-    const y = VIEW.GROUND_Y - ((big ? vaultPopY(s.stack) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    const y = VIEW.GROUND_Y - ((big ? noticeY(s) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
@@ -486,12 +486,17 @@ function react(s: GameState, e: JuiceEvent): void {
   }
 }
 
-/** 금고 몫 글 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
+/** 큰 안내 글(금고 · 도감 · 용접) 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
  *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다. 그 건물이 살아 있는 동안 그릴 때마다 다시 잰다 */
-function vaultPopY(st: FallingStack | null): number | undefined {
+function noticeY(s: GameState): number | undefined {
+  const st = s.stack;
   if (!st?.floors.length) return undefined;
+  const ceil = 470 + smoothCam; // 화면 맨 위에서 HUD와 글 한 줄을 뺀 높이
   const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
-  return top <= 470 ? top : st.y > 150 ? st.y - 70 : 470; // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판)
+  if (top <= ceil) return top;
+  if (st.y <= 150) return ceil;
+  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어올라 거기 있으면 발밑으로
+  return s.player.y > 90 ? Math.min(st.y, s.player.y) - 70 : st.y - 70;
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
@@ -814,7 +819,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   drawBladeFx(ctx, cam);
   ctx.save();
   ctx.translate(0, cam);
-  drawPopups(ctx, s.stack);
+  drawPopups(ctx, s);
   ctx.restore();
   drawComboMark(ctx, cam);
   drawHatFx(ctx, s, cam);
@@ -1350,12 +1355,12 @@ export function comboMarkView(): { n: number; shown: boolean; step: number; brok
  * 글자 팝업 — 먹 붓글씨(동해독도). 테 · 판 · 그림자 · 알파 없이 크기로 들고 난다:
  * 앞 6틱에 부풀어(넘침 1.12) 앉고, 끝 8틱에 오그라든다.
  */
-function drawPopups(ctx: CanvasRenderingContext2D, stack: FallingStack | null): void {
+function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === stack) { const y = vaultPopY(stack); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 + (p.dy ?? 0) - p.y) * 0.3; }
+    if (p.follow && p.follow === s.stack) { const y = noticeY(s); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 + (p.dy ?? 0) - p.y) * 0.3; }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
