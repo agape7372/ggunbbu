@@ -206,7 +206,7 @@ export function mountHud(
       if (n === 0) orderText.textContent = T.ask[id];
       else {
         const say = n === 1 ? T.done : T.miss;
-        orderText.textContent = say[orderSaid++ % say.length] + (n === 1 ? ` +${fmt(ORDER.PTS)}` : '');
+        orderText.textContent = say[orderSaid++ % say.length] + (n === 1 ? ` +${fmt(ORDER.PTS)}점` : '');
         orderTimer = window.setTimeout(() => { orderEl.hidden = true; }, n === 1 ? 1300 : 1000);
       }
       orderEl.classList.toggle('ok', n === 1);
