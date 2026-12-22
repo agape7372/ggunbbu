@@ -12,15 +12,17 @@ describe('층 그림 갈래', () => {
     for (const [key] of LOOK_KEYS) expect(FLOOR_ROWS).toContain(key.split(':')[1]);
   });
 
-  it('다시 입혀도 · 아래층이 깨져도 그림이 안 바뀐다. 현관 그림은 건물에 하나다', () => {
+  it('다시 입혀도 · 아래층이 깨져도 남은 층은 하나 남을 때까지 제 그림을 지킨다', () => {
     const st = stackOf(6);
     dressStack(st, 7);
-    const before = st.floors.map((f) => lookIndex('europe:weak', f));
-    const door = lookIndex('europe:entrance', st.floors[0]);
-    st.floors.shift();
-    dressStack(st, 99);
-    expect(st.floors.map((f) => lookIndex('europe:weak', f))).toEqual(before.slice(1));
-    expect(lookIndex('europe:entrance', st.floors[0])).toBe(door);
+    const faces = () => st.floors.map((_, i) => floorLook(st, i, 'none'));
+    const before = faces();
+    expect(before[0]).toMatch(/^europe:entrance#/);
+    for (let cut = 1; cut < 6; cut++) {
+      st.floors.shift();
+      dressStack(st, 99);
+      expect(faces()).toEqual(before.slice(cut));
+    }
   });
 
   it('현관과 지붕은 앞 건물과 늘 다르고 갈래를 다 쓴다', () => {

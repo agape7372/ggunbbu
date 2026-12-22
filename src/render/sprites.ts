@@ -15,7 +15,7 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookIndex, lookTile, wasRoof } from './floorLooks';
+import { lookIndex, lookTile, wasFoot, wasRoof } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSight } from './sightArt';
 import { entityAssetKey, playerSheetFrame } from './frames';
@@ -345,9 +345,10 @@ function drawTileInstance(
   drawCrackOverlay(ctx, x, y, w, h, seg.hp, seg.maxHp);
 }
 
-/** 이 층에 붙일 그림 이름. 지붕이던 층은 하나만 남아도 지붕이다(끝에 벽으로 바뀌며 튀지 않게) */
+/** 이 층에 붙일 그림 이름. 층은 깨질 때까지 제 그림을 지킨다 — 지붕은 하나만 남아도 지붕, 현관이 깨지고 내려온 층은 제 벽(무른 벽 · 돌벽이 보인다) */
 function imageKeyOf(mat: Material, theme: Theme, index: number, count: number, gimmick: GimmickId, floor?: Floor): string {
   if (count === 1 && floor && wasRoof(floor)) return floorImageKey(mat, theme, 1, 2, gimmick);
+  if (count > 1 && index === 0 && floor && !wasFoot(floor)) return floorImageKey(mat, theme, 1, 3, gimmick);
   return floorImageKey(mat, theme, index, count, gimmick);
 }
 

@@ -571,24 +571,28 @@ function pickLook(key: string, roll: number, prev?: number): number {
   return (prev + 1 + Math.floor(roll * n)) % (n + 1);
 }
 
-/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞춘다. last를 주면 현관과 지붕은 앞 건물과 다르게 뽑는다(판). 안 주면 같은 seed에 늘 같은 얼굴(홈) */
+/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. last를 주면 현관과 지붕은 앞 건물과 다르게 뽑는다(판). 안 주면 같은 seed에 늘 같은 얼굴(홈) */
 export function dressStack(stack: FallingStack, seed: number, last?: LastLook): void {
   if (!stack.floors.length || looks.has(stack.floors[0])) return;
   let r = rngNext(seed);
   const door = pickLook(`${stack.theme}:entrance`, r.value, last?.door);
   r = rngNext(r.state);
   const roof = pickLook(`${stack.theme}:roof`, r.value, last?.roof);
+  const foot = stack.floors[0];
   const top = stack.floors[stack.floors.length - 1];
   // 1층짜리와 버터바는 현관도 지붕도 안 보인다 — 「앞 건물」로 안 친다
   if (stack.variant === 'building' && stack.floors.length > 1) {
-    feet.add(stack.floors[0]);
+    feet.add(foot);
     tops.add(top);
     if (last) Object.assign(last, { door, roof });
   }
   for (const f of stack.floors) {
     r = rngNext(r.state);
-    looks.set(f, door * 64 + (f === top ? roof : Math.floor(r.value * 64)));
+    looks.set(f, Math.floor(r.value * 64));
   }
+  if (!feet.has(foot)) return;
+  looks.set(foot, door);
+  looks.set(top, roof);
 }
 
 /** 이 층이 쓸 갈래 번호 — 0 = 시트 그림 그대로. 딸려 온 것이 붙은 벽은 비워 둔다 */
@@ -596,7 +600,7 @@ export function lookIndex(key: string, floor: Floor | undefined): number {
   const n = LOOKS[key]?.length ?? 0;
   const seed = floor && looks.get(floor);
   if (!n || seed === undefined || floor!.guest) return 0;
-  return (key.endsWith(':entrance') ? seed >> 6 : seed & 63) % (n + 1);
+  return seed % (n + 1);
 }
 
 /** 시트 조각 위에 갈래를 그린 캔버스 */
