@@ -18,7 +18,9 @@ export type SfxName =
   // 2판 기믹 예고 — 댕댕(공중 가드 2점) · 쾅(시보) · 맑은 종(13시) · 나무 소리(구층탑) · 탁(줄 끊김)
   | 'bellTwin' | 'bellBoom' | 'bellClear' | 'pagodaCreak' | 'craneSnap'
   // 딸려 온 것(12판) — 날개 소리 · 천 · 단지 · 나무 간판 · 고양이 · 앵무새 · 까치
-  | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie' | 'guBalloon' | 'guBell' | 'guPhono' | 'guPiano';
+  | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie' | 'guBalloon' | 'guBell' | 'guPhono' | 'guPiano'
+  // 층 재질 꼬리(12판) — 유리 조각 · 얼음 · 판자. 무너지는 소리 위에 얇게
+  | 'flGlass' | 'flIce' | 'flWood';
 
 export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -375,6 +377,31 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playOsc(ctx, dest, t, 'sine', 95, 0.34, 0.55, rate, { freqEnd: 42, attack: 0.002 });
     playNoise(ctx, dest, t + 0.004, 0.22, 0.26, { filterType: 'lowpass', freqStart: 1100, freqEnd: 180, knee: [0.35, 0.5] });
     playGrains(ctx, dest, t, debris(3 + Math.floor(Math.random() * 4), 0.1, 0.42, 0.2, 1400, 4200, 0.8), 'bandpass', 2);
+  },
+
+  // 유리 조각 — 높고 맑은 알갱이가 흩어져 튄다
+  flGlass: (ctx, out, t, rate) => {
+    const dest = trim(ctx, out, 3);
+    playGrains(ctx, dest, t, debris(9, 0.01, 0.34, 0.5, 5200, 9800, 0.8), 'bandpass', 9);
+    for (let i = 0; i < 4; i++) playOsc(ctx, dest, t + 0.03 + i * rnd(0.03, 0.06), 'sine', rnd(2600, 4600) * rate, 0.09, 0.05, 1, { attack: 0.001 });
+  },
+
+  // 얼음 — 짧게 쩍 갈라지고 잔 알갱이가 구른다. 유리보다 낮고 마르다
+  flIce: (ctx, out, t, rate) => {
+    const dest = trim(ctx, out, 3.4);
+    playGrains(ctx, dest, t, [{ at: 0, dur: 0.012, peak: 0.5, freq: jit(3600) * rate }, { at: 0.03, dur: 0.02, peak: 0.36, freq: jit(2500) * rate }], 'bandpass', 3);
+    playGrains(ctx, dest, t, debris(7, 0.07, 0.3, 0.3, 3000, 5200, 0.7), 'bandpass', 5);
+  },
+
+  // 판자 — 마른 나무가 부러져 두어 번 부딪친다
+  flWood: (ctx, out, t, rate) => {
+    const dest = trim(ctx, out, 2);
+    let at = 0.01;
+    for (const f of [620, 470, 540]) {
+      playOsc(ctx, dest, t + at, 'triangle', jit(f) * rate, 0.05, 0.16, 1, { freqEnd: f * 0.7, attack: 0.001 });
+      at += rnd(0.05, 0.09);
+    }
+    playGrains(ctx, dest, t, debris(3, 0.01, 0.16, 0.3, 900, 1700, 0.5), 'bandpass', 4);
   },
 
   // 건물 한 채가 통째로 — 서브 하강 쾅 + 중역 깨짐 + 울림 꼬리 + 잔해(넓게)

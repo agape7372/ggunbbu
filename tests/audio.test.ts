@@ -144,6 +144,17 @@ describe('이벤트 → 소리 배선', () => {
     const got = ids.map((weapon) => map(hit, state({ weapon }))![0]);
     expect(got).toEqual(['hitLow', 'hitStrong', 'hitGrind', 'hitBar', 'hitTick', 'hitGrind', 'hitLow', 'hitHammer', 'hitBar', 'hitTick']);
   });
+  it('층 재질 꼬리 — 유리 · 얼음 · 판자만 얹고 나머지는 무너지는 소리 그대로', () => {
+    const at = (mat: string, over: Partial<GameState>): SfxName[] | null =>
+      map({ kind: 'floorCollapse', lane: 0, mat } as JuiceEvent, state({ chapter: 0, stack: null, gimmick: 'none', ...over }));
+    expect(at('mid', {})).toEqual(['floorCollapse', 'flWood']);
+    expect(at('mid', { chapter: 3 })).toEqual(['floorCollapse', 'flGlass']); // 현대 구역 중간재 = 유리 격자
+    expect(at('office', {})).toEqual(['floorCollapse', 'flGlass']);
+    expect(at('weak', { gimmick: 'ice' })).toEqual(['floorCollapse', 'flIce']);
+    expect(at('weak', { gimmick: 'glass' })).toEqual(['floorCollapse', 'flGlass']);
+    expect(at('hard', {})).toEqual(['floorCollapse']);
+    expect(at('weak', {})).toEqual(['floorCollapse']);
+  });
   it('굴착 드릴이 깔림을 대신 받으면(pinSave) 퍽 + 안전모 깨짐 소리', () => {
     expect(map({ kind: 'pinSave', y: 40 } as JuiceEvent, state({ weapon: 'auger' }))).toEqual(['hitLow', 'hatBreak']);
   });
@@ -215,6 +226,7 @@ describe('파괴 소리 레시피 — CPU 예산', () => {
     'floorCollapse', 'destroy', 'gorogoro', 'special', 'specialCharge', 'incoming',
     'hitFlame', 'hitFrost', 'hitOnyx', 'hitGold', 'hitThunder', 'hitCraneArm', 'hitSumi', 'hitDiamond', 'hitPhoenix', 'hitTide', 'hitVolt', 'hitIcicle', 'hitShade',
     'bellTwin', 'bellBoom', 'bellClear', 'pagodaCreak', 'craneSnap', // 명물 2판 기믹 예고
+    'flGlass', 'flIce', 'flWood', // 층 재질 꼬리
   ];
   it('소리 하나당 노드 14개 이하, 예약값은 모두 유한·양수', () => {
     for (const n of names) {

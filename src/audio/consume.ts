@@ -134,6 +134,16 @@ function playLandmark(s: GameState): void {
   if (!lmPrev || cur.tick !== lmPrev.tick) lmPrev = cur; // 같은 틱(히트스톱)은 직전 장면을 지킨다
 }
 
+/** 층이 무엇으로 됐나 — 콘크리트와 돌은 무너지는 소리 그대로, 유리 · 얼음 · 판자만 꼬리를 얹는다 */
+function floorTail(mat: Material | undefined, s: GameState): SfxName | null {
+  if (!mat) return null;
+  if (s.gimmick === 'ice') return 'flIce';
+  if (s.gimmick === 'glass' || mat === 'office') return 'flGlass';
+  if (mat !== 'mid') return null;
+  // 중간재 그림은 구역마다 다르다 — 현대 구역만 유리 격자, 나머지는 판자와 나무 창살
+  return (s.stack?.theme ?? ACT1.CHAPTER_THEMES[s.chapter]) === 'modern' ? 'flGlass' : 'flWood';
+}
+
 export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): SfxName[] | null {
   switch (e.kind) {
     case 'slash':
@@ -173,7 +183,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
     case 'floorCollapse': {
       if (e.mat === 'bell') return ['bellThud']; // 종이 땅에서 깨졌다 — 퉁
       const own = GREAT_OWN[s.weapon] ?? TOOL_OWN[s.weapon];
-      return own ? ['floorCollapse', own] : ['floorCollapse'];
+      const names: (SfxName | null | undefined)[] = ['floorCollapse', floorTail(e.mat, s), own];
+      return names.filter((n) => n != null);
     }
     case 'stackDestroy': {
       const own = GREAT_OWN[s.weapon] ?? TOOL_OWN[s.weapon];
