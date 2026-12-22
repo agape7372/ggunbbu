@@ -16,7 +16,8 @@ export interface HudOp { head?: string; line: string }
 
 export interface HudApi {
   /** op = 작전 · 지시서 한 줄(남은 시간 · 다음 도장 / 판 이름 · 시계). 작전이 아니면 생략 */
-  sync(s: GameState, op?: HudOp | null): void;
+  /** best = 이 판이 넘을 최고 점수(기록이 남는 아케이드 판만, 아니면 0) — 위 막대 눈금 */
+  sync(s: GameState, op?: HudOp | null, best?: number): void;
   /** 판 도중 자막(콤보 이정표·기록 돌파·구역 도달) — CAPTION_MS 뒤 사라진다. 새 자막은 앞 것을 갈아치운다 */
   note(text: string): void;
   /** 가르치는 줄 — 평생 첫 목숨 손실 때 가드(이름 + 작은 한 줄). null = 끈다 */
@@ -191,7 +192,7 @@ export function mountHud(
       teachEl.hidden = !teaching || guiding; // 말풍선이 떠 있으면 판 위 글은 말풍선 하나만
       if (guiding) pinEl.hidden = true;
     },
-    sync(s: GameState, op?: HudOp | null): void {
+    sync(s: GameState, op?: HudOp | null, best = 0): void {
       if (s.score !== lastScore) {
         // 큰 몫(완파 5000 · 콤보가 높은 타격)이 들어오면 숫자가 한 번 튄다(9판). 튀는 중엔 다시 걸지 않는다 — 연타에 떨지 않게
         if (lastScore >= 0 && s.score - lastScore >= SCORE.DESTROY_BONUS && !scoreEl.classList.contains('bump')) scoreEl.classList.add('bump');
@@ -252,14 +253,16 @@ export function mountHud(
       }
 
       // 가로 게이지 — 스테이지는 진행(대본 칸 · 보스 남은 몸), 아케이드는 1막 진행 · 2막 남은 단계 · 집행기 체력
-      const bar: HudBar | null = s.stage ? stageBar(s) : arcadeBar(s);
-      const barKey = bar ? `${bar.label}|${bar.fill}|${bar.n}|${bar.end}` : '';
+      const bar: HudBar | null = s.stage ? stageBar(s) : arcadeBar(s, best);
+      const barKey = bar ? `${bar.label}|${bar.fill}|${bar.n}|${bar.end}|${bar.mark ?? ''}` : '';
       if (barKey !== lastBoss) {
         lastBoss = barKey;
         bossWrap.hidden = !bar;
         if (bar) {
           bossWrap.style.setProperty('--f', String(bar.fill));
           bossWrap.style.setProperty('--n', String(bar.n));
+          bossBar.classList.toggle('best', bar.mark !== undefined);
+          if (bar.mark !== undefined) bossWrap.style.setProperty('--b', String(bar.mark));
           bossWrap.setAttribute('aria-label', `${bar.end} ${bar.label}`.trim());
           bossLabel.innerHTML = markHtml(bar.label);
           bossLabel.hidden = !bar.label.includes(' '); // 숫자 없는 보스 이름(「종탑」)은 띠 가운데가 이미 보인다

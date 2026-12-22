@@ -38,7 +38,7 @@ import {
 import { introFor } from '../content/story';
 import { STAGE_MODE, setStageText, stageText } from '../content/stages';
 import { STAMP_KEYS, diffUnlocked, hasStamp, kstDate, mergeResult, recordOf, stageUnlocked, type RecordNews, type StageRecord } from '../meta/stageRecord';
-import { bossName, endView, newHintMemo, nextHint, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
+import { bossName, endView, newHintMemo, nextHint, nextZone, stageHudLine, stageSteps, type HintMemo, type StageEndView } from './stageLogic';
 import { HERO, OPERATIONS, WEAPON_COPY } from '../content/world';
 import { MASK_MAX, createMask, deleteMask, ownedMasks, updateMask, wearMask, wornMaskId } from '../meta/mask';
 import { closeMaskEditor, openMaskEditor } from './maskEditor';
@@ -171,6 +171,7 @@ export function createApp(
   let stageEnd: StageEndView | null = null; // 떠 있는 보고서(단추가 읽는다)
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
+  let barBest = 0; // 위 진행 막대의 「내 최고 지점」 눈금 — 기록이 남는 아케이드 판만
   let runWeek: Week | null = null;
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
@@ -475,6 +476,7 @@ export function createApp(
     const track = kind === 'tokoton' ? 'tokoton' : undefined;
     const weapons = kind === 'arcade' || kind === 'tokoton' ? SCORE_WEAPONS.filter((w) => w.track === track && !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
+    barBest = kind === 'arcade' && !runExempt ? prevBest : 0;
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
     runWeek = kind === 'arcade' && !runExempt ? { ...rollWeek(save.week, Date.now()) } : null;
   }
@@ -2107,6 +2109,8 @@ export function createApp(
     const scoreGoal = opGoal ? '' : got ? SCREENS.gameover.scoreWeaponGot(WEAPON_COPY[got].name)
       : near && !news ? SCREENS.gameover.scoreWeaponNear(WEAPON_COPY[near.id].name, near.score, toko) : '';
     const scoreId = got ?? (scoreGoal ? near?.id : undefined);
+    const zone = runExempt || butterChallenge ? null : nextZone(s);
+    const zoneGoal = zone ? SCREENS.gameover.zoneGoal(zone.name, zone.left) : '';
     if (scoreGoal && scoreId) pickShopWeapon(scoreId); // 카드의 「상점」이 그 칼을 골라 둔 채 열린다
     return {
       score: s.score - scoreBase,
@@ -2115,8 +2119,8 @@ export function createApp(
       dustGained: runDust,
       vaultDust: runVaultDust,
       zone: hudModeLabel(s.mode, s.chapter, s.act2Phase),
-      goal: opGoal || scoreGoal || news || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
-      goalId: scoreGoal ? scoreId : opGoal || news || !goalName ? undefined : goal?.id,
+      goal: opGoal || scoreGoal || news || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
+      goalId: scoreGoal ? scoreId : opGoal || news || zoneGoal || !goalName ? undefined : goal?.id,
       goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : undefined,
       goalMissions: !scoreGoal && !!news,
       line,
@@ -2274,7 +2278,7 @@ export function createApp(
 
     if (state && (scene === 'play' || scene === 'pause' || scene === 'story' || scene === 'gameover' || scene === 'opsend' || scene === 'stageend' || scene === 'ending')) {
       drawGame(ctx, state);
-      if (scene === 'play' || scene === 'pause') hud.sync(state, opHud(state));
+      if (scene === 'play' || scene === 'pause') hud.sync(state, opHud(state), barBest);
     } else if (!state) {
       // 홈 = 판이 카메라 0에서 보이는 그대로(하늘 · 원경 · 땅선). 메뉴 화면이 덮어도 같은 그림이라 돌아올 때 늦지 않는다
       // 홈은 조작 키가 없다 — 땅선을 화면 맨 아래로 내려 조작 구역까지 쓴다(style.css 홈 배치와 짝)

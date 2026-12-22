@@ -57,6 +57,8 @@ export const SCREENS = {
     /** 다음 목표 한 줄 — 가장 싼 미보유 먼지 구매품 */
     nextGoal: (name: string, short: number) => (short > 0 ? `${name}까지 먼지 ${short}` : `${name} 살 먼지가 모였다`),
     nextTag: '다음 목표',
+    /** 다음 구역 문턱 가까이에서 끝난 판(12판) — 점수 밑 「최고 기록까지 n」과 같은 꼴. 길면 목표 칸이 두 줄로 접힌다 */
+    zoneGoal: (name: string, left: number) => `${name}까지 ${left.toLocaleString('ko-KR')}`,
     /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
     scoreWeaponTag: '기록 대검',
     /** 결과 카드 — 기록 대검 규칙으로 두 번 깎은 베기 수 */

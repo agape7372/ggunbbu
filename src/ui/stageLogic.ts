@@ -1,7 +1,7 @@
 // 작업 지시서 화면의 순수 셈 — DOM 없음. 그리기는 stageView.ts, 판 시작 · 끝은 scenes.ts, 시험은 tests/stage-ui.test.ts.
 // 규칙 · 기록은 core/stage.ts · meta/stageRecord.ts가 이미 갖고 있다. 여기는 그 값을 화면에 놓을 모양으로만 바꾼다.
 
-import { BOSS_NAME } from '../content';
+import { BOSS_NAME, hudModeLabel } from '../content';
 import { REJECT, STAGE_MODE, stageText, fmtGap, fmtStageTime, stageOutro } from '../content/stages';
 import { ACT1, BOSS, LANDMARK, STAGE } from '../config';
 import { lmAct } from '../core/landmark';
@@ -50,7 +50,8 @@ export function bossName(id: string): string {
 }
 
 /** 위 막대 한 칸 — n = 금 그을 칸 수(0이면 통 막대), end = 막대 끝 이름표(없으면 '') */
-export interface HudBar { label: string; fill: number; n: number; end: string }
+/** mark = 내 최고 지점 눈금(0~1) — 아직 못 넘은 판에만 있다 */
+export interface HudBar { label: string; fill: number; n: number; end: string; mark?: number }
 
 const BODY = { bell: LANDMARK.BELL, wind: LANDMARK.WIND, pagoda: LANDMARK.PAGODA, crane: LANDMARK.CRANE } as const;
 
@@ -87,18 +88,32 @@ const ACT2_ORDER: readonly Act2Phase[] = ['cathedral', 'tower', 'bolt', 'rock'];
 
 /**
  * 아케이드 위 막대 — 1막은 진행도(p)가 장 네 칸을 채우고 끝 인장 「2막」, 2막은 남은 단계 넷 끝에 집행기.
- * 달(집행기)이면 체력 막대. 특별작전 · 버터바 · 토코톤은 막대 없음(배너 자리)
+ * 달(집행기)이면 체력 막대. 특별작전 · 버터바 · 토코톤은 막대 없음(배너 자리).
+ * best = 판을 시작할 때 최고 점수(기록 안 남는 판은 0) — 1막 안에서 끝난 기록이면 그 자리에 눈금을 세우고, 넘는 순간 걷는다(12판)
  */
-export function arcadeBar(s: GameState): HudBar | null {
+export function arcadeBar(s: GameState, best = 0): HudBar | null {
   if (s.mode === 'act1') {
     if (s.gimmick !== 'none') return null; // 특별작전은 2막으로 안 넘어간다
     const left = Math.ceil((1 - s.p) * 100);
-    return { label: `${STAGE_MODE.barLeft} ${left}%`, fill: s.p, n: ACT1.CHAPTER_BOUNDS.length + 1, end: STAGE_MODE.barAct2 };
+    const mark = best / ACT1.UNLOCK_SCORE;
+    return {
+      label: `${STAGE_MODE.barLeft} ${left}%`, fill: s.p, n: ACT1.CHAPTER_BOUNDS.length + 1, end: STAGE_MODE.barAct2,
+      ...(mark > s.p && mark < 1 ? { mark } : {}),
+    };
   }
   if (s.mode !== 'act2' || !s.act2Phase) return null;
   if (s.act2Phase === 'moon') return s.boss ? executorBar(s.boss.hp) : null;
   const i = ACT2_ORDER.indexOf(s.act2Phase);
   return { label: `${STAGE_MODE.barLeft} ${ACT2_ORDER.length - i}`, fill: i / ACT2_ORDER.length, n: ACT2_ORDER.length, end: BOSS_NAME };
+}
+
+/** 결과 카드 다음 목표 — 1막 판이 다음 구역 문턱의 6할을 넘겼으면 그 구역(마지막 구역에선 2막)과 남은 점수(12판) */
+export function nextZone(s: GameState): { name: string; left: number } | null {
+  if (s.mode !== 'act1' || s.gimmick !== 'none') return null;
+  const ends = [...ACT1.CHAPTER_BOUNDS, 1];
+  const i = ends.findIndex((b) => b > s.p);
+  if (i < 0 || s.p < ends[i] * 0.6) return null;
+  return { name: ends[i] === 1 ? STAGE_MODE.barAct2 : hudModeLabel('act1', i + 1, null), left: ends[i] * ACT1.UNLOCK_SCORE - s.score };
 }
 
 /** 못 깬 판의 진척 — 대본 중이면 걸음, 명물 앞이면 명물 이름 */

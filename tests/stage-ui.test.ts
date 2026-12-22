@@ -11,7 +11,7 @@ import { fmtStageTime } from '../src/content/stages';
 import { runStage } from './stageBot';
 import { emptyRecord, mergeResult, stampBits } from '../src/meta/stageRecord';
 import {
-  arcadeBar, bossName, endView, masterLine, pickReason, progressText, stageBar, stageHudLine, stampTotals, workTotal,
+  arcadeBar, bossName, endView, masterLine, nextZone, pickReason, progressText, stageBar, stageHudLine, stampTotals, workTotal,
 } from '../src/ui/stageLogic';
 
 const ALL = { done: true, safe: true, inTime: true, secret: true, master: true };
@@ -71,6 +71,9 @@ describe('판 위 한 줄과 진척', () => {
     expect(arcadeBar(s)).toEqual({ label: '남은 100%', fill: 0, n: ACT1.CHAPTER_BOUNDS.length + 1, end: '2막' });
     s.p = 0.375;
     expect(arcadeBar(s)?.label).toBe('남은 63%');
+    expect(arcadeBar(s, ACT1.UNLOCK_SCORE * 0.5)?.mark).toBe(0.5); // 내 최고 지점 — 넘기 전까지만
+    expect(arcadeBar(s, ACT1.UNLOCK_SCORE * 0.375)?.mark).toBeUndefined();
+    expect(arcadeBar(s, ACT1.UNLOCK_SCORE)?.mark).toBeUndefined(); // 2막까지 간 기록은 1막 막대에 자리가 없다
     enterAct2Phase(s, 'cathedral');
     expect(arcadeBar(s)).toEqual({ label: '남은 4', fill: 0, n: 4, end: BOSS_NAME });
     enterAct2Phase(s, 'rock');
@@ -81,6 +84,20 @@ describe('판 위 한 줄과 진척', () => {
     s.gimmick = 'none';
     s.mode = 'bonus';
     expect(arcadeBar(s)).toBeNull();
+  });
+
+  it('다음 구역 목표 — 문턱 6할부터, 마지막 구역은 2막, 특별작전엔 없다', () => {
+    const s = makeState({ seed: 1 });
+    s.p = 0.14;
+    expect(nextZone(s)).toBeNull();
+    s.p = 0.15;
+    s.score = ACT1.UNLOCK_SCORE * 0.15;
+    expect(nextZone(s)?.left).toBe(ACT1.UNLOCK_SCORE * 0.1);
+    s.p = 0.8;
+    s.score = ACT1.UNLOCK_SCORE * 0.8;
+    expect(nextZone(s)).toEqual({ name: '2막', left: ACT1.UNLOCK_SCORE * 0.2 });
+    s.gimmick = 'glass';
+    expect(nextZone(s)).toBeNull();
   });
 
   it('걸음 셈은 쉼을 뺀다 — 보스 아닌 판은 총 걸음 = 봇이 깬 판의 splits 수, 1-2는 건물 7채', () => {

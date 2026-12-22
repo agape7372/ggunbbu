@@ -627,6 +627,18 @@ img { display: block; -webkit-user-drag: none; }
   inset: 1px 2px;
   background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 4px), var(--paper) 0 calc(100% / var(--n) - 3px), var(--ink) 0 calc(100% / var(--n) - 1px), var(--paper) 0 calc(100% / var(--n)));
 }
+/* 내 최고 지점(12판) — 막대를 가로지르는 먹 눈금 + 아래로 깃 하나. 넘으면 사라진다(그때 기록 돌파 자막이 뜬다) */
+.boss-bar.best::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: calc(1px + (100% - 2px) * var(--b));
+  top: -3px;
+  width: 9px;
+  height: 18px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 22%, 25% 44%, 25% 100%, 0 100%);
+}
 .boss-mk { flex: none; display: flex; align-items: baseline; gap: 3px; height: 13px; white-space: nowrap; }
 .boss-mk small { font: 700 10.5px/11px var(--body); color: var(--ink2); } /* 줄 높이 11 — 수(13)와 밑선을 맞춰도 줄(13) 밑으로 안 나간다 */
 .boss-mk b { font: 400 13px/13px var(--black); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
