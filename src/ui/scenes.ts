@@ -100,6 +100,8 @@ type Chrome = 'boot' | 'title' | 'playing' | 'paused' | 'story' | 'gameover' | '
 
 const CHROME: readonly Chrome[] = ['boot', 'title', 'playing', 'paused', 'story', 'gameover', 'ending'];
 type TitleNote = TitleView['note'];
+/** 1막 구역별 곡 — 순서는 ACT1.CHAPTER_THEMES와 같다 */
+const ACT1_BGM: readonly BgmTrack[] = ['act1', 'market', 'ridge', 'coast'];
 /** 이벤트 화면 「다음 현장」에 매다는 날 수 */
 const NEXT_DAYS = 4;
 
@@ -1962,12 +1964,13 @@ export function createApp(
   }
 
   function bgmFor(s: GameState): BgmTrack {
-    if (s.mode === 'stage') return s.lm || s.boss ? 'boss' : 'act1';
+    const zone = ACT1_BGM[s.chapter] ?? 'act1';
+    if (s.mode === 'stage') return s.lm || s.boss ? 'boss' : zone;
     if (s.mode === 'bonus') return 'butter';
     if (s.act2Phase === 'moon') return 'boss';
     if (s.act2Phase === 'bolt' || s.act2Phase === 'rock') return 'bolt';
     if (s.mode === 'act2') return 'act2a';
-    return 'act1';
+    return zone;
   }
 
   function noteKind(kind: string, extra?: { n?: number; combo?: number; zone?: string }): void {
@@ -2257,6 +2260,7 @@ export function createApp(
       save.unlockedChapters = Math.max(save.unlockedChapters, ch);
       save.butterTierReached = Math.max(save.butterTierReached, Math.min(ch, BONUS.ROUNDS.length));
       saveSave(save);
+      bgm(bgmFor(s)); // 새 구역 곡은 이야기 화면과 같이 시작
       showOverlay(STORY.chapters[Math.min(ch, 3)], 60 * 3, () => {
         goPlay();
         showCaps(runCaps.observe({ combo: s.combo, score: s.score, zone: s.chapter })); // 구역 이름 자막 한 번 (C11)

@@ -20,7 +20,7 @@ export type SfxName =
   // 딸려 온 것(12판) — 날개 소리 · 천 · 단지 · 나무 간판 · 고양이 · 앵무새 · 까치
   | 'guFlap' | 'guCloth' | 'guPot' | 'guWood' | 'guMeow' | 'guParrot' | 'guMagpie';
 
-export type BgmTrack = 'title' | 'act1' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
+export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
 // ─── 신스 헬퍼 (linearRamp 어택 → exponentialRamp 릴리즈) ──────────
 
@@ -1011,6 +1011,30 @@ export const BGM_TRACKS: Record<BgmTrack, BgmPattern> = {
     ['F4 . A4 C5 . A4 C5 F5 E5 . C5 A4 . G4 A4 C5', 'F3 . . . C3 . . . F3 . . . C3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['E5 . G5 E5 . C5 E5 G5 A5 . G5 E5 . D5 C5 E5', 'C3 . . . G3 . . . C3 . . . E3 . . .', 'k.h.k.h.k.h.k.h.'],
     ['D5 . B4 D5 . G5 F5 D5 E5 . D5 B4 . C5 B4 E5', 'G3 . . . D3 . . . G3 . . . E3 . . .', 'k.h.k.h.k.hhk.hh'],
+  ]),
+
+  // 130BPM — 북적이는 장터 (1막 2구역 강턱 시장, 셋 · 셋 · 둘로 끊어 걷는 장조 펜타토닉) · G – Em – C – D
+  market: track(130, ['G', 'Em', 'C', 'D'], [
+    ['G4 . . B4 . . D5 . E5 . D5 B4 . A4 B4 .', 'G3 . . G3 . . D3 . G3 . . G3 . . D3 .', 'k.hk..h.k.hk..h.'],
+    ['E4 . . G4 . . B4 . D5 . B4 A4 . G4 A4 .', 'E3 . . E3 . . B3 . E3 . . E3 . . B3 .', 'k.hk..h.k.hk..h.'],
+    ['C5 . . E5 . . G5 . E5 . D5 C5 . D5 E5 .', 'C3 . . C3 . . G3 . C3 . . C3 . . G3 .', 'k.hk..h.k.hk..h.'],
+    ['D5 . . A4 . . F#5 . E5 . D5 A4 . B4 D5 .', 'D3 . . D3 . . A3 . D3 . . D3 . . A3 .', 'k.hk..h.k.hkh.hh'],
+  ]),
+
+  // 120BPM — 기와 위 바람 (1막 3구역 기와능선, 길게 두고 꺾어 내리는 단조 펜타토닉 + 장구 장단) · Dm – C – F – Am
+  ridge: track(120, ['Dm', 'C', 'F', 'Am'], [
+    ['D5 . . C5 D5 . A4 . G4 . A4 C5 . A4 G4 F4', 'D3 . . . A3 . . . D3 . . . A3 . . .', 'k..hk.h.k..hk.h.'],
+    ['G4 . . A4 C5 . D5 . C5 . A4 G4 . A4 C5 .', 'C3 . . . G3 . . . C3 . . . G3 . . .', 'k..hk.h.k..hk.h.'],
+    ['F5 . . D5 C5 . A4 . C5 . D5 F5 . D5 C5 A4', 'F3 . . . C3 . . . F3 . . . C3 . . .', 'k..hk.h.k..hk.h.'],
+    ['A4 . . C5 E5 . D5 . C5 . A4 G4 . A4 C5 .', 'A3 . . . E3 . . . A3 . . . E3 . . .', 'k..hk.h.k..hk.hh'],
+  ]),
+
+  // 136BPM — 도는 기계 (1막 4구역 철근 해안, 같은 음을 두 번 박고 뛰어오르는 단조 + 8분 베이스) · F#m – D – A – E
+  coast: track(136, ['F#m', 'D', 'A', 'E'], [
+    ['F#4 F#4 . A4 . C#5 . F#5 E5 . C#5 . A4 . B4 C#5', 'F#3 . F#3 . F#3 . F#3 . F#3 . F#3 . C#3 . C#3 .', 'k.h.k.hhk.h.k.h.'],
+    ['D4 D4 . F#4 . A4 . D5 C#5 . A4 . F#4 . A4 B4', 'D3 . D3 . D3 . D3 . D3 . D3 . A3 . A3 .', 'k.h.k.hhk.h.k.h.'],
+    ['A4 A4 . C#5 . E5 . A5 G#5 . E5 . C#5 . B4 C#5', 'A3 . A3 . A3 . A3 . A3 . A3 . E3 . E3 .', 'k.h.k.hhk.h.k.h.'],
+    ['E5 E5 . B4 . G#4 . E5 F#5 . E5 . B4 . G#4 B4', 'E3 . E3 . E3 . E3 . E3 . E3 . B3 . B3 .', 'k.h.k.hhk.h.k.hh'],
   ]),
 
   // 96BPM — 저음 긴장 (2막, 드문드문 저역 배회 + 페달톤) · Dm – Eb – Gm – Am

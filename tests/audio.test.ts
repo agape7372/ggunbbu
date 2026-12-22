@@ -19,11 +19,11 @@ const pcOf = (hz: number): number => ((Math.round(12 * Math.log2(hz / 440)) + 9)
 const state = (o: Partial<GameState> = {}): GameState => ({ mode: 'act1', act2Phase: null, weapon: 'sword', boss: null, player: { pose: 'idle' }, ...o }) as unknown as GameState;
 const map = (e: JuiceEvent, s: GameState = state()) => mapEvent(e, s, new Set([e.kind]));
 
-describe('BGM 7곡 — 4마디 A·A′·B 변주', () => {
+describe('BGM 10곡 — 4마디 A·A′·B 변주', () => {
   const names = Object.keys(BGM_TRACKS) as (keyof typeof BGM_TRACKS)[];
 
-  it('7곡 모두 64스텝(4마디)이고 한 바퀴가 6초 이상', () => {
-    expect(names).toHaveLength(7);
+  it('10곡 모두 64스텝(4마디)이고 한 바퀴가 6초 이상', () => {
+    expect(names).toHaveLength(10);
     for (const n of names) {
       const t = BGM_TRACKS[n];
       expect(t.steps.length, n).toBe(64);
@@ -58,6 +58,12 @@ describe('BGM 7곡 — 4마디 A·A′·B 변주', () => {
       const bars = [0, 1, 2, 3].map((b) => JSON.stringify(t.steps.slice(b * 16, b * 16 + 16).map((s) => s.mel)));
       expect(new Set(bars).size, n).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('1막 구역 곡 넷은 화성 진행 · 멜로디가 서로 다르다', () => {
+    const zones = ['act1', 'market', 'ridge', 'coast'] as const;
+    expect(new Set(zones.map((n) => BGM_TRACKS[n].chords.join())).size).toBe(4);
+    expect(new Set(zones.map((n) => JSON.stringify(BGM_TRACKS[n].steps.map((s) => s.mel)))).size).toBe(4);
   });
 
   it('번개 판정 곡(bolt)은 정확히 120BPM, 매 스텝 햇', () => {
