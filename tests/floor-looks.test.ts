@@ -49,6 +49,16 @@ describe('층 그림 갈래', () => {
     }
   });
 
+  it('버터바 · 대성당 · 마천루는 위아래로 붙은 층이 다른 그림이고 갈래를 다 쓴다', () => {
+    for (const mat of ['butter', 'cathedral', 'office'] as const) {
+      const st = makeStack({ variant: 'skyscraper', theme: 'modern', floors: Array.from({ length: 108 }, () => makeFloor(mat)) });
+      dressStack(st, 7919);
+      const faces = st.floors.map((f) => lookIndex(mat, f));
+      faces.forEach((x, i) => { if (i) expect(x, `${mat} ${i}층`).not.toBe(faces[i - 1]); });
+      expect(new Set(faces).size).toBe(LOOK_KEYS.find(([k]) => k === mat)![1] + 1);
+    }
+  });
+
   it('홈 건물처럼 앞 건물을 안 넘기면 같은 번호에 늘 같은 얼굴이다', () => {
     const face = () => {
       const st = stackOf(3);

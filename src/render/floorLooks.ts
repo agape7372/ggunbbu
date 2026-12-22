@@ -103,6 +103,28 @@ function glassWall(c: C): void {
   box(c, 0, 0, W, H, '#a9afaf');
   box(c, 4, 5, W - 8, H - 10, GLASS);
 }
+/** 마천루 사무층 — 콘크리트 슬래브 사이 통유리. 유리 안은 14~52 */
+function officeWall(c: C, pane = GLASS): void {
+  box(c, 0, 0, W, H, '#b9b7b1');
+  box(c, 0, 58, W, 10, '#a3a19b');
+  box(c, 6, 12, W - 12, 42, pane);
+}
+/** 창살로 나눈 유리 n칸 */
+function mullions(c: C, n: number): void {
+  for (let k = 1; k < n; k++) box(c, 6 + (k * (W - 12)) / n - 1.5, 12, 3, 42, '#a3a19b');
+}
+function desk(c: C, x: number): void {
+  box(c, x, 41, 34, 2.6, DARK);
+  line(c, x + 3, 43.6, x + 3, 54); line(c, x + 31, 43.6, x + 31, 54);
+  box(c, x + 10, 29, 14, 9, '#8b8d90');
+  line(c, x + 17, 38, x + 17, 41);
+}
+/** 대성당 벽 — 돌 띠 둘. 띠 사이는 8~60 */
+function churchWall(c: C): void {
+  box(c, 0, 0, W, H, '#b4b5b6');
+  box(c, 0, 0, W, 7, '#9fa1a3');
+  box(c, 0, 61, W, 7, '#9fa1a3');
+}
 /** 얼음 벽 — 맨 아래 고드름은 시트 그림을 둔다. 고드름은 48 아래 */
 function iceWall(c: C, fill: string): void {
   c.fillStyle = 'rgba(196,216,222,0.45)';
@@ -180,6 +202,148 @@ const LOOKS: Record<string, readonly Paint[]> = {
       for (const [x, y] of [[80, 24], [76, 37], [83, 48]] as const) ring(c, x, y, 1.8, RIND);
       line(c, 10, 14, 42, 14); line(c, 10, 20, 30, 20);
     }),
+  ],
+  office: [
+    (c) => { // 책상이 줄지은 사무실
+      officeWall(c);
+      for (let k = 0; k < 5; k++) desk(c, 14.8 + k * 51.6);
+      mullions(c, 5);
+    },
+    (c) => { // 블라인드 높이가 제각각인 창
+      officeWall(c);
+      [30, 14, 38, 22, 34, 10].forEach((h, k) => {
+        const x = 6 + k * 43;
+        box(c, x, 12, 43, h, '#cfcdc7');
+        slats(c, x, 12, 43, h, 4);
+        line(c, x + 37, 12 + h, x + 37, Math.min(54, 18 + h));
+      });
+      mullions(c, 6);
+    },
+    (c) => { // 회의실 — 긴 탁자와 내리막 그래프
+      officeWall(c);
+      box(c, 96, 17, 78, 21, '#e9e6dc');
+      line(c, 102, 21, 116, 25, 130, 23, 146, 31, 166, 34);
+      box(c, 60, 43, 150, 3, DARK);
+      line(c, 78, 46, 78, 54); line(c, 192, 46, 192, 54);
+      for (const x of [34, 52, 212, 230]) { box(c, x, 34, 8, 11, '#8b8d90'); line(c, x + 4, 45, x + 4, 54); }
+    },
+    (c) => { // 설비층 — 환기 창살과 송풍기 둘
+      box(c, 0, 0, W, H, '#a9a7a1');
+      for (const x of [8, 184]) { box(c, x, 10, 78, 46, '#96948e'); slats(c, x, 10, 78, 46, 5); }
+      for (const x of [113, 157]) {
+        ring(c, x, 33, 19, '#96948e');
+        for (let k = 0; k < 4; k++) { const a = 0.4 + (k * Math.PI) / 2; c.beginPath(); c.moveTo(x, 33); c.arc(x, 33, 16, a, a + 0.75); c.closePath(); c.fillStyle = DARK; c.fill(); c.stroke(); }
+        ring(c, x, 33, 3.5, '#c9c7c0');
+      }
+    },
+    (c) => { // 서류장 층
+      officeWall(c, '#a9aaa9');
+      for (let k = 0; k < 9; k++) {
+        const x = 12 + k * 28;
+        box(c, x, 20, 22, 34, '#c4c2bb');
+        for (const y of [31, 42.5]) line(c, x, y, x + 22, y);
+        for (const y of [25, 36, 47.5]) line(c, x + 8, y, x + 14, y);
+        if (k % 3 === 1) for (let i = 0; i < 3; i++) box(c, x + 3 + (i % 2), 17.4 - i * 2.4, 15, 2.4, '#e9e6dc');
+      }
+    },
+    (c) => { // 휴게실 — 자판기 · 긴 의자 · 화분
+      officeWall(c);
+      box(c, 24, 17, 26, 37, '#8b8d90');
+      box(c, 27, 20, 14, 21, '#e9e6dc');
+      slats(c, 27, 20, 14, 21, 7);
+      box(c, 28, 46, 12, 4, DARK);
+      box(c, 92, 38, 76, 5, '#8b8d90'); box(c, 92, 43, 76, 4, DARK);
+      line(c, 98, 47, 98, 54); line(c, 162, 47, 162, 54);
+      for (const x of [68, 196, 238]) {
+        box(c, x - 6, 44, 12, 10, '#c4a27a');
+        c.fillStyle = '#8f9c80';
+        for (const a of [-0.8, 0, 0.8]) { c.beginPath(); c.ellipse(x + a * 9, 33, 4, 11, a, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      }
+      mullions(c, 2);
+    },
+    (c) => { // 창에 매단 청소 발판
+      officeWall(c);
+      mullions(c, 6);
+      line(c, 96, 0, 96, 34); line(c, 174, 0, 174, 34);
+      box(c, 88, 34, 94, 17, '#c4a27a');
+      line(c, 88, 40, 182, 40);
+      box(c, 104, 27, 10, 9, '#8b8d90');
+      c.fillStyle = LIGHT;
+      for (const x of [22, 36, 204]) { c.beginPath(); c.moveTo(x + 9, 16); c.lineTo(x + 15, 16); c.lineTo(x + 3, 50); c.lineTo(x - 3, 50); c.closePath(); c.fill(); }
+    },
+  ],
+  cathedral: [
+    (c) => { // 색유리 뾰족창 다섯
+      churchWall(c);
+      ['#a9b7bd', '#bda9a4', '#b9b596', '#bda9a4', '#a9b7bd'].forEach((tint, k) => {
+        const x = 35 + k * 50;
+        arch(c, x, 58, 32, 40, 4, tint);
+        line(c, x, 15, x, 58); line(c, x - 16, 38, x + 16, 38);
+        ring(c, x, 28, 5, LIGHT);
+      });
+    },
+    (c) => { // 종이 걸린 아치 셋
+      churchWall(c);
+      for (const x of [55, 135, 215]) {
+        arch(c, x, 60, 54, 46, 3, '#8f9193');
+        line(c, x - 24, 24, x + 24, 24);
+        c.beginPath();
+        c.moveTo(x - 4, 26); c.quadraticCurveTo(x - 8, 40, x - 14, 45); c.lineTo(x + 14, 45); c.quadraticCurveTo(x + 8, 40, x + 4, 26);
+        c.closePath(); c.fillStyle = '#c4a27a'; c.fill(); c.stroke();
+        ring(c, x, 47.5, 2.4, DARK);
+      }
+    },
+    (c) => { // 파이프 오르간
+      churchWall(c);
+      for (let k = 0; k < 21; k++) {
+        const x = 32 + k * 9.8;
+        const top = 12 + Math.abs(Math.sin(k * 0.45)) * 18;
+        box(c, x, top, 7.6, 49 - top, '#cbccca');
+        box(c, x + 2, 41, 3.6, 3, DARK);
+      }
+      box(c, 24, 49, 222, 11, '#a08a70');
+    },
+    (c) => { // 돌 천사가 선 벽감 넷
+      churchWall(c);
+      for (const x of [42, 104, 166, 228]) {
+        arch(c, x, 60, 38, 44, 2, '#969899');
+        c.fillStyle = '#c6c7c6';
+        for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x, 34); c.quadraticCurveTo(x + s * 17, 24, x + s * 13, 48); c.closePath(); c.fill(); c.stroke(); }
+        c.beginPath(); c.moveTo(x - 4, 32); c.lineTo(x + 4, 32); c.lineTo(x + 8, 56); c.lineTo(x - 8, 56); c.closePath(); c.fill(); c.stroke();
+        ring(c, x, 27.5, 4.4, '#c6c7c6');
+        box(c, x - 11, 56, 22, 4, '#9fa1a3');
+      }
+    },
+    (c) => { // 늘어선 기둥과 세 갈래 등잔
+      churchWall(c);
+      box(c, 0, 7, W, 54, '#969899');
+      for (let k = 0; k < 7; k++) { const x = 9 + k * 42; box(c, x - 6, 7, 12, 54, '#c6c7c6'); box(c, x - 9, 7, 18, 5, '#b4b5b6'); box(c, x - 9, 56, 18, 5, '#b4b5b6'); line(c, x, 12, x, 56); }
+      for (let k = 0; k < 6; k++) { const x = 30 + k * 42; line(c, x, 38, x, 61); line(c, x - 7, 36, x - 7, 39, x + 7, 39, x + 7, 36); for (const dx of [-7, 0, 7]) box(c, x + dx - 1.4, 29, 2.8, 8, '#e9e6dc'); }
+    },
+  ],
+  lobby: [
+    (c) => { // 회전문 · 차양 · 양옆 통유리
+      box(c, 0, 0, W, H, '#989a9d');
+      for (const x of [14, 182]) { box(c, x, 16, 74, 48, GLASS); line(c, x + 37, 16, x + 37, 64); line(c, x, 34, x + 74, 34); }
+      box(c, 104, 18, 62, 50, GLASS);
+      line(c, 135, 18, 135, 68); line(c, 120, 18, 120, 68); line(c, 150, 18, 150, 68);
+      for (const x of [124, 146]) line(c, x, 40, x, 50);
+      box(c, 92, 9, 86, 9, '#5d5e61');
+      box(c, 0, 64, 100, 4, '#808184'); box(c, 170, 64, 100, 4, '#808184');
+    },
+  ],
+  penthouse: [
+    (c) => { // 사장실 — 큰 책상 · 초상화 · 휘장 · 화분
+      box(c, 0, 0, W, H, '#989a9d');
+      box(c, 0, 0, W, 6, '#c4a27a'); box(c, 0, 60, W, 8, '#808184');
+      box(c, 14, 12, 242, 48, GLASS);
+      for (const x of [14, 226]) { box(c, x, 12, 30, 48, '#a0564a'); bars(c, x, 12, 30, 48, 6); }
+      box(c, 116, 15, 38, 24, '#c4a27a'); box(c, 119, 18, 32, 18, '#e9e6dc');
+      line(c, 122, 33, 130, 24, 135, 29, 141, 21, 148, 33);
+      box(c, 88, 45, 94, 15, '#a08a70'); box(c, 84, 42, 102, 4, '#c4a27a');
+      for (const x of [98, 152]) box(c, x, 49, 20, 7, '#c4a27a');
+      for (const x of [62, 208]) { ring(c, x, 38, 9, '#8f9c80'); line(c, x, 47, x, 52); box(c, x - 6, 51, 12, 9, '#c4a27a'); }
+    },
   ],
   glass: [
     (c) => { // 병을 늘어놓은 진열창
@@ -767,15 +931,21 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook): 
     tops.add(top);
     if (last) Object.assign(last, { door, roof });
   }
+  let below: number | undefined;
   for (const f of stack.floors) {
     r = rngNext(r.state);
-    looks.set(f, Math.floor(r.value * 64));
+    if (LOOKS[f.mat]) { // 버터바 · 대성당 · 마천루는 바로 아래층과 다른 그림
+      below = pickLook(f.mat, r.value, below);
+      looks.set(f, below);
+    } else looks.set(f, Math.floor(r.value * 64));
   }
   if (!feet.has(foot)) return;
   looks.set(foot, door);
   looks.set(top, roof);
 }
 
+/** 시트 그림을 안 쓰고 늘 갈래로 그리는 층 */
+const NO_SHEET: ReadonlySet<string> = new Set(['glass', 'lobby', 'penthouse']);
 /** LOOKS.ice의 차례 */
 const ICE_MATS: readonly Material[] = ['weak', 'mid', 'hard'];
 /** 이 층이 쓸 갈래 번호 — 0 = 시트 그림 그대로. 딸려 온 것이 붙은 벽은 비워 둔다 */
@@ -783,7 +953,7 @@ export function lookIndex(key: string, floor: Floor | undefined): number {
   const n = LOOKS[key]?.length ?? 0;
   const seed = floor && looks.get(floor);
   if (!n || seed === undefined || floor!.guest) return 0;
-  if (key === 'glass') return 1 + (seed % n);
+  if (NO_SHEET.has(key)) return 1 + (seed % n);
   if (key === 'ice') return 1 + ICE_MATS.indexOf(floor!.mat) * 2 + (seed % 2);
   return seed % (n + 1);
 }
