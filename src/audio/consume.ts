@@ -1,6 +1,6 @@
 // GameState.events → SFX. core는 이벤트만 발행, 이 모듈이 프레임마다 소비(클리어는 씬).
 // boltCue/land 등은 kind 재사용 — 페이즈·보스 상태로 전용 프리셋을 고른다.
-import type { GameState, GuestId, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
+import type { GameState, GuestId, LandmarkId, JuiceEvent, JuiceKind, Material, WeaponId } from '../core/types';
 import { ACT1, AUDIO, BOSS, HAT_FX, JUICE, STACK, TPS, WAZA_RUN, WEAPON } from '../config';
 import { arcadeRule } from '../core/building';
 import { playSfx, pulseDuckBgm, setComboLayer } from './audio';
@@ -37,6 +37,9 @@ const GUEST_SFX: Readonly<Record<GuestId, SfxName>> = {
   movein: 'guCloth', aircon: 'craneClunk', magpie: 'guMagpie',
 };
 const GUEST_DELAY = 0.09;
+
+/** 구역 명물이 내려올 때 — 작업 지시서 명물 소리 가운데 짧고 도장보다 안 큰 것 */
+const SIGHT_SFX: Readonly<Record<LandmarkId, SfxName>> = { bell: 'bellToss', wind: 'windIn', pagoda: 'chime', crane: 'craneClunk' };
 
 /** 기본 타격 3변형(중음·저음·노이즈 비중) — 라운드로빈으로 반복 피로를 던다 */
 const HIT_VARIANTS: readonly SfxName[] = ['hit', 'hitLow', 'hitTick'];
@@ -151,8 +154,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       return e.guest ? [GUEST_SFX[e.guest]] : null;
     case 'order': // 새 주문 = 무전 소리 · 해냄 = 도장
       return e.n === 0 ? ['uiBlip'] : e.n === 1 ? ['stamp'] : null;
-    case 'sight': // 구역 명물 — 내려온다 = 도장 · 깼다 = 고비 소리
-      return e.n === 0 ? ['stamp'] : ['milestone'];
+    case 'sight': // 구역 명물 — 내려온다 = 제 소리(지시서 명물과 같은 것) · 깼다 = 고비 소리
+      return e.n === 0 && e.sight ? ['stamp', SIGHT_SFX[e.sight]] : ['milestone'];
     case 'weld': // 가드로 받은 쇠판 — 울림, 갈라지면 묵직하게 한 겹 더
       return e.n === 2 ? ['hitBar', 'hitStrong'] : e.n === 1 ? ['hitBar'] : [];
     case 'vault': // 금고 문 철컥 + 등급만큼 짤랑(통째는 이정표 팡파르)
