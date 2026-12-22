@@ -341,6 +341,14 @@ describe('일일 네 칸', () => {
     }
   });
 
+  it('용접한 층은 가드로 갈랐을 때만, 딸려 온 것은 종류를 안 가리고 센다(12판)', () => {
+    const daily = { dateKey: '2026-12-22', items: ['weld_1', 'guest_3'].map((id) => ({ id, count: 0, claimed: false })) };
+    const send = (kind: string, n?: number) => applyMissionEvent(daily, initAchieveProgress(), { kind, n });
+    expect([send('weld', 0), send('weld', 1), send('weld', -1)]).toEqual([[], [], []]);
+    expect(send('weld', 2)).toEqual(['weld_1']);
+    expect([send('guest'), send('guest'), send('guest')]).toEqual([[], [], ['guest_3']]);
+  });
+
   it('모든 일일 미션이 트랙과 난이도를 가진다', () => {
     for (const d of DAILY_POOL) {
       expect(TRACK_BY_ID[d.id]).toBeTruthy();
@@ -467,7 +475,7 @@ describe('출근부 · 일당 · 월급', () => {
 });
 
 function facts(over: Partial<Facts> = {}): Facts {
-  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
+  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
 }
 
 describe('신입 과제', () => {
@@ -543,7 +551,7 @@ describe('실적', () => {
 describe('평생 값', () => {
   it('저장에서 지시서 · 무기 · 도감 수를 읽는다', () => {
     const f = factsOf({
-      stats: { buildings: 1, runs: 2, specials: 3, guards: 4, bosses: 5, kitRuns: 6, todays: 7, vaults: 8 },
+      stats: { buildings: 1, runs: 2, specials: 3, guards: 4, bosses: 5, kitRuns: 6, todays: 7, vaults: 8, welds: 0, guests: 0, perks: 0 },
       stages: { '1-1': { lamp: 1, stamps: 5 }, '1-2': { lamp: 0, stamps: 31 } },
       owned: ['hammer', 'amber'],
       license: 1,
@@ -572,7 +580,7 @@ describe('저장', () => {
     mem.set(SAVE_KEY, JSON.stringify({ v: 1, dust: 500, orbit: 50, stats: { buildings: 7, runs: 3 }, achieves: [{ id: 'combo_100', count: 100, claimed: true }] }));
     const s = loadSave();
     expect(s.dust).toBe(500);
-    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0 });
+    expect(s.stats).toEqual({ buildings: 7, runs: 3, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0 });
     expect(s.items).toEqual(emptyItems());
     expect(s.achieves.find((p) => p.id === 'combo_100')?.claimed).toBe(true);
     expect(s.achieves.length).toBe(ACHIEVES.length);

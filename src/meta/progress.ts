@@ -168,7 +168,7 @@ export function claimSalary(s: Salary, dateKey: string): Reward | null {
 export type Facts = Record<StatKey, number> & { chapters: number };
 
 export interface FactSource {
-  stats: { buildings: number; runs: number; specials: number; guards: number; bosses: number; kitRuns: number; todays: number; vaults: number };
+  stats: Record<'buildings' | 'runs' | 'specials' | 'guards' | 'bosses' | 'kitRuns' | 'todays' | 'vaults' | 'welds' | 'guests' | 'perks', number>;
   stages: Readonly<Record<string, { lamp: number; stamps: number }>>;
   owned: readonly string[];
   license: number;

@@ -878,6 +878,8 @@ export function createApp(
         ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음'],
         ['쓴 필살', fmt(s.specials)],
         ['연 금고', fmt(s.vaults)],
+        ['가른 용접 층', fmt(s.welds)],
+        ['딸려 온 것', fmt(s.guests)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
         ['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)],
         ['출근한 판', fmt(s.runs)],
@@ -2037,6 +2039,14 @@ export function createApp(
         save.vaultDry = s.vaultDry;
         if (e.theme) save.vaultDoors |= 1 << ACT1.CHAPTER_THEMES.indexOf(e.theme); // 도감 「금고 문」 — 그 금고 건물의 구역(이벤트가 싣는다)
       }
+      if (e.kind === 'perkPick') {
+        save.stats.perks += 1;
+        statTick = true;
+      }
+      if (e.kind === 'weld' && e.n === 2) {
+        save.stats.welds += 1;
+        statTick = true;
+      }
       if (e.kind === 'weld' && e.n === 0) {
         if (save.weldTold < WELD.TELL) {
           save.weldTold += 1;
@@ -2044,10 +2054,11 @@ export function createApp(
         } else e.n = -1; // 이미 배웠다 — 글자를 안 띄운다
       }
       if (e.kind === 'guest' && e.guest) {
+        save.stats.guests += 1;
+        statTick = true;
         const bit = 1 << GUEST.ORDER.indexOf(e.guest);
         if (!(save.guests & bit)) {
           save.guests |= bit;
-          statTick = true;
           e.n = 1; // 렌더가 「도감 · 이름」을 띄운다
           playSfx('stamp', { delay: 0.3 }); // 제 소리가 난 뒤에 쿵
         }

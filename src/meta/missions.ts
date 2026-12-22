@@ -27,7 +27,9 @@ export type MissionTrack =
   | 'bareMoon'
   | 'vault'
   | 'vaultBig'
-  | 'vaultRun';
+  | 'vaultRun'
+  | 'weld'
+  | 'guest';
 
 export interface MissionEvent {
   kind: string;
@@ -124,6 +126,8 @@ export const DAILY_POOL: readonly MissionDef[] = [
   },
   { id: 'crate_1', kind: 'daily', title: '보급 상자 하나', desc: '떨어지면 줍는다.', goal: 1, rewardDust: 10, rewardOrbit: 8, tier: 0 },
   { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '문 달린 강철 층을 깬다. 아케이드 · 구역 작전에 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'weld_1', kind: 'daily', title: '용접한 층 하나', desc: '가드로 받아 가른다. 아케이드에 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'guest_3', kind: 'daily', title: '딸려 온 것 셋', desc: '간판이든 고양이든 붙어 온 층을 깬다.', goal: 3, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'play_2', kind: 'daily', title: '두 판 출근', desc: '어느 판이든 두 번 시작한다.', goal: 2, rewardDust: 12, rewardOrbit: 8, tier: 0 },
   { id: 'guard_5', kind: 'daily', title: '가드 다섯 번', desc: '건물을 튕겨 올린다.', goal: 5, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'special_3', kind: 'daily', title: '필살 세 번', desc: '오늘 합쳐서 셋.', goal: 3, rewardDust: 20, rewardOrbit: 12, tier: 1 },
@@ -266,6 +270,16 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_v200', kind: 'achieve', title: '금고 200개', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '금고', stat: 'vaults' },
   { id: 'vault_big', kind: 'achieve', title: '꽉 찬 금고', desc: '먼지가 꽉 찬 금고를 연다. 전용 칼빛 놋쇠.', goal: 1, rewardDust: 30, rewardOrbit: ORBIT_MISSION_BASE, owns: ['brass'], line: '노다지' },
   { id: 'vault_run3', kind: 'achieve', title: '한 판 금고 셋', desc: '한 판에서 금고 셋을 연다.', goal: 3, rewardDust: 40, rewardOrbit: ORBIT_MISSION_BASE, line: '금맥' },
+  // 12판 — 용접한 층 · 딸려 온 것 · 현장 조건(세 부문이라 격자 3열이 그대로 맞는다)
+  { id: 'ach_x10', kind: 'achieve', title: '용접 10층', desc: '가드로 받아 가른다.', goal: 10, rewardDust: 40, rewardOrbit: 12, line: '용접', stat: 'welds' },
+  { id: 'ach_x50', kind: 'achieve', title: '용접 50층', desc: '가드로 받아 가른다.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { life: 1 }, line: '용접', stat: 'welds' },
+  { id: 'ach_x200', kind: 'achieve', title: '용접 200층', desc: '가드로 받아 가른다.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { life: 2 }, line: '용접', stat: 'welds' },
+  { id: 'ach_q30', kind: 'achieve', title: '손님 30번', desc: '딸려 온 것이 붙은 층을 깬다.', goal: 30, rewardDust: 40, rewardOrbit: 12, line: '손님', stat: 'guests' },
+  { id: 'ach_q150', kind: 'achieve', title: '손님 150번', desc: '딸려 온 것이 붙은 층을 깬다.', goal: 150, rewardDust: 80, rewardOrbit: 20, rewardItems: { dust2x: 1 }, line: '손님', stat: 'guests' },
+  { id: 'ach_q500', kind: 'achieve', title: '손님 500번', desc: '딸려 온 것이 붙은 층을 깬다.', goal: 500, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '손님', stat: 'guests' },
+  { id: 'ach_p5', kind: 'achieve', title: '현장 조건 5번', desc: '판에서 조건을 고른다.', goal: 5, rewardDust: 40, rewardOrbit: 12, line: '조건', stat: 'perks' },
+  { id: 'ach_p25', kind: 'achieve', title: '현장 조건 25번', desc: '판에서 조건을 고른다.', goal: 25, rewardDust: 80, rewardOrbit: 20, rewardItems: { waza: 1 }, line: '조건', stat: 'perks' },
+  { id: 'ach_p100', kind: 'achieve', title: '현장 조건 100번', desc: '판에서 조건을 고른다.', goal: 100, rewardDust: 150, rewardOrbit: 40, rewardItems: { waza: 2 }, line: '조건', stat: 'perks' },
 ];
 
 export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
@@ -289,6 +303,8 @@ export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
   vault_1: 'vault',
   vault_big: 'vaultBig',
   vault_run3: 'vaultRun',
+  weld_1: 'weld',
+  guest_3: 'guest',
   play_2: 'play',
   guard_5: 'guard',
   guard_20: 'guard',
@@ -475,6 +491,14 @@ function applyOne(daily: DailyState, achieves: MissionProgress[], event: Mission
     addOnTrack(daily.items, 'vault', 1);
     addOnTrack(achieves, 'vaultRun', 1);
     if (event.n === 2) addOnTrack(achieves, 'vaultBig', 1);
+    return;
+  }
+  if (kind === 'weld') {
+    if (event.n === 2) addOnTrack(daily.items, 'weld', 1); // 2 = 가드로 갈랐다
+    return;
+  }
+  if (kind === 'guest') {
+    addOnTrack(daily.items, 'guest', 1);
     return;
   }
   if (kind === 'adWatched') {
