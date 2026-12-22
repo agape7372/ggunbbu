@@ -573,7 +573,8 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook): 
   const door = pickLook(`${stack.theme}:entrance`, r.value, last?.door);
   r = rngNext(r.state);
   const roof = pickLook(`${stack.theme}:roof`, r.value, last?.roof);
-  if (last) Object.assign(last, { door, roof });
+  // 1층짜리와 버터바는 현관도 지붕도 안 보인다 — 「앞 건물」로 안 친다
+  if (last && stack.variant === 'building' && stack.floors.length > 1) Object.assign(last, { door, roof });
   const top = stack.floors[stack.floors.length - 1];
   for (const f of stack.floors) {
     r = rngNext(r.state);

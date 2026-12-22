@@ -27,9 +27,10 @@ describe('층 그림 갈래', () => {
       const key = `${theme}:${part}`;
       const last = { door: 0, roof: 0 };
       const doors = Array.from({ length: 60 }, (_, i) => {
-        const st = makeStack({ variant: 'building', theme, floors: [makeFloor('weak')] });
+        const st = makeStack({ variant: 'building', theme, floors: [makeFloor('weak'), makeFloor('weak')] });
         dressStack(st, i * 7919, last);
-        return lookIndex(key, st.floors[0]);
+        dressStack(makeStack({ variant: 'building', theme, floors: [makeFloor('weak')] }), i * 104729, last); // 사이에 낀 1층짜리는 안 친다
+        return lookIndex(key, st.floors[part === 'roof' ? 1 : 0]);
       });
       doors.forEach((d, i) => { if (i) expect(d).not.toBe(doors[i - 1]); });
       expect(new Set(doors).size).toBe(LOOK_KEYS.find(([k]) => k === key)![1] + 1);
