@@ -115,6 +115,11 @@ export function overcast(kind: Weather): boolean {
   return kind === 'cloud' || kind === 'rain' || kind === 'snow';
 }
 
+/** 하늘에 무엇이 뜰 만한 날씨 */
+export function flyable(kind: Weather): boolean {
+  return kind === 'clear' || kind === 'cloud' || kind === 'wind';
+}
+
 /** 안개 — 종이색 띠가 원경을 군데군데 지운다(어둡게 하지 않는다). 띠마다 흐르는 빠르기가 다르다 */
 function drawFog(c: C, tick: number, paper: string): void {
   wash(c, paper, () => {

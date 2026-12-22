@@ -18,8 +18,9 @@ import {
 import { maskColors, wornMask } from '../meta/mask';
 import { setFxMask } from './weaponFx';
 import { backdropKey, drawChapterBackdrop, type BackdropInput } from './background';
-import { drawRubbleHeaps, drawSceneLive, scareFlock } from './scenery';
-import { drawSnowGround, drawWeather, overcast, type Weather, weatherOf } from './weather';
+import { drawPasserby } from './passersby';
+import { drawRubbleHeaps, drawSceneLive, scareFlock, sceneTheme } from './scenery';
+import { drawSnowGround, drawWeather, flyable, overcast, type Weather, weatherOf } from './weather';
 import { drawRuinScene } from './ruinScene';
 import { backdropPaper } from './assets';
 import { cameraClamp } from '../core/camera';
@@ -169,7 +170,7 @@ export function setFeedbackOptions(o: { shakeLevel?: 0 | 1 | 2; vibration?: bool
   if (o.flashLevel !== undefined) fx.setFlashLevel(o.flashLevel);
 }
 
-/** 이 판의 날씨 — 아케이드 1막(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
+/** 이 판의 날씨 — 아케이드 1막 · 야근(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
 let skyRun: GameState | null = null;
 let skySeed = 0;
 function weather(s: GameState): Weather {
@@ -177,7 +178,7 @@ function weather(s: GameState): Weather {
     skyRun = s;
     skySeed = s.rngState;
   }
-  const outside = s.mode === 'act1' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
+  const outside = s.mode === 'act1' || s.mode === 'tokoton' || (s.mode === 'stage' && !s.lm && s.stage?.id !== 'HQ');
   if (!outside || s.gimmick !== 'none') return 'clear';
   return weatherOf(s.stage ? stageSeed(s.stage.id) : skySeed, s.chapter, new Date().getMonth());
 }
@@ -689,6 +690,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   const sky = weather(s);
   drawSceneLive(ctx, { key: backdropKey(s), tick: s.tick, p: s.p, night: s.gimmick === 'night', goal: s.mode === 'act1' && s.gimmick === 'none', overcast: overcast(sky) });
   if (s.mode === 'act2') drawRuinScene(ctx, s.act2Phase, s.tick);
+  const theme = sceneTheme(backdropKey(s));
+  if (theme && s.gimmick === 'none' && flyable(sky)) drawPasserby(ctx, theme, skySeed, s.tick);
   drawWeather(ctx, sky, s.tick, backdropPaper(backdropKey(s)) ?? bg);
   ctx.restore();
   ctx.translate(0, cam);
