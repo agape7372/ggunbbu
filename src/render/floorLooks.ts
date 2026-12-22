@@ -91,6 +91,9 @@ function bricks(c: C, x: number, y: number, rows: readonly (readonly [from: numb
 const bareEurope = (wipe: Wipe): void => { for (const x of [48, 185]) wipe(x, 14, 37, 40, 110); };
 const bareAsia = (wipe: Wipe): void => { for (const x of [66, 184]) wipe(x, 28, 20, 20, 110); };
 const bareEastasia = (wipe: Wipe): void => { for (const x of [48, 172]) wipe(x, 16, 47, 43, 100, 24); };
+/** 강턱 지붕의 돔과 탑 · 철근 지붕의 물통와 실외기를 지운다(난간은 살 간격에 맞춰 옮겨 온다) */
+const bareAsiaRoof = (wipe: Wipe): void => { wipe(58, 4, 76, 43.8, 14, 50); wipe(159, 4, 39, 43.8, 14, 50); };
+const bareModernRoof = (wipe: Wipe): void => { wipe(33, 3, 34, 56, 80.75); wipe(166, 3, 34, 56, 99.15); wipe(200, 3, 36, 56, 104.5); };
 const bareModern = (wipe: Wipe): void => { for (const x of [56, 180]) wipe(x, 17, 34, 35, 126, 16); };
 
 const LOOKS: Record<string, readonly Paint[]> = {
@@ -161,10 +164,35 @@ const LOOKS: Record<string, readonly Paint[]> = {
   ],
   'europe:roof': [
     (c, wipe) => { // 시계 다락
-      wipe(108, 5.5, 54, 57, 98, 14);
+      wipe(108, 5.5, 54, 57, 97, 11); // 97~108 = 판 이음선이 없는 자리(선이 들면 늘어나 번진다)
       box(c, 113, 27, 44, 35, SHADE);
       line(c, 108, 27, 135, 7, 162, 27, 108, 27);
       clock(c, 135, 42, 13);
+    },
+    (c, wipe) => { // 둥근 다락 창 셋
+      for (const x of [48, 118, 188]) wipe(x, 5.5, 34, 57, 97, 11);
+      for (const x of [65, 135, 205]) {
+        c.beginPath();
+        c.moveTo(x - 19, 57); c.quadraticCurveTo(x - 17, 52, x - 16, 38); c.quadraticCurveTo(x, 6, x + 16, 38); c.quadraticCurveTo(x + 17, 52, x + 19, 57); c.closePath();
+        c.fillStyle = SHADE; c.fill(); c.stroke();
+        ring(c, x, 39, 12, SHADE);
+        ring(c, x, 39, 9, LIGHT);
+        line(c, x - 9, 39, x + 9, 39);
+        line(c, x, 30, x, 48);
+        box(c, x - 21, 57, 42, 3, SHADE);
+      }
+    },
+    (c, wipe) => { // 화실 — 비스듬한 유리창
+      wipe(119, 13, 32, 47, 97, 11);
+      c.beginPath();
+      c.moveTo(101, 12); c.lineTo(169, 12); c.lineTo(178, 58); c.lineTo(92, 58); c.closePath();
+      c.fillStyle = '#d6cabd'; c.fill(); c.stroke();
+      for (let k = 1; k < 6; k++) line(c, 101 + k * 11.33, 12, 92 + k * 14.33, 58);
+      for (const f of [0.34, 0.67]) line(c, 101 - 9 * f, 12 + 46 * f, 169 + 9 * f, 12 + 46 * f);
+      box(c, 98, 8.5, 74, 3.5, SHADE);
+      box(c, 89, 58, 92, 3, SHADE);
+      line(c, 112, 30, 121, 17);
+      line(c, 117, 32, 127, 17);
     },
   ],
   'europe:entrance': [
@@ -270,6 +298,34 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
   ],
+  'asia:roof': [
+    (c, wipe) => { // 작은 돔 셋
+      bareAsiaRoof(wipe);
+      for (const [x, r] of [[56, 19], [135, 29], [214, 19]] as const) {
+        c.beginPath();
+        c.moveTo(x - r, 48); c.quadraticCurveTo(x - r * 1.12, 48 - r * 0.75, x, 48 - r * 1.25); c.quadraticCurveTo(x + r * 1.12, 48 - r * 0.75, x + r, 48); c.closePath();
+        c.fillStyle = SHADE; c.fill(); c.stroke();
+        for (const d of [-0.45, 0.45]) { c.beginPath(); c.moveTo(x + r * d, 48); c.quadraticCurveTo(x + r * d * 1.25, 48 - r * 0.7, x, 48 - r * 1.25); c.stroke(); }
+        line(c, x, 48 - r * 1.25, x, 42 - r * 1.25);
+        ring(c, x, 40.5 - r * 1.25, 1.6, SHADE);
+      }
+    },
+    (c, wipe) => { // 옥상에서 차 마시는 자리 — 기둥 넷에 친 천
+      bareAsiaRoof(wipe);
+      for (const x of [70, 113, 157, 200]) line(c, x, 19, x, 48);
+      c.beginPath();
+      c.moveTo(62, 21);
+      for (let k = 0; k < 3; k++) c.quadraticCurveTo(83.5 + k * 43, 12, 113 + k * 43 - (k === 2 ? -9 : 0), 21);
+      for (let k = 0; k < 6; k++) c.quadraticCurveTo(196 - k * 24.3, 33, 183.6 - k * 24.3, 25);
+      c.closePath();
+      c.fillStyle = '#d8cab0'; c.fill(); c.stroke();
+      for (const x of [88, 135, 182]) {
+        c.beginPath();
+        c.moveTo(x - 3, 37); c.lineTo(x + 3, 37); c.quadraticCurveTo(x + 9, 42, x + 5, 48); c.lineTo(x - 5, 48); c.quadraticCurveTo(x - 9, 42, x - 3, 37); c.closePath();
+        c.fillStyle = SHADE; c.fill(); c.stroke();
+      }
+    },
+  ],
   'asia:entrance': [
     (c) => { // 못 박은 나무문
       for (const x of [43, 135, 227]) {
@@ -336,6 +392,20 @@ const LOOKS: Record<string, readonly Paint[]> = {
         box(c, x - 4, y, 49, 4.4, '#b9a985');
         line(c, x + 20, y + 4, x + 20, y + 13);
       }
+    },
+  ],
+  'eastasia:roof': [
+    (c) => { // 용마루 위로 솟은 누각
+      box(c, 111, 25, 48, 24, '#a79d86');
+      for (const x of [115, 137]) { box(c, x, 29, 18, 16, LIGHT); bars(c, x, 29, 18, 16, 4.5); line(c, x, 37, x + 18, 37); }
+      box(c, 105, 48, 60, 4, '#a79d86');
+      for (let k = 0; k <= 8; k++) line(c, 105 + k * 7.5, 45, 105 + k * 7.5, 48);
+      line(c, 105, 45, 165, 45);
+      c.beginPath();
+      c.moveTo(94, 27); c.quadraticCurveTo(110, 24, 117, 8); c.lineTo(153, 8); c.quadraticCurveTo(160, 24, 176, 27); c.lineTo(174, 30.5); c.lineTo(96, 30.5); c.closePath();
+      c.fillStyle = '#948a75'; c.fill(); c.stroke();
+      for (let k = 1; k < 9; k++) line(c, 117 + k * 4, 9, 101 + k * 7.6, 30);
+      box(c, 113, 5, 44, 4, '#a79d86');
     },
   ],
   'eastasia:entrance': [
@@ -421,6 +491,30 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
   ],
+  'modern:roof': [
+    (c, wipe) => { // 옥탑방과 접시 안테나
+      bareModernRoof(wipe);
+      box(c, 150, 16, 62, 25, '#cfcfcd');
+      box(c, 146, 12.5, 70, 3.5, DARK);
+      box(c, 158, 22, 14, 19, SHADE);
+      box(c, 182, 22, 20, 10, LIGHT);
+      line(c, 192, 22, 192, 32);
+      c.beginPath();
+      c.moveTo(60, 9); c.quadraticCurveTo(56, 29, 78, 29); c.closePath();
+      c.fillStyle = LIGHT; c.fill(); c.stroke();
+      line(c, 69, 19, 76, 13);
+      line(c, 65, 27, 65, 41);
+      for (const y of [6, 11, 16]) line(c, 105, y, 121, y);
+      line(c, 113, 3, 113, 41);
+    },
+    (c, wipe) => { // 빈 광고판
+      bareModernRoof(wipe);
+      for (const x of [75, 115, 155, 195]) line(c, x, 30, x, 41);
+      box(c, 58, 6, 154, 27, '#cfcfcd');
+      box(c, 62, 9.5, 146, 20, LIGHT);
+      for (const x of [84, 135, 186]) { line(c, x, 33, x, 37, x - 6, 37); box(c, x - 11, 35, 6, 4, DARK); }
+    },
+  ],
   'modern:entrance': [
     (c) => { // 내린 철문
       for (const x of [59.5, 154.5]) { box(c, x, 20, 55.5, 46, '#b3b3b1'); slats(c, x, 20, 55.5, 40, 3.3); box(c, x, 60.5, 55.5, 5.5, SHADE); box(c, x + 25, 61.5, 5.5, 3.4, PALETTE.INK); }
@@ -463,16 +557,25 @@ const looks = new WeakMap<Floor, number>();
 const baked = new Map<string, HTMLCanvasElement>();
 
 let door = 0;
+let roof = 0;
 
-/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞추고, 앞 건물과 같은 현관은 안 나온다 */
+/** 앞 건물과 다른 갈래 번호 */
+function another(prev: number, key: string, roll: number): number {
+  const n = LOOKS[key]?.length ?? 0;
+  return n ? (prev + 1 + Math.floor(roll * n)) % (n + 1) : prev;
+}
+
+/** 판에 처음 나온 건물의 층마다 갈래 번호를 하나씩 준다. 현관은 층이 깨질 때마다 다음 층으로 내려오므로 건물마다 하나로 맞춘다. 현관과 지붕은 앞 건물과 다르게 뽑는다 */
 export function dressStack(stack: FallingStack, seed: number): void {
   if (!stack.floors.length || looks.has(stack.floors[0])) return;
   let r = rngNext(seed);
-  const doors = (LOOKS[`${stack.theme}:entrance`]?.length ?? 0) + 1;
-  if (doors > 1) door = (door + 1 + Math.floor(r.value * (doors - 1))) % doors;
+  door = another(door, `${stack.theme}:entrance`, r.value);
+  r = rngNext(r.state);
+  roof = another(roof, `${stack.theme}:roof`, r.value);
+  const top = stack.floors[stack.floors.length - 1];
   for (const f of stack.floors) {
     r = rngNext(r.state);
-    looks.set(f, door * 64 + Math.floor(r.value * 64));
+    looks.set(f, door * 64 + (f === top ? roof : Math.floor(r.value * 64)));
   }
 }
 
