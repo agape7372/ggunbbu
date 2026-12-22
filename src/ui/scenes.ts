@@ -13,7 +13,9 @@ import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
-import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
+import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, weather } from '../render/renderer';
+import { todaySky } from '../render/weather';
+import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
@@ -21,7 +23,7 @@ import type { InputSource } from '../input/input';
 import type { TouchInput } from '../input/touch';
 import {
   armAudioUnlock, duckBgm, initAudio, playSfx, resumeIfNeeded, setBgmOn, setSfxOn, setSoundOn,
-  startBgm, stopBgm, suspendAudio,
+  setAmbience, startBgm, stopBgm, suspendAudio,
 } from '../audio/audio';
 import { consumeAudio } from '../audio/consume';
 import type { BgmTrack } from '../audio/sfx';
@@ -1870,11 +1872,20 @@ export function createApp(
     }
   });
 
+  /** 판과 홈의 날씨 소리. 결과 화면은 조용하다 */
+  function outsideSound(): Ambience | null {
+    const month = new Date().getMonth();
+    if (scene === 'title') return ambienceOf(todaySky(), homeJob === 'tokoton', month);
+    if (!state || (scene !== 'play' && scene !== 'pause')) return null;
+    return ambienceOf(weather(state), state.mode === 'tokoton', month);
+  }
+
   function update(): void {
     const f = input.sample();
     const dk = domKey;
     domKey = null;
     syncFaces(); // 창이 떠 있어도 키 얼굴은 맞춘다(창 막 아래로 비친다)
+    if (scene !== 'story') setAmbience(outsideSound()); // 이야기 화면은 나던 소리를 이어 간다
     duckBgm('menu', scene === 'pause' || overlay.getScreen() === 'settings');
     // 결과 장면의 공격 키가 시트 · 확인 창 뒤에서 「한 판 더」를 또 누르지 않게
     // 창 · 보상 연출이 떠 있으면 메뉴 키(현장 화면)도 먹지 않는다 — 눌림은 sample()이 이미 비웠다

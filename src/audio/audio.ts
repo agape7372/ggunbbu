@@ -5,6 +5,7 @@
 // 그래프:  sfx ─────────────┐
 //          bgm → bgmEnv ────┴→ master → compressor → limiter → destination
 // bgm 버스 = 켬/끔·메뉴 덕킹, bgmEnv = 정지 페이드·필살/격파 순간 덕킹 (둘이 서로 덮어쓰지 않게 직렬로 둔다).
+import { startAmbience, type Ambience } from './ambience';
 import { SFX_PRESETS, BGM_TRACKS, chordArp } from './sfx';
 import type { SfxName, BgmTrack, BgmPattern } from './sfx';
 import { AUDIO, JUICE_SYS } from '../config';
@@ -71,6 +72,9 @@ let unlockArmed = false;
 /** 콤보 층(0 없음 · 1 햇 8분 · 2 +아르페지오). 마디 경계에서만 target → level로 바뀐다. */
 let layerLevel = 0;
 let layerTarget = 0;
+/** 바깥 소리 — 지금 나는 것과 끄는 함수 */
+let ambience: Ambience | null = null;
+let endAmbience: (() => void) | null = null;
 /** resume 대기 중 쌓인 효과음은 최신 1건만 남긴다 */
 let pendingSfx: (() => void) | null = null;
 /** 앱이 숨은 동안 — 효과음 타이머 · 배경음 시작이 멈춘 컨텍스트를 다시 깨우지 않게(감사 feel-02) */
@@ -210,6 +214,15 @@ export function pulseDuckBgm(level: number = AUDIO.DUCK_PULSE, holdS: number = A
   const now = ctx.currentTime;
   ramp(mix.bgmEnv.gain, level, AUDIO.DUCK_TC, now);
   mix.bgmEnv.gain.setTargetAtTime(1, now + holdS, AUDIO.DUCK_TC * 2);
+}
+
+/** 바깥 소리를 바꾼다(null = 조용히). 화면이 매 틱 불러도 된다. 음악을 끄면 같이 꺼진다 */
+export function setAmbience(kind: Ambience | null): void {
+  const want = soundOn && bgmOn ? kind : null;
+  if (!ctx || !mix || want === ambience) return;
+  ambience = want;
+  endAmbience?.();
+  endAmbience = want && startAmbience(ctx, mix.bgm, want);
 }
 
 // ─── SFX ───────────────────────────────────────────────────

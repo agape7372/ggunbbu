@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { BGM_TRACKS, SFX_PRESETS, chordRootPc, type SfxName } from '../src/audio/sfx';
 import { comboSemitones, comboMilestone, mapEvent, consumeAudio } from '../src/audio/consume';
 import { AUDIO, STACK } from '../src/config';
+import { ambienceOf } from '../src/audio/ambience';
 import { lateSkipSteps, comboLayerOf } from '../src/audio/audio';
 import type { GameState, JuiceEvent } from '../src/core/types';
 
@@ -298,4 +299,14 @@ describe('consumeAudio — 낙하 예고음 · 완파 덕킹', () => {
     consumeAudio(tick({ events: [{ kind: 'special' }] as JuiceEvent[], weapon: 'sword' } as Partial<GameState>));
     expect(names()).toEqual(['whiff', 'specialCharge', 'special']);
   });
+});
+
+it('바깥 소리 — 비 · 바람은 그대로, 벌레는 여름 · 가을 갠 밤에만, 눈 · 안개는 조용하다', () => {
+  expect(ambienceOf('rain', false, 6)).toBe('rain');
+  expect(ambienceOf('wind', true, 11)).toBe('wind');
+  expect(ambienceOf('clear', true, 7)).toBe('night');
+  expect(ambienceOf('clear', false, 7)).toBeNull();
+  expect(ambienceOf('clear', true, 11)).toBeNull();
+  expect(ambienceOf('fog', true, 7)).toBeNull();
+  expect(ambienceOf('snow', false, 0)).toBeNull();
 });

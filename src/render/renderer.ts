@@ -175,7 +175,7 @@ export function setFeedbackOptions(o: { shakeLevel?: 0 | 1 | 2; vibration?: bool
 /** 이 판의 날씨 — 아케이드 1막 · 야근(구역마다 바뀐다)과 명물 없는 지시서 판(판마다 늘 같다). 아케이드 시드는 그 판을 처음 그릴 때의 난수 상태(읽기만 한다) */
 let skyRun: GameState | null = null;
 let skySeed = 0;
-function weather(s: GameState): Weather {
+export function weather(s: GameState): Weather {
   if (skyRun !== s) {
     skyRun = s;
     skySeed = s.rngState;
