@@ -13,13 +13,16 @@ function pick(s: GameState): OrderId {
   return pool[Math.floor(rngNext(s.rngState ^ Math.imul(s.drops + 1, 0x9e3779b1)).value * pool.length)];
 }
 
-/** 이 이벤트가 주문을 한 번 채웠나 */
-function counts(id: OrderId, e: JuiceEvent, airborne: boolean): boolean {
+const NOT_SWING: ReadonlySet<JuiceEvent['kind']> = new Set(['guardBounce', 'guardAirBounce', 'special', 'wazaHit', 'wazaBurst']);
+
+/** 이 틱이 주문을 몇 번 채웠나 — 깔렸다 가드로 나온 것은 받은 게 아니고, 가드 · 필살이 깬 층은 벤 게 아니다 */
+function filled(id: OrderId, fresh: readonly JuiceEvent[], airborne: boolean): number {
+  const n = (k: JuiceEvent['kind']): number => fresh.filter((e) => e.kind === k).length;
   switch (id) {
-    case 'guard': return e.kind === 'guardBounce' || e.kind === 'guardAirBounce';
-    case 'airGuard': return e.kind === 'guardAirBounce';
-    case 'air': return e.kind === 'floorCollapse' && airborne;
-    case 'special': return e.kind === 'special';
+    case 'guard': return n('pinEscape') ? 0 : n('guardBounce') + n('guardAirBounce');
+    case 'airGuard': return n('guardAirBounce');
+    case 'air': return airborne && !fresh.some((e) => NOT_SWING.has(e.kind)) ? n('floorCollapse') : 0;
+    case 'special': return n('special');
   }
 }
 
@@ -30,7 +33,7 @@ export function stepOrder(s: GameState, evStart: number, before: FallingStack | 
   const fresh = s.events.slice(evStart);
   if (o.now && before === o.now.stack) {
     const { id } = o.now;
-    o.now.left -= fresh.filter((e) => counts(id, e, s.player.y > 0)).length;
+    o.now.left -= filled(id, fresh, s.player.y > 0);
     if (o.now.left <= 0) {
       o.now = null;
       addScore(s, ORDER.PTS);

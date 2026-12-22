@@ -56,6 +56,22 @@ describe('담당자 주문', () => {
     expect([m.score, m.wazaGauge, orders(m)[0].n]).toEqual([0, 0, 2]);
   });
 
+  it('깔렸다 가드로 나온 것 · 공중 가드나 필살이 깬 층은 안 센다', () => {
+    const g = asked('guard');
+    g.events = [{ kind: 'guardBounce' }, { kind: 'pinEscape' }];
+    stepOrder(g, 0, g.stack);
+    expect(g.order!.now!.left).toBe(ORDER.NEED.guard);
+
+    const a = asked('air');
+    a.player.y = 40;
+    a.events = [{ kind: 'guardAirBounce' }, { kind: 'floorCollapse' }];
+    stepOrder(a, 0, a.stack);
+    expect(a.order!.now!.left).toBe(ORDER.NEED.air);
+    a.events = [{ kind: 'floorCollapse' }];
+    stepOrder(a, 0, a.stack);
+    expect(a.order!.now!.left).toBe(ORDER.NEED.air - 1);
+  });
+
   it('order가 null인 판은 아무 주문도 안 나온다', () => {
     const s = makeState({ seed: 3 });
     s.drops = 40;
