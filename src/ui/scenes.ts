@@ -14,7 +14,7 @@ import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALET
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics } from '../render/renderer';
-import { butterTier, homeFaces, jobAction, siteBuilding, stepJob, type HomeFacts, type JobId } from './homeLogic';
+import { butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -654,7 +654,7 @@ export function createApp(
       showOverlay(STORY.intro, 60 * 6);
     } else {
       const intro = introFor(sessionArcadeRuns, lifetimeFirst);
-      showOverlay(intro.lines, intro.ticks);
+      showOverlay(intro.lines, intro.ticks, undefined, { hang: zoneBuilding(0, sessionArcadeRuns) });
     }
   }
 
@@ -2267,7 +2267,7 @@ export function createApp(
       showOverlay(STORY.chapters[Math.min(ch, 3)], 60 * 3, () => {
         goPlay();
         showCaps(runCaps.observe({ combo: s.combo, score: s.score, zone: s.chapter })); // 구역 이름 자막 한 번 (C11)
-      }, { ...wipe, stamps: [SCREENS.stamps.zone(Math.min(ch, 3) + 1)] });
+      }, { ...wipe, stamps: [SCREENS.stamps.zone(Math.min(ch, 3) + 1)], hang: zoneBuilding(ch, sessionArcadeRuns + ch) });
       return;
     }
     if (butterChallenge && wasMode === 'bonus' && s.mode === 'act1') {

@@ -1,6 +1,7 @@
 // 홈 일감 — 순수 계산(DOM 없음). 일감 순서 · 키 얼굴 · 「착수」가 실제로 하는 일을 한 곳에서 정한다.
 // 키 얼굴(touch.setFaces)과 확인 동작(scenes.confirmTitle)이 같은 jobAction 을 읽는다.
 
+import { ACT1 } from '../config';
 import { STAGES, type StageDef } from '../core/stages';
 import { parseScript } from '../core/script';
 import type { Material, StageDiff, Theme } from '../core/types';
@@ -96,6 +97,10 @@ export function slipLabel(job: JobId, f: HomeFacts): '착수' | '고르기' | ''
 export interface JobBuilding { variant: 'building' | 'butterbar'; theme: Theme; floors: readonly Material[]; face?: number; /** 용접한 층 자리 */ welds?: readonly number[] }
 
 const ARCADE_FLOORS: readonly Material[] = ['mid', 'weak', 'mid', 'mid'];
+/** 구역 이야기 화면에 매다는 건물 — 그 구역 테마. face = 판마다 층 그림이 달라진다 */
+export function zoneBuilding(chapter: number, face: number): JobBuilding {
+  return { variant: 'building', theme: ACT1.CHAPTER_THEMES[chapter % ACT1.CHAPTER_THEMES.length], floors: ARCADE_FLOORS, face };
+}
 const OPS_FLOORS: readonly Material[] = ['weak', 'mid', 'weak'];
 const TOKOTON_FLOORS: readonly Material[] = ['hard', 'mid', 'hard', 'hard', 'mid', 'hard'];
 const BUTTER_FLOORS: readonly Material[] = Array<Material>(6).fill('butter');

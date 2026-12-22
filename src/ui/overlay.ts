@@ -169,6 +169,8 @@ export interface EndingView {
 export interface StoryOpts {
   wipeTicks?: number;
   stamps?: readonly string[];
+  /** 위에서 내려오는 건물(구역 이야기) */
+  hang?: JobBuilding;
 }
 
 export interface PauseView {
@@ -455,6 +457,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
 
     <div class="ov-screen ov-story" data-screen="story" data-act="story-skip" hidden>
       ${frameSvg(8, 3, 5, 9)}
+      <canvas class="story-hang" data-el="story-hang" aria-hidden="true"></canvas>
       <div class="story-body">
         <div class="story-stamps" data-el="story-stamps"></div>
         <div class="story-lines" data-el="story"></div>
@@ -1322,7 +1325,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         const wipe = opts.wipeTicks ?? 0;
         scr.classList.toggle('has-wipe', wipe > 0);
         scr.style.setProperty('--wipe', `${Math.round(wipe * TICK * 1000)}ms`);
+        scr.classList.toggle('has-hang', opts.hang !== undefined);
       });
+      if (opts.hang) paintHang($('story-hang') as HTMLCanvasElement, opts.hang, 40, false, true); // 화면이 선 뒤라야 크기가 잡힌다
     },
     showPause(v: PauseView): void {
       disarmQuit();

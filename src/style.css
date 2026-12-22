@@ -890,6 +890,10 @@ button.hf-tab:active { scale: 0.95; }
 
 /* ── 이야기 판 ─────────────────────────────────────────── */
 .ov-story { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 30px 70px; text-align: center; }
+/* 구역 이야기 — 그 구역 건물이 위에서 내려온다. 글은 그 아래 */
+.story-hang { display: none; position: absolute; left: calc(50% - 115px); top: 0; width: 230px; height: 44%; transform-origin: 50% 0; }
+.has-hang .story-hang { display: block; animation: dropin 0.42s cubic-bezier(0.3, 0, 0.6, 1) var(--wipe, 0s) both, hang-sway 4s ease-in-out infinite; }
+.has-hang .story-body { position: absolute; top: 48%; }
 .story-body { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
 .story-stamps { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .story-stamps .seal { min-width: 98px; height: 98px; padding: 0 16px; font-size: 36px; white-space: nowrap; rotate: -6deg; }
