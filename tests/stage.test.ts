@@ -116,8 +116,9 @@ describe('기한 · 전임자는 봇이 잰 값과 맞다(대본을 고치면 �
       const bot = runStage(d.id, 1);
       const pro = runStage(d.id, 1, { policy: expertBot });
       const best = Math.min(...[bot, pro].filter((r) => r.result.cleared).map((r) => r.result.ticks));
-      // 기한 도장은 기본 봇이 넉넉히 받는다. 전임자는 둘 중 빠른 봇이 겨우 받는다(0.5초 안)
+      // 기한 = 정규 기본 봇 × 1.3(0.5초 단위로 올림). 전임자는 둘 중 빠른 봇이 겨우 받는다(0.5초 안)
       expect(bot.result.stamps.inTime, `${d.id} 기한 ${d.par} · 봇 ${bot.result.ticks}`).toBe(true);
+      expect(d.par, `${d.id} 봇 ${bot.result.ticks}`).toBe(Math.ceil(bot.result.ticks * 1.3 / 30) * 30);
       expect(best <= d.master && best > d.master - 30, `${d.id} 전임자 ${d.master} · 봇 ${best}`).toBe(true);
     });
   }

@@ -1,5 +1,5 @@
-// 오늘의 현장(정본 docs/TODAY_SITE.md §7) — 날마다 묶음(core/todaySites)에서 한 판. 곳 이름 · 테마는 미션 탭 「오늘의 철거 대상」과 같다.
-// 날짜 키는 부르는 쪽이 ensureDaily(...).dateKey 를 넘긴다(미션 카드와 같은 날). 새 날은 key 가 앞설 때만(커피와 같은 꼴 — 시계를 오가도 같은 날 두 번 없음).
+// 오늘의 현장 — 날마다 묶음(core/todaySites)에서 한 판. 곳 이름 · 테마는 미션 탭 「오늘의 철거 대상」과 같다.
+// 날짜 키는 부르는 쪽이 ensureDaily(...).dateKey 를 넘긴다(미션 카드와 같은 날). 새 날은 key 가 앞설 때만(커피와 같은 꼴 — 시계를 오가도 같은 날 두 번 없음). 시계를 앞으로 미는 손은 못 막는다. 먼지 30이라 둔다.
 // 기록은 save.today 하나뿐 — save.stages 에 안 쓴다(지시서 업적 · 신입 단계가 오늘의 현장으로 차지 않게).
 
 import { TODAY_POOL, type TodayTier } from '../core/todaySites';
@@ -42,14 +42,14 @@ export function enterToday(t: TodaySave, dateKey: string, tier: number): TodaySa
   return t;
 }
 
-/** 날 번호 순환이 시작되는 날(TODAY_SITE.md §9). 그 전 날은 옛 식(앞 7판 · hash32) 그대로 — TodaySave 에 판 id 가 없어
+/** 날 번호 순환이 시작되는 날. 그 전 날은 옛 식(앞 7판 · hash32) 그대로 — TodaySave 에 판 id 가 없어
  *  식이 바뀌면 그날 기록(done · stamps · best)이 다른 판에 붙는다. 게시가 이 날을 넘기면 상수를 게시 다음 날 이후로 올린다 */
 export const TODAY_ROTATE_FROM = '2026-12-14';
 /** 순환 전 묶음 크기(첫 묶음) */
 const OLD_N = 7;
 /** 용접 현장이 붙기 전 묶음 크기 */
 const ROTATE_N = 14;
-/** 용접 현장(묶음 뒤 일곱)이 한 주에 몰리지 않게 건너뛰며 돈다 — 2~3일에 한 번꼴 */
+/** 용접 현장(묶음 뒤 일곱)이 한 주에 몰리지 않게 건너뛰며 돈다 — 2 · 3 · 5일에 한 번 */
 const WELD_STRIDE = 8;
 
 /** 그날 · 그 단계의 묶음 순번. 순환 뒤 = (날 번호 + 단계 × 4) % 판 수 — 어느 연속 판 수 날도 다 다르고, 단계끼리 같은 날 순번이 엇갈린다 */

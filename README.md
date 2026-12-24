@@ -10,7 +10,7 @@
 
 ## 특징
 
-- **낙하물 베기 + 가드 + 필살기** — 필살 여섯, 무기 서른한 자루
+- **낙하물 베기 + 가드 + 필살기** — 필살 여섯, 무기 서른여섯 자루
 - **아케이드** — 1막 네 구역(서쪽 회랑 · 강턱 시장 · 기와능선 · 철근 해안), 2막 보스 집행기
 - **작업 지시서** — 열세 장, 견습 · 정규 · 외주 세 난이도
 - **구역 작전** — 구역을 골라 시작. 2막을 깨면 특별작전 넷(유리 골목 · 빙결 부두 · 야간 투척 · 궤도 직하)이 열린다
@@ -36,20 +36,7 @@ npm run build            # 프로덕션 빌드 (릴리스 · 예산 검사 포�
 
 Android 셸(Capacitor)은 `shell/`에 따로 있고 절차는 [RELEASE](docs/RELEASE.md), 스토어 원고는 [STORE_LISTING](docs/STORE_LISTING.md), 프로젝트 규칙은 `CLAUDE.md`를 본다.
 
-이미지 작업물은 이 저장소에 통합되어 있다. 런타임 PNG는 `public/img/`, 스토어 파일은
-`assets/store/`, 생성 원본·프롬프트는 `assets/ref/`에 보관한다.
-
-아이콘 배치와 이미지 관리:
-```bash
-npm run icons
-npm run images:prepare -- --sharp-module <sharp 패키지 경로>
-npm run images:capture -- --url http://127.0.0.1:5174 --playwright-module <Playwright 패키지 경로>
-npm run images:check -- --url http://127.0.0.1:5175 --playwright-module <Playwright 패키지 경로>
-```
-
-촬영에는 dev 서버, 오프라인 검사에는 build 후 preview 서버가 필요하다. `sharp`와
-Playwright는 작업용 외부 도구이며 런타임 의존성은 아니다. 전체 산출물은
-[이미지 안내](assets/store/README.md), 제작 사양은 [IMAGE_PROMPTS](docs/IMAGE_PROMPTS.md)를 참고한다.
+그림 스크립트(`npm run icons` · `images:*`)의 쓰는 법은 각 파일 머리 주석에 있고, 출처는 [CREDITS](assets/CREDITS.md)에 있다.
 
 ## 기술 스택
 

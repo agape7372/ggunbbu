@@ -1,5 +1,5 @@
 // 작업 지시서 글 — 판 이름 · 지시서 세 줄 · 수수께끼 · 퇴장 대사 · 보고서 문구. 규칙 · 수치는 core/stages.ts.
-// 톤: 짧은 평서문. 아무도 칭찬받지 않는다. 담당자는 끝까지 안 나온다(docs/STAGES_2026-10-31.md §10).
+// 톤: 짧은 평서문. 아무도 칭찬받지 않는다. 담당자는 끝까지 안 나온다.
 // 화면에 보이는 말은 이 파일 한 곳에서 고친다.
 
 export const STAGE_MODE = {
@@ -173,7 +173,7 @@ export function fmtStageTime(ticks: number): string {
 
 /** 틱 차이 → 「1.8」(초, 소수 한 자리). 0.05초 미만은 두 자리 — 「0.0초 늦음」이 안 나게 */
 export function fmtGap(ticks: number): string {
-  const v = Number.isFinite(ticks) ? Math.max(0, ticks) / 60 : 0; // 유한 값이 아니면 0초(INVARIANTS T1)
+  const v = Number.isFinite(ticks) ? Math.max(0, ticks) / 60 : 0; // 유한 값이 아니면 0초
   return v > 0 && v < 0.05 ? v.toFixed(2) : v.toFixed(1);
 }
 

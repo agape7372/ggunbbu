@@ -592,7 +592,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   let titleView: TitleView | null = null;
   let quitArmed = 0;
   let resetArmed = false;
-  /** 창을 열 때 초점이 있던 요소 — 닫으면 거기로 돌려준다(AUDIT 11-12 §6: 닫은 뒤 BODY로 떨어짐) */
+  /** 창을 열 때 초점이 있던 요소 — 닫으면 거기로 돌려준다(안 하면 BODY로 떨어진다) */
   let modalFrom: HTMLElement | null = null;
   let howtoFirst = false;
   let scoreToken = 0;

@@ -1,4 +1,4 @@
-// 사고 경위서(LOOP6 나3): 목숨을 잃는 사건(lifeLost)마다 원인(why)이 붙고, 결과 비고 줄이 그 원인 규칙을 고른다.
+// 사고 경위서: 목숨을 잃는 사건(lifeLost)마다 원인(why)이 붙고, 결과 비고 줄이 그 원인 규칙을 고른다.
 // 원인은 core 호출부가 넘긴다(hurtPlayer · loseLife 인자에 기본값이 없어 빠진 호출부는 타입 오류로 드러난다).
 import { describe, expect, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';

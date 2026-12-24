@@ -1,4 +1,4 @@
-// 오늘의 현장 묶음(src/core/todaySites.ts · 정본 docs/TODAY_SITE.md) — 대본 규칙 · 등록 · 기한 · 전임자.
+// 오늘의 현장 묶음(src/core/todaySites.ts) — 대본 규칙 · 등록 · 기한 · 전임자.
 import { describe, it, expect } from 'vitest';
 import { parseScript } from '../src/core/script';
 import { STAGES } from '../src/core/stages';

@@ -50,6 +50,50 @@ describe('대검 이펙트', () => {
     expect(new Set(sigs).size).toBe(GREATSWORD_IDS.length);
   });
 
+  it('무기끼리 꼴을 나눠 쓰지 않는다: 색을 빼고 조각 종류와 수로 봐도 서로 다르다', () => {
+    const shape = (w: WeaponId): string => EVENTS.map((e) => {
+      resetBladeFx();
+      const s = makeState();
+      s.weapon = w;
+      s.player.pose = 'attack';
+      bladeReact(s, e);
+      const most: Record<string, number> = {};
+      for (let i = 0; i < 13; i++) {
+        const now: Record<string, number> = {};
+        for (const b of liveBits()) now[b.k] = (now[b.k] ?? 0) + 1;
+        for (const k of Object.keys(now)) most[k] = Math.max(most[k] ?? 0, now[k]);
+        updateBladeFx(1 / 60);
+      }
+      return Object.entries(most).sort().join();
+    }).join(' | ');
+    const by = new Map<string, WeaponId[]>();
+    for (const w of WEAPON_IDS) by.set(shape(w), [...(by.get(shape(w)) ?? []), w]);
+    expect([...by.values()].filter((g) => g.length > 1), '색만 바꾼 이펙트는 반려된 판이다').toEqual([]);
+  });
+
+  it('타격 · 층 깨기 · 완파가 꺼졌다 다시 켜지지 않는다(깜빡임 금지)', () => {
+    // 산 조각 수로 재는 근삿값이다. 넓이로는 scripts/fx/fx.mjs가 브라우저에서 잰다
+    const bad: string[] = [];
+    for (const w of WEAPON_IDS) for (const e of EVENTS) {
+      resetBladeFx();
+      const s = makeState();
+      s.weapon = w;
+      s.player.pose = 'attack';
+      bladeReact(s, e);
+      const n: number[] = [];
+      for (let i = 0; i < 60; i++) { n.push(liveBits().length); updateBladeFx(1 / 60); }
+      const peak = Math.max(...n);
+      let hi = 0;
+      let low = Infinity;
+      for (const v of n) {
+        hi = Math.max(hi, v);
+        if (v < hi * 0.5) low = Math.min(low, v);
+        if (v > low + peak * 0.2) { bad.push(`${w} ${e.kind}`); break; }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('철거칼·연장도 제 덧칠이 있고(weaponFx), 모든 무기가 2초 뒤엔 하나도 안 남는다', () => {
     for (const w of WEAPON_IDS) {
       burst(w);

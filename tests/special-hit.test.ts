@@ -1,5 +1,5 @@
 // 필살 키 눌림 = 보이는 마름모 꼴(style.css #btn-special::before clip-path). 사각 상자의 빈 네 모서리가
-// 이웃 키(가드 윗변 위) 눌림을 먹으면 게이지를 통째로 쓴다(LOOP6 조3). 좌표는 키 논리 좌표(88×88, 보이는 마름모 3..85)
+// 이웃 키(가드 윗변 위) 눌림을 먹으면 게이지를 통째로 쓴다. 좌표는 키 논리 좌표(88×88, 보이는 마름모 3..85)
 import { describe, it, expect } from 'vitest';
 import { KEY_SIZE, HIT_MARGIN } from '../src/input/layout';
 // @ts-ignore node 타입 패키지가 없다(다른 시험도 그냥 쓴다)

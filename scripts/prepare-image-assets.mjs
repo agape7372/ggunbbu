@@ -1,5 +1,7 @@
 // imagegen 원본을 문서의 런타임 규격으로 변환한다. 그림 생성/리터칭은 하지 않는다.
 // node scripts/prepare-image-assets.mjs jobs.json --sharp-module <sharp package directory>
+// 새 그림을 뽑을 때: 평면(그라데이션 · 명암 · 입체 없음)을 프롬프트에 길게 못 박는다 · 층 시트 한 장을 먼저 통과시키고 나머지를 뽑는다 ·
+// 그림에 글자를 넣지 않는다 · 배경은 위 80px가 잘리고 x 45~315(노는 자리)는 비운다. 옛 사양 전문 = git show 4fdd6c8:docs/IMAGE_PROMPTS.md
 // sharp는 로컬 작업용 도구이며 게임 런타임 의존성이 아니다.
 import { mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { cliOption, optionalPackage, projectPath, readProjectJson } from './lib/workspace.mjs';

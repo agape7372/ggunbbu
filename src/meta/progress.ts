@@ -33,7 +33,7 @@ export function giveReward(inv: Inv, r: Reward): void {
   inv.blanks += r.masks ?? 0;
 }
 
-/** 보상 한 줄 — 칸 설명 · 소제목 · aria-label(보상은 rewardFx로 보이고 토스트로 되돌리지 않는다, 불변 15) */
+/** 보상 한 줄 — 칸 설명 · 소제목 · aria-label(보상은 rewardFx로 보이고 토스트로 되돌리지 않는다, DECISIONS 15) */
 export function rewardText(r: Reward): string {
   const out: string[] = [];
   if (r.dust) out.push(`먼지 ${r.dust.toLocaleString('ko-KR')}`);
@@ -296,7 +296,7 @@ export const TITLE_TOTAL = TITLES.length + 1;
 
 // ── 저장 검증 ──────────────────────────────────────────────────
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : 0);
-/** 날짜 키(kstDateKey 꼴 YYYY-MM-DD)가 아니면 빈칸 — 깨진 저장의 'zzzz' 같은 값이 오늘보다 커서 하루 칸을 잠그지 않게(INVARIANTS S6) */
+/** 날짜 키(kstDateKey 꼴 YYYY-MM-DD)가 아니면 빈칸 — 깨진 저장의 'zzzz' 같은 값이 오늘보다 커서 하루 칸을 잠그지 않게 */
 export const dayKey = (x: unknown): string => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
 const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 

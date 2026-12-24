@@ -241,7 +241,7 @@ const RUNS = BIG ? 400 : 80;
 const TICKS = BIG ? 6000 : 1500;
 
 // ── 묶음 2 · 몸과 밑면 기하(C01 · C02 · C04 · C21) ───────────────
-// 불변 7: 그냥 뛰면 밑면에 막힌다 · 공중에서 벤 건물엔 AIR_HANG_TICKS 동안 매달려 오른다 · 쥔 채 갈기는 holdPull만큼 끌어내린다
+// 그냥 뛰면 밑면에 막힌다 · 공중에서 벤 건물엔 AIR_HANG_TICKS 동안 매달려 오른다 · 쥔 채 갈기는 holdPull만큼 끌어내린다
 const stepped = (b: Pre): boolean => b.hitstop === 0 && !b.offer && !b.over;
 const bodyUnderBottom: Check = (b, s, _f, ev) => {
   const p = s.player;
@@ -266,7 +266,7 @@ const ySpeedLimit: Check = (b, s, _f, ev) => {
 const noFollowUp: Check = (b, s) => {
   const p = s.player;
   if (b.hitstop > 0 || b.offer || b.over || b.y <= 0) return;
-  if (hangAt(s, s.tick, b.hitAt) || hangAt(s, s.tick, s.hitAt)) return; // 불변 7 매달림
+  if (hangAt(s, s.tick, b.hitAt) || hangAt(s, s.tick, s.hitAt)) return; // 매달림
   const up = p.y - b.y - Math.max(0, b.vy) * TICK;
   if (up > 0.5) return `제 속도 밖으로 ${up.toFixed(1)}px 솟음(밑면 따라 오름) · vy ${b.vy.toFixed(0)} ${b.pose}→${p.pose}`;
 };

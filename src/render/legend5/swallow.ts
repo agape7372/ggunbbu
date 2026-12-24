@@ -5,7 +5,7 @@
 // 제비 꼴 = 가는 몸 + 깊게 갈라진 꼬리 두 가닥 + 뒤로 젖힌 긴 낫 날개 둘.
 // 다른 전설과 갈린다: 불새 = 위로 큰 면 · 해일 = 옆 큰 면 · 고압선 = 꺾인 선 · 고드름 = 덩이 · 그림자 = 땅에서 솟는 촉수.
 // 이쪽은 되돌려 베는 면 하나와 궤도를 도는 작은 새 떼다.
-// 문법(불변 13): 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 아이콘 금지.
+// 문법(DECISIONS 13): 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 아이콘 금지.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다.
 import { PALETTE, VIEW, WEAPON_FX } from '../../config';
 import { bent, later, line, n01, put, scaled, sgn, type Recipe } from '../bladeFx';

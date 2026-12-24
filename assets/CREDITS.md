@@ -7,9 +7,9 @@
 
 | 종류 | 위치 | 어디서 왔나 | 기록 |
 |---|---|---|---|
-| 배경 · 층 시트 · 캐릭터 · 엔티티 (PNG 19장) | `public/img/{bg,floors,char}/` | built-in imagegen으로 새로 생성한 뒤 크기만 맞춤(2026-09-06) | `assets/ref/image-production-jobs.json`(출력 → 원본 → 생성 원본, 18건) · `assets/ref/image-production-prompts.json`(프롬프트 18건) · `docs/IMAGE_PROMPTS.md` |
+| 배경 · 층 시트 · 캐릭터 · 엔티티 (PNG 19장) | `public/img/{bg,floors,char}/` | built-in imagegen으로 새로 생성한 뒤 크기만 맞춤(2026-09-06) | `assets/ref/image-production-jobs.json`(출력 → 원본 → 생성 원본, 18건) · `assets/ref/image-production-prompts.json`(프롬프트 18건) |
 | 생성 원본 (PNG 18장) | `assets/ref/generated/` | 위 생성기가 낸 그대로 보관 | 같은 jobs.json의 `source` 칸 |
-| 앱 아이콘 (3장) · 스토어 그림 | `public/icons/` · `assets/brand/` · `assets/store/` | 같은 생성 원본에서 만든 아이콘 · 키 비주얼 · 실제 게임 캡처 | `assets/store/README.md` · `assets/icon-drafts/`(시안) |
+| 앱 아이콘 (3장) · 스토어 그림 | `public/icons/` · `assets/brand/` · `assets/store/` | 같은 생성 원본에서 만든 아이콘 · 키 비주얼 · 실제 게임 캡처 | `scripts/capture-store.mjs` · `scripts/gen-native-icons.mjs` · `assets/icon-drafts/`(시안) |
 | 칼날 · 상품 · 터 · 선 아이콘 · 필살 · 전설 이펙트 | `src/` (`ui/ink.ts` · `ui/shopArt.ts` · `render/*`) | 파일 없이 코드(Canvas · SVG)로 그린다 | 소스 자체가 정본 · 이펙트 제작 순서는 `docs/FX_HARNESS.md` |
 
 ## 글꼴 (`public/fonts/`, woff2 7개)

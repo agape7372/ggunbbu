@@ -1,4 +1,4 @@
-// 피격 무적 표시 — 기본(출시 판)은 점멸이다. 11-24 사용자가 밝은 테와 폰에서 비교하고 점멸을 골랐다(불변 13 예외).
+// 피격 무적 표시 — 기본(출시 판)은 점멸이다. 11-24 사용자가 밝은 테와 폰에서 비교하고 점멸을 골랐다(DECISIONS 13 예외).
 // 밝은 테(선만 옅은 먹)는 시험판 디버그 메뉴에서 고를 때만
 import { afterEach, describe, expect, it } from 'vitest';
 import { JUICE_SYS, PLAYER } from '../src/config';

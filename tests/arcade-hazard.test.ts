@@ -1,5 +1,5 @@
 // 아케이드 구역 위험물(7판 나1) — 건물 사이에 하나가 먼저 온다: 2구역 기와 · 3구역 번개 · 4구역 둘 다.
-// 설계 · 반론 = docs/loop7/HAZARD.md
+// 2구역부터인 이유: 구역마다 새로 만나는 것을 하나씩 두는데, 사용자 대역 판은 대부분 2구역에서 끝난다(끝 구역 평균 1.74)
 import { describe, expect, it } from 'vitest';
 import { ACT1, ARCADE_HAZARD, ARCADE_VARY, STACK } from '../src/config';
 import { advance, makeState } from '../src/core/sim';

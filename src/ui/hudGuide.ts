@@ -1,5 +1,5 @@
 // 튜토리얼 담당자 무전(11-20 2판) — 말풍선(무전기 + 「담당자」 + 대사 + 행동 유도) · 누를 키 꼬리표(주홍) · 타이밍 큰 글 「지금!」.
-// 말풍선은 먹 · 한지만, 꼬리표만 주홍(불변 10: 판이 그 키를 기다리는 동안 누를 것은 그 키 하나).
+// 말풍선은 먹 · 한지만, 꼬리표만 주홍(DECISIONS 10: 판이 그 키를 기다리는 동안 누를 것은 그 키 하나).
 // 글은 한 글자씩 찍힌다(초당 CPS자). 안 찍힌 글자도 자리는 처음부터 잡아 둔다(visibility) — 찍는 동안 줄이 출렁이지 않게.
 // [공격]처럼 대괄호로 적은 키 이름은 먹 칩 하나로(이스케이프 뒤 치환).
 
@@ -149,7 +149,7 @@ export function mountGuide(layer: HTMLElement, hudEl: HTMLElement): { set(v: Gui
         pointKey = pk;
         pointOn = v.point;
         point.hidden = !v.point;
-        layer.classList.toggle('pointing', !!v.point); // 꼬리표가 키 층 위로(불변 10 — 누를 것 하나)
+        layer.classList.toggle('pointing', !!v.point); // 꼬리표가 키 층 위로(DECISIONS 10 — 누를 것 하나)
         if (v.point) { point.textContent = v.point.label; point.dataset.key = v.point.key; place(); }
       }
       if (now.hidden === v.now) now.hidden = !v.now;

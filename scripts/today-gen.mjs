@@ -1,6 +1,6 @@
-// 오늘의 현장 묶음 생성기 — 정적 대본의 토큰을 그대로 재조합한다(TODAY_SITE.md §7 9 · 10).
+// 오늘의 현장 묶음 생성기 — 정적 대본의 토큰을 그대로 재조합한다.
 // node scripts/today-gen.mjs > tmp/today-pool.json  → src/core/todaySites.ts 로 옮기고 par · master 는 잰다(tests/today-sites.test.ts 가 어긋남을 잡는다)
-// 둘째 묶음(§9): 첫 묶음(씨앗 0x5eed1201 · 단계마다 7판)은 바이트 그대로 두고, 새 씨앗으로 단계마다 7판을 뒤에 덧붙인다.
+// 둘째 묶음: 첫 묶음(씨앗 0x5eed1201 · 단계마다 7판)은 바이트 그대로 두고, 새 씨앗으로 단계마다 7판을 뒤에 덧붙인다.
 //   첫 묶음 씨앗이 단계를 이어 돌아 N 만 늘리면 단계 2~4 의 기존 판이 바뀌기 때문이다.
 const STATIC = {
   1: ['www wwwww wwwwww wmwwwww . wwmwwww mwwmwww . mmwwwwww', 'wmwmww hwwwwww whmhhww mwwww~ . hmwww~ hhhwhhww . hhmwww~'],
@@ -12,7 +12,7 @@ const SPEED = { 1: 0, 2: 0.12, 3: 0.15, 4: 0.17 };
 const SECRETS = ['noGuard', 'noBreak', 'noJump', 'noSpecial'];
 const N = 7; // 판 수 / tier / 묶음
 const STEPS = 7; // 건물 걸음
-/** 둘째 묶음에서 잰 뒤 띠(TODAY_SITE.md §9 — 사용자 대역 통과율이 첫 묶음 그 단계의 범위 밖 · 평균 60초 넘음)를 벗어나 버린 후보.
+/** 둘째 묶음에서 잰 뒤 띠(tests/today-measure.test.ts BAND — 사용자 대역 통과율이 첫 묶음 그 단계의 범위 밖 · 평균 60초 넘음)를 벗어나 버린 후보.
  *  건너뛰고 다음 것을 뽑는다. 주석 = 단계 · 사용자 대역 깬 수 · 평균(tests/today-measure.test.ts) */
 const REJECT = new Set([
   'wmwww . hmw~ hmww wmwwwww wwmwwww mwwmwww . hmw~', // 2 44/55 80% 0:41.07

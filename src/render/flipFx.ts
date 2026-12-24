@@ -1,6 +1,8 @@
 /**
  * 미리 그린 넘김 그림(블렌더 렌더 → 격자 한 장) 재생. 기록 대검 완파 · 필살 시안용.
  * 그림은 그 무기를 처음 잡을 때 불러온다(안 쥔 판은 메모리를 안 쓴다). 못 불러왔으면 원래 코드 그림으로 간다.
+ * 블렌더 원본(레포 밖) = 코딩/motion-studio/blender 의 gunbbu-chain(쇠사슬 · 금고문 · 제비) · gunbbu-mixer · gunbbu-lasttrain.
+ * 720×1260 렌더 → 360×630 칸, 6열, webp q60 · 알파 30. 기준점 (180, 610).
  */
 interface Sheet { src: string; cols: number; n: number; fw: number; fh: number; fps: number; ox: number; oy: number; hold: number; foot?: boolean }
 

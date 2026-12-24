@@ -1,4 +1,4 @@
-// 명물 보스 넷 + 본사 집행기 — 봇이 깨는가, 공략 장치가 말한 대로 도는가. 정본 = docs/STAGES_2026-10-31.md §6.
+// 명물 보스 넷 + 본사 집행기 — 봇이 깨는가, 공략 장치가 말한 대로 도는가.
 import { describe, it, expect } from 'vitest';
 import type { GameState, InputFrame } from '../src/core/types';
 import { EMPTY_INPUT } from '../src/core/types';

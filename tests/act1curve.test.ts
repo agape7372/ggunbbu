@@ -32,7 +32,7 @@ describe('1막 곡선/토코톤', () => {
     const s = makeState({ seed: 99 });
     s.guardGauge = 50;
     run(s, 60 * 60 * 10);
-    // 실측 로그 (DEVLOG 기록용)
+    // 실측 로그 (기록용)
     // eslint-disable-next-line no-console
     console.log(`[curve] 10min: score=${s.score.toLocaleString()} combo=${s.combo} p=${s.p.toFixed(2)} chapter=${s.chapter} mode=${s.mode} over=${s.over}`);
     expect(s.over).not.toBe('gameover');

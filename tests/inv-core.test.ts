@@ -641,7 +641,7 @@ function checkTick(s: GameState, a: Snap, ev: JuiceEvent[], mem: RunMem): string
     if (s.wazaRun) return `C14 필살 ${a.wazaRun} 도는 중에 ${a.mode}→${s.mode}`;
     if (WAZA_RUN[a.wazaRun as keyof typeof WAZA_RUN].burst > 0 && !ev.some((e) => e.kind === 'wazaBurst')) return `C14 필살 ${a.wazaRun} 안 터지고 ${a.mode}→${s.mode}`;
   }
-  // 불변 4 · 5 — 아케이드 판의 콤보 증가 = 타격 이벤트(쪽지 · 끊김 · 깎임 틱 제외) · 같은 건물이면 사라진 층 = 층 이벤트
+  // 아케이드 판의 콤보 증가 = 타격 이벤트(쪽지 · 끊김 · 깎임 틱 제외) · 같은 건물이면 사라진 층 = 층 이벤트
   if ((s.mode === 'act1' || s.mode === 'tokoton' || s.mode === 'bonus' || s.mode === 'training') && a.mode === s.mode && !a.perkOffer) {
     const quiet = !ev.some((e) => e.kind === 'comboBreak' || e.kind === 'guardBounce' || e.kind === 'hurt' || e.kind === 'pinSave' || e.kind === 'hatBreak' || e.kind === 'lifeLost');
     if (quiet && s.combo < SCORE.COMBO_CAP && s.combo >= a.combo) {

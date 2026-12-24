@@ -27,7 +27,7 @@ import { isMaskArt, maskIsBlank } from '../meta/mask';
 
 // ── 공통 색상 ────────────────────────────────────────────────────
 const OUTLINE = '#0A0A14';
-// ★08-30 7차 — 건물 층 외곽선. ART_DIRECTION §B 가 "outlined in thin black line" 을 명시하는데
+// ★08-30 7차 — 건물 층 외곽선. 그림 방향이 "outlined in thin black line" 인데
 // 렌더는 색 차이로만 경계를 흉내 내고 있었다(fillBase). 다만 캐릭터 잉크(#1A1A20)보다 **밝게** 잡는다
 // — 순수 검정으로 두르면 층 경계가 화면에서 제일 어두워져 졸라맨이 다시 묻힌다(PALETTE 명도 위계).
 const TILE_EDGE = '#4A4740';
@@ -1779,7 +1779,7 @@ export function drawPlayer(
   const footY = footCanvasY + playerBob(pose, animTick);
   // ★코스메틱 방침(08-30 검증 P1): PNG 시트는 기본 룩 전용 — 비기본 body/blade 장착 시
   // 프로시저럴이 이긴다. 안 그러면 Wave 3 PNG 투입 순간 팔리는 코스메틱이 무음 사망.
-  // (PNG 틴트 패스·색상별 시트는 ROADMAP Wave 3 후속 검토.)
+  // (PNG 틴트 패스·색상별 시트는 안 한다.)
   // 무기: 'player' 시트는 칼 든 그림이라 철거칼일 때만. 다른 무기는 'player-<무기>' 시트가 있으면 그것.
   const key = playerPngKey();
   ctx.save();

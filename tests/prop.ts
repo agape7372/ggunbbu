@@ -1,5 +1,5 @@
 // 속성 시험 도우미 — 씨앗 난수로 입력을 지어 술어를 여러 번 돌린다. 떨어지면 회차와 씨앗을 메시지에 박아 그대로 재현한다.
-// fast-check를 안 들이는 까닭: devDeps는 vite · typescript · vitest 셋뿐이다(CLAUDE.md 불변 6).
+// fast-check를 안 들이는 까닭: devDeps는 vite · typescript · vitest 셋뿐이다(invariants-static 이 센다).
 // ponytail: 줄이기(shrink) 없음. 씨앗으로 재현되니 반례가 커서 못 읽을 때 더한다.
 import { rngNext } from '../src/core/rng';
 

@@ -1,5 +1,5 @@
 // 건뿌 로컬 번들 셸 — server.url 없음. 루트 웹 빌드(dist → www)가 앱에 실린다.
-// 구조: levain 셸 정본 이식(2026-08-30, ROADMAP Wave 4). 웹 코드는 네이티브 모듈을
+// 구조: levain 셸 정본 이식(2026-08-30). 웹 코드는 네이티브 모듈을
 // import하지 않고 window.Capacitor.Plugins.* 런타임 조회만 쓴다(podoal 검증 패턴).
 // ⚠ appId는 Play 등록 후 변경 불가 — 등록 전까지는 바꿀 수 있다.
 import type { CapacitorConfig } from '@capacitor/cli';

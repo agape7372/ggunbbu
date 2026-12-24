@@ -461,7 +461,7 @@ function react(s: GameState, e: JuiceEvent): void {
   if (e.kind === 'guest' && e.guest) releaseGuest(e.guest, VIEW.GROUND_Y - (e.y ?? 0));
   if (e.kind === 'comboBreak') markBreak(e.combo ?? 0);
   if (e.kind === 'hatGet') hatFx = { t: 0, n: e.combo ?? s.combo };
-  // 글자 팝업 (동시 3개 상한) — 먹 붓글씨, 테 · 노랑 · 그림자 없이(불변 13 · 글자 딱지 없음)
+  // 글자 팝업 (동시 3개 상한) — 먹 붓글씨, 테 · 노랑 · 그림자 없이(DECISIONS 13 · 글자 딱지 없음)
   const combo = e.combo ?? s.combo;
   // 의성어는 걷었다 — 보스 격파 「작전성공」만 남는다(완파는 screenfx 붓글씨 「N층」, 필살은 wazaShow 세로 붓글씨)
   let word = e.kind === 'bossDefeat' ? onomatoFor(e.kind, combo) : null;
@@ -794,7 +794,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   // ★08-30 계약 개정: 관통 시각화(반투명·스침 획·착지 위험 표시)는 전부 제거했다.
   // 밑면이 막고 누르는 세계에서는 "통과 중"이라는 상태 자체가 없다 — 없는 것을 그리면 거짓말이다.
   // 접촉 피드백은 core가 발행하는 headBonk 이벤트(먼지·소리·진동)가 진다.
-  // 피격 직후(≤HIT_IFRAMES)만 무적 표시 — 기본은 점멸(11-24 사용자 선택, 불변 13 예외). 밝은 테는 시험판에서만 고른다(invulnView)
+  // 피격 직후(≤HIT_IFRAMES)만 무적 표시 — 기본은 점멸(11-24 사용자 선택, DECISIONS 13 예외). 밝은 테는 시험판에서만 고른다(invulnView)
   drawWazaMid(ctx, cam); // 갈라진 건물 · 월하난무의 밤과 달 — 건물 위, 졸라맨 아래(졸라맨이 달을 등지고 선다)
   const inv = invulnView(s.player.invulnTicks, s.player.pose === 'special' || !!wazaShowState());
   setPlayerWeapon(s.weapon);

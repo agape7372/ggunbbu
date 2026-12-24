@@ -17,7 +17,7 @@ afterEach(() => {
   delete (globalThis as Record<string, unknown>).localStorage;
 });
 
-describe('날짜 키 칸은 날짜 꼴만 (INVARIANTS S6)', () => {
+describe('날짜 키 칸은 날짜 꼴만', () => {
   it('깨진 키는 빈칸 · 일일은 다시 만든다 · 바른 키는 그대로', () => {
     const d = { ...structuredClone(DEFAULT_SAVE) } as Record<string, unknown>;
     d.attend = { step: 2, key: 'zzzz' };

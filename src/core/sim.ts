@@ -482,7 +482,7 @@ function stepPinned(s: GameState, input: InputFrame): void {
   // 움직이고 그대로 사망했다. 그 2.0초 = PIN_REPEAT_TICKS 120f. **손실은 돌고 있는데 화면에
   // 아무 일도 안 일어났다.** 빠진 건 라이프 로직이 아니라 그 손실이 만들어야 할 물리·연출이다.
   //
-  // 계획 정본 §깔림도 "이후 120f 경과마다 lives−1 반복"을 규정하고, ROADMAP Wave 1의
+  // 계획 정본 §깔림도 "이후 120f 경과마다 lives−1 반복"을 규정하고, 로드맵의
   // "방치 사망 템포 재검(PIN_REPEAT 120f)"이 미완으로 남아 있었다 — 새 설계가 아니라 그 이행이다.
   // ⚠ 단 ORIGINAL_BENCHMARK에는 깔림 라이프·튕김의 원작 실측이 **없다**. 근거는 사용자 증언과
   // 계획서(나무위키 유래)뿐이라 [정본] 딱지를 붙이지 않는다.
@@ -637,7 +637,7 @@ function onStackGrounded(s: GameState): void {
   if (s.player.invulnTicks > 0 || s.player.pose === 'special') return; // 무적 중 접지 무시
 
   // ★09-05 정정: 여기 붙어 있던 정본 딱지("점프 중에는 짓눌리지 않음")를 뗀다 —
-  // 08-30에 **밑면이 덮으면 같이 눌린다**로 뒤집힌 계약이다(docs/ROADMAP_2026-08-30.md §밑면 접촉,
+  // 08-30에 **밑면이 덮으면 같이 눌린다**로 뒤집힌 계약이다(
   // player.ts contactWithStack ②분기). 접지 틱에 공중이면 이 경로가 안 받을 뿐, 그 전에
   // 밑면에 눌려 지면까지 내려와 있으면 여기서 깔린다.
   if (s.player.y > 0) return;

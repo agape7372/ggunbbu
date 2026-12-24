@@ -9,7 +9,7 @@
 // 자리: 주인공 몸 상자(발 위 0~60 · 좌우 ±18)와 오른쪽 아래 「콤보」 도장 자리를 비운다 — 땅 파도는 왼쪽 땅에서 솟고
 // 말림은 주인공 머리 위 높이에서 끝난다(3판은 파도가 도장에 닿았다).
 // 다른 넷과 갈림(흑백): 불새 = 위로 큰 면 · 해일 = 옆으로 말린 큰 면 · 고압선 = 공중 가는 선 · 고드름 = 각진 덩이 · 그림자 = 땅에서 솟은 가는 선 다발.
-// 문법(불변 13): 먹 머리 → 시그니처 색 꼬리 · 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 별 · 원판 + 방사형 띠 · 아이콘 금지.
+// 문법(DECISIONS 13): 먹 머리 → 시그니처 색 꼬리 · 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 별 · 원판 + 방사형 띠 · 아이콘 금지.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다. 시험에서 이 파일을 bladeFx보다 먼저 import하지 않는다.
 import { PALETTE, VIEW, WEAPON_FX } from '../../config';
 import { bent, drops, later, n01, put, samplePath, sgn, type Recipe } from '../bladeFx';

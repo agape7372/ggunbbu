@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 
-// 해상도 규칙(docs/IMAGE_PROMPTS.md §2): 캐릭터·엔티티·층 시트는 매니페스트 논리 크기의 2배 픽셀,
+// 해상도 규칙: 캐릭터·엔티티·층 시트는 매니페스트 논리 크기의 2배 픽셀,
 // 배경은 1배. 집행기 아틀라스는 원본 1536x1024를 0.35배로 줄인 부품 시트(prepare-image-assets.mjs ATLAS_SCALE).
 const pixelScale = src => (src.startsWith('char/') || src.startsWith('floors/') ? 2 : 1);
 

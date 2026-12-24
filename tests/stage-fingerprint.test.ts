@@ -5,8 +5,8 @@ import { STAGES } from '../src/core/stages';
 import { runStage, userBot } from './stageBot';
 
 const WHY = '지시서 판 결과가 달라졌다. 리팩터였다면 코드를 고친다. 대본 · 속도 · 보스 값을 일부러 바꿨다면 ' +
-  'USER_BOT=1 DIFFS=0,1,2 npx vitest run --no-cache tests/stage-measure.test.ts -t 사용자 로 목표 띠(docs/OVERHAUL_2026-11-14.md §3)를 ' +
-  '확인한 뒤 npx vitest run tests/stage-fingerprint.test.ts -u. 기한 · 전임자는 봇이 잰 값이다(docs/STAGES_2026-10-31.md §7). 봇이 깬다고 사람이 깨는 게 아니다.';
+  'USER_BOT=1 DIFFS=0,1,2 npx vitest run --no-cache tests/stage-measure.test.ts -t 사용자 로 목표 띠(그 시험의 BAND)를 ' +
+  '확인한 뒤 npx vitest run tests/stage-fingerprint.test.ts -u. 기한 · 전임자는 봇이 잰 값이다. 봇이 깬다고 사람이 깨는 게 아니다.';
 
 const row = (id: string, diff: 0 | 1 | 2, who: string, r: ReturnType<typeof runStage>) =>
   `${id} ${diff} ${who} cleared=${r.result.cleared} ticks=${r.result.ticks} lives=${r.s.lives} score=${r.s.score} rng=${r.s.rngState}`;

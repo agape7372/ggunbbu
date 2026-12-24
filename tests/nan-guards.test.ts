@@ -1,4 +1,4 @@
-// INVARIANTS U3 · T1 — 표시 함수는 유한 값이 아닌 입력에도 숫자 글을 낸다(3판)
+// 표시 함수는 유한 값이 아닌 입력에도 숫자 글을 낸다(3판)
 import { describe, expect, it } from 'vitest';
 import { ROLL, rollAt } from '../src/ui/resultLogic';
 import { fmtGap } from '../src/content/stages';

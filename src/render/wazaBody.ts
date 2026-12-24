@@ -3,7 +3,7 @@
 // 아직 안 온 박자는 core 틱 간격으로 내다본다(늦어지면 다음 프레임으로 밀어 — 몸이 박자를 앞질러 가지 않는다).
 // core는 건드리지 않는다 — 몸은 그림이고 판정 · 무적 · 봇 입력은 그대로다.
 // 문법 = 예비동작(반대로 당김) → 한두 프레임에 풀림 → 닿은 자세로 멈춤 → 천천히 회복(Game-studio pixelfx · game-feel).
-// 무음일섬 · 월하난무는 참철도 · 월영즉식 영상 순서 그대로(docs/INK_FX_2026-11-01.md §9).
+// 무음일섬 · 월하난무는 참철도 · 월영즉식 영상 순서 그대로.
 
 import { JUICE, WAZA_RUN } from '../config';
 import type { GameState, WazaId } from '../core/types';

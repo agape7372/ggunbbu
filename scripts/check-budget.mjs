@@ -1,5 +1,5 @@
 // 에셋 예산 게이트 — 빌드 뒤 dist/와 원본 public/img/를 재보고 상한을 넘으면 빌드를 깬다.
-// (levain scripts/check-budget.mjs 개념 이식. ROADMAP Wave 3.)
+// (levain scripts/check-budget.mjs 개념 이식.)
 //
 // 왜 필요한가: 이 게임은 오프라인 PWA + OTA 번들로 통째 내려간다 — 에셋이 커지면
 // 첫 로딩과 무선 갱신 다운로드가 같이 무거워진다. 그림 한 장 늘 때마다 사람이 눈치채기 어려워

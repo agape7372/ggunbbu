@@ -199,15 +199,16 @@ export function dataElDupes(files) {
 // U11: font-size · font 줄임 선언의 px 값 — 13.5 밑을 찾는다(CLAUDE.md 15 「작은 글 13.5px 밑 금지」)
 export function smallFonts(css, min = 13.5) {
   return stripCode(css).split('\n').flatMap((l, i) => {
-    const m = /font(?:-size)?\s*:[^;}]*?(\d+(?:\.\d+)?)px/.exec(l);
-    return m && Number(m[1]) < min ? [`${i + 1}: ${l.trim()}`] : [];
+    const m = /(?:font(?:-size)?|--t-[\w-]+)\s*:[^;}]*?(\d+(?:\.\d+)?)px/.exec(l);
+    return m && Number(m[1]) < (/--t-.*var\(--brush\)/.test(l) ? 25 : min) ? [`${i + 1}: ${l.trim()}`] : [];
   });
 }
 // 판 위 HUD(집행기 체력 띠 · 무대 배율 밖 규칙)는 메타 화면 규칙(15) 밖이다
 const HUD_SMALL = /^\s*\.boss-(mk|end)\b/;
 
 // U12: 사용자 글의 금칙어(학생 전제 · 환불 문구) — 주석은 걷고 문자열만 본다
-const BANNED = /학점|졸업|수업|숙제|성적|환불 불가/;
+// 12-24: 실제 기관 이름(풍자가 사실 주장으로 읽힌다) · 특근 수당과 월급 봉투를 정기 결제로 읽히게 하는 말(둘 다 자동 결제가 아니다)
+const BANNED = /학생|교복|등교|학점|졸업|수업|숙제|성적|환불 불가|고용노동부|국토교통부|산업안전보건공단|산업인력공단|근로복지공단|금융감독원|공정거래위원회|경찰청|소방청|국세청|구독|이달 한정/;
 export function bannedWords(src) {
   return lines(stripCode(src), BANNED);
 }
@@ -234,6 +235,13 @@ describe('고친 버그 → 정적 속성', () => {
     expect(hits).toEqual([]);
   });
 
+  it('U11: ts에 박은 글 크기도 13.5px 이상이다(시험판 메뉴 debugMenu.ts 빼고)', () => {
+    const hits = srcTs.filter((f) => !/debugMenu\.ts$/.test(f)).flatMap((f) => smallFonts(read(f)).map(() => rel(f)));
+    // 설치 안내(웹 전용) 여섯 줄은 12-24에 이미 있던 위반이다. 고치면 이 수를 줄이고, 늘리지 않는다
+    expect(hits.filter((f) => f !== 'src/ui/installPrompt.ts')).toEqual([]);
+    expect(hits.length).toBeLessThanOrEqual(6);
+  });
+
   it('새 반례 U11-n6: 상점(shop.css)과 그 위 도트판(maskEditor.css)도 13.5px 밑 글이 없다', () => {
     // 지금: shop.css:134 `.sh-stampw .seal small` 13px(673e452가 넣고 0ed9e60 정리가 놓침) ·
     //       maskEditor.css:56 · 127 · 147 · 200 12.5px · :151 11px. 둘 다 메타 화면(상점)에서 여는 화면이다(CLAUDE.md 15)
@@ -243,6 +251,8 @@ describe('고친 버그 → 정적 속성', () => {
 
   it('U12: 사용자 글(주석 밖 문자열)에 금칙어가 없고, 장비 이름과 아이템 이름이 서로 겹치지 않는다', async () => {
     expect(srcTs.flatMap((f) => bannedWords(read(f)).map((h) => `${rel(f)}:${h}`))).toEqual([]);
+    // 처리방침 두 장은 신고 기관 이름을 적어야 해서 뺀다
+    expect(lines(read(join(ROOT, 'index.html')), BANNED)).toEqual([]);
     expect(srcTs.flatMap((f) => glossaryHits(read(f)).map((h) => `${rel(f)}:${h}`)),
       '같은 것은 같은 이름: 무기(연장 아님) · 안전모(모자 아님) · 게이지(막대 아님). 글을 바꾸면 quips · stage-ui · font-glyphs 시험도 본다').toEqual([]);
     const { KITS } = await import('../src/meta/kit.ts');
@@ -287,7 +297,7 @@ describe('고친 버그 → 정적 속성', () => {
 // CLAUDE.md에 산문으로만 있던 규칙 중 기계로 잴 수 있는 것을 옮겼다. 실패 메시지가 곧 규칙 설명이다 —
 // 매 세션 컨텍스트에 싣지 않고 어긴 순간에만 보인다.
 
-// devDeps 셋 고정(불변 6 후반). fast-check도 이 규칙 때문에 tests/prop.ts로 직접 짰다
+// devDeps 셋 고정. fast-check도 이 규칙 때문에 tests/prop.ts로 직접 짰다
 export function extraDevDeps(pkgText, allowed = ['typescript', 'vite', 'vitest']) {
   return Object.keys(JSON.parse(pkgText).devDependencies ?? {}).filter((k) => !allowed.includes(k));
 }
@@ -299,7 +309,7 @@ export function capacitorLeaks(relPath, src) {
   return hits;
 }
 
-// 화면 「먹 한 획」(불변 10): 그라데이션 · 흐림 · 그림자 칸 없음. 지금 있는 기능용 넷만 줄 내용으로 묶어 둔다
+// 화면 「먹 한 획」(DECISIONS 10): 그라데이션 · 흐림 · 그림자 칸 없음. 지금 있는 기능용 넷만 줄 내용으로 묶어 둔다
 const CSS_SOFT = /gradient\(|box-shadow|blur\(|backdrop-filter|text-stroke/;
 const CSS_SOFT_OK = [
   /var\(--fr-field, transparent\), transparent\)/, // style.css 무대 가장자리 페이드(창 밖 칠)
@@ -323,11 +333,11 @@ function cssBlocks(css) {
     return i < 0 ? [] : [{ sel: b.slice(0, i).split(/[{;\n]/).pop().trim(), body: b.slice(i + 1) }];
   });
 }
-// 테두리 칸(.inkseal · .seg · .tog)엔 거친 필터 금지(불변 10, 11-14 사용자 반려 두 번)
+// 테두리 칸(.inkseal · .seg · .tog)엔 거친 필터 금지(DECISIONS 10, 11-14 사용자 반려 두 번)
 export function roughBorders(css) {
   return cssBlocks(css).filter((b) => /\.(inkseal|seg|tog)\b/.test(b.sel) && /url\(#rough/.test(b.body)).map((b) => b.sel);
 }
-// 붓글씨(--brush)는 25px 이상(불변 10: 작으면 2가 Z로 · S가 5로 읽힌다)
+// 붓글씨(--brush)는 25px 이상(DECISIONS 10: 작으면 2가 Z로 · S가 5로 읽힌다)
 export function smallBrush(css, min = 25) {
   return cssBlocks(css).flatMap((b) => {
     if (!/var\(--brush\)/.test(b.body)) return [];
@@ -348,6 +358,42 @@ export function deadRefs(md, exists) {
   return out;
 }
 
+// 깜빡임 금지(사용자 11-22 두 번 「깜빡임은 다 빼 눈아파」): 한 @keyframes 안에서 꺼졌다 다시 켜지는 골짜기를 찾는다.
+// 한 봉우리(오름 → 버팀 → 내림)는 안 걸린다. infinite · 되풀이로 0과 1을 오가는 것도 골짜기로 친다
+export function blinkFrames(css) {
+  const code = stripCode(css);
+  return [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap(([, name, body]) => {
+    const pts = [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, at, decl]) => {
+      const o = /(?:^|[;\s])opacity:\s*([\d.]+)/.exec(decl);
+      const v = /visibility:\s*(\w+)/.exec(decl);
+      if (!o && !v) return [];
+      return at.split(',').map((k) => [{ from: 0, to: 100 }[k.trim()] ?? parseFloat(k), v?.[1] === 'hidden' ? 0 : o ? Number(o[1]) : 1]);
+    }).sort((a, b) => a[0] - b[0]);
+    if (!pts.length) return [];
+    // 안 적은 끝은 켜진 채다
+    if (pts[0][0] > 0) pts.unshift([0, 1]);
+    if (pts.at(-1)[0] < 100) pts.push([100, 1]);
+    const v = pts.map((x) => x[1]);
+    const dip = Math.max(0, ...v.slice(1, -1).map((x, i) => Math.min(Math.max(...v.slice(0, i + 1)), Math.max(...v.slice(i + 2))) - x));
+    const loops = new RegExp(`animation[^;}]*\\b${name}\\b[^;}]*\\binfinite\\b`).test(code) && Math.max(...v) - Math.min(...v) > 0.3;
+    return dip > 0.3 || loops ? [name] : [];
+  });
+}
+
+// 번진 빛 금지(사용자 11-03 「빛은 연출로」): 캔버스에서 빛을 번지게 까는 길을 막는다. shadowBlur는 위 가드가 본다
+const GLOW = /createRadialGradient|\.filter\s*=|globalCompositeOperation\s*=\s*['"](lighter|screen|color-dodge|soft-light|hard-light|overlay)['"]/;
+export function glowUses(src) {
+  return lines(stripCode(src), GLOW);
+}
+
+// 먼저 물어야 하는 시험(머리 주석의 ★ · 「계약」 · 「사용자가 고른 판」)의 it 수. 줄이거나 지우면 여기서 떨어진다.
+// 단언을 느슨하게 고치는 것까지는 못 잡는다. 늘었으면 이 수도 올린다
+const GUARDED = {
+  'camera.test.ts': 10, 'contact-contract.test.ts': 1, 'fx-approved.test.ts': 1, 'jump.test.ts': 8, 'mask-shop.test.ts': 13, 'ops.test.ts': 12,
+  'ota.test.ts': 16, 'peakcombo.test.ts': 5, 'pin.test.ts': 14, 'storage.test.ts': 32, 'wave0.test.ts': 19,
+};
+
+const LOOSE_FONTS = 98;
 const CANON_MAX = 68; // 12-05 실측(src · tests의 「[정본」 줄 수, 이 파일 뺌). 딱지를 걷으면 이 수도 내린다
 const CLAUDE_MD_MAX = 3200; // 바이트. 12-05 감사 · 제거 평가에서 38.6KB → 3.0KB. 늘리려면 무엇을 시험으로 못 옮기는지부터 적는다
 
@@ -388,6 +434,109 @@ describe('루트 지침 → 가드', () => {
     expect(brush, '붓글씨(동해독도)는 25px 이상만 — 작으면 2가 Z로, S가 5로 읽힌다. 등급 글자는 본문 굵게').toEqual([]);
   });
 
+  it('화면 CSS에 깜빡이는 애니메이션이 없다', () => {
+    // g-wave = 담당자 무전기의 작은 전파 획(말하는 동안만). 12-24 감사 때 이미 있던 하나뿐이고 새로 더하지 않는다
+    const hits = cssFiles.flatMap((f) => blinkFrames(read(f)).map((k) => `${rel(f)}: ${k}`));
+    expect(hits, '꺼졌다 켜지는 연출 금지(사용자 「깜빡임은 다 빼 눈아파」). 급함 · 경고도 같다. 크기 · 높이 · 색을 한 번 바꿔 버티거나 숨 쉬듯 크기만 움직인다').toEqual(['src/style.css: g-wave']);
+  });
+
+  it('캔버스에 번진 빛이 없다', () => {
+    const files = walk(join(ROOT, 'src'), /\.ts$/);
+    expect(scanFiles(files, glowUses), '블룸 · 번진 빛 금지. 「발광」은 획의 모양과 타이밍으로 낸다(ink.hotCore)').toEqual([]);
+    const grad = files.filter((f) => /createLinearGradient/.test(stripCode(read(f)))).map(rel);
+    expect(grad, '선형 그라데이션은 칼 기운 획 하나(bladeFx.ts)에만 있다').toEqual(['src/render/bladeFx.ts']);
+  });
+
+  it('획은 알파로 지우지 않고, 메타 화면 글자는 --t-* 값을 쓴다(래칫)', () => {
+    const ink = walk(join(ROOT, 'src/render'), /(bladeFx|weaponFx|wazaShow|ink)\.ts$|legend5[\\/][^\\/]+\.ts$/);
+    expect(ink.length).toBeGreaterThan(8);
+    expect(scanFiles(ink, (src) => lines(stripCode(src), /globalAlpha\s*=(?!=|\s*1;)/)), '먹 획은 옅어지며 사라지지 않는다. 꼬리부터 깎고 가늘게 줄인다').toEqual([]);
+    const loose = ['meta', 'reward', 'shop', 'book'].flatMap((f) => stripCode(read(join(ROOT, `src/ui/${f}.css`))).match(/(?<![\w-])font(-size)?\s*:(?![^;}]*var\(--t-)[^;}]*/g) ?? []);
+    expect(loose.length, '새 글자 크기를 만들지 말고 meta.css의 --t-title … --t-num을 쓴다. 줄었으면 이 수도 내린다').toBeLessThanOrEqual(LOOSE_FONTS);
+  });
+
+  it('사용자가 고른 자리: 보스 게이지는 위 가로 한 줄, 지도 쪽지의 긴 글은 펼친 뒤에만', () => {
+    const boss = cssBlocks(read(join(ROOT, 'src/style.css'))).filter((b) => b.sel.trim() === '.hud-boss').map((b) => b.body).join();
+    expect(boss, '왼쪽 세로 눈금으로 되돌리지 않는다').toMatch(/left: 0; right: 0;/);
+    expect(Number(/height: (\d+)px/.exec(boss)?.[1])).toBeLessThanOrEqual(16);
+    const view = read(join(ROOT, 'src/ui/stageView.ts'));
+    const more = /<div class="mp-more-in">[\s\S]*?<\/div><\/div>`/.exec(view)?.[0] ?? '';
+    expect(more).toContain('class="mp-note"');
+    expect(more).toContain('${practice}');
+    expect([view.split('class="mp-note"').length, view.split('${practice}').length], '난이도 글 · 보스 연습은 접힌 쪽지에 안 보인다').toEqual([2, 2]);
+  });
+
+  it('번개로 잃은 목숨은 가드 교육을 걸지 않는다', () => {
+    expect(stripCode(read(join(ROOT, 'src/ui/scenes.ts'))), '번개는 가드로 못 막는다').toMatch(/e\.kind === 'lifeLost' && e\.why !== 'bolt' &&[^\n]*guardTaught\)/);
+  });
+
+  it('그리기 · 소리 층은 판의 난수를 건드리지 않는다', () => {
+    const files = [...walk(join(ROOT, 'src/render'), /\.ts$/), ...walk(join(ROOT, 'src/audio'), /\.ts$/)];
+    expect(scanFiles(files, (src) => lines(stripCode(src), /rngState\s*(=[^=]|\+=|\+\+)/)), '날씨 · 지나가는 것 · 철 그림이 rngState를 쓰면 같은 씨앗이 다른 판이 된다').toEqual([]);
+  });
+
+  it('동작 줄이기를 켜면 CSS 움직임이 전부 멎는다', () => {
+    expect(stripCode(read(join(ROOT, 'src/style.css')))).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\*, \*::before, \*::after \{ animation: none !important; transition: none !important; \}/);
+  });
+
+  it('결제: 플러그인은 iap.ts만 만나고, 지급은 달을 넘긴 뒤 · 저장 결과를 돌려준다', () => {
+    const files = walk(join(ROOT, 'src'), /\.ts$/);
+    expect(files.filter((f) => /NativePurchases|native-purchases/.test(stripCode(read(f)))).map(rel)).toEqual(['src/platform/iap.ts']);
+    const paid = /function paid\(p: Paid[\s\S]*?\n {2}\}/.exec(stripCode(read(join(ROOT, 'src/ui/scenes.ts'))))?.[0] ?? '';
+    expect(paid.indexOf('rollMonth('), '늦게 복구된 특근 수당이 지난달에 붙는다').toBeGreaterThan(-1);
+    expect(paid.indexOf('rollMonth(')).toBeLessThan(paid.indexOf('grantSku('));
+    expect(paid, 'iap.ts는 이 값이 참일 때만 소비한다. 저장이 안 써졌는데 참을 돌려주면 산 것이 사라진다').toMatch(/return saveSave\(save\);\s*\}$/);
+  });
+
+  it('못 사는 상품은 결제 창에 안 가고, 특가 창은 하루 한 번만 뜬다', () => {
+    const code = stripCode(read(join(ROOT, 'src/ui/scenes.ts')));
+    const ask = /function askBuy\([\s\S]*?\n {2}\}/.exec(code)?.[0] ?? '';
+    const blocked = /const blocked = [\s\S]*?\n {4}\};/.exec(ask)?.[0] ?? '';
+    for (const need of [/const closed = !!sku\?\.sale && !offersNow\(/, /\|\| soldOut\(/, /\|\| closed\b/, /\|\| !iap\.sellable\(/]) {
+      expect(blocked, '끝난 특가 · 품절 · 안 파는 상품이 결제 창까지 간다').toMatch(need);
+    }
+    expect(ask, '창을 열 때와 결제 단추를 누를 때 두 번 본다').toMatch(/if \(!sku \|\| blocked\(\)\)[\s\S]*\}, \(\) => \{ if \(blocked\(\)\) \{[^}]*return; \} void buySku\(sku\.id\); \}\);/);
+    expect(code.match(/\bbuySku\(/g), 'buySku로 가는 길은 askBuy 하나다(선언 + 부름)').toHaveLength(2);
+    expect(code, '띄운 날을 안 적으면 특가 창이 되풀이해 뜬다').toMatch(/save\.offers\.popDay = key;\s*saveSave\(save\);/);
+  });
+
+  it('사람 · 에이전트가 읽는 글은 모두 합쳐 예산 안이다', () => {
+    const md = ['docs', 'assets', 'shell', 'scripts', '.claude'].flatMap((d) => (existsSync(join(ROOT, d)) ? walk(join(ROOT, d), /\.md$/) : [])).concat(join(ROOT, 'CLAUDE.md'), join(ROOT, 'README.md'))
+      .filter((f) => !/node_modules|\.claude\/(handoffs|worktrees)/.test(rel(f)));
+    const sum = md.reduce((a, f) => a + Buffer.byteLength(read(f).replace(/\r\n/g, '\n')), 0);
+    expect(sum, `글이 ${sum}바이트다. 늘리기 전에 시험으로 못 옮기는지 보고, DEVLOG의 가장 오래된 절부터 지운다(12-24 평가: 옛 기록 1MB는 점수를 올리지 못했다)`).toBeLessThanOrEqual(68_000);
+  });
+
+  it('레포의 그림(png)은 모두 매니페스트에 있다', () => {
+    const src = JSON.stringify(JSON.parse(read(join(ROOT, 'src/assets/manifest.json'))).images);
+    expect(walk(join(ROOT, 'public/img'), /\.png$/).map(rel).filter((f) => !src.includes(`"${f.replace('public/img/', '')}"`))).toEqual([]);
+  });
+
+  it('코드 주석이 없는 문서를 가리키지 않는다', () => { // git show <커밋>:docs/… 꼴은 옛 글 안내라 뺀다
+    const files = ['src', 'tests', 'scripts'].flatMap((d) => walk(join(ROOT, d), /\.(ts|mjs|css|tmpl)$/)).concat(join(ROOT, 'shell/capacitor.config.ts'), join(ROOT, 'shell/android/app/build.gradle'));
+    const hits = files.flatMap((f) => [...read(f).matchAll(/(?<![\w/.:-])((?:[\w-]+\/)*[A-Z][\w-]*\.md)\b/g)].map((m) => m[1])
+      .filter((p) => !['', 'docs/', 'assets/'].some((d) => existsSync(join(ROOT, d + p)))).map((p) => `${rel(f)}: ${p}`));
+    expect([...new Set(hits)], '문서를 지웠으면 부르는 주석도 고친다. 까닭은 그 주석에 바로 적는다').toEqual([]);
+  });
+
+  it('결과 키는 게이트를 거쳐서만 움직인다', () => {
+    const code = stripCode(read(join(ROOT, 'src/ui/scenes.ts')));
+    const why = '결과 단추가 바로 동작하면 연타하던 손가락이 광고를 누른다. 누름은 domKey에 담고 gateStep을 지난 것만 resultDo로 간다';
+    expect(code, why).toMatch(/onResultKey: \(k\) => \{ domKey = k; \},/);
+    expect(code.match(/(?<!function )\bresultDo\(/g), why).toHaveLength(1);
+    expect(code.match(/(?<!function )\btryRevive\(/g), why).toHaveLength(1);
+    expect(code.indexOf('gateStep(resultGate, dk'), why).toBeGreaterThan(-1);
+    expect(code.indexOf('gateStep(resultGate, dk')).toBeLessThan(code.search(/(?<!function )\bresultDo\(act\)/));
+  });
+
+  it('먼저 물어야 하는 시험이 줄지 않았다', () => {
+    const less = Object.entries(GUARDED).filter(([f, n]) => {
+      const at = join(ROOT, 'tests', f);
+      return !existsSync(at) || (read(at).match(/^\s*(it|test)(\.each)?\(/gm) ?? []).length < n;
+    }).map(([f]) => f);
+    expect(less, '사용자가 고른 판이나 저장 · 결제 · OTA 계약을 묶은 시험이다. 지우거나 느슨하게 하기 전에 사용자에게 묻는다(스냅샷 -u 포함)').toEqual([]);
+  });
+
   it('CLAUDE.md는 있는 파일만 가리키고 크기 예산 안이다', () => {
     const md = read(join(ROOT, 'CLAUDE.md'));
     expect(deadRefs(md, (p) => existsSync(join(ROOT, p))), 'CLAUDE.md가 없는 파일을 가리킨다 — 문장을 고치거나 지운다').toEqual([]);
@@ -395,6 +544,15 @@ describe('루트 지침 → 가드', () => {
   });
 
   it('판정 함수가 문다', () => {
+    expect(blinkFrames('@keyframes a { 50% { opacity: 0; } }')).toEqual(['a']);
+    expect(blinkFrames('@keyframes a { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }')).toEqual(['a']);
+    expect(blinkFrames('@keyframes a { from { opacity: 0; } to { opacity: 1; } }\n.x { animation: a 0.3s steps(2) infinite; }')).toEqual(['a']);
+    expect(blinkFrames('@keyframes a { 0% { opacity: 0; } 20%, 70% { opacity: 1; } 100% { opacity: 0; } }\n.x { animation: a 1s; }'), '한 봉우리').toEqual([]);
+    expect(blinkFrames('@keyframes a { 0%, 100% { scale: 1; } 50% { scale: 1.14; } }\n.x { animation: a 1s infinite; }'), '숨 쉬는 크기').toEqual([]);
+    expect(glowUses("c.globalCompositeOperation = 'lighter';\nc.filter = 'blur(3px)'; // screen")).toHaveLength(2);
+    expect(glowUses("c.globalCompositeOperation = 'multiply'; xs.filter((x) => x);")).toEqual([]);
+    expect(bannedWords("const a = '고용노동부 인증';")).toHaveLength(1);
+    expect(smallFonts('  --t-small: 500 9px/1.4 var(--sans);\n  --t-sec: 400 22px/1.1 var(--brush);\n  --t-name: 700 16px/1.3 var(--sans);')).toHaveLength(2);
     expect(extraDevDeps('{"devDependencies":{"vite":"1","fast-check":"3"}}')).toEqual(['fast-check']);
     expect(capacitorLeaks('src/ui/a.ts', "import { App } from '@capacitor/app';")).toHaveLength(1);
     expect(capacitorLeaks('src/ui/a.ts', 'const p = window.Capacitor?.Plugins;')).toHaveLength(1);

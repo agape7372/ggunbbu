@@ -1,5 +1,5 @@
 // 아케이드 「판 안 재미」(11-19) — 변종 건물(ARCADE_VARY) · 현장 조건(PERK) · 초반 기다림(생김 높이).
-// 지시서 판 결정성(불변 14)은 tests/stage.test.ts가 지킨다 — 여기는 아케이드 판에서만 달라짐을 본다.
+// 지시서 판 결정성은 tests/stage.test.ts가 지킨다 — 여기는 아케이드 판에서만 달라짐을 본다.
 import { describe, expect, it } from 'vitest';
 import { ACT1, ARCADE_VARY, BONUS, GUARD_GAUGE, PERK, PERK_RUN, STACK, STAGE, TICK, VIEW, WEAPON } from '../src/config';
 import { makeFloor, makeStack, stackPhysics } from '../src/core/building';

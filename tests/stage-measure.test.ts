@@ -2,7 +2,7 @@
 //   MEASURE=1 npx vitest run tests/stage-measure.test.ts          (ONLY=4-B · DIFFS=1 로 좁힌다 · OUT=파일 에 한 줄씩)
 //   TRACE=4-B DIFF=1 TICKS=900 npx vitest run tests/stage-measure.test.ts   (틱마다 따라가기)
 // 기한(par) · 전임자(master)는 이 표에서 정한다(stages.ts 머리 주석).
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 // @ts-ignore — node 타입 없이 돈다(의존성 0). 측정 도구 전용
 import { appendFileSync, readFileSync } from 'node:fs';
 declare const process: { env: Record<string, string | undefined> };
@@ -159,6 +159,15 @@ function oldHasty(inner: (s: GameState) => InputFrame): (s: GameState) => InputF
 //   좁히기 · 바꾸기: USER_J=4,5,6 USER_B=0,0.5 USER_Q=0.5,1 DELAYS=6,…,16 TAPS=5,…,9 SEEDS=0,1 ONLY=1-1 MAXT=36000 USER_SLAM=1 OUT=파일
 //   10-31판 재현: TWEAK=@tmp/st1114/old1031.json OLD_HASTY=1 MAXT=36000(게임엔 시간 제한이 없다)
 //   한 줄 = 판 난이도 J b q 지연범위 깬수/판수 % 평균 시간 · 기대 시도 수(판수 ÷ 깬수) · 시간 초과 수 · 실패 걸음 상위 3
+// 목표 띠 — 깬 %의 [아래, 위] 견습 · 정규 · 외주. 기본 격자로 쟀을 때만 막는다. 띠 밖 둘: 1-B는 첫 보스라 쉬운 쪽으로 둔다(지는 길이 없다) ·
+//   4-B는 봇이 틈 가운데를 아는 손이라 안 진다. 둘을 어렵게 하는 것은 사용자 결정이다. 정규 평균 시간은 길이를 볼 때만 쓴다(줄에 찍힌다)
+const BAND: Record<string, readonly (readonly [number, number])[]> = {
+  '1-1': [[98, 100], [95, 100], [85, 100]], '1-2': [[95, 100], [85, 95], [65, 90]], '1-B': [[95, 100], [80, 100], [55, 100]],
+  '2-1': [[95, 100], [78, 92], [50, 80]], '2-2': [[92, 100], [65, 80], [35, 60]], '2-B': [[85, 100], [50, 70], [15, 40]],
+  '3-1': [[90, 100], [70, 85], [45, 75]], '3-2': [[88, 100], [62, 78], [35, 60]], '3-B': [[92, 100], [70, 90], [25, 50]],
+  '4-1': [[85, 100], [58, 72], [30, 55]], '4-2': [[82, 100], [50, 66], [25, 45]], '4-B': [[85, 100], [50, 100], [15, 100]],
+  HQ: [[80, 100], [35, 55], [10, 30]],
+};
 describe.skipIf(!process.env.USER_BOT)('사용자 대역', () => {
   it('사용자 대역 격자', { timeout: 3_600_000 }, () => {
     tweak();
@@ -169,9 +178,12 @@ describe.skipIf(!process.env.USER_BOT)('사용자 대역', () => {
     const taps = list('TAPS', '5,6,7,8,9');
     const seeds = list('SEEDS', '0');
     const maxTicks = Number(process.env.MAXT ?? 60 * 60 * 5);
+    const plain = !['USER_J', 'USER_B', 'USER_Q', 'DELAYS', 'TAPS', 'SEEDS', 'USER_SLAM', 'OLD_HASTY', 'TWEAK', 'MAXT'].some((k) => process.env[k]);
+    const off: string[] = [];
     for (const J of list('USER_J', '5')) for (const b of list('USER_B', '0')) for (const q of list('USER_Q', '0.5')) {
       for (const d of STAGES) {
         if (only && !only.includes(d.id)) continue;
+        let easier = 101;
         for (const diff of diffs) {
           const total = stageScript(d.id).length;
           let ok = 0;
@@ -233,9 +245,15 @@ describe.skipIf(!process.env.USER_BOT)('사용자 대역', () => {
             }).join(' ') : '');
           console.log(line);
           if (process.env.OUT) appendFileSync(process.env.OUT, line + '\n');
+          const pct = Math.round((ok * 100) / n);
+          const [lo, hi] = BAND[d.id][diff];
+          if (plain && (pct < lo || pct > hi)) off.push(`${d.id} ${['견습', '정규', '외주'][diff]} ${pct}% (띠 ${lo}~${hi})`);
+          if (plain && pct > easier + 3) off.push(`${d.id} 난이도 역전: ${easier}% → ${pct}%`);
+          easier = pct;
         }
       }
     }
+    expect(off).toEqual([]);
   });
 });
 

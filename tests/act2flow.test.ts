@@ -127,7 +127,7 @@ describe('번개 가드 불가 [정본]', () => {
   });
 
   // 12-01 루프 1: 깔림은 목숨 1을 먹고 PIN_REPEAT 마다 또 먹는다(stepPinned). 그 사이 번개까지 먹으면
-  // 깔린 한 번에 목숨 둘(INVARIANTS 11-29 보류 「깔림 → pinned → 같은 틱 번개」). 돌 직격 면제(act2.ts)와 같은 결.
+  // 깔린 한 번에 목숨 둘(깔림 → pinned → 같은 틱 번개). 돌 직격 면제(act2.ts)와 같은 결.
   it('깔린 동안 번개는 목숨을 더 깎지 않는다', () => {
     const s = makeState();
     enterAct2Phase(s, 'bolt');

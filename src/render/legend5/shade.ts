@@ -8,7 +8,7 @@
 // 박자: 앞 가닥부터 어긋나게 4프레임에 솟고 → 뿌리부터 풀려 위로 흩어진다(굵은 가닥이 길게 남는다).
 // 다른 넷과 갈린다: 불새 = 위로 큰 면 · 해일 = 옆으로 말린 큰 면 · 고압선 = 공중 가는 선 · 고드름 = 각진 덩이.
 // 이쪽만 땅에서 솟은 휜 선 다발이다. 서리(곧은 가시 줄) · 번개(하늘에서 꺾인 줄기)와도 — 촉수는 S자로 굽고 끝이 말린다.
-// 문법(불변 13): 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 원판 + 방사형 띠 · 아이콘 금지.
+// 문법(DECISIONS 13): 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 가운데 동그라미 별 · 원판 + 방사형 띠 · 아이콘 금지.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다. 시험에서 이 파일을 bladeFx보다 먼저 import하지 않는다.
 import { PALETTE, VIEW, WEAPON_FX } from '../../config';
 import { bent, later, line, n01, put, sgn, type Recipe } from '../bladeFx';

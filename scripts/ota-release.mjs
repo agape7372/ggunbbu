@@ -50,11 +50,11 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
 }
 
 // 배포처는 앱이 읽는 빌드 변수 VITE_OTA_BASE 하나다(src/platform/ota.ts). 기본 주소는 없다: 주인 없는 이름으로 매니페스트가 나가지 않게 멈춘다.
-// --dry-run은 파일을 안 쓰니 변수 없이 돈다. 이 변수가 있으면 아래 npm run build에 그대로 실려 번들과 매니페스트가 같은 주소를 가리킨다.
+// 아래 npm run build에 그대로 실려 번들과 매니페스트가 같은 주소를 가리킨다.
 const base = (process.env.VITE_OTA_BASE || '').replace(/\/+$/, '');
-if (!dryRun && !/^https:\/\/[^/]+/.test(base)) {
-  console.error('발행 중단: VITE_OTA_BASE가 없거나 https 주소가 아닙니다. 우리가 소유한 호스트를 먼저 세우고 그 주소를 넣으세요(docs/RELEASE.md OTA 절).');
-  console.error('예:   VITE_OTA_BASE=https://<우리 호스트> npm run ota:release -- 1.0.1');
+if (!/^https:\/\/[^/]+/.test(base)) {
+  console.error('발행 중단: VITE_OTA_BASE가 없거나 https 주소가 아닙니다(--dry-run 포함 · docs/RELEASE.md §8).');
+  console.error('예:   GUNBBU_RELEASE=1 VITE_OTA_BASE=https://gunbbu-ota.vercel.app npm run ota:release -- <세 자리 버전>');
   process.exit(1);
 }
 
@@ -62,7 +62,7 @@ if (!dryRun && !/^https:\/\/[^/]+/.test(base)) {
 // 출시 검사(scripts/check-release.mjs)는 GUNBBU_RELEASE=1일 때만 돈다. 아래 npm run build가 이 환경을 그대로 물려받는다
 if (process.env.GUNBBU_RELEASE !== '1') {
   console.error('발행 중단: GUNBBU_RELEASE=1이 없습니다 — 출시 검사를 거친 빌드만 OTA로 낸다(--dry-run 포함).');
-  console.error('예:   GUNBBU_RELEASE=1 VITE_OTA_BASE=https://<우리 호스트> VITE_ADMOB_REWARDED_ID=... VITE_SELLER_INFO=... npm run ota:release -- 1.0.1');
+  console.error('예:   GUNBBU_RELEASE=1 VITE_OTA_BASE=https://gunbbu-ota.vercel.app npm run ota:release -- <세 자리 버전>');
   process.exit(1);
 }
 
@@ -118,7 +118,7 @@ if (!dryRun) {
 
 // ★dist/를 먼저 비운다 — 빌드가 스스로 비우지 않는다(levain 실측: 누적분 440개 42.6MB가
 // 번들에 실려 나간 사고). ★디렉터리째 지우지 않는다 — 이 환경에서 recursive rm/cpSync는
-// 에러 없이 실패한다(docs/DEVLOG.md 08-30 cpSync 무음 크래시와 같은 계열). 파일 단위로 비우고
+// 에러 없이 실패한다(08-30 cpSync 무음 크래시와 같은 계열). 파일 단위로 비우고
 // 마지막에 잔존 수를 센다.
 function emptyDir(dir) {
   if (!existsSync(dir)) return 0;
@@ -244,7 +244,13 @@ if (zips.length > KEEP) {
   console.log(`정리: ${toDelete.join(', ')} 삭제`);
 }
 
+const missing = history.slice(-KEEP).map((m) => `${m.version}.zip`).filter((f) => !existsSync(path.join(bundlesDir, f)));
+if (missing.length) console.log(`⚠ 최근 묶음이 이 폴더에 없다: ${missing.join(', ')} — 이대로 배포하면 그 주소가 404가 된다. 앞서 낸 폴더의 ota/bundles에서 옮겨 온다.`);
+let linked = '';
+try { linked = JSON.parse(readFileSync(path.join(root, 'ota', '.vercel', 'project.json'), 'utf8')).projectName; } catch { /* 연결 안 됨 */ }
+
 console.log('');
-console.log('다음: cd ota && npx vercel --prod');
+if (linked !== 'gunbbu-ota') console.log('먼저: npx vercel link --project gunbbu-ota --scope jirings-projects --cwd ota   (안 하면 새 Vercel 프로젝트가 생긴다)');
+console.log('다음: npx vercel deploy --prod --scope jirings-projects --cwd ota');
 console.log(`     확인: curl -s ${base}/manifest.json`);
 console.log('     ★src/version.ts 변경분을 커밋할 것 — 다음 세션이 버전 출처를 잃지 않게.');
