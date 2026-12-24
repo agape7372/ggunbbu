@@ -16,7 +16,7 @@ const BAND = { 1: [100, 100], 2: [89, 100], 3: [64, 91], 4: [55, 75] } as const;
 const THEME = { 1: 'europe', 2: 'asia', 3: 'eastasia', 4: 'modern' } as const;
 
 describe.skipIf(!process.env.TODAY_MEASURE)('오늘의 현장 측정', () => {
-  it('기한 · 전임자 · 사용자 대역', { timeout: 3_600_000 }, () => {
+  it('기한 · 전임자 · 사용자 대역', { timeout: 3_600_000 }, async () => {
     const src = process.env.TODAY_MEASURE!;
     const pool = (src === '1' ? TODAY_POOL : JSON.parse(readFileSync(src, 'utf8'))) as Record<TodayTier, StageDef[]>;
     const only = process.env.ONLY?.split(',');
@@ -24,6 +24,7 @@ describe.skipIf(!process.env.TODAY_MEASURE)('오늘의 현장 측정', () => {
     const up = (t: number) => Math.ceil(t / 30) * 30;
     for (const tier of [1, 2, 3, 4] as const) for (const d0 of pool[tier]) {
       if (only && !only.includes(d0.id)) continue;
+      await new Promise((r) => setTimeout(r)); // 1분 넘게 막으면 vitest가 onTaskUpdate 시간 초과로 1을 낸다
       const d = { region: tier - 1, theme: THEME[tier], par: 99999, master: 0, ...(d0 as Partial<StageDef>) } as StageDef;
       registerStage(d);
       const bot = runStage(d.id, 1);
