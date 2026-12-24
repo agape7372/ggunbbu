@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPON_IDS } from '../src/meta/loadout';
 import { bookCount, bookGroups, goalHtml, indexHtml } from '../src/ui/bookView';
+import { FIRST_GIFT, REGULAR_STEPS, SKUS } from '../src/meta/catalog';
+import { LOOK_EARNED } from '../src/meta/loadout';
 import { ACHIEVES } from '../src/meta/missions';
+import { SEASON_THEMES } from '../src/meta/season';
 import { TITLES } from '../src/meta/progress';
 
 const flat = (owned: ReadonlySet<string>) => bookGroups(owned).flatMap((g) => g.entries);
@@ -83,15 +86,25 @@ describe('도감', () => {
     expect({ have: sum(2), total: sum(3) }).toEqual(bookCount(groups));
   });
 
+  it('46칸 뒤에도 보상이 이어지고, 마지막 문턱은 결제 없이 채울 수 있다', () => {
+    const after = ACHIEVES.filter((d) => d.stat === 'book' && d.goal > 46);
+    expect(after.map((d) => d.goal)).toEqual([60, 80, 95]);
+    expect(after.every((d) => d.rewardDust === 0 && d.rewardOrbit <= 300), '먼지는 유료 상품이라 더 뿌리지 않는다').toBe(true);
+    const paidOnly = new Set([...SKUS.flatMap((s) => s.owns ?? []), ...FIRST_GIFT.owns, ...REGULAR_STEPS.flatMap((r) => r.reward.owns ?? []), ...SEASON_THEMES.flatMap((t) => [t.body, t.blade])].filter((id) => LOOK_EARNED[id]));
+    expect(paidOnly.size).toBeGreaterThan(0);
+    expect(Math.max(...after.map((d) => d.goal))).toBeLessThanOrEqual(bookCount(bookGroups(new Set())).total - paidOnly.size);
+  });
+
   it('46칸 · 전체 68면 완성 표시가 아니다', () => {
     const bk = ACHIEVES.find((d) => d.id === 'ach_bk46')!;
     expect(bk.goal).toBe(46);
     expect(bk.desc).toBe('마흔여섯 칸을 채웠다.');
     expect(TITLES.find((t) => t.id === 'ach_bk46')!.name).toBe('대수집가');
-    const short = goalHtml(46, 68);
+    expect(goalHtml(46, 68)).toContain('다음 보상 · 60칸');
+    const short = goalHtml(95, 117); // 보상은 다 받았고 칸은 남았다
     expect(short).not.toContain('도감 완성');
     expect(short).toContain('남은 칸');
     expect(short).toMatch(/<b>22</);
-    expect(goalHtml(68, 68)).toContain('도감 완성');
+    expect(goalHtml(132, 132)).toContain('도감 완성');
   });
 });

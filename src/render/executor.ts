@@ -269,13 +269,13 @@ export function drawExecutor(ctx: CanvasRenderingContext2D, b: BossState, ground
     drawCracks(ctx, b.tier, bodyTop);
   }
 
-  // 원본의 빈 소켓 위에 실제 상태등. 격파 후에는 노랑이 전혀 없다.
+  // 원본의 빈 소켓 위에 실제 상태등. 예고 동안은 켜진 채 커져 버틴다(깜빡이지 않는다). 격파 후에는 노랑이 전혀 없다.
   const lampY = bodyTop + BOSS.BODY_H / 2;
   const lampX = -pose.split;
   ctx.fillStyle = '#AEB0B2'; ctx.beginPath(); ctx.arc(lampX, lampY, 5.8, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = PALETTE.INK; ctx.lineWidth = 1;
-  ctx.fillStyle = dead || (cue && Math.floor(b.stTick / 5) % 2 === 0) ? '#AEB0B2' : PALETTE.YELLOW;
-  ctx.beginPath(); ctx.arc(lampX, lampY, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = dead ? '#AEB0B2' : PALETTE.YELLOW;
+  ctx.beginPath(); ctx.arc(lampX, lampY, cue ? 5.2 : 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   if (b.hittable && !dead) {
     ctx.strokeStyle = PALETTE.INK;
     ctx.beginPath(); ctx.moveTo(-20, BOSS.BODY_BOTTOM + 2); ctx.lineTo(20, BOSS.BODY_BOTTOM + 2); ctx.stroke();

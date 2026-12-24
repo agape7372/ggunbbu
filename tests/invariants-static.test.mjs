@@ -474,6 +474,15 @@ describe('루트 지침 → 가드', () => {
     expect(stripCode(read(join(ROOT, 'src/ui/scenes.ts'))), '번개는 가드로 못 막는다').toMatch(/e\.kind === 'lifeLost' && e\.why !== 'bolt' &&[^\n]*guardTaught\)/);
   });
 
+  it('캔버스 표지를 틱 나머지로 껐다 켜지 않는다(깜빡임 금지)', () => {
+    const files = walk(join(ROOT, 'src/render'), /\.ts$/);
+    expect(scanFiles(files, (src) => lines(stripCode(src), /ticks\s*%\s*\d+\s*<\s*\d+\s*\)?\s*\?|(?:fillStyle|strokeStyle|alpha)\b.*Math\.floor\([^)]*tick[^)]*\)\s*%/i)), '예고는 오름 → 버팀으로 짓는다. 예외는 무적 점멸(renderer invulnLook) 하나').toEqual([]);
+  });
+
+  it('기록을 지워도 특가 기록은 남는다', () => {
+    expect(stripCode(read(join(ROOT, 'src/ui/scenes.ts'))), '끝난 신입 특가가 다시 열린다').toMatch(/const \{ offers \} = save;\s*resetSave\(\);\s*save = loadSave\(\);\s*save\.offers = offers;/);
+  });
+
   it('그리기 · 소리 층은 판의 난수를 건드리지 않는다', () => {
     const files = [...walk(join(ROOT, 'src/render'), /\.ts$/), ...walk(join(ROOT, 'src/audio'), /\.ts$/)];
     expect(scanFiles(files, (src) => lines(stripCode(src), /rngState\s*(=[^=]|\+=|\+\+)|\brand(Int)?\b.*core\/rng/)), '날씨 · 지나가는 것 · 철 그림이 rngState를 쓰면 같은 씨앗이 다른 판이 된다').toEqual([]);

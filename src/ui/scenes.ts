@@ -59,7 +59,7 @@ import { fmt, reduceMotion as osReduceMotion, swordSvg } from './ink';
 import type { KitView } from './kitView';
 import { achieveDetail, attendBoard, type SeasonView, type TakeKind } from './missionView';
 import { goods, skuGoods } from './goodsArt';
-import { BUY_NOTES, armFuses, offerHtml, partsHtml, type OfferRow, type PackView } from './packView';
+import { BUY_NOTES, armFuses, offerHtml, onFuseOut, partsHtml, type OfferRow, type PackView } from './packView';
 import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } from './rewardFx';
 import { pickShopWeapon, type ShopTab } from './shopView';
 import {
@@ -83,7 +83,7 @@ import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit,
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
-import { OFFER_RUNS, armOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, type LiveOffer } from '../meta/offers';
+import { OFFER_RUNS, armOffers, leftText, noteOfferBought, offerClock, offerToPop, shownOffers, type LiveOffer } from '../meta/offers';
 import { noteRecent, recentRank } from '../meta/recentRuns';
 import {
   ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, TITLE_TOTAL, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
@@ -94,7 +94,7 @@ import {
 } from '../meta/season';
 import { createAdsPort, type AdKind } from '../platform/ads';
 import { beacon } from '../platform/beacon';
-import { minimizeApp, onBackButton, onLifecycle } from '../platform/native';
+import { isNative, minimizeApp, onBackButton, onLifecycle } from '../platform/native';
 import { createIapPort, voidedOf, type Ledger, type Paid } from '../platform/iap';
 import { DEV_TOOLS, isDevUnlocked } from '../platform/devUnlock';
 import {
@@ -360,8 +360,15 @@ export function createApp(
   const adFree = (): boolean => save.noAds || salaryAdFree(save.salary, kstDateKey(Date.now()));
   /** 광고 보상 경로가 있나 — 광고가 꺼진 사람은 광고 없이 받는다 */
   const adPath = (): boolean => ads.ready() || adFree();
-  /** 시간제한 특가 — 결제 경로가 없으면 없는 것으로 친다(타이머도 안 건다). 정가 상품을 못 팔면 취소선 정가가 거짓이 되니 특가도 안 낸다 */
-  const offersNow = (now: number) => (iap.available() ? liveOffers(save.offers, save.bought, now).filter((o) => iap.sellable(o.sku) && iap.sellable(o.regular)) : []);
+  /** 시간제한 특가 — 결제 경로가 없으면 없는 것으로 친다(타이머도 안 건다) */
+  const offersNow = (now: number): LiveOffer[] => {
+    if (!iap.available()) return [];
+    const seen = save.offers.lastSeen;
+    const shown = shownOffers(save, now, kstDateKey(now), (id) => iap.sellable(id));
+    // 본 시각이 다음 분으로 넘어가면 저장한다 — 상점만 보고 앱을 꺼도 되돌린 시계로 안 살아난다
+    if (Math.floor(save.offers.lastSeen / 60_000) > Math.floor(seen / 60_000)) saveSave(save);
+    return shown;
+  };
   /** 특가 남은 시간 — 되돌린 시계가 아니라 본 가장 늦은 시각 기준 */
   const offerLeft = (until: number, now: number): string => leftText(until, offerClock(save.offers, now));
 
@@ -418,8 +425,8 @@ export function createApp(
       }, () => { pickShopWeapon(last); openShop('gear'); });
       return;
     }
-    const o = iap.available() ? offerToPop(save.offers, save.bought, now, key, save.stats.runs) : null;
-    if (!o || !iap.sellable(o.sku)) return;
+    const o = offerToPop(save.offers, offersNow(now), key, save.stats.runs);
+    if (!o) return;
     save.offers.popDay = key;
     saveSave(save);
     overlay.ask({
@@ -934,6 +941,7 @@ export function createApp(
     const reach = rungsReach(save.season, key);
     return {
       iap: iap.available(),
+      offline: isNative() && !iap.available(),
       bought: save.bought,
       offers: offersNow(now).map(offerRow),
       rows: SKUS.filter((s) => !s.sale && !soldOut(save, s.id, key) && iap.sellable(s.id)).map((s) => ({
@@ -1226,8 +1234,11 @@ export function createApp(
   }
 
   function resetData(): void {
+    const { offers } = save;
     resetSave();
     save = loadSave();
+    save.offers = offers; // 끝난 특가는 기록을 지워도 다시 안 열린다
+    saveSave(save);
     rookieAsked = false; // 지운 기록엔 첫 출근 창 · 출근 창이 다시 떠야 한다
     attendAsked = '';
     applySettingsToRuntime(save, settingsSinks);
@@ -1846,6 +1857,11 @@ export function createApp(
       homeNudge();
     }
   }
+  // 보는 앞에서 끝난 특가 — 특가 창은 닫고 상점은 다시 그린다(00:00:00과 가격 단추를 남기지 않는다)
+  onFuseOut(() => {
+    if (document.querySelector('.pk-offer')) overlay.closeModal();
+    iapRedraw();
+  });
   /** 부팅 때 결제 준비가 실패했으면(오프라인 시작 등) 다시 붙고, 열리면 다시 그린다 */
   function retryIap(): Promise<void> {
     if (iap.available()) return Promise.resolve();

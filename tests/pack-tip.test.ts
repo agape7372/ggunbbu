@@ -39,7 +39,8 @@ describe('특가는 진짜로 끝난다', () => {
   it('구매 확인 창의 결제 단추가 품절 · 끝난 특가를 다시 본다', () => {
     expect(src).toMatch(/\}, \(\) => \{ if \(blocked\(\)\) \{[^}]*\} void buySku\(sku\.id\); \}\);/);
   });
-  it('특가는 정가 상품도 팔 수 있을 때만', () => {
-    expect(src).toContain('iap.sellable(o.sku) && iap.sellable(o.regular)');
+  it('화면의 특가는 shownOffers 하나를 지나고(정가를 못 팔면 안 낸다 — meta-monetize), 본 시각을 저장한다', () => {
+    expect(src).toMatch(/const offersNow = [\s\S]{0,120}if \(!iap\.available\(\)\) return \[\];[\s\S]{0,160}shownOffers\(save, now, [\s\S]{0,60}iap\.sellable\(id\)\)[\s\S]{0,260}saveSave\(save\)/);
+    expect(src).not.toContain('liveOffers(');
   });
 });

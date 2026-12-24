@@ -3,6 +3,7 @@
 // 자릿수 이탈(노잼/순삭)을 커밋 단계에서 잡는 가드.
 import { describe, it, expect } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
+import { stackPhysics } from '../src/core/building';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
 import { ACT1, SCORE, TOKOTON } from '../src/config';
 
@@ -28,6 +29,13 @@ function run(s: GameState, ticks: number): void {
 }
 
 describe('1막 곡선/토코톤', () => {
+  it('아케이드 낙하는 FALL_CAP_P에서 더 빨라지지 않는다. 특별작전 · 야근은 그대로다', () => {
+    const at = (p: number, over: Partial<GameState> = {}) => stackPhysics(Object.assign(makeState(), { p }, over));
+    expect(at(1)).toEqual(at(ACT1.FALL_CAP_P));
+    for (const gimmick of ['glass', 'ice', 'night', 'orbit'] as const) expect(at(1, { gimmick }).vterm, gimmick).toBeGreaterThan(at(ACT1.FALL_CAP_P, { gimmick }).vterm);
+    expect(at(1, { mode: 'tokoton' }).vterm).toBeGreaterThan(at(ACT1.FALL_CAP_P, { mode: 'tokoton' }).vterm);
+  });
+
   it('10분 실측: 점수가 2막 해금 사거리(±1자릿수) 안', () => {
     const s = makeState({ seed: 99 });
     s.guardGauge = 50;

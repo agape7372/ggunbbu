@@ -112,12 +112,12 @@ describe('변종 동작 — 지시서와 같다', () => {
 
   it('빠른 낙하 = 한 단계(FAST_SPEED_ADD) 앞의 p', () => {
     const s = makeState();
-    s.p = 0.4;
+    s.p = 0.2; // 아케이드 낙하 상한(ACT1.FALL_CAP_P) 아래에서 잰다
     stack(s, {});
     const plain = stackPhysics(s);
     s.stack!.vary!.fast = true;
     const fast = stackPhysics(s);
-    s.p = 0.4 + STAGE.FAST_SPEED_ADD;
+    s.p = 0.2 + STAGE.FAST_SPEED_ADD;
     s.stack!.vary!.fast = false;
     expect(fast).toEqual(stackPhysics(s));
     expect(fast.vterm).toBeGreaterThan(plain.vterm);
@@ -329,14 +329,14 @@ describe('현장 조건 — 효과', () => {
     expect(hitGauge(s)).toBe(hitGauge({ ...s, perk: { picked: [], seen: [], offer: null } }));
   });
 
-  it('긴 자루 사거리 +10 · 맨손 띄우기 +12(상한 LIFT_MAX) · 사거리 -14', () => {
+  it('긴 자루 사거리 +10 · 짧은 자루 띄우기 +18(상한 LIFT_MAX) · 사거리 -8', () => {
     const s = makeState();
     take(s, 'reach');
     expect(reachOf(s)).toBe(WEAPON.sword.reach + 10);
     take(s, 'bare');
-    // 철거칼은 −14면 54라 몸 높이 밑이다 — 하한 REACH_MIN에서 멈춘다(공중 밑면 베기가 살아야 한다, inv-core 반례⑤)
-    expect(reachOf(s)).toBe(Math.max(PERK_RUN.REACH_MIN, WEAPON.sword.reach - 14));
-    expect(liftOf(s)).toBe(WEAPON.sword.lift + 12);
+    // 하한 REACH_MIN에서 멈춘다(공중 밑면 베기가 살아야 한다, inv-core 반례⑤)
+    expect(reachOf(s)).toBe(Math.max(PERK_RUN.REACH_MIN, WEAPON.sword.reach - 8));
+    expect(liftOf(s)).toBe(Math.min(PERK_RUN.LIFT_MAX, WEAPON.sword.lift + 18));
     for (const w of Object.keys(WEAPON) as (keyof typeof WEAPON)[]) {
       s.weapon = w;
       expect(liftOf(s)).toBeLessThan(102); // tests/weapons.test.ts 조건

@@ -63,7 +63,8 @@ export function stackPhysics(s: GameState): { g: number; vterm: number } {
   // act1 / tokoton: p로 보간 (tokoton은 p∈[1,2] 구간 연장).
   // 아케이드 변종(stack.vary): 빠른 낙하 = 한 단계(STAGE.FAST_SPEED_ADD) 앞의 p · 성급 급락 = fall 배율(지시서 stage.ts와 같은 셈)
   const v = s.stack?.vary;
-  const p = v?.fast ? s.p + STAGE.FAST_SPEED_ADD : s.p;
+  const p0 = s.mode === 'act1' && s.gimmick === 'none' ? Math.min(s.p, ACT1.FALL_CAP_P) : s.p;
+  const p = v?.fast ? p0 + STAGE.FAST_SPEED_ADD : p0;
   // 서리 대검 fallMul: 1막 · 토코톤(구역 작전은 1막)만. 튜토리얼 · 2막 · 지시서 · 버터바는 위에서 갈렸거나 여기서 뺀다
   const fm = arcadeRule(s) ? WEAPON[s.weapon].fallMul ?? 1 : 1;
   const m = (v ? v.fall : 1) * (s.stack?.sight ? SIGHT.FALL : 1) * fm;

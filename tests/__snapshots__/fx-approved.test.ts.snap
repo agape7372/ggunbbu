@@ -70,6 +70,26 @@ exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교
 }
 `;
 
+exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > lasttrain 1`] = `
+{
+  "aura": "c035bdc59ccd80e3",
+  "floorCollapse": "4e62bfa7012ce578",
+  "hit": "ebc54eba295e2784",
+  "slash": "b035bec3778f1435",
+  "stackDestroy": "cdd473fbc96509ea",
+}
+`;
+
+exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > mixer 1`] = `
+{
+  "aura": "c035bdc59ccd80e3",
+  "floorCollapse": "9f7b516b3d87c47e",
+  "hit": "fa9d3ffbfee8b857",
+  "slash": "7b1300e5cd55efd9",
+  "stackDestroy": "99fcbcedf09b6409",
+}
+`;
+
 exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > onyx 1`] = `
 {
   "aura": "c035bdc59ccd80e3",
@@ -97,6 +117,16 @@ exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교
   "hit": "30ca416c4b08e6ff",
   "slash": "6114c568dc8f0ab1",
   "stackDestroy": "4ec8d42574b90bfd",
+}
+`;
+
+exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > swallow 1`] = `
+{
+  "aura": "c035bdc59ccd80e3",
+  "floorCollapse": "2dfc59852c0ab945",
+  "hit": "31f8c43b48e3c6ab",
+  "slash": "649c62ed1455e795",
+  "stackDestroy": "98ed2da3b150ad7e",
 }
 `;
 

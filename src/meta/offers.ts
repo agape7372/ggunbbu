@@ -2,7 +2,7 @@
 // 끝나면 진짜로 끝난다: 평생 한 번 열리는 특가는 다시 안 열리고, 정가 상품은 그대로 판다(거짓 할인 금지).
 // 시계를 되돌려도 살아나지 않게 본 시각을 앞으로만 민다(lastSeen). 되돌린 동안은 특가를 숨기고, 남은 시간 표기도 본 시각 기준이다.
 
-import type { SkuId } from './catalog';
+import { soldOut, type SkuId } from './catalog';
 
 const HOUR = 3600_000;
 export const ROOKIE_HOURS = 48;
@@ -77,6 +77,13 @@ export function liveOffers(o: Offers, bought: readonly string[], now: number): L
   return out;
 }
 
+/** 화면에 낼 특가. 부를 때마다 본 시각을 적는다(상점에서만 끝난 것을 봐도 되돌린 시계로 안 살아난다).
+ *  스토어가 안 파는 것과, 가득 차서 더 못 받는 것은 뺀다. 정가 상품을 못 팔면 취소선 정가가 거짓이 되니 그것도 뺀다 */
+export function shownOffers(b: Parameters<typeof soldOut>[0] & { offers: Offers }, now: number, dateKey: string, sellable: (id: SkuId) => boolean): LiveOffer[] {
+  clockOf(b.offers, now);
+  return liveOffers(b.offers, b.bought, now).filter((o) => sellable(o.sku) && sellable(o.regular) && !soldOut(b, o.sku, dateKey));
+}
+
 /** 특가 상품을 산 뒤 부른다 — 그 특가를 닫는다 */
 export function noteOfferBought(o: Offers, sku: SkuId, now: number): void {
   if (sku !== 'toolbox_sale') return;
@@ -84,10 +91,10 @@ export function noteOfferBought(o: Offers, sku: SkuId, now: number): void {
   if (liveOffers(o, [], t).some((x) => x.id === 'rescue')) o.rescueUsed = true; // 끝난 뒤에 늦게 복구된 구매는 닫을 특가가 없다
 }
 
-/** 오늘 오퍼 창을 띄울 특가. 띄울 게 없거나 오늘 이미 띄웠으면 null */
-export function offerToPop(o: Offers, bought: readonly string[], now: number, dateKey: string, runs: number): LiveOffer | null {
+/** 오늘 오퍼 창을 띄울 특가(shown = shownOffers). 띄울 게 없거나 오늘 이미 띄웠으면 null */
+export function offerToPop(o: Offers, shown: readonly LiveOffer[], dateKey: string, runs: number): LiveOffer | null {
   if (o.popDay === dateKey || runs < OFFER_RUNS) return null;
-  return liveOffers(o, bought, now)[0] ?? null;
+  return shown[0] ?? null;
 }
 
 /** 남은 시간 시:분:초 — 특가 창 · 패널의 도화선 옆 */

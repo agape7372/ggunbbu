@@ -31,4 +31,4 @@ export default { destroy(x, y, k, c) { now.destroy(x, y, k, c); } } satisfies Pa
 
 ## 고른 판 잠금 — `tests/fx-approved.test.ts`
 
-떨어졌는데 의도한 변경이 아니면 공용 코드(`bladeFx` · `ink` · `geom`)를 건드린 탓이니 되돌린다. 의도했으면 `strip` · `movie --draft`로 지금과 새 안을 보이고, 사용자가 고른 뒤에만 `-u`를 붙인다. 묶는 것은 전설 여덟 · 원소 다섯의 `bladeFx` 조각 층뿐이다. 기록 대검 다섯을 비롯한 나머지는 띠를 직접 본다.
+떨어졌는데 의도한 변경이 아니면 공용 코드(`bladeFx` · `ink` · `geom`)를 건드린 탓이니 되돌린다. 의도했으면 `strip` · `movie --draft`로 지금과 새 안을 보이고, 사용자가 고른 뒤에만 `-u`를 붙인다. 묶는 것은 전설 여덟 · 원소 다섯 · 제비 · 레미콘 · 막차의 `bladeFx` 조각 층뿐이다. 쇠사슬 · 금고문을 비롯한 나머지는 띠를 직접 본다.

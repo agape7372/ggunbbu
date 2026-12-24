@@ -380,6 +380,8 @@ export const ACT1 = {
   /** arcade (no gimmick) fall-speed curve exponent: vterm = lo + (hi - lo) * p^VTERM_EXP. Ops / tokoton keep 0.7.
    *  11-29: 0.9 = longest user-bot run that keeps act1curve 10-min score > 700,000 on 7 seeds (1 and 0.85 dip under). */
   VTERM_EXP: 0.9,
+  /** 아케이드와 구역 작전의 구역 넷(gimmick none): 진행 p가 이 값(2구역 가운데)을 넘으면 더 빨라지지 않는다. 층 체력은 그대로 오른다. 없으면 사람 손은 3 · 4구역을 거의 못 본다(DECISIONS 19) */
+  FALL_CAP_P: 0.375,
   // [검증요] 2막 해금 문턱. 계획서(나무위키) 유래. ⚠원작 save/score.sav 의 저자 1막 최고기록이
   // 17,048,529 로 이 문턱을 넘는다 — "9,999,999에서 2막으로 넘어간다"와 어긋나 보인다.
   // 단 그 기록의 의미(누적/평생 최고 vs 해금 직전값)가 불명이라 모순 확정이 아니라 가설이다.
@@ -526,7 +528,7 @@ export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   breath: { side: 'safe', name: '숨 고르기', gain: '1초 쉬고 베면 ×3', restHit: 3 },
   overtime: { side: 'greed', name: '야근', gain: '먼지 ×1.5', cost: '건물 +1층', dust: 1.5, floors: 1 },
   rush: { side: 'greed', name: '속전속결', gain: '필살 게이지 ×1.6', cost: '가드 최대 −25', waza: 1.6, guardMax: -25 },
-  bare: { side: 'greed', name: '짧은 자루', gain: '띄우기 +12', cost: '사거리 −14', lift: 12, reach: -14 },
+  bare: { side: 'greed', name: '짧은 자루', gain: '띄우기 최대 +18', cost: '사거리 −8', lift: 18, reach: -8 },
   vault: { side: 'greed', name: '금고 냄새', gain: '금고 ×2', cost: '금고 단단함 +3', vault: 2, vaultHp: 3 }, // 9판 — 단단한 층이 늘어 깔릴 위험이 곧 값이다
   counter: { side: 'greed', name: '받아치기', gain: '가드하면 2대 친다', cost: '가드 회복 ×0.7', guardHit: 2, guardRegen: 0.7 },
   rope: { side: 'greed', name: '외줄 작업', gain: '공중 베기 ×2', cost: '땅에서 덜 띄움', airHit: 2, groundLift: -12 },
@@ -610,7 +612,7 @@ export const PERK_RUN = {
   /** 사거리 상한 = 흑철 92 + 긴 자루 10(지금 가장 긴 사거리). 불새 comboReach에 퍽을 더해도 이보다 길어지지 않는다 */
   REACH_MAX: 102,
   /** 사거리 하한 = 머리 높이 PLAYER.H. 공중에서 머리가 밑면에 닿으면 밑면 = 발 + H라 이보다 짧으면 한 번도 못 벤다
-   *  (tests/inv-core.test.ts 전수: H − 1은 0번, H는 모든 높이에서 벤다). 짧은 자루를 든 철거칼 54 · 망치 46이 여기서 멈춘다 */
+   *  (tests/inv-core.test.ts 전수: H − 1은 0번, H는 모든 높이에서 벤다). 짧은 자루를 든 망치 · 전동 드릴 · 파이프 · 벽돌 · 금고가 여기서 멈춘다 */
   REACH_MIN: PLAYER.H,
 } as const;
 

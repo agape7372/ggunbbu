@@ -345,6 +345,7 @@ button.sh-cell:active:not(:disabled) { transform: scale(0.95); }
 
 /* 맨 위 고정 묶음 — 첫 결제 선물(먹 바탕) · 공짜 커피 · 단골 도장판(한 톤 낮은 한지) */
 .pk-fix { display: flex; flex-direction: column; gap: 10px; }
+.pk-off { margin: 0; font: var(--t-small); color: var(--ink); text-align: center; }
 .pk-free, .pk-reg { background: var(--paper-2); clip-path: var(--cutclip); }
 
 .pk-gift { display: flex; align-items: center; gap: 10px; padding: 6px 12px 8px 6px; background: var(--ink); color: var(--paper); clip-path: var(--cutclip); }

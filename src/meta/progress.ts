@@ -281,6 +281,7 @@ export const TITLES: readonly { id: string; name: string }[] = [
   { id: 'combo_999', name: '카운터 스톱' },
   { id: 'bare_moon', name: '맨손 철거' },
   { id: 'ach_bk46', name: '대수집가' },
+  { id: 'ach_bk95', name: '박물관장' },
   { id: 'ach_b10000', name: '만 채 철거' },
 ];
 

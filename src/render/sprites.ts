@@ -1464,16 +1464,15 @@ const BOLT_GLYPH: ReadonlyArray<readonly [number, number]> = [
 
 /**
  * 번개 낙하 예고 — **화면 고정 패스**(필드 클립 안, 카메라 밖)에서 부른다.
- * 표지판이 점점 커지며 깜빡이고, 마커에서 지면까지 낙하 경로 점선이 흘러내린다(어디로 떨어지는가가 정보다).
+ * 표지판이 점점 커지고(깜빡이지 않는다), 마커에서 지면까지 낙하 경로 점선이 흘러내린다(어디로 떨어지는가가 정보다).
  */
 function drawBoltCue(ctx: CanvasRenderingContext2D, x: number, cueTicks: number): void {
   const p = 1 - Math.min(1, cueTicks / ACT2.BOLT_CUE_TICKS); // 0 → 1
-  const blink = cueTicks <= 12 && cueTicks % 4 < 2 ? 0.35 : 1;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   // 낙하 경로 — 점선이 아래로 흐른다
-  ctx.globalAlpha = (0.30 + 0.55 * p) * blink;
+  ctx.globalAlpha = 0.30 + 0.55 * p;
   ctx.strokeStyle = PALETTE.INK;
   ctx.lineWidth = 1.5;
   ctx.setLineDash([4, 8]);
@@ -1485,7 +1484,7 @@ function drawBoltCue(ctx: CanvasRenderingContext2D, x: number, cueTicks: number)
   ctx.setLineDash([]);
   // 표지판 — 아이보리 삼각 + 잉크 외곽 + 벼락
   const r = 14 + 8 * p;
-  ctx.globalAlpha = blink;
+  ctx.globalAlpha = 1;
   ctx.beginPath();
   ctx.moveTo(x, BOLT_CUE_Y - r);
   ctx.lineTo(x + r * 1.05, BOLT_CUE_Y + r * 0.8);
@@ -1687,7 +1686,7 @@ const cannonSeen = new WeakMap<Cannon, { first: number; last: number; fired: boo
 /**
  * 대포 — **월드 패스**에서 그린다. 포구 높이 = 전기탄이 생기는 높이(BOSS.CANNON.MUZZLE_Y)라
  * 탄이 대포에서 나와 떨어지는 것으로 읽힌다. 예전엔 y=20(화면 위 클립 밖)이라 대포가 통째로 안 보였다.
- * 조준 점선: 평소엔 흐리게, 발사 AIM_TELE틱 전부터 진하게 깜빡인다.
+ * 조준 점선: 평소엔 흐리게, 발사 AIM_TELE틱 전부터 진하고 굵게 버틴다(깜빡이지 않는다).
  */
 function drawCannonEntity(ctx: CanvasRenderingContext2D, e: Cannon, groundY: number): void {
   const y = groundY - BOSS.CANNON.MUZZLE_Y;
@@ -1695,7 +1694,7 @@ function drawCannonEntity(ctx: CanvasRenderingContext2D, e: Cannon, groundY: num
   if (e.fireTicks > 0) {
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.globalAlpha = tele ? (e.fireTicks % 6 < 3 ? 0.95 : 0.5) : 0.28;
+    ctx.globalAlpha = tele ? 0.95 : 0.28;
     ctx.strokeStyle = PALETTE.INK;
     ctx.lineWidth = tele ? 2 : 1.2;
     ctx.setLineDash([4, 7]);

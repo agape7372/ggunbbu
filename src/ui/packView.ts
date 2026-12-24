@@ -41,6 +41,8 @@ export interface PackRow {
 
 export interface PackView {
   iap: boolean;
+  /** 앱인데 스토어에 못 붙었다(인터넷 없음 등) — 꾸러미가 빈 까닭을 한 줄로 */
+  offline?: boolean;
   offers: readonly OfferRow[];
   rows: readonly PackRow[];
   /** 산 상품 id — 첫 구매 두 배가 남았는지 */
@@ -220,16 +222,22 @@ export function fuseHtml(until: number, span: number): string {
 }
 
 let fuseTimer = 0;
+let fuseOut: () => void = () => {};
+/** 보이는 도화선이 다 타면 1초마다 부른다(받는 쪽이 지울 때까지). 받는 쪽이 화면을 다시 그리며 armFuses를 부르니 타이머에서만 알린다 */
+export const onFuseOut = (fn: () => void): void => { fuseOut = fn; };
 
-function burn(): void {
+/** 도화선을 지금 시각까지 태운다. 보이는 것 중 다 탄 게 있으면 true */
+function burn(): boolean {
   const fuses = document.querySelectorAll<HTMLElement>('.fuse');
-  if (!fuses.length) { clearInterval(fuseTimer); fuseTimer = 0; return; }
+  if (!fuses.length) { clearInterval(fuseTimer); fuseTimer = 0; return false; }
   const now = Date.now();
+  let out = false;
   for (const f of fuses) {
-    if (!f.offsetParent) continue; // 숨은 화면 — 보일 때 armFuses가 다시 부른다
+    if (!f.offsetParent || f.closest('#cut-layer')) continue; // 숨은 화면(보일 때 armFuses가 다시 부른다) · 화면 전환 복제본
     const until = Number(f.dataset.until), span = Number(f.dataset.span);
     if (!Number.isFinite(until) || !(span > 0)) continue;
     const left = fuseLeft({ until, span }, now);
+    out ||= left === 0;
     const live = f.querySelector<SVGPathElement>('.fuse-live');
     const fl = f.querySelector<SVGPathElement>('.fuse-fl');
     const t = f.querySelector('.fuse-t');
@@ -246,12 +254,13 @@ function burn(): void {
       fl.classList.add('on');
     }
   }
+  return out;
 }
 
 /** 도화선을 1초마다 태운다. 화면에 도화선이 없어지면 스스로 멈춘다. 여러 번 불러도 타이머는 하나 */
 export function armFuses(_root: ParentNode): void {
   burn();
-  if (!fuseTimer && document.querySelector('.fuse')) fuseTimer = window.setInterval(burn, 1000);
+  if (!fuseTimer && document.querySelector('.fuse')) fuseTimer = window.setInterval(() => { if (burn()) fuseOut(); }, 1000);
 }
 
 /* ── 패널 — 상품 하나 ── */
@@ -378,7 +387,7 @@ function regularHtml(r: Regular): string {
 interface Tab { id: string; name: string; art: GoodsId; dot?: boolean; on: boolean; body: () => string }
 
 function tabsOf(v: PackView): Tab[] {
-  if (!v.iap) return [{ id: 'kit', name: '시작 장비', art: 'life', on: true, body: () => `<div class="pk-fix">${coffeeHtml(v.coffeeOn)}</div>` + kitBody(v) }];
+  if (!v.iap) return [{ id: 'kit', name: '시작 장비', art: 'life', on: true, body: () => `<div class="pk-fix">${v.offline ? '<p class="pk-off">스토어에 연결되면 꾸러미가 보여요.</p>' : ''}${coffeeHtml(v.coffeeOn)}</div>` + kitBody(v) }];
   const row = new Map(v.rows.map((r) => [r.sku, r]));
   const has = (...ids: SkuId[]): boolean => ids.some((id) => row.has(id));
   const listed = (ids: readonly SkuId[]): PackRow[] => ids.map((id) => row.get(id)).filter((r): r is PackRow => !!r);

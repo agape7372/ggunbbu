@@ -760,7 +760,8 @@ img { display: block; -webkit-user-drag: none; }
 /* 바닥 농담 = 한 단어 도장 */
 .nav-stamp { font: 700 14px/1 var(--body); padding: 5px 9px 4px; border: 3px solid var(--ink); rotate: -6deg; white-space: nowrap; filter: url(#rough2); }
 /* 자기 칸 도장 = 맨 위로. 보이는 건 도장 그대로, 누르는 자리만 44 이상 */
-button.nav-top { background: none; color: var(--ink); cursor: pointer; min-height: 44px; min-width: 44px; background-clip: content-box; -webkit-tap-highlight-color: transparent; }
+.ov-nav .nav-stamp { background: var(--ink); color: var(--paper); }
+button.nav-top { cursor: pointer; min-height: 44px; min-width: 44px; background-clip: content-box; -webkit-tap-highlight-color: transparent; }
 
 /* ── 표지(부팅) ─────────────────────────────────────────── */
 .ov-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 28px; }

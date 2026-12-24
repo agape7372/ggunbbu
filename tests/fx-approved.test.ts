@@ -1,4 +1,5 @@
 // 사용자가 고른 판 잠금 — 전설 여덟 · 원소 다섯의 조각 그림(bladeFx 풀 층)이 바뀌면 떨어진다.
+// 제비 · 레미콘 · 막차는 사용자가 고른 것이 아니라 맡긴 판정으로 잠갔다(DECISIONS 19).
 // 왜: 11-22 사용자가 고른 칼 기운을 확인 없이 다시 지었다가 반려됐다(「왜 잘만들어놓고 다시망치는거야」).
 // 떨어지면: 의도한 변경인지부터 본다. 의도했다면 `node scripts/fx/fx.mjs strip|movie --draft …`로 지금 | 새 안을 보여 주고
 //           사용자가 새 안을 고른 뒤에만 `npx vitest run tests/fx-approved.test.ts -u`로 갱신한다(docs/FX_HARNESS.md).
@@ -10,9 +11,7 @@ import { WEAPON_LITE } from '../src/config';
 import { makeState } from '../src/core/sim';
 import type { GameState, JuiceEvent, JuiceKind, WeaponId } from '../src/core/types';
 
-/** 아직 사용자가 고르지 않은 전설 — 고르면 여기서 빼고 -u(12-18 점수 무기 제비) */
-const PENDING = new Set<string>(['swallow', 'mixer', 'lasttrain']);
-const LEGEND = (Object.keys(WEAPON_LITE) as WeaponId[]).filter((w) => !PENDING.has(w));
+const LEGEND = Object.keys(WEAPON_LITE) as WeaponId[];
 const EVENTS: JuiceKind[] = ['hit', 'floorCollapse', 'stackDestroy', 'slash'];
 /** 사건 뒤 이 프레임들의 그림을 묶는다(터짐 · 펼침 · 마름) */
 const AT = [0, 3, 8, 16, 30];

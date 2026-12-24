@@ -2,9 +2,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { advance, applyStartKit, makeState } from '../src/core/sim';
 import { PLAYER, WAZA_GAUGE } from '../src/config';
-import { addItems, buyKit, clampPick, emptyItems, isBare, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
+import { ITEM_MAX, addItems, buyKit, clampPick, emptyItems, isBare, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
 import { REGULAR_STEPS, SALARY_DAYS, takeRegular, dustOf, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, SKUS, SKU_IDS, skuById, soldOut, TOKEN_KEEP, type Buyer } from '../src/meta/catalog';
-import { armOffers, clockOf, emptyOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, validateOffers } from '../src/meta/offers';
+import { armOffers, clockOf, emptyOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, shownOffers, validateOffers } from '../src/meta/offers';
 import {
   ACHIEVES, DAILY_POOL, DAILY_PICK, TRACK_BY_ID, applyMissionEvent, ensureDaily, initAchieveProgress, kstDateKey, mergeAchieves, nextRollover, pickDailyIds,
 } from '../src/meta/missions';
@@ -314,10 +314,41 @@ describe('특가', () => {
   it('오퍼 창은 하루 한 번이다', () => {
     const o = emptyOffers();
     armOffers(o, { runs: 2, reachedAct2: false }, T0);
-    expect(offerToPop(o, [], T0, '2026-11-10', 2)?.id).toBe('rookie');
-    expect(offerToPop(o, [], T0, '2026-11-10', 1)).toBeNull(); // 한 판도 덜 한 사람에게는 안 내민다
+    const shown = liveOffers(o, [], T0);
+    expect(offerToPop(o, shown, '2026-11-10', 2)?.id).toBe('rookie');
+    expect(offerToPop(o, [], '2026-11-10', 2)).toBeNull();
+    expect(offerToPop(o, shown, '2026-11-10', 1)).toBeNull(); // 한 판도 덜 한 사람에게는 안 내민다
     o.popDay = '2026-11-10';
-    expect(offerToPop(o, [], T0, '2026-11-10', 2)).toBeNull();
+    expect(offerToPop(o, shown, '2026-11-10', 2)).toBeNull();
+  });
+
+  describe('화면에 낼 특가', () => {
+    const DAY = '2026-11-10';
+    const all = (): boolean => true;
+    const buyer = (over: object = {}) => ({ bought: [] as string[], noAds: false, items: { life: 0, waza: 0, dust2x: 0 }, offers: emptyOffers(), ...over });
+
+    it('보여 줄 때마다 본 시각을 적는다: 상점에서만 끝난 것을 봐도 되돌린 시계로 안 살아난다', () => {
+      const b = buyer();
+      armOffers(b.offers, { runs: 2, reachedAct2: false }, T0);
+      expect(shownOffers(b, T0, DAY, all).map((o) => o.id)).toEqual(['rookie']);
+      expect(shownOffers(b, T0 + 48 * HOUR, DAY, all)).toEqual([]);
+      expect(shownOffers(b, T0, DAY, all)).toEqual([]);
+      expect(b.offers.lastSeen).toBe(T0 + 48 * HOUR);
+    });
+
+    it('소모품이 가득 차 품절인 도구함 특가는 진열하지 않고, 쓰면 다시 보인다', () => {
+      const b = buyer({ items: { life: ITEM_MAX, waza: ITEM_MAX, dust2x: ITEM_MAX } });
+      armOffers(b.offers, { runs: 1, reachedAct2: true }, T0);
+      expect(shownOffers(b, T0, DAY, all)).toEqual([]);
+      b.items = { life: 0, waza: 0, dust2x: 0 };
+      expect(shownOffers(b, T0, DAY, all).map((o) => o.id)).toEqual(['rescue']);
+    });
+
+    it('특가나 정가 상품을 스토어가 안 팔면 내지 않는다', () => {
+      const b = buyer();
+      armOffers(b.offers, { runs: 2, reachedAct2: false }, T0);
+      for (const gone of ['rookie_sale', 'rookie_pack']) expect(shownOffers(b, T0, DAY, (id) => id !== gone), gone).toEqual([]);
+    });
   });
 
   it('남은 시간 표기', () => {
