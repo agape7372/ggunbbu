@@ -1770,7 +1770,7 @@ const LITE_OF = new Map<string, string>(TONE.map(([ink, lite]) => [lite, ink]));
  * 0.04~0.34로 흩는다(한 자리에서 다 같이 바뀌면 디지털 그라데이션 띠로 읽힌다). 밝은 짝 획은 먹 없이 시그니처 색 → 밝은 짝.
  * 시안 다섯(머리 먹 → 꼬리 색 · 먹 몸 + 색 가닥 · 색 몸 + 먹 테 · 한쪽 먹 한쪽 색 · 가닥 엇갈림)을 심사 세 시각에 붙여 고른 판.
  * ★화염만 거꾸로: 밑동 빨강 → 3할쯤부터 먹(11-21 사용자 「빨강이 안쪽 검정이 바깥쪽」 → 「3할쯤부터 먹으로 채택」).
- * 먹 테(빨강 속 + 먹 테두리)는 먹이 적어 티가 안 난다고 반려됐다. §14-6.
+ * 먹 테(빨강 속 + 먹 테두리)는 먹이 적어 티가 안 난다고 반려됐다.
  */
 function legendTone(ctx: CanvasRenderingContext2D, p: Bit, py: number, pts: readonly number[]): Tone | undefined {
   if (!LEGEND.has(p.c1) && !LITE_OF.has(p.c1)) return undefined;

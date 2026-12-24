@@ -1779,7 +1779,7 @@ export function drawPlayer(
   const footY = footCanvasY + playerBob(pose, animTick);
   // ★코스메틱 방침(08-30 검증 P1): PNG 시트는 기본 룩 전용 — 비기본 body/blade 장착 시
   // 프로시저럴이 이긴다. 안 그러면 Wave 3 PNG 투입 순간 팔리는 코스메틱이 무음 사망.
-  // (PNG 틴트 패스·색상별 시트는 안 한다.)
+  // (PNG 틴트 패스·색상별 시트는 아직 없다.)
   // 무기: 'player' 시트는 칼 든 그림이라 철거칼일 때만. 다른 무기는 'player-<무기>' 시트가 있으면 그것.
   const key = playerPngKey();
   ctx.save();

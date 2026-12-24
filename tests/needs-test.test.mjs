@@ -1,5 +1,6 @@
 // 동작을 고쳤으면 시험도 남긴다. 글로 적어 둬도 안 지켜져서(2026-12-24 평가 18판 중 9판이 시험 0) 관문으로 만들었다.
 // origin/main과 견줘 src 코드가 바뀌었는데 tests/가 그대로면 떨어진다. 그림 · 글 · 소리 폴더, 버전 파일, 주석만 바뀐 것은 안 본다.
+// push 전 로컬 npm test에서만 문다. CI(main push)에서는 origin/main이 곧 HEAD라 늘 통과한다.
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +13,7 @@ export function changedCode(diff) {
     const file = /^a\/\S+ b\/(\S+)/.exec(part)?.[1] ?? '';
     if (!/^src\/.*\.ts$/.test(file) || LOOK.test(file)) return [];
     const body = part.split('\n').filter((l) => /^[+-](?![+-]{2} )/.test(l));
-    const side = (c) => body.filter((l) => l[0] === c).map(code).filter((l) => l && !/^(\*|\/\*)/.test(l)).sort().join('\n');
+    const side = (c) => body.filter((l) => l[0] === c).map(code).filter((l) => l && !/^(\*|\/\*)/.test(l)).join('\n');
     return side('+') === side('-') ? [] : [file];
   });
 }
@@ -34,6 +35,7 @@ describe('동작을 고쳤으면 시험도 남긴다', () => {
     const d = (f, ...l) => `diff --git a/${f} b/${f}\n--- a/${f}\n+++ b/${f}\n@@ -1 +1 @@\n${l.join('\n')}\n`;
     expect(changedCode(d('src/ui/hud.ts', '-  const a = 1;', '+  const a = 2;'))).toEqual(['src/ui/hud.ts']);
     expect(changedCode(d('src/ui/hud.ts', '-  const a = 1; // 옛 글', '+  const a = 1; // 새 글', '+  // 덧붙인 글', '+ * 글'))).toEqual([]);
+    expect(changedCode(d('src/core/sim.ts', '-hurt(s);', '-heal(s);', '+heal(s);', '+hurt(s);')), '순서만 바꿔도 동작이다').toEqual(['src/core/sim.ts']);
     expect(changedCode(d('src/render/ink.ts', '+const a = 2;'))).toEqual([]);
     expect([touchesTests(d('tests/a.test.ts', '+1')), touchesTests(d('src/a.ts', '+1'))]).toEqual([true, false]);
   });

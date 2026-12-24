@@ -72,6 +72,8 @@ writeFileSync(gradlePath, out);
 console.log(`shell/android/app/build.gradle`);
 console.log(`  versionCode ${curCode} → ${nextCode}`);
 console.log(`  versionName "${curName}" → "${versionName}"`);
+const live = Number(/LIVE_MIN_BUILD = (\d+)/.exec(readFileSync(path.join(root, 'src/platform/ads.ts'), 'utf8'))[1]);
+if (nextCode < live) console.log(`  ★versionCode ${nextCode}은 시험 광고 앱용이다. 실광고 앱이면 build.gradle을 되돌리고 「${versionName} ${live}」으로 다시 돌린다 (RELEASE.md §2)`);
 console.log('');
 console.log('다음 순서:');
 console.log('  1) cd shell && GUNBBU_RELEASE=1 VITE_OTA_BASE=https://gunbbu-ota.vercel.app npm run web:build && npx cap sync android');

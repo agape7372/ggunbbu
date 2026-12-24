@@ -10,7 +10,7 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
-// AdMob 앱 ID(네이티브) — 기본 = Google 공식 테스트 앱 ID. 실 ID는 출시 굽기 때만 -PadmobAppId=ca-app-pub-…~… (docs/RELEASE.md §7)
+// AdMob 앱 ID(네이티브) — 기본 = Google 공식 테스트 앱 ID. 실 ID는 출시 굽기 때만 -PadmobAppId=ca-app-pub-…~… (docs/RELEASE.md §2)
 def admobAppId = (findProperty('admobAppId') ?: 'ca-app-pub-3940256099942544~3347511713').toString()
 
 // 릴리스 산출물(assembleRelease·bundleRelease)은 key.properties 없이 굽지 않는다 — 없으면 위 서명 설정이 조용히 빠져

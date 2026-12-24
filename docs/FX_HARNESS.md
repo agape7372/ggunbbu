@@ -20,7 +20,7 @@ export default { destroy(x, y, k, c) { now.destroy(x, y, k, c); } } satisfies Pa
 
 - 키는 무기 id가 아니라 shape다(phoenix → wing · tide → surf · shade → smoke, `sprites.ts` `GREAT_LOOK`).
 - 연장 무기 타격(`weaponFx.ts` `TOOLS`)과 필살 몸통(`wazaShow.ts`)은 초안으로 못 바꾼다. 고치기 전 띠를 먼저 뽑아 두고 src를 고친다.
-- 획은 이동만 되고 머리부터만 깎인다. 꼬리부터 깎으려면 몸을 두 획으로 나눈다. `bent`는 중력을 안 넘기니 `put`을 직접 부른다.
+- 획은 이동만 되고 붓을 댄 곳(x0, y0)부터만 깎인다(DECISIONS의 「꼬리부터」가 이것이다). 뗀 곳부터 깎으려면 몸을 두 획으로 나눈다. `bent`는 중력을 안 넘기니 `put`을 직접 부른다.
 
 ## 크기
 
@@ -31,4 +31,4 @@ export default { destroy(x, y, k, c) { now.destroy(x, y, k, c); } } satisfies Pa
 
 ## 고른 판 잠금 — `tests/fx-approved.test.ts`
 
-떨어졌는데 의도한 변경이 아니면 공용 코드(`bladeFx` · `ink` · `geom`)를 건드린 탓이니 되돌린다. 의도했으면 `strip` · `movie --draft`로 지금과 새 안을 보이고, 사용자가 고른 뒤에만 `-u`를 붙인다. 공통 주스(`effects.ts`) · 필살 몸통 · 연장 무기는 이 시험이 묶지 않는다.
+떨어졌는데 의도한 변경이 아니면 공용 코드(`bladeFx` · `ink` · `geom`)를 건드린 탓이니 되돌린다. 의도했으면 `strip` · `movie --draft`로 지금과 새 안을 보이고, 사용자가 고른 뒤에만 `-u`를 붙인다. 묶는 것은 전설 여덟 · 원소 다섯의 `bladeFx` 조각 층뿐이다. 기록 대검 다섯을 비롯한 나머지는 띠를 직접 본다.

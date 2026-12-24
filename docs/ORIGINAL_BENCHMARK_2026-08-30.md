@@ -1,7 +1,7 @@
 # 원작 「건물 부시기」 해부 결과
 
 원작 물리 · 조작계의 정본. 실행 파일 디컴파일 · 메모리 폴링 · 플레이 영상 실측에서 나온 사실만 둔다.
-조사 과정 · 정정 이력 · 데이터 포맷 · 주소 전문 = `git show 4fdd6c8:docs/ORIGINAL_BENCHMARK_2026-08-30.md`. 분석 작업본 = `D:\gunbbu-original-analysis\`(레포 밖).
+조사 과정 · 정정 이력 · 데이터 포맷 · 주소 전문 = `git show 4fdd6c8:docs/ORIGINAL_BENCHMARK_2026-08-30.md`. 코드 주석의 §2-B · §2 카메라 인용 · §3 델타표 · §5 세부 번호도 그 전문의 번호다. 분석 작업본 = `D:\gunbbu-original-analysis\`(레포 밖).
 원작 에셋 · 텍스트 · 덤프는 레포에 넣지 않는다. 지금 리메이크 값은 여기 베끼지 않는다: `src/config.ts`가 정본이다.
 
 ## 1. 딱지

@@ -1196,12 +1196,13 @@ describe('하나씩 일반화', () => {
   });
 
   it(`B02 속성(${BIG ? 600 : 60}회, .env · .env.local · .env.production(.local) · 셸 조합): 릴리스 가드는 「구워질 값」에 금지 값이 있으면 막고 없으면 통과`, () => {
-    const KEYS = ['GUNBBU_RELEASE', 'VITE_TESTER', 'VITE_ADMOB_REWARDED_ID', 'VITE_SELLER_INFO'] as const;
+    const KEYS = ['GUNBBU_RELEASE', 'VITE_TESTER', 'VITE_ADMOB_REWARDED_ID', 'VITE_SELLER_INFO', 'VITE_OTA_BASE'] as const;
     const vals: Record<(typeof KEYS)[number], string[]> = {
       GUNBBU_RELEASE: ['1', '0'],
       VITE_TESTER: ['1', '0', ''],
       VITE_ADMOB_REWARDED_ID: ['ca-app-pub-1234567890123456/1234567890', `ca-app-pub-${TEST_PUBLISHER}/5224354917`, 'ca-app-pub-12/34', '', '  ca-app-pub-1234567890123456/1234567890  '],
       VITE_SELLER_INFO: ['상호 · 대표 · 010-0000', '짧음', '', '        '],
+      VITE_OTA_BASE: ['https://ota.example.com', 'http://ota.example.com', ''],
     };
     const FILES = ['.env', '.env.local', '.env.production', '.env.production.local'];
     const root = mkdtempSync(join(tmpdir(), 'pb-b02-'));
@@ -1217,7 +1218,7 @@ describe('하나씩 일반화', () => {
         const shell: Record<string, string> = {};
         for (const k of KEYS) if (g.bool(0.3)) { shell[k] = g.pick(vals[k]); merged[k] = shell[k]; }
         const id = (merged.VITE_ADMOB_REWARDED_ID ?? '').trim();
-        const bad = merged.GUNBBU_RELEASE === '1' && (merged.VITE_TESTER === '1' || !/^ca-app-pub-\d{16}\/\d{10}$/.test(id) || id.includes(TEST_PUBLISHER) || (merged.VITE_SELLER_INFO ?? '').trim().length < 8);
+        const bad = merged.GUNBBU_RELEASE === '1' && (merged.VITE_TESTER === '1' || !/^ca-app-pub-\d{16}\/\d{10}$/.test(id) || id.includes(TEST_PUBLISHER) || (merged.VITE_SELLER_INFO ?? '').trim().length < 8 || !(merged.VITE_OTA_BASE ?? '').startsWith('https://'));
         const problems = checkRelease(releaseEnv(root, shell));
         if (bad !== problems.length > 0) return `구워질 값 ${JSON.stringify(merged)}: 막음 ${problems.length > 0} ≠ ${bad}`;
       }, 613);

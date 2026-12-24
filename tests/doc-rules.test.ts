@@ -4,7 +4,7 @@ import { PERK, SAVE_KEY, WEAPON } from '../src/config';
 import { STAGES } from '../src/core/stages';
 import { ACHIEVES } from '../src/meta/missions';
 import { syncAchieves, type Facts } from '../src/meta/progress';
-import { drawScreenOverlay, inkFrame, resetScreenFx, stepScreenFx } from '../src/render/screenfx';
+import { drawScreenOverlay, inkFrame, resetScreenFx, startImpact, stepScreenFx } from '../src/render/screenfx';
 import { makeState } from '../src/core/sim';
 import { WEAPON_IDS } from '../src/meta/loadout';
 import { moveBody, slashOf } from '../src/render/moveBody';
@@ -20,20 +20,23 @@ describe('문서 → 시험', () => {
       get: (_t, k) => (k === 'measureText' ? () => ({ width: 0 }) : () => undefined),
       set: (_t, k, v) => { if (k === 'globalCompositeOperation' && v === 'difference') inverted = true; return true; },
     }) as unknown as CanvasRenderingContext2D;
-    resetScreenFx();
-    let seen = 0;
-    let was = false;
-    for (let t = 0; t < 60; t++) {
-      inkFrame(2); // 매 틱 청해도
-      inverted = false;
-      drawScreenOverlay(ctx);
-      if (inverted && !was) seen += 1;
-      was = inverted;
-      stepScreenFx();
+    // 필살 · 완파(보스 격파) 두 길을 매 틱 청해도
+    for (const ask of [() => inkFrame(2), () => startImpact(180, 200, true)]) {
+      resetScreenFx();
+      let seen = 0;
+      let was = false;
+      for (let t = 0; t < 60; t++) {
+        ask();
+        inverted = false;
+        drawScreenOverlay(ctx);
+        if (inverted && !was) seen += 1;
+        was = inverted;
+        stepScreenFx();
+      }
+      expect(seen).toBeGreaterThan(0);
+      expect(seen).toBeLessThanOrEqual(3);
     }
     resetScreenFx();
-    expect(seen).toBeGreaterThan(0);
-    expect(seen).toBeLessThanOrEqual(3);
   });
 
   it('칼이 닿는 틱엔 모든 무기의 칼끝이 머리 위에 있다', () => {
@@ -62,10 +65,10 @@ describe('문서 → 시험', () => {
     for (const w of Object.values(WEAPON)) if (w.pinSaveEvery) expect(w.pinSaveEvery).toBeGreaterThanOrEqual(25);
   });
 
-  it('현장 대본: 첫 걸음은 기믹 없는 건물, 무른 층만 넷 넘는 건물엔 철근이 없다', () => {
+  it('현장 대본: 첫 걸음은 기믹 없는 건물, 약층만 4층 이상인 건물엔 기와(+R)가 같이 안 온다', () => {
     for (const d of STAGES.filter((s) => s.script)) {
       expect(d.script.split(/\s+/)[0], d.id).toMatch(/^[a-z]+$/);
-      expect(d.script.split(/\s+/).filter((t) => /^>?w{4,}[!~]*\+R/.test(t)), d.id).toEqual([]);
+      expect(d.script.split(/\s+/).filter((t) => /^>?w{4,}[!~]*\+R/.test(t)), `${d.id}: 띄운 채 공중에서 끝없이 이어 쳐 시간이 다 간다`).toEqual([]);
     }
   });
 

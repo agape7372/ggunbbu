@@ -156,7 +156,7 @@ describe('무기 장착·저장', () => {
     expect(equip(DEFAULT_LOADOUT, 'weapon', 'hammer', new Set(['hammer'])).weapon).toBe('hammer');
   });
 
-  it('무기 id는 다른 장착 칸 id와 안 겹친다(owned를 같이 쓴다 · DECISIONS 15)', () => {
+  it('무기 id는 다른 장착 칸 id와 안 겹친다(owned를 같이 쓴다)', () => {
     for (const id of WEAPON_IDS) expect(slotOf(id), id).toBe('weapon');
     for (const id of [...BODY_IDS, ...BLADE_IDS, ...LETTERS_IDS, ...MASK_IDS, ...WAZA_IDS]) expect(WEAPON_IDS as readonly string[], id).not.toContain(id);
   });

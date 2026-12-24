@@ -5,7 +5,7 @@ import { WEAPON_INK } from '../src/config';
 import { makeState } from '../src/core/sim';
 import type { JuiceEvent, WeaponId } from '../src/core/types';
 import { GREATSWORD_IDS, WEAPON_IDS } from '../src/meta/loadout';
-import { RECIPES, bladeReact, drawBladeFx, resetBladeFx, updateBladeFx, weaponAlong } from '../src/render/bladeFx';
+import { RECIPES, bladeReact, drawBladeFx, resetBladeFx, seedBladeFx, updateBladeFx, weaponAlong } from '../src/render/bladeFx';
 import { greatLook } from '../src/render/sprites';
 import { liveBits } from '../src/render/weaponFx';
 
@@ -53,6 +53,7 @@ describe('대검 이펙트', () => {
   it('무기끼리 꼴을 나눠 쓰지 않는다: 색을 빼고 조각 종류와 수로 봐도 서로 다르다', () => {
     const shape = (w: WeaponId): string => EVENTS.map((e) => {
       resetBladeFx();
+      seedBladeFx(); // 씨앗을 안 돌리면 조각 수가 부를 때마다 흔들려 복사본을 놓친다
       const s = makeState();
       s.weapon = w;
       s.player.pose = 'attack';

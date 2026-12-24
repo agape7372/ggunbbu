@@ -2,7 +2,7 @@
 // 웹 = 광고 없음(봉인). 네이티브 셸 = @capacitor-community/admob 을 **런타임 조회**로만 사용
 // (정적/동적 bare import 금지 — podoal 프로덕션 검증 패턴 이식, 08-30 Wave 4).
 // 계약: 이 모듈은 어떤 환경에서도 throw 하지 않는다. 결과는 전부 반환값이다.
-// 지급: gunbbu는 백엔드 0·로컬 세이브 게임 — 클라 콜백 지급(SSV 없음)을 의도로 문서화한다
+// 지급: gunbbu는 백엔드 0·로컬 세이브 게임 — 클라 콜백 지급(SSV 없음)은 일부러 고른 것이다.
 // 서버가 생기면 podoal admobSsv.ts 이식이 다음 단계.
 
 export type AdKind = 'revive' | 'missionBoost' | 'orbitPack';

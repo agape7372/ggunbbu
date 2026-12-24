@@ -3,7 +3,7 @@ import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// 불변 규칙(CLAUDE.md 1 · 6 · 13 · 14)을 소스를 읽어 지키는 정적 가드. 구성은 no-center-star.test.mjs와 같다.
+// 불변 규칙을 소스를 읽어 지키는 정적 가드. 구성은 no-center-star.test.mjs와 같다.
 // 판정은 작은 함수 하나씩이고, 맨 아래에서 위반 예시는 걸리고 정상 예시는 안 걸리는지 직접 단언한다.
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -196,7 +196,7 @@ export function dataElDupes(files) {
   return [...seen].filter(([, at]) => at.length > 1).map(([k, at]) => `${k}: ${at.join(' · ')}`);
 }
 
-// U11: font-size · font 줄임 선언의 px 값 — 13.5 밑을 찾는다(CLAUDE.md 15 「작은 글 13.5px 밑 금지」)
+// U11: font-size · font 줄임 선언의 px 값 — 13.5 밑을 찾는다(「작은 글 13.5px 밑 금지」)
 export function smallFonts(css, min = 13.5) {
   return stripCode(css).split('\n').flatMap((l, i) => {
     const m = /(?:font(?:-size)?|--t-[\w-]+)\s*:[^;}]*?(\d+(?:\.\d+)?)px/.exec(l);
@@ -213,7 +213,7 @@ export function bannedWords(src) {
   return lines(stripCode(src), BANNED);
 }
 
-// U12b: 같은 것은 같은 이름(CLAUDE.md 18) — 무기(연장 아님) · 안전모(모자 아님) · 게이지(막대 아님). 「모자라다」는 뺀다
+// U12b: 같은 것은 같은 이름(DECISIONS 18) — 무기(연장 아님) · 안전모(모자 아님) · 게이지(막대 아님). 「모자라다」는 뺀다
 const GLOSSARY = /막대|연장|(?<![가-힣])모자(?![라란랄람랐])/;
 export function glossaryHits(src) {
   return lines(stripCode(src), GLOSSARY);
@@ -244,7 +244,7 @@ describe('고친 버그 → 정적 속성', () => {
 
   it('새 반례 U11-n6: 상점(shop.css)과 그 위 도트판(maskEditor.css)도 13.5px 밑 글이 없다', () => {
     // 지금: shop.css:134 `.sh-stampw .seal small` 13px(673e452가 넣고 0ed9e60 정리가 놓침) ·
-    //       maskEditor.css:56 · 127 · 147 · 200 12.5px · :151 11px. 둘 다 메타 화면(상점)에서 여는 화면이다(CLAUDE.md 15)
+    //       maskEditor.css:56 · 127 · 147 · 200 12.5px · :151 11px. 둘 다 메타 화면(상점)에서 여는 화면이다(DECISIONS 15)
     const hits = cssFiles.filter((f) => /(shop|maskEditor)\.css$/.test(f)).flatMap((f) => smallFonts(read(f)).map((h) => `${rel(f)}:${h}`));
     expect(hits).toEqual([]);
   });
@@ -337,7 +337,7 @@ function cssBlocks(css) {
 export function roughBorders(css) {
   return cssBlocks(css).filter((b) => /\.(inkseal|seg|tog)\b/.test(b.sel) && /url\(#rough/.test(b.body)).map((b) => b.sel);
 }
-// 붓글씨(--brush)는 25px 이상(DECISIONS 10: 작으면 2가 Z로 · S가 5로 읽힌다)
+// 붓글씨(--brush)는 25px 이상(작으면 2가 Z로 · S가 5로 읽힌다)
 export function smallBrush(css, min = 25) {
   return cssBlocks(css).flatMap((b) => {
     if (!/var\(--brush\)/.test(b.body)) return [];
@@ -375,7 +375,11 @@ export function blinkFrames(css) {
     if (pts.at(-1)[0] < 100) pts.push([100, 1]);
     const v = pts.map((x) => x[1]);
     const dip = Math.max(0, ...v.slice(1, -1).map((x, i) => Math.min(Math.max(...v.slice(0, i + 1)), Math.max(...v.slice(i + 2))) - x));
-    const loops = new RegExp(`animation[^;}]*\\b${name}\\b[^;}]*\\binfinite\\b`).test(code) && Math.max(...v) - Math.min(...v) > 0.3;
+    // animation 선언을 쉼표로 갈라 이 이름이 든 조각에 infinite나 2 이상의 횟수가 있는지 본다
+    const again = [...code.matchAll(/(?<![\w-])animation:([^;}]+)/g)]
+      .flatMap((m) => m[1].replace(/\([^()]*\)/g, '').replace(/\([^()]*\)/g, '').split(','))
+      .some((a) => a.split(/\s+/).includes(name) && /(?<!\S)(infinite|[2-9]|\d{2,})(?!\S)/.test(a));
+    const loops = again && Math.max(...v) - Math.min(...v) > 0.3;
     return dip > 0.3 || loops ? [name] : [];
   });
 }
@@ -386,7 +390,7 @@ export function glowUses(src) {
   return lines(stripCode(src), GLOW);
 }
 
-// 먼저 물어야 하는 시험(머리 주석의 ★ · 「계약」 · 「사용자가 고른 판」)의 it 수. 줄이거나 지우면 여기서 떨어진다.
+// 먼저 물어야 하는 시험(머리 주석의 ★ · 「계약」 · 「사용자가 고른 판」)의 it 수. 줄이거나 지우거나 skip으로 끄면 여기서 떨어진다.
 // 단언을 느슨하게 고치는 것까지는 못 잡는다. 늘었으면 이 수도 올린다
 const GUARDED = {
   'camera.test.ts': 10, 'contact-contract.test.ts': 1, 'fx-approved.test.ts': 1, 'jump.test.ts': 8, 'mask-shop.test.ts': 13, 'ops.test.ts': 12,
@@ -472,7 +476,7 @@ describe('루트 지침 → 가드', () => {
 
   it('그리기 · 소리 층은 판의 난수를 건드리지 않는다', () => {
     const files = [...walk(join(ROOT, 'src/render'), /\.ts$/), ...walk(join(ROOT, 'src/audio'), /\.ts$/)];
-    expect(scanFiles(files, (src) => lines(stripCode(src), /rngState\s*(=[^=]|\+=|\+\+)/)), '날씨 · 지나가는 것 · 철 그림이 rngState를 쓰면 같은 씨앗이 다른 판이 된다').toEqual([]);
+    expect(scanFiles(files, (src) => lines(stripCode(src), /rngState\s*(=[^=]|\+=|\+\+)|\brand(Int)?\b.*core\/rng/)), '날씨 · 지나가는 것 · 철 그림이 rngState를 쓰면 같은 씨앗이 다른 판이 된다').toEqual([]);
   });
 
   it('동작 줄이기를 켜면 CSS 움직임이 전부 멎는다', () => {
@@ -532,7 +536,7 @@ describe('루트 지침 → 가드', () => {
   it('먼저 물어야 하는 시험이 줄지 않았다', () => {
     const less = Object.entries(GUARDED).filter(([f, n]) => {
       const at = join(ROOT, 'tests', f);
-      return !existsSync(at) || (read(at).match(/^\s*(it|test)(\.each)?\(/gm) ?? []).length < n;
+      return !existsSync(at) || (read(at).match(/^\s*(it|test)(\.each)?\(/gm) ?? []).length < n || /\b(describe|it|test)\.(skip|todo|only)\b/.test(read(at));
     }).map(([f]) => f);
     expect(less, '사용자가 고른 판이나 저장 · 결제 · OTA 계약을 묶은 시험이다. 지우거나 느슨하게 하기 전에 사용자에게 묻는다(스냅샷 -u 포함)').toEqual([]);
   });
@@ -547,6 +551,10 @@ describe('루트 지침 → 가드', () => {
     expect(blinkFrames('@keyframes a { 50% { opacity: 0; } }')).toEqual(['a']);
     expect(blinkFrames('@keyframes a { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }')).toEqual(['a']);
     expect(blinkFrames('@keyframes a { from { opacity: 0; } to { opacity: 1; } }\n.x { animation: a 0.3s steps(2) infinite; }')).toEqual(['a']);
+    for (const use of ['a 0.12s 8 alternate', '0.2s infinite a', 'b 1s, a 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) 3']) {
+      expect(blinkFrames(`@keyframes a { from { opacity: 0; } to { opacity: 1; } }\n.x { animation: ${use}; }`), use).toEqual(['a']);
+    }
+    expect(blinkFrames('@keyframes a { from { opacity: 0; } to { opacity: 1; } }\n.x { animation: a 0.2s 12ms both, b 1s infinite; }'), '한 번만 켜진다').toEqual([]);
     expect(blinkFrames('@keyframes a { 0% { opacity: 0; } 20%, 70% { opacity: 1; } 100% { opacity: 0; } }\n.x { animation: a 1s; }'), '한 봉우리').toEqual([]);
     expect(blinkFrames('@keyframes a { 0%, 100% { scale: 1; } 50% { scale: 1.14; } }\n.x { animation: a 1s infinite; }'), '숨 쉬는 크기').toEqual([]);
     expect(glowUses("c.globalCompositeOperation = 'lighter';\nc.filter = 'blur(3px)'; // screen")).toHaveLength(2);

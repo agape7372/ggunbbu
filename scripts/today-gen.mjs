@@ -104,7 +104,7 @@ for (const tier of [1, 2, 3, 4]) {
     pool[tier].push(site(tier, i, script));
   }
 }
-// 용접 현장(§10 · 12판) — node scripts/today-gen.mjs weld 40 : 단계마다 후보 40개. 같은 뽑기에 용접한 층(k)을 얹는다
+// 용접 현장(12판) — node scripts/today-gen.mjs weld 40 : 단계마다 후보 40개. 같은 뽑기에 용접한 층(k)을 얹는다
 //   첫 건물 · 기믹 건물엔 안 얹는다. 앞 · 가운데 · 뒤 하나씩, 단계 4의 마지막 건물은 둘(3까지 둘이면 사용자 대역이 절반도 못 깼다). 띠에 드는 것 일곱만 core/todaySites.ts 로 옮긴다
 function weld(script, tier) {
   const toks = script.split(' ');

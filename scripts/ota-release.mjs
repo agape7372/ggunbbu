@@ -253,4 +253,4 @@ console.log('');
 if (linked !== 'gunbbu-ota') console.log('먼저: npx vercel link --project gunbbu-ota --scope jirings-projects --cwd ota   (안 하면 새 Vercel 프로젝트가 생긴다)');
 console.log('다음: npx vercel deploy --prod --scope jirings-projects --cwd ota');
 console.log(`     확인: curl -s ${base}/manifest.json`);
-console.log('     ★src/version.ts 변경분을 커밋할 것 — 다음 세션이 버전 출처를 잃지 않게.');
+console.log('     ★src/version.ts · ota/manifest.json · ota/history.json을 한 커밋에 넣을 것(따로 넣으면 짝값 시험이 떨어진다).');

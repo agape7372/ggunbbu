@@ -25,7 +25,7 @@ describe('오늘의 현장 — 판 고르기', () => {
       expect(todayName(t)).toBe(demoSite(day(n)).name);
     }
   });
-  it('순환(§9): 2026-12-14 ~ 2027-12-31 어느 연속 14일도 단계마다 14판이 다 다르고, 같은 날 단계끼리 순번이 다르다', () => {
+  it('순환: 2026-12-14 ~ 2027-12-31 어느 연속 14일도 단계마다 14판이 다 다르고, 같은 날 단계끼리 순번이 다르다', () => {
     expect(TODAY_ROTATE_FROM).toBe('2026-12-14');
     const from = day(13);
     const keys: string[] = [];
@@ -37,7 +37,7 @@ describe('오늘의 현장 — 판 고르기', () => {
     }
     for (const key of keys) expect(new Set([1, 2, 3, 4].map((tier) => todayIndex(key, tier, 14))).size, key).toBe(4);
   });
-  it('용접 현장이 붙은 뒤(§10): 새로 들어온 날은 21판이 연속 21일 다 다르고, 용접 날이 이틀 이어지지 않으며, 단계끼리 순번이 다르다', () => {
+  it('용접 현장이 붙은 뒤: 새로 들어온 날은 21판이 연속 21일 다 다르고, 용접 날이 이틀 이어지지 않으며, 단계끼리 순번이 다르다', () => {
     const keys: string[] = [];
     for (let n = 21; day(n) <= '2027-12-31'; n++) keys.push(day(n));
     for (const tier of [1, 2, 3, 4] as const) {

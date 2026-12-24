@@ -68,7 +68,7 @@
   --brush: 'East Sea Dokdo', 'Gowun Batang', serif;  /* 25px 이상에만 */
   --body: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
   --sans: 'Gunbbu Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; /* 메타 화면의 읽는 글자 */
-  --black: 'Black Han Sans', var(--sans);  /* 상품 이름 · 가격 · 큰 수 */
+  --black: 'Black Han Sans', var(--sans);  /* 가격 · 큰 수 · 시작 장비 이름 */
 
   /* 잘라 낸 가장자리 셋은 끈다(11-14, 머리말). 옛 모양은 커밋 9f2166a */
   --sealclip: none;

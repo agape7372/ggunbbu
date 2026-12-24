@@ -30,7 +30,7 @@ export interface TouchInput {
    */
   setFocus(keys: readonly TouchAction[] | null): void;
   /**
-   * 거부(필살 게이지 부족 · 가드 게이지 부족 · 가드 깨짐) — 그 키에 일시 클래스 `deny`를 얹는다(얼굴은 안 바꾼다, DECISIONS 16).
+   * 거부(필살 게이지 부족 · 가드 게이지 부족 · 가드 깨짐) — 그 키에 일시 클래스 `deny`를 얹는다(얼굴은 안 바꾼다).
    * 소리 · 진동 · 흔들림을 다 꺼도 보이는 한 봉우리. 메뉴 얼굴이면 무시
    */
   deny(action: TouchAction): void;

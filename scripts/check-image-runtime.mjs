@@ -1,4 +1,5 @@
-// npm run build + npm run preview 이후 첫 설치 오프라인과 PNG 폴백을 확인한다.
+// 첫 설치 오프라인과 PNG 폴백을 확인한다.
+// 사용: npm run build → npm run preview -- --port 5175 → npm run images:check -- --playwright-module <Playwright 패키지 경로>  (다른 주소는 --url)
 import { mkdirSync } from 'node:fs';
 import { cliOption, optionalPackage, projectPath, readProjectJson, writeProjectJson } from './lib/workspace.mjs';
 import { openTitle, startArcade, showDebugMenu } from './lib/game-browser.mjs';
