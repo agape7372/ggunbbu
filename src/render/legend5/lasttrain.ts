@@ -1,6 +1,6 @@
 // 막차 대검(점수 무기 · 야근 최고 기록 100만) 레시피 — 막차가 지나간 바람. 사선 위로 나란한 속도 획 네댓 줄이 스치고 종잇조각이 끌려간다.
 // 기관차는 완파 넘김 그림에만 나온다 — 타격마다 객차 소품을 그리면 파란 상자(전화기)로 읽힌다.
-// 완파 · 필살은 블렌더 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
+// 완파(원본 = scripts/flip) · 필살(블렌더)은 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다.
 import { PALETTE, WEAPON_FX } from '../../config';
 import { bent, later, line, n01, put, scaled, sgn, leanSide, type Recipe } from '../bladeFx';

@@ -1,6 +1,6 @@
 // 금고문 대검(점수 무기) 레시피 — 둥근 문짝이 한 번에 돌아 풀린다. 굵은 고리 획 하나(먹) + 안쪽 비취 줄 + 반대로 물려 도는 짧은 획.
 // 제비(위로 열린 돔) · 레미콘(치솟아 넘어가는 획)과 갈리는 건 닫힌 고리와 도는 힘이다 — 고리를 반원으로 줄이지 않는다.
-// 완파 · 필살은 블렌더 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
+// 완파(원본 = scripts/flip) · 필살(블렌더)은 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다.
 import { PALETTE, WEAPON_FX } from '../../config';
 import { bent, later, line, n01, put, scaled, sgn, leanSide, type Recipe } from '../bladeFx';

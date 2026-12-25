@@ -1,6 +1,6 @@
 // 레미콘 대검(점수 무기) 레시피 — 반죽 한 삽이 치솟았다 제 무게에 꺾여 넘어간다. 굵은 먹 획 하나 + 등 쪽 자홍 한 줄 + 꺾인 배에서 늘어지는 줄기.
 // 드럼은 완파 넘김 그림에만 나온다 — 타격마다 드럼 소품을 그리면 분홍 덩어리로 읽힌다.
-// 완파 · 필살은 블렌더 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
+// 완파(원본 = scripts/flip) · 필살(블렌더)은 넘김 그림(render/flipFx)이 맡는다. 여기 destroy · waza는 그림을 못 불러온 판의 대신이라 층 깨기 꼴을 키우기만 한다.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다.
 import { PALETTE, WEAPON_FX } from '../../config';
 import { bent, drops, later, n01, put, scaled, leanSide, type Recipe } from '../bladeFx';

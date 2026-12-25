@@ -18,7 +18,8 @@ const LIMITS = {
   // 이미지 한 장 — 현재 최대는 bg/act2.png 1.1MB.
   singleImageMB: 1.5,
   // 원본 이미지 폴더 합계 — 캐릭터·층 시트를 2배로 내보낸 뒤에도 집행기 아틀라스를 줄여 오히려 줄었다.
-  imgTotalMB: 8,
+  // 2026-12-25 8 → 10: 기록 대검 완파를 두 배 해상도 낱장 묶음(.flip)으로 바꿨다. 그 무기를 쥔 판에서만 받는다(첫 로딩과 무관).
+  imgTotalMB: 10,
   // 디코드 메모리 추정(RGBA 4바이트 x 가로 x 세로의 합) — 파일 용량이 작아도 픽셀이 크면 저사양 폰에서 터진다.
   // 부팅 순간 전부 떠 있는 최대치 기준이다(층 시트는 조각으로 나눈 뒤 원본을 놓는다).
   decodedMB: 24,
@@ -54,7 +55,7 @@ if (dist.length === 0) {
 
 // ── 2. 원본 이미지: 총량·한 장 상한·바이트 동일 중복 ──
 const imgDir = path.join(root, 'public', 'img');
-const images = walk(imgDir).filter((f) => /\.(png|jpg|jpeg|webp|gif)$/i.test(f.path));
+const images = walk(imgDir).filter((f) => /\.(png|jpg|jpeg|webp|gif|flip)$/i.test(f.path));
 const imgTotal = images.reduce((a, f) => a + f.size, 0);
 notes.push(`public/img: ${images.length}장, ${(imgTotal / MB).toFixed(2)}MB (상한 ${LIMITS.imgTotalMB}MB)`);
 if (imgTotal > LIMITS.imgTotalMB * MB) {

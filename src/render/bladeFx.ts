@@ -34,7 +34,7 @@ import { mixer } from './legend5/mixer';
 import { lasttrain } from './legend5/lasttrain';
 import { chain } from './legend5/chain';
 import { safe } from './legend5/safe';
-import { drawFlip, flipActive, flipLoad, flipReady, resetFlip, updateFlip } from './flipFx';
+import { drawFlip, flipActive, flipBackActive, flipLoad, flipReady, resetFlip, updateFlip } from './flipFx';
 
 /** 먹 조각: stroke 곧은 붓 획 · sweep 호 붓 획 · zig 꺾은 획(철골 · 지그재그 · 얼음 금) · dots 리벳 점 줄 · spat 먹 튐 · drop 먹 방울(땅에 닿으면 번짐) ·
  *  dust 마른 가루 · leaf 금박
@@ -1481,7 +1481,10 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       const kk = Math.max(k, 1.25);
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) stroke(x, y, 0.22, 230, 14, col, { life: 0.32, dry: 0.3, stripes });
-        if (flipActive(s.weapon + '-destroy')) return; // 블렌더 넘김 그림(renderer가 층을 붙잡고 건다)
+        if (flipActive(s.weapon + '-destroy')) { // 넘김 그림(renderer가 건다)
+          if (flipBackActive()) hush(0.1); // 화면을 채우는 그림이 뒤에서 솟는다 — 마지막 베기 획이 얼굴을 덮지 않게 빨리 걷는다
+          return;
+        }
         r.destroy(x, y, kk, col);
         // 완파 물들임 — 모티프 한 번 더(화면은 칠하지 않는다). 전설(own)은 완파 자체가 제 붓놀림의 둘째 박자 마무리라
         // 층 깨기 그림을 옆에 덧얹지 않는다(획 순서가 깨지고 같은 꼴이 두 겹)
@@ -1622,6 +1625,12 @@ export function bladeAura(s: GameState): void {
   const x = VIEW.LANE_X[s.player.lane];
   const y = GROUND - s.player.y;
   r.aura([x + b[0], y + b[1], x + b[2], y + b[3]], auraN++, inkOf(s.weapon), comboReachK(s)); // 규칙과 같은 값(불새 콤보 사거리)
+}
+
+/** 떠 있는 붓 자국을 max초 안에 걷는다 */
+function hush(max: number): void {
+  queue.length = 0;
+  for (const p of pool) if (p.alive) p.life = Math.min(p.life, max);
 }
 
 /** 난수 · 칼 기운 차례를 처음으로 — 검수 도구 · 시험이 같은 그림을 다시 얻으려고 부른다(판에서는 안 부른다) */

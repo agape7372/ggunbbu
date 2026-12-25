@@ -170,6 +170,14 @@ describe('이벤트 → 소리 배선', () => {
       expect(map({ kind: 'stackDestroy' } as JuiceEvent, state({ weapon })), weapon).toEqual(['destroy', 'gorogoro', name]);
     }
   });
+  it('기록 대검 셋의 완파는 그림 박자를 딴 마무리 소리 — 필살이 부쉈으면(완파 그림이 안 돈다) 제 타격음', () => {
+    const boom: JuiceEvent = { kind: 'stackDestroy', n: 4 };
+    const fin = { safe: 'finSafe', mixer: 'finMixer', lasttrain: 'finTrain' } as const;
+    for (const [weapon, name] of Object.entries(fin) as [keyof typeof fin, SfxName][]) {
+      expect(map(boom, state({ weapon, events: [boom] })), weapon).toEqual(['destroy', 'gorogoro', name]);
+      expect(map(boom, state({ weapon, events: [{ kind: 'special' }, boom] })), weapon).not.toContain(name);
+    }
+  });
 });
 
 describe('스케줄러 — 밀리면 건너뛴다 (snd-08)', () => {
@@ -229,6 +237,7 @@ describe('파괴 소리 레시피 — CPU 예산', () => {
     'hitFlame', 'hitFrost', 'hitOnyx', 'hitGold', 'hitThunder', 'hitCraneArm', 'hitSumi', 'hitDiamond', 'hitPhoenix', 'hitTide', 'hitVolt', 'hitIcicle', 'hitShade',
     'bellTwin', 'bellBoom', 'bellClear', 'pagodaCreak', 'craneSnap', // 명물 2판 기믹 예고
     'flGlass', 'flIce', 'flWood', // 층 재질 꼬리
+    'finSafe', 'finMixer', 'finTrain', // 기록 대검 완파 마무리
   ];
   it('소리 하나당 노드 14개 이하, 예약값은 모두 유한·양수', () => {
     for (const n of names) {
