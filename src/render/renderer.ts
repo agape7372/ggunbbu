@@ -39,10 +39,8 @@ import {
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
 import { dressStack, wasFoot, wasRoof, type LastLook } from './floorLooks';
-import { drawFlip, flipBackActive, flipHold, flipPlay, flipReady, flipSay, flipVary, takeFlipBeats } from './flipFx';
+import { drawFlip, flipBackActive, flipHold, flipPlay, flipReady, flipSay, takeFlipBeats } from './flipFx';
 
-/** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
-const AIR_FLIP_Y = 24;
 import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
@@ -550,15 +548,8 @@ function beginChainHold(s: GameState, evs: readonly JuiceEvent[]): boolean {
   if (!gone || !flipReady(key) || s.wazaRun) return false;
   if (evs.some((e) => e.kind === 'wazaHit' || e.kind === 'wazaBurst' || e.kind === 'wazaSwing')) return false;
   const late = (e: JuiceEvent) => e.kind === 'stackDestroy' || (e.kind === 'floorCollapse' && e.last);
-  if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 사슬이 그 자리에서 솟는다
-    const air = s.player.y > AIR_FLIP_Y && flipReady(key + '-air'); // 점프 중 완파 = 땅 없는 공중 판을 발 화면 자리에
-    const vary = flipVary(key); // 방향이 한쪽에 고정되지 않게 — 판마다 좌우 · 기울기가 갈린다(같은 판은 같은 그림)
-    const h = (s.tick * 2654435761 + (gone.n ?? 0) * 40503) >>> 0;
-    const mirror = !!vary && (h & 1) === 1;
-    const rot = vary ? ((((h >>> 1) % 1000) / 999) * 2 - 1) * vary.tilt : 0;
-    const footY = VIEW.GROUND_Y - s.player.y + smoothCam;
-    if (air) flipPlay(key + '-air', VIEW.LANE_X[0], footY, mirror, rot);
-    else flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y, mirror, rot);
+  if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 그림이 그 위에서 돈다
+    flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y); // 공중에서 깨도 화면 바닥에서 솟는다
     playEvents(s, evs);
     return true;
   }

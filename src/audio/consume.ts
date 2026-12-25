@@ -30,7 +30,7 @@ const WEAPON_HIT: Partial<Record<WeaponId, SfxName>> = {
 };
 
 /** 넘김 그림이 새로 지어진 완파 — 타격음 대신 그림 박자를 딴 마무리 소리를 붕괴음 위에 얹는다 */
-export const FINALE: Partial<Record<WeaponId, SfxName>> = { safe: 'finSafe', mixer: 'finMixer', lasttrain: 'finTrain' };
+export const FINALE: Partial<Record<WeaponId, SfxName>> = { safe: 'finSafe', mixer: 'finMixer', lasttrain: 'finTrain', chain: 'finChain', swallow: 'finSwallow' };
 
 /** 필살이 부순 완파 — 그때는 완파 그림이 안 돈다(renderer beginChainHold와 같은 조건) */
 const brokenByWaza = (s: GameState): boolean =>

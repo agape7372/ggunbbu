@@ -19,12 +19,14 @@ interface Sheet {
 /** ox · oy = 기준점(주인공 발 = 땅 가운데, 화면 px). hold = 게임이 층을 세워 두는 틱(끊김 프레임 × 2)
  *  화면에 붙는다(카메라를 안 탄다) — 점프로 카메라가 올라가도 화면 바닥(조작판 윗선)에서 솟아 꼭대기까지 닿는다 */
 const SHEETS: Record<string, Sheet> = {
-  'chain-destroy': { src: 'img/fx/chain-destroy.webp', cols: 6, n: 33, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  // 쇠사슬 완파 — 네 줄이 한가운데서 엇갈려 물리고, 팽팽히 떨다가 구리 고리가 끊어지며 휘날린다
+  'chain-destroy': { src: 'img/fx/chain-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 26 },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 금고문 완파 — 문이 쿵 솟고 빗장이 셋 풀린 뒤 정중앙 위로 날아가며 돈이 꼭대기까지 터진다
   'safe-destroy': { src: 'img/fx/safe-destroy.flip', n: 35, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true },
   'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
-  'swallow-destroy': { src: 'img/fx/swallow-destroy.webp', cols: 6, n: 36, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 0 },
+  // 제비 완파 — 떼가 감아 돌며 솟고, 앞 제비 한 마리가 눈앞에서 날개를 편 뒤 꼭대기로 빠진다
+  'swallow-destroy': { src: 'img/fx/swallow-destroy.flip', n: 36, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 38 },
   'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 레미콘 완파 — 정중앙 드럼이 웅크렸다가 반죽을 꼭대기까지 쏘고, 반죽은 공중에서 굳어 깨진다
   'mixer-destroy': { src: 'img/fx/mixer-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true },
@@ -40,6 +42,8 @@ export const FLIP_BEATS: Record<string, readonly FlipBeat[]> = {
   'safe-destroy': [{ f: 2, shake: 9, kick: 6 }, { f: 5, shake: 3 }, { f: 7, shake: 3 }, { f: 8, shake: 3 }, { f: 10, shake: 15, kick: 10, buzz: 70 }],
   'mixer-destroy': [{ f: 4, shake: 3 }, { f: 5, shake: 13, kick: 9, buzz: 40 }, { f: 8, shake: 5 }, { f: 11, shake: 5 }, { f: 21, shake: 14, kick: 7, buzz: 70 }],
   'lasttrain-destroy': [{ f: 2, shake: 8, kick: 5 }, { f: 6, shake: 15, kick: 8, buzz: 60 }, { f: 14, shake: 10, kick: 6, buzz: 90 }, { f: 16, shake: 6 }, { f: 18, shake: 6 }, { f: 20, shake: 5 }, { f: 22, shake: 4 }],
+  'chain-destroy': [{ f: 1, shake: 4 }, { f: 3, shake: 10, kick: 5 }, { f: 10, shake: 3 }, { f: 12, shake: 5 }, { f: 13, shake: 15, kick: 10, buzz: 70 }],
+  'swallow-destroy': [{ f: 2, shake: 9, kick: 5 }, { f: 10, shake: 10, kick: 7, buzz: 40 }, { f: 16, shake: 7, kick: 4 }],
 };
 const beats: FlipBeat[] = [];
 /** 지난번에 부른 뒤로 지나간 박자를 꺼내 간다(renderer가 화면을 흔든다) */
@@ -52,7 +56,7 @@ let held = '';
 /** 검수 하네스만 — 여러 무기를 한 번에 찍느라 앞 무기 그림을 놓지 않는다 */
 let keepAll = false;
 export const flipKeepAll = (): void => { keepAll = true; };
-const plays: { key: string; x: number; y: number; t: number; mirror: boolean; rot: number }[] = [];
+const plays: { key: string; x: number; y: number; t: number }[] = [];
 
 /** 낱장 묶음에서 늘 풀어 두는 앞 그림 수 · 재생 중 미리 푸는 그림 수 */
 export const FLIP_LEAD = 6;
@@ -164,13 +168,6 @@ export function flipReady(key: string): boolean {
   return !!SHEETS[key] && imgs.has(key);
 }
 
-/** 판마다 방향을 바꾸는 그림 — 좌우를 갈고 최대 tilt 라디안까지 기울인다(한쪽에 고정돼 보이지 않게).
- *  기울이는 그림은 땅 줄이 없어야 한다(기울면 땅이 비스듬해진다) */
-const VARY: Record<string, { tilt: number }> = {};
-export function flipVary(key: string): { tilt: number } | undefined {
-  return VARY[key];
-}
-
 export function flipHold(key: string): number {
   return SHEETS[key]?.hold ?? 0;
 }
@@ -186,9 +183,9 @@ export function flipActive(key: string): boolean {
 }
 
 /** (x, y) = 화면 좌표의 기준점. 재생을 걸었으면 true */
-export function flipPlay(key: string, x: number, y: number, mirror = false, rot = 0): boolean {
+export function flipPlay(key: string, x: number, y: number): boolean {
   if (!flipReady(key)) return false;
-  plays.push({ key, x, y, t: 0, mirror, rot });
+  plays.push({ key, x, y, t: 0 });
   return true;
 }
 
@@ -234,13 +231,7 @@ export function drawFlip(ctx: CanvasRenderingContext2D, back = false): void {
     const k = s.back ? BLEED : 1;
     const w = (s.fw / (s.px ?? 1)) * k;
     const h = (s.fh / (s.px ?? 1)) * k;
-    if (!p.mirror && !p.rot) { ctx.drawImage(im, sx, sy, s.fw, s.fh, p.x - s.ox * k, p.y - s.oy * k, w, h); continue; }
-    ctx.save(); // 좌우 뒤집기 · 기울이기 — 기준점(발)을 축으로
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-    if (p.mirror) ctx.scale(-1, 1);
-    ctx.drawImage(im, sx, sy, s.fw, s.fh, -s.ox * k, -s.oy * k, w, h);
-    ctx.restore();
+    ctx.drawImage(im, sx, sy, s.fw, s.fh, p.x - s.ox * k, p.y - s.oy * k, w, h);
   }
 }
 

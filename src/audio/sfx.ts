@@ -24,7 +24,7 @@ export type SfxName =
   // 구역 명물 둘째 벌(12판) — 물레방아 · 큰북 · 등대 고동
   | 'waterWheel' | 'bigDrum' | 'fogHorn'
   // 기록 대검 완파 — 넘김 그림(render/flipFx FLIP_BEATS)의 박자를 그대로 딴 한 묶음
-  | 'finSafe' | 'finMixer' | 'finTrain';
+  | 'finSafe' | 'finMixer' | 'finTrain' | 'finChain' | 'finSwallow';
 
 export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -858,6 +858,29 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playOsc(ctx, dest, t + 0.19, 'square', 392, 0.95, 0.15, 1, { freqEnd: 330, attack: 0.022 });
     playNoise(ctx, dest, t + 0.44, 0.62, 0.42, { filterType: 'bandpass', freqStart: 1500, freqEnd: 260, q: 0.8, attack: 0.07 });
     playGrains(ctx, dest, t, [0.47, 0.51, 0.59, 0.63, 0.71, 0.75, 0.83, 0.87].map((at, i) => ({ at, dur: 0.035, peak: 0.62 * (1 - i * 0.07), freq: i % 2 ? 520 : 760 })), 'bandpass', 3);
+  },
+  // 쇠사슬 — 촤르르(솟는다) · 철컥(물린다) · 끼익(당겨진다) · 챙(끊어진다) · 고리들이 찰랑
+  finChain: (ctx, out, t) => {
+    const dest = trim(ctx, out, 0.8);
+    const g: Grain[] = [];
+    for (let i = 0; i < 9; i++) g.push({ at: i * 0.011, dur: 0.028, peak: 0.3 + i * 0.03, freq: rnd(1500, 2600), pan: rnd(-0.5, 0.5) });
+    g.push({ at: 0.1, dur: 0.07, peak: 0.85, freq: 900 }, { at: 0.125, dur: 0.05, peak: 0.6, freq: 1500 });
+    let at = 0.52;
+    for (let i = 0; i < 20; i++) { g.push({ at, dur: 0.05, peak: 0.62 * (1 - i / 26), freq: rnd(2300, 5200), pan: rnd(-0.8, 0.8) }); at += rnd(0.014, 0.034) * (1 + i / 14); }
+    playGrains(ctx, dest, t, g, 'bandpass', 14);
+    playOsc(ctx, dest, t + 0.2, 'sawtooth', 92, 0.235, 0.13, 1, { freqEnd: 168, attack: 0.12 });
+    playOsc(ctx, dest, t + 0.433, 'triangle', 1318, 0.5, 0.22, 1, { freqEnd: 1245, attack: 0.001 });
+    playOsc(ctx, dest, t + 0.433, 'sine', 126, 0.4, 0.38, 1, { freqEnd: 42, attack: 0.003 });
+  },
+  // 제비 — 쿵(뭉치가 터진다) · 푸드덕(떼) · 휙(날개를 편다) · 짧은 울음 · 솟는 바람
+  finSwallow: (ctx, out, t) => {
+    const dest = trim(ctx, out, 1.5);
+    const g: Grain[] = [{ at: 0.055, dur: 0.1, peak: 0.8, freq: jit(300) }];
+    for (let i = 0; i < 26; i++) g.push({ at: 0.09 + i * 0.031 + rnd(0, 0.012), dur: 0.024, peak: (i % 2 ? 0.34 : 0.5) * (1 - i / 34), freq: rnd(520, 1150), pan: rnd(-0.8, 0.8) });
+    playGrains(ctx, dest, t, g, 'bandpass', 2.2);
+    playNoise(ctx, dest, t + 0.27, 0.2, 0.5, { filterType: 'bandpass', freqStart: 500, freqEnd: 2100, q: 0.9, attack: 0.07 });
+    playOsc(ctx, dest, t + 0.37, 'sine', 3200, 0.1, 0.17, 1, { freqEnd: 4700, attack: 0.008 });
+    playNoise(ctx, dest, t + 0.5, 0.42, 0.42, { filterType: 'bandpass', freqStart: 420, freqEnd: 2600, q: 0.8, attack: 0.09 });
   },
 
   // ── 명물 보스 ──

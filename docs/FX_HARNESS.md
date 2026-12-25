@@ -24,18 +24,18 @@ export default { destroy(x, y, k, c) { now.destroy(x, y, k, c); } } satisfies Pa
 
 ## 넘김 그림 완파 — `scripts/flip/`
 
-금고문 · 레미콘 · 막차 완파의 원본이다(`safe.js` · `mixer.js` · `lasttrain.js`, 셈과 붓 = `core.js`). 셋이 한 벌로 헤드리스 크롬에서 30~50초에 나온다.
+기록 대검 다섯 완파의 원본이다(`chain.js` · `safe.js` · `swallow.js` · `mixer.js` · `lasttrain.js`, 셈과 붓 = `core.js`). 한 벌이 헤드리스 크롬에서 30~80초에 나온다.
 
 ```sh
 export PLAYWRIGHT_MODULE=<playwright 폴더>
 node scripts/flip/render.mjs lasttrain /tmp/lt --only 6,10      # 몇 장만 먼저
 node scripts/flip/render.mjs lasttrain /tmp/lt
-python3 scripts/flip/pack.py /tmp/lt public/img/fx/lasttrain-destroy.flip 720 8-13,24-29   # mixer 9-14,26-33 · safe 4-8,20-34
+python3 scripts/flip/pack.py /tmp/lt public/img/fx/lasttrain-destroy.flip 720 8-13,24-29   # mixer 9-14,26-33 · safe 4-8,20-34 · chain 6-11,22-33 · swallow 11-14,24-35
 ```
 
 - 마지막 인자 = 두 칸에 한 장만 쓰는 구간. 버티거나 천천히 흩어지는 데만 준다(터지는 칸은 다 쓴다).
 - 프레임 수를 바꾸면 `flipFx.ts` 표의 `n` · `FLIP_BEATS`(흔들림 · 진동)와 `sfx.ts`의 `fin*`(프레임 ÷ 30초)을 같이 옮긴다.
-- 화면에 붙는 그림이다. 공중에서 부숴도 화면 바닥에서 솟는다. 글자가 있어 좌우를 뒤집지 않는다.
+- 화면에 붙는 그림이다. 공중에서 깨도 화면 바닥에서 솟는다. 글자가 있어 좌우를 뒤집지 않는다.
 
 ## 크기
 
