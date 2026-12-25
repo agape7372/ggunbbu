@@ -30,7 +30,7 @@ import type { BgmTrack } from '../audio/sfx';
 import {
   STORY,
   SCREENS,
-  butterChallengeEnd,
+  butterEnd,
   EVENT_STAGES,
   type EventId,
   hudModeLabel,
@@ -342,9 +342,9 @@ export function createApp(
       case 'retry': playSfx('uiOk'); lastRun(); break;
       case 'home': playSfx('uiBack'); goTitle(); break;
       case 'list': {
-        const event = state?.gimmick === 'tour' || state?.gimmick === 'weld';
+        const event = butterChallenge || state?.gimmick === 'tour' || state?.gimmick === 'weld';
         playSfx('uiBlip');
-        goTitle(false);
+        goTitle(false); // 여기서 butterChallenge가 꺼진다 — event는 그 앞에서 읽는다
         if (event) overlay.showEvents(titleView()); else overlay.showOps(opsOpts());
         break;
       }
@@ -2499,17 +2499,14 @@ export function createApp(
       return;
     }
     if (butterChallenge && wasMode === 'bonus' && s.mode === 'act1') {
-      const prevBest = save.butterBest[butterRoundNo] ?? 0;
-      const newBest = !runExempt && s.score > 0 && s.score > prevBest;
-      const perfect = s.events.some((e) => e.kind === 'bonusPerfect');
+      const prev = save.butterBest[butterRoundNo] ?? 0;
+      const total = BONUS.ROUNDS[butterRoundNo - 1].length;
+      const end = butterEnd({ score: s.score, prev, got: runBuildings, total });
       persist();
-      showOverlay(butterChallengeEnd(s.score), 60 * 3, () => {
-        goTitle(false); // 이벤트 스테이지 목록으로 — 다른 이벤트 · 다음 회차를 바로 고르게
-        overlay.showEvents(titleView());
-      }, {
-        ...wipe,
-        stamps: [...(newBest ? [SCREENS.stamps.best] : []), ...(perfect ? [SCREENS.stamps.perfect] : [])],
-      });
+      bgm(null);
+      playSfx(runBuildings >= total ? 'stamp' : 'runEnd');
+      pendingOps = { name: `${butterRoundNo}회차`, mode: EVENT_STAGES.find((e) => e.id === 'butter')!.name, grade: null, ...end };
+      holdOpsCard(false);
       return;
     }
     if (s.mode === 'act2' && wasPhase && s.act2Phase && wasPhase !== s.act2Phase && !s.over) {
