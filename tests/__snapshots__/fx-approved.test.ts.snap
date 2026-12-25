@@ -73,20 +73,20 @@ exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교
 exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > lasttrain 1`] = `
 {
   "aura": "c035bdc59ccd80e3",
-  "floorCollapse": "4e62bfa7012ce578",
-  "hit": "ebc54eba295e2784",
-  "slash": "b035bec3778f1435",
-  "stackDestroy": "cdd473fbc96509ea",
+  "floorCollapse": "a6add124c526b3b2",
+  "hit": "b807f8d8b4508b3c",
+  "slash": "ebc722f842311db6",
+  "stackDestroy": "4d59fea0fdaff299",
 }
 `;
 
 exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > mixer 1`] = `
 {
   "aura": "c035bdc59ccd80e3",
-  "floorCollapse": "9f7b516b3d87c47e",
-  "hit": "fa9d3ffbfee8b857",
-  "slash": "7b1300e5cd55efd9",
-  "stackDestroy": "99fcbcedf09b6409",
+  "floorCollapse": "db642a713a2979b9",
+  "hit": "796d9347628963e9",
+  "slash": "3227105e98837ecf",
+  "stackDestroy": "5837165f1110e46b",
 }
 `;
 
@@ -123,8 +123,8 @@ exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교
 exports[`사용자가 고른 이펙트 판 — 바뀌면 지금 | 새 안 비교부터(고른 뒤에만 -u) > swallow 1`] = `
 {
   "aura": "c035bdc59ccd80e3",
-  "floorCollapse": "2dfc59852c0ab945",
-  "hit": "31f8c43b48e3c6ab",
+  "floorCollapse": "7b85caca95e7d96d",
+  "hit": "64d12592f4906ed0",
   "slash": "649c62ed1455e795",
   "stackDestroy": "98ed2da3b150ad7e",
 }
