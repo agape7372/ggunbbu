@@ -7,22 +7,22 @@ const R0 = 128, C = [0, 262, -30]; // 문 반지름 · 가운데
 
 const MAT = `
 uniform vec3 pt; uniform float dial; uniform sampler2D note;
-vec3 steel(float l,vec2 h,vec3 a,vec3 b){ return tone(l,.50,h,.30)>.5?PAPER:tone(l,.10,h,.34)>.5?a:tone(l,-.22,h,.3)>.5?b:INK; }
-vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.; float r=length(q.xy),a=atan(q.y,q.x);
+// 쇠 — 돌려 깎은 결을 따라 톤이 갈린다. 테두리 선은 없다
+vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.; float r=length(q.xy),a=atan(q.y,q.x); float ring=dry(vec2(r*1.5,a*60.)),sheen=sin(a*2.-.75);
  if(id==1){ // 문 앞면 — 층진 원판
-  if(r>104.){ float s=fract(a/6.2832*24.+.5); if(length(vec2((s-.5)*r*6.2832/24.,r-116.))<4.6) return length(vec2((s-.5)*r*6.2832/24.-1.,r-117.))<2.2?PAPER:INK; return steel(l*.55+.30*sin(a*2.-.75)+.10*sin(a*5.+1.)+.06,vec2(r*2.2,a*40.),G1,G2); }
-  if(r>98.) return INK;
-  if(r>70.){ float s=fract(a/6.2832*60.+dial); float big=step(fract(a/6.2832*12.+dial/5.+.02),.04); if(r>86.&&s<.14) return INK; if(r>78.&&big>.5) return INK; if(abs(r-74.)<1.1) return INK; float sh=sin(a-.9); if(r>98.-10.*smoothstep(-.1,.9,-sh)*0.-9.*smoothstep(.15,.95,sin(a-.6))) return INK; if(fract(a/6.2832+.36)<.085&&r>75.) return mix(pt,PAPER,.55); return pt; }
-  if(r>66.) return INK;
-  float br=vn(vec2(a*26.,r*.12)); if(r>66.-15.*smoothstep(.1,.95,sin(a-.6))) return INK; float k=.5+.5*sin(a*2.-.9); return k+(br-.5)*.5>.78?PAPER:k+(br-.5)*.5>.35?G1:k+(br-.5)*.4>.12?G2:G3; }
- if(id==2) return steel(l,vec2(q.z*1.4,a*50.),G1,G2); // 옆 두께
- if(id==3) return steel(l,vec2(q.x*1.2,q.y*.6),G1,G2); // 빗장 · 손잡이
- if(id==4){ line=1.; if(r>104.) return l>.2?G2:G3; if(mod(r,17.)<1.5) return G2; float s=fract(a/6.2832*8.); if(r>40.&&abs(s-.5)<.012) return G2; return INK; } // 문 뒷면
- if(id==5){ vec2 u=vec2(q.x*.5+.5,q.y*.5+.5); float t=texture(note,u).r; float e=min(min(u.x,1.-u.x)*2.2,min(u.y,1.-u.y)); vec3 c=e<.07?PAPER:t>.5?INK:pt; if(l<-.25) c=c==PAPER?G1:c*.55; return c; } // 지폐
- if(id==6){ if(r>.80) return l>.1?PAPER:G1; if(r>.70) return INK; if(abs(q.x)<.13&&abs(q.y)<.42||(abs(q.y)<.13&&abs(q.x)<.42)) return INK; return l>.15?PAPER:G1; } // 동전
+  if(r>104.){ float s=fract(a/6.2832*24.+.5); vec2 b=vec2((s-.5)*r*6.2832/24.,r-116.); float bl=length(b); if(bl<4.8){ vec2 w=b/max(bl,.01); float up=dot(vec2(w.x*cos(a-1.5708)-w.y*sin(a-1.5708),w.x*sin(a-1.5708)+w.y*cos(a-1.5708)),vec2(-.55,.83)); return bl>4.1?G3:ramp(.38+.62*up*smoothstep(0.,4.,bl)+ring*.5); } if(bl<6.4&&dot(b,b)>0.) return ramp(l*.5+.26*sheen+ring-.32); return ramp(l*.62+.34*sheen+.10*sin(a*5.+1.)+.02+ring); }
+  if(r>98.) return ramp(-.36-.30*sin(a-.6)+ring);
+  if(r>70.){ float s=fract(a/6.2832*60.+dial),big=step(fract(a/6.2832*12.+dial/5.+.02),.04); if(r>87.&&s<.12) return INK; if(r>79.&&big>.5) return INK; float sh=smoothstep(90.,98.,r+4.*ring)*smoothstep(-.1,.8,sin(a-.6)); return tint(pt,.34+.30*sin(a*2.-.9)+ring*1.1-sh*.8-smoothstep(75.,71.,r)*.45); } // 눈금판
+  if(r>67.) return ramp(-.42+.3*sin(a-2.4)+ring);
+  float br=dry(vec2(a*34.,r*3.)),sh=smoothstep(50.,66.,r+16.*br)*smoothstep(-.1,.8,sin(a-.6)); return ramp(.30+.50*sin(a*2.-.9)+br*1.3-sh*.8); }
+ if(id==2) return ramp(l*1.05+dry(vec2(q.z*2.2,a*50.))); // 옆 두께
+ if(id==3) return ramp(l*1.12-.02+dry(vec2(q.y*.7,q.x*1.2))); // 빗장 · 손잡이
+ if(id==4){ line=1.; if(r>104.) return ramp(l*.5+ring-.1); if(mod(r,17.)<1.) return INK; float s=fract(a/6.2832*8.); if(r>40.&&abs(s-.5)<.010) return INK; return ramp(l*.45-.38+.22*sheen+ring); } // 문 뒷면
+ if(id==5){ vec2 u=vec2(q.x*.5+.5,q.y*.5+.5); float t=texture(note,u).r,e=min(min(u.x,1.-u.x)*2.2,min(u.y,1.-u.y)),k=l*.62+.10+(vn(vec2(u.x*2.,u.y*12.))-.5)*.22; if(t>.5||(e>.085&&e<.125)) return k>-.1?pt*.45:INK; return tint(mix(pt,PAPER,.16),k); } // 지폐
+ if(id==6){ float k=l*1.1+(vn(q.xy*5.)-.5)*.4; if(r>.72&&r<.80) return G3; if(abs(q.x)<.13&&abs(q.y)<.42||(abs(q.y)<.13&&abs(q.x)<.42)) return G3; return ramp(k+.1); } // 동전
  if(id==7){ line=1.; return INK; }
- if(id==9){ line=1.; float s=fract(a/6.2832*16.); if(length(vec2((s-.5)*r*6.2832/16.,r-138.))<4.) return PAPER; if(abs(r-130.)<1.) return G1; return tone(l*.5+.4*sin(a*2.-.75),.62,vec2(r,a*40.),.3)>.5?G3:INK; }
- if(id==8) return l>.42?PAPER:l>-.05?G1:tone(l,-.4,q.xy,.5)>.5?G2:INK;
+ if(id==9){ line=1.; float s=fract(a/6.2832*16.); if(length(vec2((s-.5)*r*6.2832/16.,r-138.))<3.6) return ramp(.1+.4*sheen+ring); return ramp(l*.35-.26+.30*sheen+ring); }
+ if(id==8) return stone(l,q);
  return PAPER; }`;
 
 export function create({ ss: s2, px }) {
@@ -75,11 +75,11 @@ export function create({ ss: s2, px }) {
     { const a = key(f, [[-1, 0], [1, 1, 'out'], [LAND + 1, 1], [LAND + 7, 0]]); const q2 = rng(7); if (a > 0.02) for (let i = 0; i < 15; i++) { const u = i / 14 * 2 - 1 + (q2() - 0.5) * 0.08, w = 5 + q2() * 13, top = 470 - q2() * 120, L = q2() * 0.4; R.add([[180 + u * 52, 612, w * 0.5], [180 + u * 80, (612 + top) / 2, w], [180 + u * 104, top, w * 0.9]], { c: i % 4 === 1 ? 1 : 0, dry: 0.55, seed: i + 2, t0: ss(LAND, LAND + 6 + L * 3, f), taper: [0.1, 0.05] }); } }
     { const q2 = rng(29), k = key(f, [[OPEN - 1, 0], [OPEN, 1], [OPEN + 5, 0, 'lin']]); if (k > 0.03) for (let i = 0; i < 46; i++) { const x = (q2() - 0.5) * 2, w = 1.6 + q2() ** 2 * 9, y0 = 380 - q2() * 230, sk = q2(); if (Math.abs(x) < 0.34 || sk > k + 0.15) continue; R.add([[180 + x * 270, -30, w * 1.6], [180 + x * 215, y0 * 0.5, w], [180 + x * 172, y0 * (0.5 + 0.5 * k), 0.4]], { c: 0, dry: 0.45, seed: i + 5, taper: [0, 0.5] }); } }
     gl.ribbons(R);
-    const b = new Blobs(); slam.draw(b, f); gl.ink(b, { gloss: 1 });
+    const b = new Blobs(); slam.draw(b, f); gl.ink(b);
     const u = { pt: [0.184, 0.55, 0.365], dial: key(f, [[LAND, 0], [LAND + 1.4, -0.6], [LAND + 5.6, 7, 'io'], [30, 7]]) };
     if (f >= OPEN - 1) { const M = new Mesh(30000); frameRing(M, f); gl.mesh(M, CAM, { f, u }); }
-    if (f >= OPEN) { const c = new Blobs(); burst.draw(c, f); gl.ink(c, { gloss: 1 }); }
+    if (f >= OPEN) { const c = new Blobs(); burst.draw(c, f); gl.ink(c); }
     const M = new Mesh(160000); if (f >= OPEN - 0.5) money(M, f); if (f < OPEN + 9) door(M, f); gl.mesh(M, CAM, { f, u });
-    const b2 = new Blobs(); slam2.draw(b2, f); if (f < OPEN + 4) for (const p of puffs) p.draw(b2, f); gl.ink(b2, { gloss: 1 }); gl.end();
+    const b2 = new Blobs(); slam2.draw(b2, f); if (f < OPEN + 4) for (const p of puffs) p.draw(b2, f); gl.ink(b2); gl.end();
   } };
 }

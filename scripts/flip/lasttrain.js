@@ -53,14 +53,14 @@ function lamp(M, X, a, b, r) {
 
 const MAT = `
 uniform sampler2D sign,tail; uniform float smear; uniform vec3 pt;
-vec3 side(vec3 q,float l,vec2 px,bool loco,out float line){ line=1.; float b=q.y,u=q.z; vec3 c=INK;
+vec3 side(vec3 q,float l,vec2 px,bool loco,out float line){ line=1.; float b=q.y,u=q.z; vec3 c=INK; float dr=dry(vec2(b*1.5,u*1.3));
  float hb=step(.5,vn(vec2(u*.03+b*.0,b*1.7)))*smear;
- if(tone(l,.62,vec2(b*1.2,u*.5),.35)>.5) c=G3;
+ c=ramp(l*.62-.50+dr*1.2);
  float ax=abs(q.x);
- if(b>43.) { c=l>.35?G1:G2; if(mod(u,13.)<1.6) c=INK; line=-0.; return c; }
+ if(b>43.) { c=ramp(l*.8+.02+dr); if(mod(u,13.)<1.2) c=G3; return c; }
  if(ax<38.) { c=G3; if(mod(u,9.)<3.) c=INK; return c; }
  // 허리띠 — 종이색 두 줄
- if(abs(b+3.)<1.5||abs(b-39.)<.9) return PAPER;
+ if(abs(b+3.)<1.4||abs(b-39.)<.7) return ramp(l*.6+.42+dr);
  float per=loco?1e3:27.; float uu=loco?u-86.:mod(u-14.,per)-per*.5; vec2 w=loco?vec2(34.,8.):vec2(10.2,11.); vec2 wc=loco?vec2(0.,20.):vec2(0.,20.);
  float d=rbox(vec2(uu,b),wc,w,3.);
  if(smear>.01&&!loco){ float st=vn(vec2(u*.02,b*.9)); if(abs(b-20.)<10.5) return st>.34?pt:INK; }
@@ -68,19 +68,19 @@ vec3 side(vec3 q,float l,vec2 px,bool loco,out float line){ line=1.; float b=q.y
   if(loco){ if(mod(uu+90.,17.)<2.) return INK; }
   float id=floor((u-14.)/per); float man=h21(vec2(id,3.7)); vec2 h=vec2(uu-(man-.5)*7.,b-16.);
   if(!loco&&man>.45){ if(length(h-vec2(0,2.))<3.6||(abs(h.x)<5.4&&h.y<-2.4)) return INK; }
-  if(fract((uu+b)*.045+.2)<.16) return PAPER; return pt; }
- if(d<1.7) return PAPER;
+  float gk=fract((uu+b)*.045+.2); return tint(pt,.46+dr*.9+(gk<.18?.34:0.)-smoothstep(-2.2,0.,d)*.5); }
+ if(d<1.1) return ramp(l*.5+.10+dr);
  if(b<-6.&&b>-30.){ if(mod(u,24.)<1.1) return G2; if(length(vec2(mod(u,8.)-4.,b+10.))<.8) return G1; }
  return c; }
 vec3 face(vec3 q,float l,out float line){ line=0.; vec2 p=q.xy; vec2 m=vec2(abs(p.x),p.y);
- vec3 c=l>.12?PAPER:G1; if(p.y<-4.) c=INK;
+ float dr=dry(vec2(p.x*1.1,p.y*2.6)); vec3 c=ramp(.50+l*.42+dr*1.25-smoothstep(26.,44.,m.x)*.30); if(p.y<-4.) c=INK;
  // 노란 빗금 — 아래쪽 이마
- if(p.y<-4.&&p.y>-22.) c=mod(m.x+p.y*1.0+60.,15.)<7.5?pt:INK;
+ if(p.y<-4.&&p.y>-22.) c=mod(m.x+p.y*1.0+60.,15.)<7.5?tint(pt,.40+dr*1.3-smoothstep(28.,44.,m.x)*.3):INK;
  if(abs(p.y+4.)<1.1||abs(p.y+22.)<1.1) return INK;
  // 성난 앞창 — 안쪽이 내려간 두 눈
  float top=30.-(1.-smoothstep(2.,34.,m.x))*9., bot=8.+ (1.-smoothstep(2.,34.,m.x))*1.5; float inx=smoothstep(0.,1.,step(3.2,m.x)*step(m.x,34.5));
- if(inx>.5&&p.y<top&&p.y>bot){ float e=min(min(top-p.y,p.y-bot),min(m.x-3.2,34.5-m.x)); if(e<1.9) return INK; float g=fract((p.x*.9+p.y*1.0)*.035+.18); if(g<.14||(g>.2&&g<.24)) return PAPER; return pt; }
- if(m.x<37.&&p.y<top+2.6&&p.y>bot-2.2&&m.x>1.) return INK;
+ if(inx>.5&&p.y<top&&p.y>bot){ float e=min(min(top-p.y,p.y-bot),min(m.x-3.2,34.5-m.x)); if(e<1.) return INK; float g=fract((p.x*.9+p.y*1.0)*.035+.18); return tint(pt,.42+dr*.8+((g<.14||(g>.2&&g<.24))?.32:0.)-smoothstep(5.,0.,top-p.y)*.55); }
+ if(m.x<36.&&p.y<top+1.5&&p.y>bot-1.2&&m.x>1.8) return G3;
  // 가운데 금 · 나사
  if(abs(p.x)<.7&&p.y<8.) return INK; if(length(vec2(m.x-39.,mod(p.y,9.)-4.5))<.9) return INK;
  return c; }
@@ -88,10 +88,10 @@ vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ li
  if(id==1) return side(q,l,px,true,line);
  if(id==2) return side(q,l,px,false,line);
  if(id==3) return face(q,l,line);
- if(id==4){ line=0.; return l>.1?PAPER:G1; }
- if(id==5){ line=1.; float r=length(q.xy); if(q.z>.5){ if(r<3.) return PAPER; if(r>10.) return G1; float a=atan(q.y,q.x); return fract(a*.9549)<.3?G1:INK; } return l>.3?G2:INK; }
- if(id==6){ return l>.45?PAPER:l>-.05?G1:tone(l,-.35,q.xy,.5)>.5?G2:INK; }
- if(id==7){ float r=length(q.xy); return r<.5?PAPER:pt; }
+ if(id==4) return ramp(l*1.0+.16+dry(vec2(P.x*1.6,P.y*2.)));
+ if(id==5){ line=1.; float r=length(q.xy); if(q.z>.5){ float k=l*.6+.05+dry(vec2(r*2.,atan(q.y,q.x)*20.)); if(r<3.) return ramp(k+.4); if(r>10.) return ramp(k+.1); return fract(atan(q.y,q.x)*.9549)<.26?ramp(k):INK; } return ramp(l*.8-.25); }
+ if(id==6) return stone(l,q);
+ if(id==7){ float r=length(q.xy); return r<.42?PAPER:r<.72?mix(pt,PAPER,.4):pt; }
  if(id==8){ vec2 u=vec2(q.x/52.+.5,q.y/17.+.5); float t=texture(sign,u).r; return t>.5?pt:INK; }
  if(id==9){ line=1.; if(q.z>.5){ vec2 u=vec2(q.x/60.+.5,(q.y-8.)/60.+.5); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.&&texture(tail,u).r>.5) return pt; float bx=abs(rbox(q.xy,vec2(0,8),vec2(33,32),6.)); return bx<1.2?PAPER:INK; } return length(q.xy-vec2(0,6))<9.&&q.z>.5?G2:INK; }
  if(id==10){ line=1.; return INK; }
@@ -130,11 +130,11 @@ export function create({ ss: s2, px }) {
       const a = q() * 6.2832, ca = Math.cos(a), sa = Math.sin(a), rr = 1 / Math.hypot(ca / 128, sa / 215), L0 = rr * (1 + q() * 0.5 + (1 - k) * 0.9), L1 = 520, w = 1.4 + q() ** 2 * 8, sk = q(); if (sk > 0.2 + k) continue; if (sa > 0.55 || L0 > L1 - 20) continue;
       R.add([[180 + ca * L1, 215 + sa * L1, w * 1.7], [180 + ca * (L0 + L1) / 2, 215 + sa * (L0 + L1) / 2, w], [180 + ca * L0, 215 + sa * L0, 0.4]], { c: 0, dry: 0.45, seed: i + 60, taper: [0, 0.5] }); } }
     gl.ribbons(R);
-    if (f >= 5 && f < 12) { const q = new Blobs(); smack.draw(q, f); gl.ink(q, { gloss: 1 }); }
+    if (f >= 5 && f < 12) { const q = new Blobs(); smack.draw(q, f); gl.ink(q); }
     // 2. 발밑 구멍 + 먹 왕관(뒤 겹)
     const b = new Blobs(); const hole = key(f, [[-1, 0], [0, 26, 'out'], [2, 44, 'back'], [16, 40], [24, 0, 'in']]);
     if (hole > 1) for (let i = -8; i <= 8; i++) b.add(180 + i / 8 * hole * (1 + 0.1 * noise1(i + f)), 603 + noise1(i * 3.1 + f * 0.7) * 3, hole * 0.2 * (1 - 0.7 * Math.abs(i / 8)));
-    crown[0].draw(b, f); gl.ink(b, { gloss: 1 });
+    crown[0].draw(b, f); gl.ink(b);
     // 3. 막차
     const M = new Mesh(120000);
     const X = (off) => (a, b2, u) => { const s = hs - off - u, q = Math.min(s, hs - 46), F = frame(q, off ? 16 : 40); const j = jig ? [Math.sin(f * 2.4) * jig, Math.cos(f * 3.1) * jig, 0] : [0, 0, 0]; return { p: V.add(V.add(V.mad(F.p, F.T, s - q), j), V.add(V.mul(F.R, a), V.mul(F.U, b2))), c: s }; };
@@ -163,6 +163,6 @@ export function create({ ss: s2, px }) {
     // 4. 앞 겹 먹
     const b2 = new Blobs(); crown[1].draw(b2, f);
     if (hole > 1 && f < 20) for (let i = -6; i <= 6; i++) b2.add(180 + i / 6 * hole * 0.95, 609 + noise1(i * 2.3 + f) * 3, hole * 0.16 * (1 - 0.6 * Math.abs(i / 6)));
-    gl.ink(b2, { gloss: 1 }); gl.end();
+    gl.ink(b2); gl.end();
   } };
 }

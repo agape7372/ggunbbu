@@ -7,12 +7,13 @@ const X0 = [0, 232, 0]; // 엇갈리는 자리
 
 const MAT = `
 uniform vec3 pt;
-vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.; vec2 h=vec2(q.y*9.,q.x);
- if(id==1){ line=l<.0?1.:0.; return tone(l,.66,h,.22)>.5?PAPER:tone(l,.30,h,.3)>.5?G1:tone(l,.02,h,.34)>.5?G2:INK; }
- if(id==2){ line=l<-.1?1.:0.; return tone(l,.74,h,.2)>.5?PAPER:tone(l,.06,h,.34)>.5?pt:tone(l,-.22,h,.3)>.5?pt*.52:INK; }
- if(id==3){ line=l<.2?1.:0.; return tone(l,.60,h,.22)>.5?G1:tone(l,.28,h,.3)>.5?G2:tone(l,-.02,h,.34)>.5?G3:INK; } // 뒤 사슬은 한 톤 어둡게
- if(id==8) return l>.42?PAPER:l>-.05?G1:tone(l,-.4,q.xy,.5)>.5?G2:INK;
- return PAPER; }`;
+// 쇠 — 고리를 따라 흐르는 마른 붓결로 다섯 톤을 가른다. 그늘 끝에 되비친 빛 한 줄
+vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.;
+ float n2=vn(vec2(q.y*46.,q.x*.16+7.))-.5,k=l*1.18-.05+dry(vec2(q.y*13.,q.x)); float rim=dot(N,normalize(vec3(.62,-.66,.30)));
+ if(id==2) return k<.1&&rim+n2*.2>.94?pt:tint(pt,k);
+ if(id==8) return stone(l,q);
+ if(id==3) k-=.30;
+ if(k<.02&&rim+n2*.2>(id==3?.98:.94)) return G2; return ramp(k); }`;
 
 /** 고리 하나 — X(점)로 놓는다. 긴 축 y. from~to = 남은 둘레(끊긴 고리) */
 function link(M, X, k, m, from = 0, to = 1) {
@@ -96,15 +97,15 @@ export function create({ ss: s2, px }) {
     gl.ribbons(R);
     const b = new Blobs(); for (const r of roots) { r[0].draw(b, f); r[1].draw(b, f); }
     for (const L of LINES) { const p = CAM.px(L.G), w = key(f, [[L.d - 1, 0], [L.d, 20, 'out'], [L.d + 2, 26], [SNAP + 6, 25], [SNAP + 13, 0, 'in']]) * L.k; if (w > 1) for (let i = -5; i <= 5; i++) b.add(p[0] + i / 5 * w, p[1] - 2 + noise1(i * 3.1 + L.ph) * 3, w * 0.24 * (1 - 0.7 * Math.abs(i / 5))); }
-    gl.ink(b, { gloss: 1 });
-    if (f < SNAP) { const c = new Blobs(); bite.draw(c, f); gl.ink(c, { gloss: 1 }); }
-    if (f >= SNAP - 1) { const c = new Blobs(); snap.draw(c, f); gl.ink(c, { gloss: 1 }); }
+    gl.ink(b);
+    if (f < SNAP) { const c = new Blobs(); bite.draw(c, f); gl.ink(c); }
+    if (f >= SNAP - 1) { const c = new Blobs(); snap.draw(c, f); gl.ink(c); }
     const u = { pt: [0.827, 0.604, 0.384] }, M = new Mesh(400000);
     if (f < SNAP + 9) for (const L of LINES) chain(M, L, f);
     if (f >= SNAP) for (const c of bits) { const t = f - SNAP + 0.5, k = (1 - Math.exp(-0.1 * t)) / 0.1, p = [c.p[0] + c.v[0] * k, c.p[1] + c.v[1] * k - 1.9 * t * t, c.p[2] + c.v[2] * k], g = 1 - ss(14, 19, t); if (p[2] > 390 || p[1] < -30 || g < 0.05) continue; const Q = rotAA(c.ax, c.ph + c.w * t); link(M, (v) => V.add(p, mulM(Q, v)), c.k * g, c.m, ...(c.cut ? [c.cut[0], c.cut[0] + c.cut[1]] : [])); }
     for (const r of rocks) { const t = f - r.f0; if (t < 0 || t > 16) continue; const p = [r.p[0] + r.v[0] * t * 0.8, r.p[1] + r.v[1] * t - 1.75 * t * t, r.p[2] + r.v[2] * t]; if (p[1] < -14) continue; M.rock(p, r.r * (1 - ss(10, 16, t)), rotAA(r.ax, r.w * t + r.s), r.s + 1, 8); }
-    gl.mesh(M, CAM, { f, u });
-    { const c = new Blobs(); drip.draw(c, f); gl.ink(c, { gloss: 1 }); }
+    gl.mesh(M, CAM, { f, u, fine: 0.55 });
+    { const c = new Blobs(); drip.draw(c, f); gl.ink(c); }
     gl.end();
   } };
 }

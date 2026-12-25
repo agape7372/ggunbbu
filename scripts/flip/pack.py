@@ -9,17 +9,17 @@ import numpy as np
 from PIL import Image
 
 INK, PAPER, G1, G2, G3 = (26, 26, 32), (246, 239, 224), (213, 206, 189), (141, 136, 122), (67, 66, 70)
-PT = {'lasttrain': [(255, 210, 0)], 'mixer': [(194, 24, 91), (101, 12, 47)], 'safe': [(47, 140, 93), (26, 77, 51), (146, 190, 159)],
-      'chain': [(211, 154, 98), (110, 80, 51)], 'swallow': [(51, 70, 184), (28, 39, 101)]}
+PT = {'lasttrain': (255, 210, 0), 'mixer': (194, 24, 91), 'safe': (47, 140, 93), 'chain': (211, 154, 98), 'swallow': (51, 70, 184)}
 
 def palette(name):
-    base = [INK, PAPER, G1, G2, G3] + PT.get(name, [])
-    cols = [(c, 255) for c in base]
+    pt = PT[name]
     mid = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-    for c in [PAPER, G1, G2] + PT.get(name, [])[:1]:
-        cols += [(mid(INK, c, t), 255) for t in (0.33, 0.67)]
-    cols += [(mid(PAPER, c, 0.5), 255) for c in PT.get(name, [])[:1]]
-    cols += [(INK, 85), (INK, 170), (PAPER, 85), (PAPER, 170), ((0, 0, 0), 0)] + [(c, 128) for c in PT.get(name, [])[:1]]
+    mul = lambda c, k: tuple(round(x * k) for x in c)
+    tones = [PAPER, G1, mid(G1, G2, 0.5), G2, G3, INK]  # core.js ramp · tint와 같은 톤
+    tints = [mid(pt, PAPER, 0.4), pt, mul(pt, 0.72), mul(pt, 0.45)]
+    cols = [(c, 255) for c in tones + tints]
+    cols += [(mid(INK, c, t), 255) for c in (PAPER, G1, pt) for t in (0.33, 0.67)] + [(mid(PAPER, pt, 0.75), 255)]
+    cols += [(c, a) for c in (INK, G2, pt) for a in (85, 170)] + [((0, 0, 0), 0)]
     return np.array([(*c, a) for c, a in cols], float)
 
 def encode(path, w, pal):
@@ -35,7 +35,7 @@ def encode(path, w, pal):
     q[q[:, 3] < 4] = 0
     d = ((q[:, None] - pm[None]) ** 2 * np.array([1, 1, 1, 1.4])).sum(-1)
     idx = d.argmin(1)[inv].reshape(h, w)
-    b = io.BytesIO(); Image.fromarray(pal[idx].astype(np.uint8), 'RGBA').save(b, 'WEBP', lossless=True, quality=80, method=4, exact=False)
+    b = io.BytesIO(); Image.fromarray(pal[idx].astype(np.uint8), 'RGBA').save(b, 'WEBP', lossless=True, quality=90, method=5, exact=False)
     return b.getvalue()
 
 def main():

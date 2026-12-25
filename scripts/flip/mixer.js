@@ -7,16 +7,13 @@ const BLAST = 5, SET0 = 15, CRACK = 21; // 쏘는 프레임 · 굳기 시작 · 
 const MAT = `
 uniform float spin; uniform vec3 pt;
 vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.;
- if(id==1){ // 드럼 살 — 감아 도는 줄무늬
-  float a=q.x,y=q.y; float s=fract(a*2.+y*.0125-spin); bool on=s<.42; float e=min(abs(s-.42),min(s,1.-s))/.0125; 
-  vec3 c=on?pt:PAPER; if(e<1.15) c=INK;
-  float w=fract(a*12.); if(!on&&w<.02) c=G2; // 철판 이음
-  if(mod(y,34.)<1.1) c=INK; 
-  float t=tone(l,.12,vec2(y*.9,a*300.),.5); if(t<.5) c=on?pt*.52:G2; float t2=tone(l,-.22,vec2(y*1.1,a*300.),.45); if(t2<.5) c=INK; 
-  float g=step(.915,l)*step(l,.94); if(g>.5) c=PAPER; return c; }
- if(id==2){ line=0.; return l>.5?PAPER:l>.05?G1:l>-.2?G2:INK; } // 테
- if(id==3){ float s=fract(q.x*2.+q.y*.02-spin); return s<.18?G2:INK; } // 입 안
- if(id==6) return l>.42?PAPER:l>-.05?G1:tone(l,-.4,q.xy,.5)>.5?G2:INK; // 돌
+ if(id==1){ // 드럼 살 — 감아 도는 줄무늬. 색과 색은 선 없이 맞닿는다
+  float a=q.x,y=q.y,a2=fract(a+.5),s=fract(a*2.+y*.0125-spin); bool on=s<.42+.012*(vn(vec2(y*.5,a2*40.))-.5);
+  float k=l*1.12-.02+dry(vec2(a2*150.,y*2.4)),w=fract(a*12.); if(w<.012) k-=.4; float h=mod(y,34.); if(h<.7) k-=.55; else if(h<1.6) k+=.18;
+  float wear=smoothstep(.74,.84,fbm(vec2(a2*46.,y*.16)+3.)); if(on&&wear>.5) return ramp(k-.05); return on?tint(pt,k):ramp(k*1.02+.20); }
+ if(id==2) return ramp(l*1.12+.04+dry(vec2(q.y*2.6,fract(q.x+.5)*260.))); // 테
+ if(id==3){ float s=fract(q.x*2.+q.y*.02-spin); return s<.18?G3:INK; } // 입 안
+ if(id==6) return stone(l,q); // 돌
  return PAPER; }`;
 
 const PROF = [[0, 0], [40, 0], [52, 6], [70, 52], [76, 74], [74, 96], [44, 164], [40, 176]];
@@ -62,18 +59,18 @@ export function create({ ss: s2, px }) {
       if (k > 0.02 && k <= 1.01) for (let i = 0; i < 40; i++) { const x = (q() - 0.5) * 2, w = 1.5 + q() ** 2 * 8, y0 = 330 - q() * 210, sk = q(); if (Math.abs(x) < 0.3 || sk > k + 0.15) continue; R.add([[180 + x * 260, -30, w * 1.6], [180 + x * 205, y0 * 0.5, w], [180 + x * 165, y0 * (0.5 + 0.5 * k), 0.4]], { c: 0, dry: 0.45, seed: i + 5, taper: [0, 0.5] }); } }
     gl.ribbons(R);
     const b = new Blobs(); pop.draw(b, f); if (f < 30) for (let i = -8; i <= 8; i++) b.add(180 + i / 8 * key(f, [[-1, 0], [0, 46, 'out'], [2, 66, 'back'], [26, 60], [31, 0, 'in']]), 602 + noise1(i * 3.1 + f * 0.6) * 4, 11 * (1 - 0.65 * Math.abs(i / 8)));
-    gl.ink(b, { gloss: 1 });
-    { const c = new Blobs(); boom.draw(c, f); gl.ink(c, { gloss: 1 }); }
+    gl.ink(b);
+    { const c = new Blobs(); boom.draw(c, f); gl.ink(c); }
     // 3D
     const M = new Mesh(160000), u = { spin, pt: [0.76, 0.094, 0.357] }; let X = null;
     if (st.r > 0.08) X = drum(M, st);
     gl.mesh(M, CAM, { f, u }); M.n = 0;
     if (f >= BLAST && f < CRACK) { // 입 안에서 솟게 — 통 위에 반죽을 얹고 앞테를 다시 덮는다
       const c = new Blobs(), m = CAM.px(X([0, 168, 0])); mud(c, f, null, m[1] + 6); gl.liquid(c, { setY: key(f, [[SET0 - 0.5, -200], [SET0, 230], [CRACK - 2, 760, 'in']]), crack: key(f, [[SET0 + 1, 0], [CRACK - 1, 0.17, 'in']]) });
-      M.lathe([[39, 164], [49, 166], [49, 178], [39, 178]], 2, X, 56, true); const h = new Mesh(9000); for (let i = 0; i < M.n; i += 3) { const a = (M.a[i * 11 + 6] + M.a[i * 11 + 17] + M.a[i * 11 + 28]) / 3; if (Math.cos(a * 6.2832) < 0.02) continue; h.a.set(M.a.subarray(i * 11, (i + 3) * 11), h.n * 11); h.n += 3; } M.n = 0; gl.mesh(h, CAM, { f, u, halo: 0 });
+      M.lathe([[39, 164], [49, 166], [49, 178], [39, 178]], 2, X, 56, true); const h = new Mesh(9000); for (let i = 0; i < M.n; i += 3) { const a = (M.a[i * 11 + 6] + M.a[i * 11 + 17] + M.a[i * 11 + 28]) / 3; if (Math.cos(a * 6.2832) < 0.02) continue; h.a.set(M.a.subarray(i * 11, (i + 3) * 11), h.n * 11); h.n += 3; } M.n = 0; gl.mesh(h, CAM, { f, u });
     }
     if (f >= CRACK) for (const r of rocks) { const t = f - CRACK + 0.35, k = (1 - Math.exp(-0.1 * t)) / 0.1; const p = [r.p[0] + r.v[0] * k, r.p[1] + r.v[1] * k - 2.0 * t * t, r.p[2] + r.v[2] * k * 0.7]; if (p[2] > 385) continue; M.rock(p, r.r * (1 - ss(10, 14, t)), rotAA(r.ax, r.w * t + r.s), r.s + 1, 6, r.sq); }
     gl.mesh(M, CAM, { f, u });
-    const b2 = new Blobs(); pop2.draw(b2, f); end.draw(b2, f); gl.ink(b2, { gloss: 1 }); gl.end();
+    const b2 = new Blobs(); pop2.draw(b2, f); end.draw(b2, f); gl.ink(b2); gl.end();
   } };
 }

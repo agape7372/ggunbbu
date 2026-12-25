@@ -6,20 +6,19 @@ const SRC = [0, 118, 0], OPEN = 2, HERO = 10, GO = 15; // 터지는 자리 · �
 
 const MAT = `
 uniform vec3 pt;
-vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.; vec2 h=vec2(q.x*26.,q.y*6.);
- if(id==1){ line=1.; float s=q.x,c=q.y; // 날개 등 — 어깨깃은 비늘, 바깥은 긴 칼깃
-  if(c<.10) return INK; if(c<.17&&s<.86) return PAPER;
-  float k=s*15.+c*1.6; float g=fract(k); if(c>.44&&g<.13+.10*c) return INK; if(c>.90) return INK; if(c>.40&&c<.45) return INK;
-  if(c<=.40){ vec2 u=vec2(s*19.+step(.29,c)*.5,c); if(abs(length(vec2(fract(u.x)-.5,(c<.29?c-.17:c-.29)*7.))-.46)<.10) return INK; return tone(l,.05,h,.4)>.5?pt:pt*.55; }
-  float d=vn(vec2(k*3.,c*2.)); return d*.5+g*.5-c*.55+l*.35>.18?pt:d+l*.3>.62?pt*.6:INK; }
- if(id==2){ float s=q.x,c=q.y; if(c<.09) return INK; if(c<.36) return tone(l,.1,h,.5)>.5?G2:G3; float g=fract(s*15.+c*1.6); if(g<.12||c>.92) return INK; return tone(l,-.1,h,.5)>.5?PAPER:G1; } // 날개 배
- if(id==3){ float a=q.x*6.2832,y=q.y,k=cos(a); // 몸 — 등은 남빛, 배는 종이, 눈 하나
-  vec2 e=vec2((abs(sin(a))-.66)*6.4,y-17.2); float er=length(e); if(k>-.2){ if(er<1.15) return length(e-vec2(-.3,.45))<.38?PAPER:INK; if(er<1.75) return PAPER; }
-  if(y>20.6) return l>.45?G2:INK; float edge=-.18+.12*sin(y*.7); if(abs(k-edge)<.10&&y<17.) return INK;
-  if(k>edge){ if(l>.80) return PAPER; float f=fract(y*.36+step(.5,fract(a*1.7))*.5); if(f<.16&&y<14.) return INK; return tone(l,.12,vec2(y*3.,a*9.),.4)>.5?pt:tone(l,-.3,vec2(y*3.,a*9.),.4)>.5?pt*.55:INK; }
-  if(y>8.5&&y<17.5) return tone(l,-.2,h,.4)>.5?pt:INK; return tone(l,.0,h,.4)>.5?PAPER:G1; }
- if(id==4){ line=1.; if(abs(q.x)<.13) return G3; return q.y>.12&&q.y<.30&&abs(q.x)<.7?PAPER:INK; } // 꼬리깃
- if(id==5){ line=1.; if(abs(q.x)<.09) return PAPER; float g=fract(q.y*9.+abs(q.x)*2.2); return g<.16?PAPER:q.y>.72?INK:pt; } // 떨어지는 깃
+// 깃 — 윤곽선 대신 깃마다의 명암과 마른 붓결로 읽힌다
+vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ line=0.; vec3 lo=pt*.55,hi=mix(pt,PAPER,.30);
+ if(id==1){ line=1.; float s=q.x,c=q.y,k=s*17.+c*1.8,g=fract(k),n=vn(vec2(k*5.,c*2.2))-.5,w=c-.40-.05*sin(k*6.2832); // 날개 등
+  if(w<0.){ float r=c*9.+.5*sin(s*60.); float t=l*.55+n*.5+(.20-c)*1.1; float e=fract(s*24.+step(.5,fract(c*5.))*.5); if(fract(c*5.)>.86-.5*(e-.5)*(e-.5)) return lo; return t>.50?hi:t>.10?pt:t>-.24?lo:INK; }
+  float dark=smoothstep(.45,1.,s)*.55+w*.75; if(g<.05) return INK; if(abs(g-.62)<.035&&w<.42) return hi; float t=g*.60+l*.42+n*.70-dark-.10; return t>.24?pt:t>-.08?lo:INK; }
+ if(id==2){ float s=q.x,c=q.y,k=s*17.+c*1.8,g=fract(k),n=vn(vec2(k*5.,c*2.2))-.5; if(c<.42) return l*.5+n*.6-c*.3>-.14?PAPER:G1; if(g<.07) return G3; float t=g*.4+n*.5-smoothstep(.4,1.,s)*.5-(c-.42)*.9; return t>.10?G1:t>-.25?mix(G1,G2,.7):t>-.6?G2:G3; } // 날개 배
+ if(id==3){ float a=q.x*6.2832,y=q.y,k=cos(a),n=vn(vec2(a*9.,y*.55))-.5; // 몸
+  vec2 e=vec2((abs(sin(a))-.66)*6.4,y-17.2); if(k>-.2&&length(e)<1.15) return length(e-vec2(-.3,.45))<.36?PAPER:INK;
+  if(y>20.6) return l+n>.5?G2:INK; float edge=-.18+.12*sin(y*.7)+n*.35;
+  if(k>edge){ float t=l+n*.55+(vn(vec2(a*26.,y*1.3))-.5)*.45-(y>14.?.12:0.); return t>.80?hi:t>.34?pt:t>-.10?lo:INK; }
+  if(y>8.5&&y<17.5) return l+n*.5>-.1?pt:lo; float t=l+n*.5; return t>.02?PAPER:t>-.4?G1:G2; }
+ if(id==4){ line=1.; float n=vn(vec2(q.x*5.,q.y*3.))-.5; return abs(q.x+.15)<.12?pt:n+l*.3>.28?lo:INK; } // 꼬리깃
+ if(id==5){ line=1.; if(abs(q.x)<.07) return hi; float g=fract(q.y*13.+abs(q.x)*2.6),n=vn(vec2(q.y*22.,q.x*2.))-.5; return q.y+n*.4>.74?INK:g<.14?lo:l*.5+n>.12?hi:pt; } // 떨어지는 깃
  return INK; }`;
 
 /** 제비 한 마리 — 몸 좌표 x 오른쪽 · y 앞 · z 등. X(점)로 놓는다. a = 날개 뿌리 각 · b = 바깥 마디 각 · fold = 접힘 0~1 */
@@ -71,7 +70,7 @@ export function create({ ss: s2, px }) {
       const M = Mf; for (const o of plumes) { const t = f - o.t0; if (t < 0) continue; const g = 1 - ss(12, 19, t); if (g < 0.05) continue; const c = CAM.at(o.x + Math.sin(t * 0.42 + o.ph) * 17 + o.s * t, o.y - 12 * (1 - Math.exp(-t * 0.5)) + o.v * t * 1.1, o.z), Q = rotAA([0, 0, 1], Math.sin(t * 0.42 + o.ph + 1.2) * 0.75 + o.s), T = rotAA([0.2, 1, 0], Math.sin(t * 0.3 + o.ph) * 0.9);
       M.grid(9, 2, (a, v) => { const w = 5.6 * Math.sin(Math.min(1, a * 1.12) ** 0.75 * 3.14159) + 0.5, y = (a - 0.5) * 34; return { p: V.add(c, mulM(Q, mulM(T, V.mul([(v * 2 - 1) * w + 0.012 * y * y, y, 1.5 * Math.sin(v * 3.14159)], o.k * g)))), uv: [v * 2 - 1, 1 - a, 0], m: o.m }; }); } }
     const u = { pt: pal[3] };
-    gl.ribbons(back, pal); gl.mesh(Mb, CAM, { f, u });
+    gl.ribbons(back, pal); gl.mesh(Mb, CAM, { f, u, fine: 0.4 });
     const H = hero(f), on = f >= OPEN && f <= GO + 4;
     { // 앞 제비가 지나온 굵은 먹 획 · 떠난 자리의 한 획(꼬리부터 걷힌다)
       const R = new Ribbons();
@@ -80,9 +79,9 @@ export function create({ ss: s2, px }) {
       { const q2 = rng(29), k = key(f, [[HERO - 1, 0], [HERO, 1], [HERO + 5, 0, 'lin']]); if (k > 0.03) for (let i = 0; i < 40; i++) { const x = (q2() - 0.5) * 2, w = 1.6 + q2() ** 2 * 8, y0 = 300 - q2() * 200, sk = q2(); if (Math.abs(x) < 0.34 || sk > k + 0.15) continue; R.add([[180 + x * 270, -30, w * 1.6], [180 + x * 215, y0 * 0.5, w], [180 + x * lerp(215, 172, k), y0 * (0.5 + 0.5 * k), 0.4]], { c: 0, dry: 0.45, seed: i + 5, taper: [0, 0.5] }); } }
       gl.ribbons(R, pal);
     }
-    { const b = new Blobs(), w = key(f, [[-1, 0], [0, 26, 'out'], [1, 38], [OPEN, 30], [OPEN + 2, 0, 'in']]); if (w > 1) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = w * Math.sqrt(i / 26); b.add(c0[0] + Math.cos(a) * r, c0[1] + Math.sin(a) * r * 1.1, w * (0.26 + 0.12 * noise1(i * 1.7 + f))); } pop.draw(b, f); puff.draw(b, f); gl.ink(b, { gloss: 1 }); }
-    gl.ribbons(front, pal); gl.mesh(Mf, CAM, { f, u });
-    if (on) { const M = new Mesh(60000); bird(M, pose(H.p, H.F, H.U, 1.24 * ss(OPEN - 0.5, OPEN + 3, f)), H.a, H.b, H.fold, H.sp, true); gl.mesh(M, CAM, { f, u, halo: 2.2 }); }
+    { const b = new Blobs(), w = key(f, [[-1, 0], [0, 26, 'out'], [1, 38], [OPEN, 30], [OPEN + 2, 0, 'in']]); if (w > 1) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = w * Math.sqrt(i / 26); b.add(c0[0] + Math.cos(a) * r, c0[1] + Math.sin(a) * r * 1.1, w * (0.26 + 0.12 * noise1(i * 1.7 + f))); } pop.draw(b, f); puff.draw(b, f); gl.ink(b); }
+    gl.ribbons(front, pal); gl.mesh(Mf, CAM, { f, u, fine: 0.4 });
+    if (on) { const M = new Mesh(60000); bird(M, pose(H.p, H.F, H.U, 1.24 * ss(OPEN - 0.5, OPEN + 3, f)), H.a, H.b, H.fold, H.sp, true); gl.mesh(M, CAM, { f, u, fine: 0.5 }); }
     gl.end();
   } };
 }

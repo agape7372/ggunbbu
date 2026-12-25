@@ -1,4 +1,4 @@
-// 넘김 그림 렌더러 — WebGL2로 G버퍼(법선 · 깊이 · 물체 좌표 · 재질)를 굽고 먹 셀 그림으로 칠한다.
+// 넘김 그림 렌더러 — WebGL2로 G버퍼(법선 · 깊이 · 물체 좌표 · 재질)를 굽고 붓결 명암으로 칠한다(윤곽선 · 흰 테두리를 두르지 않는다).
 // 좌표: 1 = 게임 화면 1px(발 자리 평면에서). x 오른쪽 · y 위 · z 보는 쪽. 발 = (0,0,0) → 칸 안 (180, 610).
 export const W = 360, H = 630, OX = 180, OY = 610;
 
@@ -147,7 +147,7 @@ export class Ribbons {
     const row = [];
     for (let i = 0; i < n; i++) {
       const p = pts[Math.max(0, i - 1)], q = pts[Math.min(n - 1, i + 1)]; let dx = q[0] - p[0], dy = q[1] - p[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-      const u = s[i] / (L || 1), w = pts[i][2] * ss(0, taper[0] || 1e-4, u) ** 0.6 * ss(0, taper[1] || 1e-4, 1 - u) ** 0.6 + 0.01;
+      const u = s[i] / (L || 1), w = pts[i][2] * (taper[0] ? ss(0, taper[0], u) ** 0.6 : 1) * (taper[1] ? ss(0, taper[1], 1 - u) ** 0.6 : 1) + 0.01;
       row.push([[pts[i][0] - dy * w, pts[i][1] + dx * w], [pts[i][0] + dy * w, pts[i][1] - dx * w], s[i], u, pts[i][2]]);
     }
     for (let i = 0; i + 1 < n; i++) {
@@ -179,6 +179,11 @@ const GLSL_COMMON = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return .5*vn(p)+.3*vn(p*2.03+7.1)+.2*vn(p*4.1+3.7);}
+// 마른 붓결(h = 결을 가로지르는 쪽, 결 따라가는 쪽) · 쇠/종이 여섯 톤 · 색 여섯 톤 · 돌
+float dry(vec2 h){ return (vn(vec2(h.x,h.y*.07))-.5)*.26+(vn(vec2(h.x*3.6,h.y*.16+7.))-.5)*.24; }
+vec3 ramp(float k){ return k>.86?PAPER:k>.56?G1:k>.28?mix(G1,G2,.5):k>.02?G2:k>-.30?G3:INK; }
+vec3 tint(vec3 c,float k){ return k>.92?PAPER:k>.66?mix(c,PAPER,.4):k>.18?c:k>-.12?c*.72:k>-.42?c*.45:INK; }
+vec3 stone(float l,vec3 q){ return ramp(l*.95+(fbm(q.xy*.30+q.z*.23)-.5)*.75+(vn(q.yz*1.3+q.x)-.5)*.22-.05); }
 float box2(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
 float rbox(vec2 p,vec2 c,vec2 h,float r){vec2 d=abs(p-c)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 `;
@@ -230,29 +235,25 @@ export function createGL(ssaa = 2, px = 2) {
 layout(location=0) in vec3 b; uniform float px; out float r; void main(){ r=b.z; gl_Position=vec4(b.x/${W}.0*2.-1.,1.-b.y/${H}.0*2.,0,1); gl_PointSize=max(2.,b.z*2.*2.2*px);} `, `#version 300 es
 precision highp float; in float r; out vec4 o; void main(){ vec2 d=(gl_PointCoord-.5)*2.*2.2; float q=dot(d,d); float k=max(0.,1.-q/4.84); o=vec4(k*k*k*1.95,0,0,1); }`);
   const PInk = prog(VS_Q, `#version 300 es
-precision highp float; ${GLSL_COMMON} in vec2 uv; out vec4 o; uniform sampler2D f; uniform vec2 res; uniform vec3 col; uniform float gloss; uniform float halo;
-float s(vec2 d){return texture(f,uv+d/res).r;}
-void main(){ float v=s(vec2(0)); float e=.9; float w=fwidth(v)*.75+1e-4; float a=smoothstep(e-w,e+w,v);
- vec2 g=vec2(s(vec2(3,0))-s(vec2(-3,0)),s(vec2(0,3))-s(vec2(0,-3)));
- // 젖은 윤 — 왼쪽 위를 보는 비탈의 좁은 띠만 종이색으로 남긴다
- float hl=0.; if(gloss>0.){ vec2 n=-g/(length(g)+1e-4); float lit=dot(n,normalize(vec2(-.6,.8))); float band=smoothstep(1.35,1.5,v)*smoothstep(2.5,2.2,v); hl=step(.72,lit)*band*gloss; }
- vec3 c=mix(col,PAPER,hl); float ha=halo>0.?smoothstep(e*.42-w,e*.42+w,v)*halo:0.;
- vec4 r=vec4(c*a,a); r=r+vec4(PAPER,1.)*ha*(1.-a); o=r; }`);
+precision highp float; ${GLSL_COMMON} in vec2 uv; out vec4 o; uniform sampler2D f; uniform vec3 col;
+void main(){ float v=texture(f,uv).r; vec2 p=vec2(uv.x*${W}.0,uv.y*${H}.0);
+ // 튄 먹 — 가장자리가 종이 결에 걸려 거칠다. 옅은 데는 마른 붓처럼 비친다
+ v*=1.+(fbm(p*.30)-.5)*.85+(vn(p*1.15)-.5)*.45; float hole=smoothstep(.66,.80,vn(p*vec2(.85,.32)+11.))*(1.-smoothstep(1.1,2.1,v)); v-=hole*.8;
+ float w=fwidth(v)*.6+1e-4,a=smoothstep(.9-w,.9+w,v); o=vec4(col*a,a); }`);
   // 걸쭉한 반죽 — 밭의 기울기로 입체를 읽는다. setY 아래는 굳어 돌빛 + 금
   const PLiq = prog(VS_Q, `#version 300 es
 precision highp float; ${GLSL_COMMON} in vec2 uv; out vec4 o; uniform sampler2D f; uniform vec2 res; uniform float setY,crack,seed;
 float s(vec2 d){return texture(f,uv+d/res).r;}
 vec2 vor(vec2 p){ vec2 i=floor(p),q=fract(p); float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 c=vec2(h21(i+g),h21(i+g+17.3)); float d=length(g+c-q); if(d<a){b=a;a=d;}else if(d<b)b=d; } return vec2(a,b-a); }
 void main(){ float v=s(vec2(0)); float w=fwidth(v)*.75+1e-4; float a=smoothstep(.9-w,.9+w,v); vec2 p=vec2(uv.x*${W}.0,uv.y*${H}.0);
- float halo=0.; for(int i=0;i<12;i++){ float t=float(i)*.5236; halo=max(halo,step(.9,s(vec2(cos(t),sin(t))*2.6*res.x/${W}.0))); }
- if(a<=0.){ o=vec4(PAPER,1.)*halo; return; }
+ if(a<=0.){ o=vec4(0); return; }
  float R=res.x/${W}.0; vec2 g=vec2(s(vec2(2.,0)*R)-s(vec2(-2.,0)*R),s(vec2(0,2.)*R)-s(vec2(0,-2.)*R))/(v+.2); // 상대 기울기
  vec2 g2=vec2(s(vec2(6.,0)*R)-s(vec2(-6.,0)*R),s(vec2(0,6.)*R)-s(vec2(0,-6.)*R))/(v+.6);
  vec2 n=-(g*.55+g2*.45); float m=length(n); float l=dot(n,normalize(vec2(-.62,.78))); float br=(vn(vec2(p.x*.9+p.y*.35,p.y*.16-p.x*.05))-.5);
  float edge=setY+(vn(p*.05+seed)-.5)*70.+(vn(p*.21)-.5)*18.; vec3 c;
- if(p.y>edge){ c=INK; if(l+br*.10>.16) c=G3; if(l+br*.14>.34) c=G2; if(l>.52&&l<.80&&v>1.15) c=PAPER; if(v<1.02) c=INK; }
- else { c=PAPER; if(l+br*.2<-.05) c=G1; if(l+br*.22<-.26) c=G2; if(l+br*.2<-.62) c=INK; if(edge-p.y<5.) c=INK; else { vec2 q=vor(p*.030+seed); float cw=crack*(.2+1.7*vn(p*.022+4.)); if(q.y<cw) c=INK; vec2 q2=vor(p*.075+9.); if(crack>.05&&q2.y<cw*.45) c=INK; if(h21(floor(p*.8))>.985) c=G2; } if(v<1.25) c=INK; }
- vec4 r=vec4(c*a,a); o=r+vec4(PAPER,1.)*halo*(1.-a); }`);
+ if(p.y>edge){ c=INK; if(l+br*.10>.16) c=G3; if(l+br*.14>.34) c=G2; if(l+br*.10>.58&&l<.76&&v>1.2) c=G1; }
+ else { c=ramp(.56+l*.95+br*.34+(fbm(p*.16)-.5)*.5); if(edge-p.y<2.5) c=G3; else { vec2 q=vor(p*.030+seed); float cw=crack*(.2+1.7*vn(p*.022+4.)); if(q.y<cw) c=INK; vec2 q2=vor(p*.075+9.); if(crack>.05&&q2.y<cw*.45) c=INK; } if(v<1.02) c=G3; }
+ o=vec4(c*a,a); }`);
   const PRib = prog(`#version 300 es
 layout(location=0) in vec2 p; layout(location=1) in vec4 a; layout(location=2) in vec4 b; layout(location=3) in vec2 c2; out vec4 va; out vec4 vb; out vec2 vc;
 void main(){ va=a; vb=b; vc=c2; gl_Position=vec4(p.x/${W}.0*2.-1.,1.-p.y/${H}.0*2.,0,1);} `, `#version 300 es
@@ -278,24 +279,20 @@ void main(){ vec4 c=vec4(0); vec2 b=floor(uv*sres/float(n))*float(n); for(int y=
     /** 재질 칠하기 GLSL: vec3 mat(int id, vec3 N, vec3 q, float l, vec3 P, float z, out float line) 를 넣는다 */
     material(src, uniforms = '') {
       toon = prog(VS_Q, `#version 300 es
-precision highp float; ${GLSL_COMMON} in vec2 uv; out vec4 o; uniform sampler2D ga,gb,gc; uniform vec2 res; uniform float K; uniform vec3 L; uniform float F; uniform float fr; uniform float haloW; ${uniforms}
-// 붓 결 있는 두 톤 가름 — l이 경계 근처면 빗금 결로 흩어진다
+precision highp float; ${GLSL_COMMON} in vec2 uv; out vec4 o; uniform sampler2D ga,gb,gc; uniform vec2 res; uniform float K; uniform vec3 L; uniform float F; uniform float fr; uniform float fine; ${uniforms}
+// 붓 결 있는 두 톤 가름 — l이 경계 근처면 결로 흩어진다
 float tone(float l,float at,vec2 h,float amt){ float n=vn(vec2(h.x*.9,h.y*.12)); return step(at,l+(n-.5)*amt); }
 ${src}
 vec4 A(vec2 d){return texelFetch(ga,clamp(ivec2(gl_FragCoord.xy+d),ivec2(0),ivec2(res)-1),0);} vec4 B(vec2 d){return texelFetch(gb,clamp(ivec2(gl_FragCoord.xy+d),ivec2(0),ivec2(res)-1),0);}
-void main(){ vec4 a=A(vec2(0)),b=B(vec2(0)); vec4 c=texelFetch(gc,ivec2(gl_FragCoord.xy),0); bool bg=b.w<.5; vec2 px=gl_FragCoord.xy/K;
- float wob=.72+.65*vn(px*.045+fr*.0); // 선 굵기의 붓 흔들림
- float zn=bg?1e9:a.w; float sil=0.,cre=0.; float zmin=zn; 
- for(int i=0;i<16;i++){ float t=float(i)*.3927; vec2 d=vec2(cos(t),sin(t));
-  { vec4 q=B(d*K*1.35*wob),n=A(d*K*1.35*wob); float z=q.w<.5?1e9:n.w; 
-    if((q.w<.5)!=bg) sil=1.; else if(!bg){ float zd=abs(z-a.w)/min(z,a.w); float slope=1.+6.*(1.-abs(dot(a.xyz,normalize(vec3(0,0,1))))); if(zd>.05) sil=1.; } }
-  if(!bg){ vec4 q=B(d*K*.62*wob),n=A(d*K*.62*wob); if(q.w>.5&&abs(n.w-a.w)/a.w<.05&&(floor(q.w+.5)!=floor(b.w+.5)||dot(n.xyz,a.xyz)<.72)) cre=1.; }
-  if(bg&&haloW>0.){ vec4 q=B(d*K*(1.35*wob+haloW)); if(q.w>.5) zmin=0.; vec4 q2=B(d*K*(1.35*wob+haloW*.5)); if(q2.w>.5) zmin=0.; }
- }
- if(bg){ if(sil>0.){o=vec4(INK,1);return;} if(zmin<1.){o=vec4(PAPER,1);return;} o=vec4(0);return; }
- float line=0.; float l=dot(a.xyz,L); vec3 col=mat(int(b.w+.5),a.xyz,b.xyz,l,c.xyz,a.w,px,line);
- if(sil>0.) col=INK; else if(cre>0.) col=line>.5?PAPER:line<-.5?col:INK;
- o=vec4(col,1); }`);
+// 가는 선 — 바깥으로는 아무것도 두르지 않는다. 선은 물체 안쪽에만, 빛 받는 쪽은 더 가늘게. 겹친 자리는 선 대신 그늘로 가른다
+void main(){ vec4 a=A(vec2(0)),b=B(vec2(0)),c=texelFetch(gc,ivec2(gl_FragCoord.xy),0); vec2 px=gl_FragCoord.xy/K; if(b.w<.5){ o=vec4(0); return; }
+ float wob=.75+.5*vn(px*.06),sil=0.,cre=0.,occ=0.; vec2 L2=normalize(L.xy);
+ for(int i=0;i<16;i++){ float t=float(i)*.3927; vec2 d=vec2(cos(t),sin(t)); float r=max(1.,K*fine*wob*mix(1.,.45,smoothstep(-.5,.6,dot(d,L2))));
+  vec4 q=B(d*r),n=A(d*r); if(q.w<.5||(n.w-a.w)/a.w>.014) sil=1.;
+  q=B(d*K*.3); n=A(d*K*.3); if(q.w>.5&&abs(n.w-a.w)/a.w<.02&&(floor(q.w+.5)!=floor(b.w+.5)||dot(n.xyz,a.xyz)<.5)) cre=1.;
+  for(int j=1;j<=2;j++){ q=B(d*K*2.2*float(j)); n=A(d*K*2.2*float(j)); if(q.w>.5){ float dz=(a.w-n.w)/a.w; occ+=smoothstep(.006,.03,dz)*(1.-smoothstep(.2,.45,dz)); } } }
+ float line=0.,l=dot(a.xyz,L)-occ/32.*1.5; vec3 col=mat(int(b.w+.5),a.xyz,b.xyz,l,c.xyz,a.w,px,line);
+ if(sil>0.||cre>0.) col=line>.5?G3:INK; o=vec4(col,1); }`);
     },
     texture(name, source) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); texs[name] = t; },
     begin() { gl.bindFramebuffer(gl.FRAMEBUFFER, lf); gl.viewport(0, 0, sw, sh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); },
@@ -306,7 +303,7 @@ void main(){ vec4 a=A(vec2(0)),b=B(vec2(0)); vec4 c=texelFetch(gc,ivec2(gl_FragC
       gl.bindBuffer(gl.ARRAY_BUFFER, dyn); gl.bufferData(gl.ARRAY_BUFFER, m.a.subarray(0, m.n * 11), gl.DYNAMIC_DRAW); attribs([3, 3, 3, 2], 11); gl.drawArrays(gl.TRIANGLES, 0, m.n); gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, lf); gl.viewport(0, 0, sw, sh); over(); const T = toon;
       bind(T, 'ga', 0, gt[0]); bind(T, 'gb', 1, gt[1]); bind(T, 'gc', 2, gt[2]); let u = 3; for (const k in texs) if (T.U[k] !== undefined) bind(T, k, u++, texs[k]);
-      gl.uniform2f(T.U.res, sw, sh); gl.uniform1f(T.U.K, px * ssaa); gl.uniform3fv(T.U.L, V.norm(o.light ?? [-0.45, 0.65, 0.62])); gl.uniform1f(T.U.F, cam.F); gl.uniform1f(T.U.fr, o.f ?? 0); gl.uniform1f(T.U.haloW, o.halo ?? 1.4);
+      gl.uniform2f(T.U.res, sw, sh); gl.uniform1f(T.U.K, px * ssaa); gl.uniform3fv(T.U.L, V.norm(o.light ?? [-0.45, 0.65, 0.62])); gl.uniform1f(T.U.F, cam.F); gl.uniform1f(T.U.fr, o.f ?? 0); gl.uniform1f(T.U.fine, o.fine ?? 0.5);
       for (const k in o.u ?? {}) { const v = o.u[k]; if (T.U[k] === undefined) continue; if (typeof v === 'number') gl.uniform1f(T.U[k], v); else gl['uniform' + v.length + 'fv'](T.U[k], v); }
       full(T);
     },
@@ -314,7 +311,7 @@ void main(){ vec4 a=A(vec2(0)),b=B(vec2(0)); vec4 c=texelFetch(gc,ivec2(gl_FragC
       if (!b.n) return;
       gl.bindFramebuffer(gl.FRAMEBUFFER, bf); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(PBlob.p); gl.uniform1f(PBlob.U.px, px); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.a), gl.DYNAMIC_DRAW); attribs([3], 3); gl.drawArrays(gl.POINTS, 0, b.n);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, lf); gl.viewport(0, 0, sw, sh); over(); bind(PInk, 'f', 0, bt); gl.uniform2f(PInk.U.res, w, h); gl.uniform3fv(PInk.U.col, o.col ?? [0.102, 0.102, 0.125]); gl.uniform1f(PInk.U.gloss, o.gloss ?? 1); gl.uniform1f(PInk.U.halo, o.halo ?? 0); full(PInk);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lf); gl.viewport(0, 0, sw, sh); over(); bind(PInk, 'f', 0, bt); gl.uniform3fv(PInk.U.col, o.col ?? [0.102, 0.102, 0.125]); full(PInk);
     },
     liquid(b, o = {}) {
       if (!b.n) return;
