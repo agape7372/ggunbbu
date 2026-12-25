@@ -206,7 +206,7 @@ function airHang(s: GameState, p: PlayerState): boolean {
 
 function contactWithStack(s: GameState, p: PlayerState): void {
   const st = s.stack;
-  if (!st || s.mode === 'bonus') return;
+  if (!st) return;
   if (p.pose === 'special' || p.pose === 'pinned' || p.pose === 'dead') return;
 
   // ★10-28 원작 대조 검수 · 사용자 결정: **공중 공격도 밑면에서 멈춘다.** 08-30에 넣은 「공중 공격 중엔
@@ -252,7 +252,7 @@ function contactWithStack(s: GameState, p: PlayerState): void {
 export function carryUnderStack(s: GameState, dt: number): void {
   const p = s.player;
   const st = s.stack;
-  if (!st || s.mode === 'bonus' || p.y <= 0) return;
+  if (!st || p.y <= 0) return;
   if (p.pose === 'special' || p.pose === 'pinned' || p.pose === 'dead') return;
   // ★11-22 공중에서 벤 건물엔 잠깐 매달린다 — 베기에 떠밀려 올라가는 건물에도 붙어 있어야 다음 베기가 닿는다
   // (그 전엔 공중 타격 1번 뒤 전부 헛스윙이었다 · tests/air-climb.test.ts)
