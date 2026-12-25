@@ -3,14 +3,14 @@
 import type { Act2Phase, Mode } from '../core/types';
 import { ACT2_INTRO, CHAPTER_LINES, ENDING_FULL_COMBO, ENDING_LINES } from './story';
 import { ACT2_PHASES, BOSS_NAME, guestFound, ITEM_COPY, regionOf, TAGLINE, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WAZA_COPY, WELD_TELL } from './world';
-import { butterChallengeEnd, EVENT_STAGES, isBanterRun, pickQuip, SCREENS, type EventId } from './screens';
+import { butterEnd, EVENT_STAGES, isBanterRun, pickQuip, SCREENS, type EventId } from './screens';
 import { CAPTIONS, destroyedCaption, onomatoFor, sightCaption, sightFound, sightNote, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR } from './juice';
 
 export type { EventId };
 export {
   ACT2_PHASES,
   BOSS_NAME,
-  butterChallengeEnd,
+  butterEnd,
   EVENT_STAGES,
   CAPTIONS, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR,
   destroyedCaption, sightCaption, sightFound, sightNote,

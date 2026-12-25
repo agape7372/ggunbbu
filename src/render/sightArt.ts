@@ -245,6 +245,63 @@ export function drawFinial(ctx: CanvasRenderingContext2D, top: number): void {
   ctx.restore();
 }
 
+/** 타워크레인 꼭대기 — 기둥 · 긴 팔 · 짧은 뒤팔의 추 · 당김줄 · 갈고리. 트러스 띠만으로는 크레인으로 안 읽혔다 */
+export function drawCraneTop(ctx: CanvasRenderingContext2D, top: number): void {
+  const x = CX - 34; // 기둥을 왼쪽에 두어 오른팔이 길다 — 양쪽이 같으면 다시 들보로 읽힌다
+  const arm = top - 46;
+  const back = x - 52;
+  const tip = CX + HALF + 10;
+  const truss = (x0: number, y0: number, x1: number, y1: number, pts: [number, number][]): void => {
+    ctx.fillStyle = ROOF;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  // 당김줄 — 꼭지에서 두 팔로
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(back + 6, arm);
+  ctx.lineTo(x, arm - 26);
+  ctx.lineTo(x + (tip - x) * 0.62, arm);
+  ctx.stroke();
+  truss(x - 6, arm, x + 6, top, Array.from({ length: 5 }, (_, i) => [x + (i % 2 ? 6 : -6), top - (i * (top - arm)) / 4]));
+  const n = 18;
+  truss(back, arm - 4, tip, arm + 4, Array.from({ length: n + 1 }, (_, i) => [back + ((tip - back) * i) / n, arm + (i % 2 ? -4 : 4)]));
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 6, arm - 4);
+  ctx.lineTo(x, arm - 27);
+  ctx.lineTo(x + 6, arm - 4);
+  ctx.closePath();
+  ctx.fillStyle = ROOF;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fillRect(back + 2, arm + 2, 16, 14); // 추
+  ctx.fillStyle = PALETTE.WHITE; // 운전실
+  ctx.fillRect(x + 6, arm + 4, 13, 13);
+  ctx.strokeRect(x + 6, arm + 4, 13, 13);
+  // 갈고리
+  const hx = tip - 26;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(hx, arm + 4);
+  ctx.lineTo(hx, arm + 22);
+  ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(hx, arm + 27, 4.5, -Math.PI / 2, Math.PI * 0.8);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** 아케이드 구역 명물 장식 — 꼭대기부터 세어 붙인다(밑에서 깎아도 남은 층의 것은 제자리). bottom = 건물 밑면 */
 export function drawSight(ctx: CanvasRenderingContext2D, st: FallingStack, bottom: number): void {
   const last = st.floors.length - 1;
@@ -254,10 +311,11 @@ export function drawSight(ctx: CanvasRenderingContext2D, st: FallingStack, botto
     const top = y - f.h;
     if (st.sight === 'bell' && k % 3 === 1) drawClock(ctx, y - f.h / 2, (k * Math.PI) / 6, k * 1.3);
     if (st.sight === 'wind' && k % 3 === 0) drawAwning(ctx, top + 4);
-    if (st.sight === 'crane' && k % 3 === 0) drawJib(ctx, top);
+    if (st.sight === 'crane' && k > 0 && k % 3 === 0) drawJib(ctx, top); // 꼭대기는 진짜 크레인이 선다(drawCraneTop)
     if (st.sight === 'pagoda') drawEave(ctx, top, 0, i, 0);
     y = top;
   });
   if (st.sight === 'bell') drawBellRoof(ctx, y);
   if (st.sight === 'pagoda') drawFinial(ctx, y);
+  if (st.sight === 'crane') drawCraneTop(ctx, y);
 }

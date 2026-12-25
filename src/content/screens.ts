@@ -1,6 +1,6 @@
 // 타이틀 / 게임오버 / 결과 / 보너스 / 메뉴 — 플레이어가 읽는 화면 카피.
 
-import { OPERATION, QUIP_STREAK_FROM, TOUR, WELD_DAY } from '../config';
+import { BONUS, OPERATION, QUIP_STREAK_FROM, TOUR, WELD_DAY } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
 import { BOSS_NAME } from './world';
 import type { LossWhy, Mode } from '../core/types';
@@ -107,7 +107,6 @@ export const SCREENS = {
   /** 이야기 판 진입 직전 도장 */
   stamps: {
     best: '신기록',
-    perfect: '완벽',
     act2: '2막',
     zone: (n: number) => `${n}구역`,
   },
@@ -117,7 +116,12 @@ export const SCREENS = {
     bannerHud: '버터바 타임!',
     short: '버터바',
     best: (n: number) => `최고 ${n.toLocaleString('ko-KR')}`,
-    challengeEnd: '버터바 챌린지 끝!',
+    allCut: '다 베었다',
+    timeUp: '시간 끝',
+    score: '점수',
+    cut: '벤 버터바',
+    goal: (sec: number, n: number) => `${sec}초 안에 ${n}개`,
+    left: (n: number) => `다 베기까지 ${n}개`,
     rounds: ['1회차 · 얇은 겹', '2회차 · 열 겹', '3회차 · 100겹 타워'] as const,
   },
 
@@ -465,8 +469,21 @@ export function pickQuip(c: QuipCtx, last: string): string {
   return from(GAMEOVER_QUIPS) ?? GAMEOVER_QUIPS[0]!;
 }
 
-export function butterChallengeEnd(score: number): readonly string[] {
-  return [SCREENS.butter.challengeEnd, SCREENS.result.score(score)];
+/** 버터바 챌린지 결과 카드의 글 — 다른 이벤트 셋과 같은 보고서에 앉는다. prev = 판 전 그 회차 최고 */
+export function butterEnd(o: { score: number; prev: number; got: number; total: number }): {
+  title: string; goal: string; rows: [string, string, boolean?][]; progress: string; foot: string;
+} {
+  const m = SCREENS.butter;
+  const n = (v: number): string => v.toLocaleString('ko-KR');
+  const left = Math.max(0, o.total - o.got);
+  const best = Math.max(o.prev, o.score);
+  return {
+    title: left ? m.timeUp : m.allCut,
+    goal: m.goal(BONUS.DURATION_TICKS / 60, o.total),
+    rows: [[m.score, n(o.score), true], [m.cut, `${o.got}/${o.total}`]],
+    progress: left ? m.left(left) : '',
+    foot: best > 0 ? `${m.best(best)}${o.score > o.prev ? ' · 기록 갱신' : ''}` : '아직 기록 없음',
+  };
 }
 
 /** 이벤트 스테이지 목록 — 위에서부터 그 순서로 보인다. 새 이벤트는 여기 한 줄 + scenes `openEvent`의 들어가는 길 */
