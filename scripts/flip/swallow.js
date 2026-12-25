@@ -19,20 +19,24 @@ vec3 mat(int id,vec3 N,vec3 q,float l,vec3 P,float z,vec2 px,out float line){ li
   if(y>8.5&&y<17.5) return l+n*.5>-.1?pt:lo; float t=l+n*.5; return t>.02?PAPER:t>-.4?G1:G2; }
  if(id==4){ line=1.; float n=vn(vec2(q.x*5.,q.y*3.))-.5; return abs(q.x+.15)<.12?pt:n+l*.3>.28?lo:INK; } // 꼬리깃
  if(id==5){ line=1.; if(abs(q.x)<.07) return hi; float g=fract(q.y*13.+abs(q.x)*2.6),n=vn(vec2(q.y*22.,q.x*2.))-.5; return q.y+n*.4>.74?INK:g<.14?lo:l*.5+n>.12?hi:pt; } // 떨어지는 깃
+ // 떼 — 붓 한 번에 친 먹 새. 날개는 뿌리에서 끝으로 쓸린 붓결이고, 끝과 뒷전은 먹이 말라 갈라진다
+ if(id==7||id==8){ float s=q.x,c=q.y,z=floor(q.z)*7.3,far=fract(q.z),n=vn(vec2(c*6.+s*3.+z,s*2.3+z*1.7))*.62+vn(vec2(c*15.+s*5.-z,s*4.1+z))*.38; if(n>1.02-.30*c-.26*s*s) discard; return n>mix(.60,.18,far)+.14*l?(n>1.05-.30*far?G2:G3):INK; } // 뒤로 간 새는 담묵, 앞의 새는 농묵
+ if(id==9){ float a=q.x*6.2832,n=vn(vec2(a*2.,q.y*.22))-.5; return cos(a)<-.35&&q.y>-10.&&q.y<16.&&l+n>.05?G1:n+l*.4>.42?G3:INK; }
  return INK; }`;
 
 /** 제비 한 마리 — 몸 좌표 x 오른쪽 · y 앞 · z 등. X(점)로 놓는다. a = 날개 뿌리 각 · b = 바깥 마디 각 · fold = 접힘 0~1 */
-function bird(M, X, a, b, fold = 0, spread = 0.2, fine = false) {
-  M.lathe([[0.02, 27], [0.9, 23.6], [2, 21.6], [4.9, 19.6], [6.3, 16.2], [5.9, 12.4], [6.7, 8], [6.9, 1], [5.2, -9], [3, -18], [0.6, -25]], 3, X, fine ? 28 : 12, false, (t, y, r) => [t, y, r]);
+function bird(M, X, a, b, fold = 0, spread = 0.2, fine = false, seed = 0) {
+  const ink = fine ? 0 : 6; // 떼는 먹 새 재질(7~10)
+  M.lathe([[0.02, 27], [0.9, 23.6], [2, 21.6], [4.9, 19.6], [6.3, 16.2], [5.9, 12.4], [6.7, 8], [6.9, 1], [5.2, -9], [3, -18], [0.6, -25]], 3 + ink, X, fine ? 28 : 12, false, (t, y, r) => [t, y, r]);
   const lead = [[2, 9], [12, 16], [22, 16.5], [34, 9], [47, -5], [62, -26]], trail = [[2, -8], [11, -5], [20, -6], [31, -11], [44, -21], [62, -27]];
   const cv = (P, u) => { const w = u * 5, i = Math.min(4, Math.floor(w)), t = w - i, g = (k) => P[clamp(k, 0, 5)], c = (q) => 0.5 * (2 * g(i)[q] + (g(i + 1)[q] - g(i - 1)[q]) * t + (2 * g(i - 1)[q] - 5 * g(i)[q] + 4 * g(i + 1)[q] - g(i + 2)[q]) * t * t + (3 * g(i)[q] - g(i - 1)[q] - 3 * g(i + 1)[q] + g(i + 2)[q]) * t ** 3); return [c(0), c(1)]; };
   for (const s of [-1, 1]) for (const top of [1, 0]) M.grid(fine ? 34 : 12, fine ? 8 : 3, (u, v) => {
     const A = cv(lead, u), B = cv(trail, u); let x = lerp(A[0], B[0], v), y = lerp(A[1], B[1], v); if (v > 0.99 && fine) y -= 1.1 * Math.abs(Math.sin(u * 47)); // 칼깃 끝 톱니
     const cx = Math.max(0, x - 21); y -= fold * x * 0.85; x *= 1 - fold * 0.5; const xi = Math.min(x, 21 * (1 - fold * 0.5)), xo = cx * (1 - fold * 0.5);
     const zz = Math.sin(a) * xi + Math.sin(a + b * Math.min(1, cx / 22)) * xo + 1.4 * Math.sin(v * 3.14159) * (1 - u) * 1.6, xx = Math.cos(a) * xi + Math.cos(a + b * Math.min(1, cx / 22)) * xo;
-    return { p: X([s * (xx + 2), y, zz + (top ? 1.8 : 1.0)]), uv: [u, v, 0], m: top ? 1 : 2 }; });
-  for (const s of [-1, 1]) M.grid(fine ? 16 : 7, 2, (u, v) => { const L = fine ? 46 : 34, w = lerp(fine ? 3.1 : 2.3, 0.3, u ** 0.6), c = [s * (1.5 + spread * 46 * u * (0.55 + 0.45 * u)), -17 - L * u, 0.8 - 5 * u * u]; return { p: X([c[0] + (v * 2 - 1) * w, c[1], c[2]]), uv: [v * 2 - 1, u, 0], m: 4 }; });
-  for (const s of [-1, 0, 1]) M.grid(5, 2, (u, v) => { const w = lerp(2.2, 1.5, u), c = [s * (1 + spread * 17 * u), -17 - 17 * u, 0.4]; return { p: X([c[0] + (v * 2 - 1) * w, c[1], c[2]]), uv: [v * 2 - 1, u, 0], m: 4 }; });
+    return { p: X([s * (xx + 2), y, zz + (top ? 1.8 : 1.0)]), uv: [u, v, seed], m: (top ? 1 : 2) + ink }; });
+  for (const s of [-1, 1]) M.grid(fine ? 16 : 7, 2, (u, v) => { const L = fine ? 46 : 34, w = lerp(fine ? 3.1 : 2.3, 0.3, u ** 0.6), c = [s * (1.5 + spread * 46 * u * (0.55 + 0.45 * u)), -17 - L * u, 0.8 - 5 * u * u]; return { p: X([c[0] + (v * 2 - 1) * w, c[1], c[2]]), uv: [v * 2 - 1, u, 0], m: 4 + ink }; });
+  for (const s of [-1, 0, 1]) M.grid(5, 2, (u, v) => { const w = lerp(2.2, 1.5, u), c = [s * (1 + spread * 17 * u), -17 - 17 * u, 0.4]; return { p: X([c[0] + (v * 2 - 1) * w, c[1], c[2]]), uv: [v * 2 - 1, u, 0], m: 4 + ink }; });
 }
 /** 앞 F와 등 U로 놓는 틀 */
 const pose = (p, F, U, k) => { const f = V.norm(F), r = V.norm(V.cross(f, U)), u = V.cross(r, f); return (v) => V.add(p, V.add(V.mul(r, v[0] * k), V.add(V.mul(f, v[1] * k), V.mul(u, v[2] * k)))); };
@@ -46,7 +50,7 @@ export function create({ ss: s2, px }) {
   const q = rng(909), flock = []; for (let i = 0; i < 28; i++) {
     const t0 = OPEN - 1.2 + (i % 4) * 0.35 + q() * 0.3, th0 = i * 2.39996, w0 = 0.27 + 0.11 * q(), r1 = 104 + 84 * q(), vy = 2 + 46 * ((i * 0.618) % 1), P = []; let th = th0, y = SRC[1];
     for (let k = 0; k <= 8 * 34; k++) { const t = k / 8, f = t + t0, go = Math.max(0, f - GO - 1.5 + 0.12 * (i % 5)); th += (w0 * (0.5 + 0.9 * Math.exp(-t * 0.16))) / 8; y += (vy * (0.35 + 1.1 * Math.exp(-t * 0.22)) + 7.5 * go) / 8; const r = r1 * (1 - Math.exp(-t * 0.36)) * (1 - 0.35 * ss(0, 8, go)); P.push([SRC[0] + Math.sin(th) * r, y + Math.sin(th * 1.0 + i) * 16 * Math.min(1, t / 4), SRC[2] + Math.cos(th) * r * 0.82]); }
-    flock.push({ t0, P, k: 0.5 + 0.26 * q(), ph: q() * 6.28, w: 1.1 + 0.45 * q(), roll: (q() - 0.5) * 0.9, c: i % 5 === 1 ? 3 : 0 }); }
+    flock.push({ t0, P, k: 0.57 + 0.3 * q(), ph: q() * 6.28, w: 1.1 + 0.45 * q(), roll: (q() - 0.5) * 0.9 }); }
   const plumes = []; for (let i = 0; i < 17; i++) plumes.push({ t0: GO + q() * 4, x: 50 + 260 * q(), y: 130 + 190 * q(), z: (q() - 0.3) * 160, k: 0.7 + 0.8 * q(), ph: q() * 6.28, v: 3.4 + 3 * q(), s: (q() - 0.5) * 2, m: q() < 0.7 ? 5 : 4 });
 
   function hero(f) { // 앞 제비 — 칸 px와 깊이로 길을 짠다
@@ -60,17 +64,17 @@ export function create({ ss: s2, px }) {
     gl.begin(); const back = new Ribbons(), front = new Ribbons(), Mb = new Mesh(120000), Mf = new Mesh(120000);
     for (const [i, b] of flock.entries()) {
       const t = f - b.t0; if (t < 0) continue; const k = Math.min(b.P.length - 2, Math.round(t * 8)), p = b.P[k], d = V.sub(b.P[k + 1], b.P[Math.max(0, k - 1)]), far = p[2] < 0, R = far ? back : front;
-      const pts = [], len = Math.min(k, Math.round(8 * lerp(4.5, 3.4, ss(8, 20, t)))); for (let j = 0; j <= 16; j++) { const c = CAM.px(b.P[Math.round(k - len + len * j / 16)]); pts.push([c[0], c[1], 2.9 * b.k * CAM.F / c[2] * 1.5]); }
-      if (len > 6 && pts[16][1] > -160) R.add(pts, { c: b.c, dry: 0.45, seed: i + 2, taper: [0.85, 0.02] });
+      const pts = [], len = Math.round(Math.min(k * 0.5, 8 * lerp(4, 8, ss(6, 16, t)))); for (let j = 0; j <= 16; j++) { const c = CAM.px(b.P[Math.round(k - len * j / 16)]); pts.push([c[0], c[1], 3.9 * b.k * CAM.F / c[2]]); }
+      if (len > 6 && pts[0][1] > -260) R.add(pts, { c: 0, dry: 0.62, seed: i + 2, taper: [0.03, 0.75] });
       const c = CAM.px(p); if (c[1] < -80 || c[0] < -80 || c[0] > 440 || p[2] > 380) continue;
       const beat = Math.sin(t * b.w + b.ph), glide = ss(5, 9, t) * 0.4, out = V.norm([p[0], 0, p[2] * 1.2]), U0 = V.norm([-out[0] * 0.75 + Math.sin(b.roll) * 0.4, 0.62, -out[2] * 0.75]); // 안쪽으로 기울여 돈다
-      bird(far ? Mb : Mf, pose(p, d, U0, b.k * ss(-0.5, 2.5, t)), 0.25 + 0.75 * beat * (1 - glide), 0.5 * Math.sin(t * b.w + b.ph - 0.9), 0.3 * ss(0.2, 1, -beat) + 0.35 * (1 - ss(0, 4, t)), 0.2);
+      bird(far ? Mb : Mf, pose(p, d, U0, b.k * ss(-0.5, 2.5, t)), 0.25 + 0.75 * beat * (1 - glide), 0.5 * Math.sin(t * b.w + b.ph - 0.9), 0.3 * ss(0.2, 1, -beat) + 0.35 * (1 - ss(0, 4, t)), 0.2, false, i + 0.98 * ss(30, -110, p[2]));
     }
     { // 깃
       const M = Mf; for (const o of plumes) { const t = f - o.t0; if (t < 0) continue; const g = 1 - ss(12, 19, t); if (g < 0.05) continue; const c = CAM.at(o.x + Math.sin(t * 0.42 + o.ph) * 17 + o.s * t, o.y - 12 * (1 - Math.exp(-t * 0.5)) + o.v * t * 1.1, o.z), Q = rotAA([0, 0, 1], Math.sin(t * 0.42 + o.ph + 1.2) * 0.75 + o.s), T = rotAA([0.2, 1, 0], Math.sin(t * 0.3 + o.ph) * 0.9);
       M.grid(9, 2, (a, v) => { const w = 5.6 * Math.sin(Math.min(1, a * 1.12) ** 0.75 * 3.14159) + 0.5, y = (a - 0.5) * 34; return { p: V.add(c, mulM(Q, mulM(T, V.mul([(v * 2 - 1) * w + 0.012 * y * y, y, 1.5 * Math.sin(v * 3.14159)], o.k * g)))), uv: [v * 2 - 1, 1 - a, 0], m: o.m }; }); } }
     const u = { pt: pal[3] };
-    gl.ribbons(back, pal); gl.mesh(Mb, CAM, { f, u, fine: 0.4 });
+    gl.ribbons(back, [[0.263, 0.259, 0.275], pal[1], pal[2], pal[3]]); gl.mesh(Mb, CAM, { f, u, fine: 0.4 });
     const H = hero(f), on = f >= OPEN && f <= GO + 4;
     { // 앞 제비가 지나온 굵은 먹 획 · 떠난 자리의 한 획(꼬리부터 걷힌다)
       const R = new Ribbons();
