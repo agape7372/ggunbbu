@@ -196,7 +196,7 @@ export const STACK = {
   ACT1_G: [1530, 3400] as const,       // p=0 → p=1 선형
   ACT1_VTERM: [238, 714] as const,    // 238 + 476·p^0.7
   // 12판: 153 · 생김 720 · 첫 출발 3초로는 가장 높이 뛰어 필살까지 써도 1회차 7/8 · 2회차 6/7이라 「완벽」을 받을 수 없었다.
-  // 지금 값(생김은 화면 맨 위 camera.spawnTopY) = 1 · 2회차를 하나도 안 놓치면 2초쯤 남기고 끝난다. 100겹이 든 3회차는 필살이 있어야 한다. tests/butter.test.ts가 지킨다
+  // 지금 값(생김은 화면 맨 위 camera.spawnTopY) = 1 · 2회차를 하나도 안 놓치면 2초쯤 남기고 끝난다. 100겹이 든 3회차는 땅에서만 베면 필살이 있어야 하고, 뛰어 매달려 베면 없이도 된다(12-25 밑면 차단 뒤). tests/butter.test.ts가 지킨다
   BUTTER_G: 1020, BUTTER_VTERM: 220,
   CATHEDRAL_G: 4080, CATHEDRAL_VTERM: 952,
   TOWER_G: 1190, TOWER_VTERM: 170,
