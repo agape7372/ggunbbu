@@ -646,7 +646,6 @@ img { display: block; -webkit-user-drag: none; }
 
 /* 버터바 · 자막 — 판 위 붓글씨, 한지 띠로 읽히게 */
 .hud-bonus { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font: 400 36px/1 var(--brush); rotate: -3deg; text-shadow: var(--halo); }
-.hud-bonus small { display: block; font: 700 15px/1.3 var(--body); }
 
 /* 자막 · 가르치기 · 깔림 = 필드(가운데 360) 안, 양옆 44를 비운다 */
 .hud-note,

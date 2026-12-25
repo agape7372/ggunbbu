@@ -5,6 +5,8 @@ import { destroyStack } from '../src/core/combat';
 import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
 import { ACT1, SIGHT, WAZA_GAUGE } from '../src/config';
+import { drawSight } from '../src/render/sightArt';
+import { spawnSight } from '../src/core/spawner';
 
 /** 구역 ch의 끝 — 다음 경계를 막 넘은 점수 */
 function atBound(ch: number, sights: number | null = ch, seed = 5): GameState {
@@ -104,5 +106,25 @@ describe('구역 명물', () => {
     s.score = Math.ceil(ACT1.UNLOCK_SCORE * ACT1.CHAPTER_BOUNDS[0]);
     for (let i = 0; i < 10; i++) advance(s, EMPTY_INPUT);
     expect([s.stack === st, s.chapter]).toEqual([true, 0]);
+  });
+});
+
+describe('타워크레인 명물 그림', () => {
+  /** 그린 선의 가장 높은 자리(작을수록 높다) */
+  function topOf(sight: 'crane'): number {
+    const s = atBound(3);
+    spawnSight(s);
+    s.stack!.sight = sight;
+    let top = Infinity;
+    const y = (_x: number, v: number): void => { top = Math.min(top, v); };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k) => (k === 'moveTo' || k === 'lineTo' ? y : t[k as string] ?? (() => undefined)),
+      set: (t, k, v) => { t[k as string] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    drawSight(ctx, s.stack!, 0);
+    return top + s.stack!.floors.reduce((n, f) => n + f.h, 0);
+  }
+  it('지붕 위로 팔과 꼭지가 선다 — 트러스 띠만으로는 이름값을 못 했다', () => {
+    expect(topOf('crane')).toBeLessThan(-60);
   });
 });

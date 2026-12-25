@@ -3,7 +3,7 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, OrderId, PerkId } from '../core/types';
-import { ACT2, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
+import { ACT2, BONUS, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
@@ -47,6 +47,16 @@ const life = (on: boolean): string =>
 function markHtml(label: string): string {
   const i = label.lastIndexOf(' ');
   return i < 0 ? `<small>${label}</small>` : `<small>${label.slice(0, i)}</small><b>${label.slice(i + 1)}</b>`;
+}
+
+/** 버터바 · 2막 번개 · 바위 단계의 셈(단계 이름은 첫 줄 구역 칸이 말한다) — 층 칸 대신 띠 가운데 둘째 줄에 선다 */
+export function phaseCount(s: GameState): string {
+  if (s.mode === 'bonus' && s.bonus) return `${s.bonus.destroyed}/${s.bonus.total} · ${Math.ceil(s.bonus.ticksLeft / 60)}초`;
+  if (s.mode !== 'act2' || !s.act2c) return '';
+  if (s.act2Phase === 'bolt') return `${s.act2c.bolts}/${ACT2.BOLT_COUNT}`;
+  if (s.act2Phase !== 'rock') return '';
+  const sec = Math.max(0, Math.ceil((ACT2.ROCK_TIMEBOX_TICKS - s.act2c.t) / 60));
+  return `${s.act2c.rocks}/${ACT2.ROCK_COUNT} · ${sec}초`;
 }
 
 export function mountHud(
@@ -157,15 +167,6 @@ export function mountHud(
   let ghostKind = '';
   let ghostFill = 0;
   let lastG = '';
-
-  /** 2막 번개 · 바위 단계의 셈(단계 이름은 첫 줄 구역 칸이 말한다) — 층 칸 대신 띠 가운데 둘째 줄에 선다 */
-  function phaseCount(s: GameState): string {
-    if (s.mode !== 'act2' || !s.act2c) return '';
-    if (s.act2Phase === 'bolt') return `${s.act2c.bolts}/${ACT2.BOLT_COUNT}`;
-    if (s.act2Phase !== 'rock') return '';
-    const sec = Math.max(0, Math.ceil((ACT2.ROCK_TIMEBOX_TICKS - s.act2c.t) / 60));
-    return `${s.act2c.rocks}/${ACT2.ROCK_COUNT} · ${sec}초`;
-  }
 
   function floorText(s: GameState): string {
     const st = s.stack;
@@ -324,9 +325,9 @@ export function mountHud(
         bossBar.classList.toggle('chasing', chasing);
       }
 
-      if (s.mode === 'bonus' && s.bonus) {
-        const sec = Math.ceil(s.bonus.ticksLeft / 60);
-        const t = `${SCREENS.butter.bannerHud}<small>${sec}초 · ${s.bonus.destroyed}/${s.bonus.total}</small>`;
+      // 제목은 첫 버터바가 나오기 전까지만 — 내내 두면 내려오는 버터바 위에 글이 겹친다. 셈은 띠 가운데가 든다
+      if (s.mode === 'bonus' && s.bonus && s.bonus.ticksLeft > BONUS.DURATION_TICKS - BONUS.BANNER_TICKS) {
+        const t = SCREENS.butter.bannerHud;
         if (t !== lastBonus) {
           lastBonus = t;
           bonusEl.hidden = false;
