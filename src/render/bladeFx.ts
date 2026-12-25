@@ -581,6 +581,8 @@ export interface Recipe {
   every?: number;
   /** 완파 물들임 — 완파 때 그 칼의 모티프가 한 번 더 크게(전화면은 칠하지 않는다). own이면 destroy가 둘째 박자로 스스로 한다 */
   tint?: true;
+  /** 완파의 큰 획을 destroy가 riser로 긋는다 — 발 왼쪽에서 머리 위를 지나 오른쪽 위로(누운 공통 획과 마지막 층 획을 깔지 않는다) */
+  rise?: true;
   /** 전설 — 공통 먹 베기 획 · 튐을 깔지 않는다(제 그림만) */
   own?: true;
   /** 전설 칼길 — 그 칼의 붓놀림으로(시그니처 색 · fx, fy = 발, turn · grow = 연타 줄 박자) */
@@ -598,6 +600,15 @@ function sawStrokes(x: number, y: number, n: number, len: number, c: string): vo
   }
 }
 
+/** 일반 대검 완파의 올려 긋는 획(12-25 사용자 「위로 세우기」). 몸 상자와 「콤보」 도장을 비켜 간다. (x, y) = 마지막 층 자리 */
+const RISE = { X: -36, Y: 43, ANG: -1.1, LEN: 215 } as const;
+/** 그 획 위의 점 — 밑에서 d만큼, 옆으로 off */
+const riseAt = (x: number, y: number, d: number, off = 0): [number, number] =>
+  [x + RISE.X + Math.cos(RISE.ANG) * d - Math.sin(RISE.ANG) * off, y + RISE.Y + Math.sin(RISE.ANG) * d + Math.cos(RISE.ANG) * off];
+function riser(x: number, y: number, w: number, c: string, o: StrokeOpt = {}): void {
+  line(...riseAt(x, y, 0), ...riseAt(x, y, RISE.LEN), w, c, { life: 0.36, dry: 0.3, ...o });
+}
+
 export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   // 무쇠 — 가장 넓은 붓. 덧붙이는 건 무겁게 떨어지는 방울과 마른 가루뿐
   plain: {
@@ -612,7 +623,9 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       drops(x, y, N(4, k), -2.6, -0.5, 160, 300, 3);
       dust(x, y + 4, 18, INK, 0.4);
     },
+    rise: true,
     destroy(x, y, k, c) {
+      riser(x, y, 17, c);
       spat(x, y, 10 * k, -Math.PI / 2, INK, c, 0.22, 8);
       drops(x, y, N(7, k), -2.9, -0.25, 200, 380, 3.2);
       dust(x, y + 6, 30, INK, 0.5);
@@ -646,9 +659,15 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       dust(x - 10, y + 10, 15, c, 0.55, 50);
       dust(x + 12, y + 4, 11, INK, 0.45, 40, 7);
     },
+    rise: true,
     destroy(x, y, k, c) {
-      sawStrokes(x - 30, y, 3, 50, c);
-      sawStrokes(x + 30, y + 8, 3, 50, c);
+      riser(x, y, 12, c, { dry: 0.9, gr: 0.2 });
+      for (let i = 0; i < 4; i++) later((2 + i * 2) / 60, () => { // 큰 획이 지나간 뒤를 양옆에서 밀고 당기며 타고 오르는 톱질
+        const [d, off] = [30 + i * 21, i % 2 ? -11 : 11];
+        const ends = [riseAt(x, y, d, off), riseAt(x, y, d + 58, off)];
+        if (i % 2) ends.reverse();
+        line(...ends[0], ...ends[1], 5.4 - i * 0.4, i === 0 ? c : '', { pr: 2, dry: 0.6, life: 0.3, gr: 0.2 });
+      });
       dust(x, y + 8, 30 * k, c, 0.7, 60, 16);
       dust(x, y - 10, 22, INK, 0.55, 40, 10);
     },
@@ -691,9 +710,10 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       stroke(x, y + 2, -0.42, 70 * k, 11, c, { stripes: 1, pr: 2, life: 0.32 }); // 본 획과 엇갈려 출입 금지 X
       spat(x, y - 8, 6 * k, -Math.PI / 2, INK, '', 0.18, 6);
     },
-    destroy(x, y, k, c) {
-      stroke(x, y, -0.28, 170 * k, 14, c, { stripes: 1, pr: 2, life: 0.42 });
-      stroke(x, y + 8, 0.3, 150 * k, 13, c, { stripes: 1, pr: 2, life: 0.4 });
+    rise: true,
+    destroy(x, y, _k, c) {
+      riser(x, y, 14, c, { stripes: 1, pr: 2, life: 0.4 });
+      line(x + 24, y - 2, x - 32, y - 112, 13, c, { stripes: 1, pr: 2, life: 0.42 }); // 엇갈려 출입 금지 X — 밑끝은 「콤보」 위에서 멈춘다
     },
     // 필살 — 큰 획을 따라 빗금 띠 토막이 엇갈려 차례로 붙는다(출입 금지 테이프)
     waza: {
@@ -723,11 +743,12 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       rivets(x - 30, y - 5, 5, 12, 0, c, 0.5);
       line(x - 40 * k, y + 12, x + 40 * k, y + 13, 8, '', { pr: 2, dry: 0.75, life: 0.3 });
     },
-    destroy(x, y, k, c) {
-      rivets(x - 60, y - 4, 7, 17, 0, c, 0.6);
-      rivets(x - 50, y + 16, 6, 17, 0, c, 0.6);
-      line(x - 90 * k, y + 30, x, y - 20, 13, c, { pr: 2, dry: 0.3, life: 0.36 });
-      line(x, y - 20, x + 90 * k, y + 26, 13, '', { pr: 1, dry: 0.4, life: 0.36 });
+    rise: true,
+    destroy(x, y, _k, c) {
+      const [ex, ey] = [x + 32, y - 46]; // 꺾이는 자리 — 위쪽 다리가 더 선다
+      bent([x - 40, y + 43, ex, ey, x + 54, y - 156], 14, c, { pr: 2, dry: 0.3, life: 0.38 });
+      rivets(x - 42, y + 24, 6, 17, Math.atan2(-89, 72), c, 0.6);
+      rivets(ex - 9, ey - 14, 6, 17, Math.atan2(-110, 22), c, 0.6);
     },
     // 필살 — 큰 획을 따라 리벳 줄이 차례로 박히고, 한쪽 곁엔 둔한 마른 획(철골 날개)이 나란히 붙는다
     waza: {
@@ -768,7 +789,9 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       dust(x, y + 4, 16, c, 0.45, 40, 12);
       spat(x, y - 4, 5 * k, -Math.PI / 2, INK, '', 0.16, 4);
     },
+    rise: true,
     destroy(x, y, k, c) {
+      riser(x, y, 16, c, { dry: 0.12 });
       bricks(x, y, N(9, k), 8, c, 360);
       dust(x, y + 6, 28, c, 0.6, 50, 16);
       dust(x, y - 10, 18, INK, 0.5, 30, 9);
@@ -804,9 +827,9 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       strands(x, y - 4, -0.3, 64 * k, 4, 5, 2.6, c, 0.34);
       dust(x - 8, y + 6, 14, c, 0.5, 40, 11);
     },
-    destroy(x, y, k, c) {
-      strands(x, y - 6, -0.3, 110 * k, 5, 6, 3, c, 0.4);
-      strands(x, y + 8, 0.32, 90 * k, 4, 6, 2.6, '', 0.38);
+    rise: true,
+    destroy(x, y, _k, c) {
+      strands(...riseAt(x, y, RISE.LEN / 2), RISE.ANG, RISE.LEN, 6, 6.5, 4.8, c, 0.4); // 다발째 솟는다
       dust(x, y + 6, 26, c, 0.6, 50, 16);
     },
     whiff(x, y, c) {
@@ -841,8 +864,10 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
       shards(x, y, N(7, k), 18, c, 340);
       zig(x - 30 * k, y + 2, 0.04, 60 * k, 2.2, 6, 4, '', 0.3, 0.1);
     },
+    rise: true,
     destroy(x, y, k, c) {
-      stroke(x, y - 6, -0.3, 120 * k, 4, c, { life: 0.34, dry: 0.05 });
+      riser(x, y, 8, c, { dry: 0.05 });
+      later(2 / 60, () => zig(...riseAt(x, y, 84), -1.55, 82, 3, 4, 5, '', 0.34, 0.1)); // 큰 획에서 갈라진 금
       shards(x, y, N(13, k), 40, c, 400);
     },
     whiff(x, y, c) {
@@ -1468,6 +1493,10 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
         return;
       }
       if (swing) swish(r.trail.w, 0.3, col);
+      if (r.rise && e.last) { // 마지막 층은 완파의 올려 긋는 획이 맡는다(콤보 고비 그림만 남긴다)
+        flare(r, g, c, x, y, footX, footY, col);
+        return;
+      }
       hitSide = -hitSide;
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) stroke(x, y, 0.3, 96 + 10 * k, 8, col, { life: 0.26, stripes, dry: r.trail.dry * 0.5 }); // 한 사건 = 한 획
@@ -1480,7 +1509,7 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       const y = footY - 70; // 이벤트 y가 없다 — 마지막 층이 있던 머리 위
       const kk = Math.max(k, 1.25);
       scaled(x, y, WEAPON_FX.SIZE, () => {
-        if (!r.own) stroke(x, y, 0.22, 230, 14, col, { life: 0.32, dry: 0.3, stripes });
+        if (!r.own && !r.rise) stroke(x, y, 0.22, 230, 14, col, { life: 0.32, dry: 0.3, stripes });
         if (flipActive(s.weapon + '-destroy')) { // 넘김 그림(renderer가 건다)
           if (flipBackActive()) hush(0.1); // 화면을 채우는 그림이 뒤에서 솟는다 — 마지막 베기 획이 얼굴을 덮지 않게 빨리 걷는다
           return;
