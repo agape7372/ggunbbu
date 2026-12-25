@@ -247,7 +247,7 @@ const bodyUnderBottom: Check = (b, s, _f, ev) => {
   const p = s.player;
   if (!stepped(b)) return;
   const st = s.stack;
-  if (!st || s.mode === 'bonus' || p.y <= 0) return;
+  if (!st || p.y <= 0) return;
   if (st.y <= PLAYER.H) return; // 밑면 밑에 설 자리가 없다 = 깔림 판정 영역(player.ts contactWithStack 머리 주석) — 좌표를 안 건드리는 계약
   if (p.pose === 'special' || p.pose === 'pinned' || p.pose === 'dead' || b.pose === 'special') return;
   const pull = ev.some((e) => 'grind' in e && e.grind) ? PULL_MAX : 0;
