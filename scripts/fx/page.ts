@@ -4,7 +4,7 @@
 import { consumeEvents, drawGame, initRenderer, setFeedbackOptions, setInvulnLook, type InvulnLook } from '../../src/render/renderer';
 import { RECIPES, drawBladeFx, pool, resetBladeFx, seedBladeFx, type Recipe } from '../../src/render/bladeFx';
 import { tickEffects } from '../../src/render/effects';
-import { flipDecoded } from '../../src/render/flipFx';
+import { flipDecoded, flipKeepAll } from '../../src/render/flipFx';
 import { wazaShowState } from '../../src/render/wazaShow';
 import { drawEntity, drawGroundRocks, greatLook } from '../../src/render/sprites';
 import { chillArt, chillPhase, type ChillPaint } from '../../src/render/legend5/icicle';
@@ -297,6 +297,7 @@ export async function loadDrafts(paths: string[]): Promise<string[]> {
 
 /** 넘김 그림을 다 풀어 둔다 — 기록 대검의 완파 · 필살은 이 그림이라, 덜 실린 채 찍으면 실제 판과 다른 그림이 나온다 */
 export async function ready(weapons: WeaponId[]): Promise<void> {
+  flipKeepAll();
   await Promise.all(weapons.map(flipDecoded));
 }
 

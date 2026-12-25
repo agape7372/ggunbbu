@@ -24,29 +24,57 @@ const SHEETS: Record<string, Sheet> = {
   'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
 };
 
-const imgs = new Map<string, HTMLImageElement>();
+/** 다 풀린 그림만 담는다. Image를 그대로 그리면 첫 완파 · 필살 순간에 2160 × 3780을 푸느라 화면이 선다(PC에서 4배 느리게 376~509ms → 비트맵 4ms) */
+const imgs = new Map<string, ImageBitmap | HTMLImageElement>();
+const loading = new Map<string, Promise<void>>();
+let held = '';
+/** 검수 하네스만 — 여러 무기를 한 번에 찍느라 앞 무기 그림을 놓지 않는다 */
+let keepAll = false;
+export const flipKeepAll = (): void => { keepAll = true; };
 const plays: { key: string; x: number; y: number; t: number; mirror: boolean; rot: number }[] = [];
 
-/** 그 무기의 넘김 그림을 모두 불러 둔다(이미 불렀으면 아무것도 안 한다) */
-export function flipLoad(weapon: string): void {
-  if (typeof Image === 'undefined') return;
-  for (const key of Object.keys(SHEETS)) {
-    if (!key.startsWith(weapon + '-') || imgs.has(key)) continue;
+async function unpack(src: string): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(String(res.status));
+    return await createImageBitmap(await res.blob());
+  } catch { // fetch · createImageBitmap이 막힌 웹뷰 — 옛 길(첫 그리기에 푼다)
     const im = new Image();
-    im.src = import.meta.env.BASE_URL + SHEETS[key].src;
-    imgs.set(key, im);
+    im.src = src;
+    await im.decode();
+    return im;
+  }
+}
+
+/** 그 무기의 넘김 그림을 모두 불러 둔다(매 프레임 불려도 처음 한 번만). 다른 무기 그림은 놓는다 — 한 장이 풀리면 27~33MB다 */
+export function flipLoad(weapon: string): void {
+  if (weapon === held || typeof Image === 'undefined') return;
+  held = weapon;
+  for (const [key, im] of imgs) {
+    if (keepAll || key.startsWith(weapon + '-') || flipActive(key)) continue;
+    if ('close' in im) im.close();
+    imgs.delete(key);
+  }
+  for (const key of Object.keys(SHEETS)) {
+    if (!key.startsWith(weapon + '-') || imgs.has(key) || loading.has(key)) continue;
+    loading.set(key, unpack(import.meta.env.BASE_URL + SHEETS[key].src)
+      .then((im) => {
+        if (keepAll || key.startsWith(held + '-')) imgs.set(key, im);
+        else if ('close' in im) im.close(); // 푸는 사이 무기를 바꿨다
+      })
+      .catch(() => undefined) // 못 불러오면 코드 그림이 대신한다
+      .finally(() => loading.delete(key)));
   }
 }
 
 /** 그 무기의 넘김 그림이 다 풀릴 때까지 — 검수 하네스가 찍기 전에 부른다(안 기다리면 대체용 코드 그림이 찍힌다) */
 export async function flipDecoded(weapon: string): Promise<void> {
   flipLoad(weapon);
-  await Promise.all([...imgs].filter(([k]) => k.startsWith(weapon + '-')).map(([, im]) => im.decode()));
+  await Promise.all([...loading].filter(([k]) => k.startsWith(weapon + '-')).map(([, p]) => p));
 }
 
 export function flipReady(key: string): boolean {
-  const im = imgs.get(key);
-  return !!SHEETS[key] && !!im?.complete && im.naturalWidth > 0;
+  return !!SHEETS[key] && imgs.has(key);
 }
 
 /** 판마다 방향을 바꾸는 그림 — 좌우를 갈고 최대 tilt 라디안까지 기울인다(한쪽에 고정돼 보이지 않게).
