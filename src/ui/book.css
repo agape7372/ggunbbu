@@ -39,8 +39,9 @@
 .bk-goal .ms-rew { margin-top: 8px; }
 
 /* 묶음으로 가기 — 손가락 높이 40 */
-.bk-idx { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 16px; }
-.bk-idx .tag { min-height: 40px; padding: 0 8px; border-width: 2px; color: var(--ink); }
+/* 아홉 갈래 = 3 × 3(폭마다 줄이 달라져 하나만 남던 것) */
+.bk-idx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 16px; }
+.bk-idx .tag { min-height: 44px; padding: 0 4px; justify-content: center; white-space: nowrap; border-width: 2px; color: var(--ink); }
 .bk-idx small { font: var(--t-small); color: var(--ink2); }
 .bk-set[data-bk-set] { scroll-margin-top: 84px; } /* 머리 띠가 덮는 만큼 */
 

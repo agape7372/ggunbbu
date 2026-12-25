@@ -34,7 +34,7 @@ import { mixer } from './legend5/mixer';
 import { lasttrain } from './legend5/lasttrain';
 import { chain } from './legend5/chain';
 import { safe } from './legend5/safe';
-import { drawFlip, flipActive, flipLoad, resetFlip, updateFlip } from './flipFx';
+import { drawFlip, flipActive, flipBackActive, flipLoad, flipReady, resetFlip, updateFlip } from './flipFx';
 
 /** 먹 조각: stroke 곧은 붓 획 · sweep 호 붓 획 · zig 꺾은 획(철골 · 지그재그 · 얼음 금) · dots 리벳 점 줄 · spat 먹 튐 · drop 먹 방울(땅에 닿으면 번짐) ·
  *  dust 마른 가루 · leaf 금박
@@ -1387,6 +1387,10 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
 
 const inkOf = (w: WeaponId): string => (WEAPON_INK as Record<string, string>)[w] ?? PALETTE.YELLOW_DEEP;
 
+/** 기록 대검 타격 · 층 깨기가 기우는 쪽 — 사건마다 번갈아(난수면 두 번 깎기가 엇갈려 겹친다) */
+let hitSide = 1;
+export const leanSide = (): number => hitSide;
+
 /** 콤보 단 — 50·100·200에서 한 단씩 */
 export const tierK = (c: number): number => (c >= 200 ? 1.8 : c >= 100 ? 1.5 : c >= 50 ? 1.25 : 1);
 
@@ -1439,6 +1443,7 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       if (swing) swish(r.trail.w * b.k, 0.26, col, b.turn, b.k);
       const a = b.ang + sgn() * 0.08; // 내려베기 → 올려베기 → 가로
       const len = (44 + 8 * k) * b.k;
+      hitSide = -hitSide;
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) {
           stroke(x + sgn() * 6, y, a, len, 4.5 * b.k, col, { life: 0.2, stripes, dry: r.trail.dry * 0.5 });
@@ -1463,6 +1468,7 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
         return;
       }
       if (swing) swish(r.trail.w, 0.3, col);
+      hitSide = -hitSide;
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) stroke(x, y, 0.3, 96 + 10 * k, 8, col, { life: 0.26, stripes, dry: r.trail.dry * 0.5 }); // 한 사건 = 한 획
         r.floor(x, y, k, col);
@@ -1475,7 +1481,10 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       const kk = Math.max(k, 1.25);
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) stroke(x, y, 0.22, 230, 14, col, { life: 0.32, dry: 0.3, stripes });
-        if (flipActive(s.weapon + '-destroy')) return; // 블렌더 넘김 그림(renderer가 층을 붙잡고 건다)
+        if (flipActive(s.weapon + '-destroy')) { // 넘김 그림(renderer가 건다)
+          if (flipBackActive()) hush(0.1); // 화면을 채우는 그림이 뒤에서 솟는다 — 마지막 베기 획이 얼굴을 덮지 않게 빨리 걷는다
+          return;
+        }
         r.destroy(x, y, kk, col);
         // 완파 물들임 — 모티프 한 번 더(화면은 칠하지 않는다). 전설(own)은 완파 자체가 제 붓놀림의 둘째 박자 마무리라
         // 층 깨기 그림을 옆에 덧얹지 않는다(획 순서가 깨지고 같은 꼴이 두 겹)
@@ -1544,6 +1553,7 @@ const normalUp = (ang: number): number => {
  * 필살 그림이라 풀이 넘쳐도 덮이지 않는다(keep)
  */
 export function weaponAlong(w: WeaponId, pts: readonly number[], k: number, dur: number): void {
+  if (flipReady(w + '-special')) return; // 필살 넘김 그림이 이미 그 무기의 속성을 그린다 — 코드 소품을 겹치지 않는다
   const g = greatLook(w);
   const art = g ? RECIPES[g.shape].waza : TOOL_RECIPES[w]?.waza;
   const c = inkOf(w);
@@ -1561,6 +1571,7 @@ export function weaponAlong(w: WeaponId, pts: readonly number[], k: number, dur:
 
 /** 마무리 한 번 — waza가 있으면 그것, 없으면 그 무기 destroy를 k로. ang = 친 방향(기본 판은 안 쓴다) */
 export function weaponBloom(w: WeaponId, x: number, y: number, ang: number, k: number): void {
+  if (flipReady(w + '-special')) return;
   const g = greatLook(w);
   const art = g ? RECIPES[g.shape].waza : TOOL_RECIPES[w]?.waza;
   const c = inkOf(w);
@@ -1616,6 +1627,12 @@ export function bladeAura(s: GameState): void {
   r.aura([x + b[0], y + b[1], x + b[2], y + b[3]], auraN++, inkOf(s.weapon), comboReachK(s)); // 규칙과 같은 값(불새 콤보 사거리)
 }
 
+/** 떠 있는 붓 자국을 max초 안에 걷는다 */
+function hush(max: number): void {
+  queue.length = 0;
+  for (const p of pool) if (p.alive) p.life = Math.min(p.life, max);
+}
+
 /** 난수 · 칼 기운 차례를 처음으로 — 검수 도구 · 시험이 같은 그림을 다시 얻으려고 부른다(판에서는 안 부른다) */
 export function seedBladeFx(n = 7): void {
   fxSeed = n;
@@ -1628,6 +1645,7 @@ export function resetBladeFx(): void {
   allocAt = 0;
   auraT = 0;
   lastCombo = 0;
+  hitSide = 1;
   queue.length = 0;
   resetWeaponFx();
   resetFlip();

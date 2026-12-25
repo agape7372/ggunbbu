@@ -954,7 +954,9 @@ button.hf-tab:active { scale: 0.95; }
 .set-body { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
 /* 구획 머리 — 상점 묶음 이름(.sh-grp)과 같은 붓 28 · -2도 */
 .set-h { margin: 16px 0 0; font: var(--t-sec); rotate: -2deg; transform-origin: 0 100%; }
-.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+/* 두 칸 사이 가는 줄 — 없으면 왼쪽 단추가 오른쪽 이름의 것으로 읽힌다 */
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 36px; position: relative; }
+.set-grid::before { content: ''; position: absolute; left: calc(50% - 1px); top: 8px; bottom: 8px; width: 2px; background: var(--ink3); }
 .set-tog { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font: var(--t-name); text-align: left; }
 .tog { position: relative; isolation: isolate; width: 48px; height: 48px; flex: none; display: grid; place-content: center; font: 400 25px/1 var(--brush); font-style: normal; color: var(--ink); }
 .tog::before, .tog::after { content: ''; position: absolute; clip-path: var(--sealclip2); z-index: -1; }
@@ -1022,7 +1024,7 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .rp-goal { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; font: 700 15px/1.2 var(--body); white-space: nowrap; }
 .rp-goal .sw { flex: none; width: 13px; height: 32px; rotate: 20deg; }
 /* 두 줄까지 접는다(15px × 1.2 × 2 = 36 < 줄 높이 44 · 보고서 키 그대로) — 한 줄 말줄임이 「첫 판 끝…」을 잘랐다(7판 가6) */
-.rp-goal .t { min-width: 0; overflow: hidden; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rp-goal .t { min-width: 0; max-height: 2.4em; overflow: hidden; white-space: normal; word-break: keep-all; text-wrap: balance; }
 .rp-mode { margin-left: auto; flex: none; }
 .ov-rp .lb { display: block; flex: none; font: 700 13.5px/1 var(--body); color: var(--ink2); }
 .rp-goal .lb { display: inline; }

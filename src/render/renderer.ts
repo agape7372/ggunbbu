@@ -39,10 +39,8 @@ import {
 } from './landmarkFx';
 import { bladeAura, drawBladeFx } from './bladeFx';
 import { dressStack, wasFoot, wasRoof, type LastLook } from './floorLooks';
-import { flipFoot, flipHold, flipPlay, flipReady, flipVary } from './flipFx';
+import { drawFlip, flipBackActive, flipHold, flipPlay, flipReady, flipSay, takeFlipBeats } from './flipFx';
 
-/** 발이 이만큼(px) 떠 있으면 공중 완파 판을 쓴다 */
-const AIR_FLIP_Y = 24;
 import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
@@ -379,7 +377,7 @@ function reactImpact(s: GameState, e: JuiceEvent): void {
       // 버터바(보너스)는 겹 수로 점수가 따로 붙는다 — 일반 건물만 층수·완파 점수 자막.
       // 모드로는 못 가린다: 마지막 버터바를 부순 틱에 core가 같은 틱 안에서 본편으로 돌아간다
       const gone = releasing ? releasing.ghost ?? releasing.before : lastStack;
-      if (gone?.variant !== 'butterbar') fx.startCaption(gone?.sight ? sightCaption(gone.sight) : destroyedCaption(n), `+${(e.pts ?? SCORE.DESTROY_BONUS).toLocaleString('en-US')}`, s.mode === 'training' ? 74 : 0);
+      if (gone?.variant !== 'butterbar') fx.startCaption(gone?.sight ? sightCaption(gone.sight) : destroyedCaption(n), `+${(e.pts ?? SCORE.DESTROY_BONUS).toLocaleString('en-US')}`, s.mode === 'training' ? 74 : 0, flipSay());
       return;
     }
     case 'bossDefeat': fx.startImpact(VIEW.W / 2, VIEW.FIELD_TOP + (VIEW.FIELD_H - VIEW.FIELD_TOP) * 0.45, true); return;
@@ -550,16 +548,8 @@ function beginChainHold(s: GameState, evs: readonly JuiceEvent[]): boolean {
   if (!gone || !flipReady(key) || s.wazaRun) return false;
   if (evs.some((e) => e.kind === 'wazaHit' || e.kind === 'wazaBurst' || e.kind === 'wazaSwing')) return false;
   const late = (e: JuiceEvent) => e.kind === 'stackDestroy' || (e.kind === 'floorCollapse' && e.last);
-  if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 사슬이 그 자리에서 솟는다
-    const air = s.player.y > AIR_FLIP_Y && flipReady(key + '-air'); // 점프 중 완파 = 땅 없는 공중 판을 발 화면 자리에
-    const vary = flipVary(key); // 방향이 한쪽에 고정되지 않게 — 판마다 좌우 · 기울기가 갈린다(같은 판은 같은 그림)
-    const h = (s.tick * 2654435761 + (gone.n ?? 0) * 40503) >>> 0;
-    const mirror = !!vary && (h & 1) === 1;
-    const rot = vary ? ((((h >>> 1) % 1000) / 999) * 2 - 1) * vary.tilt : 0;
-    const footY = VIEW.GROUND_Y - s.player.y + smoothCam;
-    if (flipFoot(key)) flipPlay(key, VIEW.LANE_X[0], footY, mirror, rot);
-    else if (air) flipPlay(key + '-air', VIEW.LANE_X[0], footY, mirror, rot);
-    else flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y, mirror, rot);
+  if (flipHold(key) <= 0) { // 붙잡지 않는 판 — 층은 평소대로 부서지고 그림이 그 위에서 돈다
+    flipPlay(key, VIEW.LANE_X[0], VIEW.GROUND_Y); // 공중에서 깨도 화면 바닥에서 솟는다
     playEvents(s, evs);
     return true;
   }
@@ -631,6 +621,11 @@ export function consumeEvents(s: GameState): void {
   const jolt = takeWazaJolt();
   if (jolt.shake > 0) trauma = addTrauma(trauma, jolt.shake);
   if (jolt.kick > 0 && !reduceMotion) kickY = Math.max(-JUICE_SYS.SHAKE_MAX_AMP, kickY - jolt.kick);
+  for (const b of takeFlipBeats()) { // 넘김 그림 속 큰 박자 — 문이 열리고 반죽이 깨질 때 화면도 같이 받는다
+    if (b.shake) trauma = addTrauma(trauma, b.shake);
+    if (b.kick && !reduceMotion) kickY = Math.max(-JUICE_SYS.SHAKE_MAX_AMP, kickY - b.kick);
+    if (b.buzz) vibrate(b.buzz);
+  }
   // 보스 입장은 끊김 이벤트 없이 콤보를 0으로 돌린다 — 떠 있던 수를 조용히 거둔다
   if (s.combo === 0) mark = null;
 }
@@ -732,6 +727,16 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   drawOrbitBeam(ctx, s, cam);
 
   const g = VIEW.GROUND_Y;
+  // 뒤에 까는 넘김 그림(기록 대검 완파) — 부서진 층 조각 · 먼지 앞, 다음 건물 · 주인공 뒤. 화면에 붙으니 카메라를 뺀다
+  const finale = flipBackActive();
+  if (finale) {
+    drawDebris(ctx, s, g);
+    drawBackEffects(ctx);
+    ctx.save();
+    ctx.translate(0, -cam);
+    drawFlip(ctx, true);
+    ctx.restore();
+  }
   drawLandmarkBack(ctx, s, g, hitFlashAlpha(), (bodySqT / JUICE_SYS.STACK_SQ.TICKS) * (JUICE_SYS.STACK_SQ.HIT - 1)); // 명물 몸 · 장식 — 던진 것 뒤
   if (s.stack) {
     drawStackShadow(ctx, s.stack, g);
@@ -778,8 +783,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     // 사라진 건물 — 예비동작이 풀려 낙뢰가 꽂힐 때까지 그대로 서 있다(옅어지지 않는다 · 11-01)
     drawStack(ctx, prelude.ghost, g, s.gimmick);
   }
-  drawDebris(ctx, s, g);
-  drawBackEffects(ctx); // 층 조각·먼지 구름은 건물과 같은 층 — 졸라맨을 덮지 않게 플레이어보다 먼저
+  if (!finale) drawDebris(ctx, s, g);
+  if (!finale) drawBackEffects(ctx); // 층 조각·먼지 구름은 건물과 같은 층 — 졸라맨을 덮지 않게 플레이어보다 먼저
   drawGuestActors(ctx); // 딸려 온 것 — 층 조각에 묻히지 않게 그 앞
   drawGroundRocks(ctx, s.groundRocks, g);
   for (const e of s.entities) {
@@ -969,7 +974,7 @@ function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number
 /** 필드(띠 아래 ~ 땅) 밖은 그리지 않는다 — 플레이 · 홈 공통 */
 function clipField(ctx: CanvasRenderingContext2D): void {
   ctx.beginPath();
-  ctx.rect(0, VIEW.FIELD_TOP, VIEW.W, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.rect(-16, VIEW.FIELD_TOP, VIEW.W + 32, VIEW.FIELD_H - VIEW.FIELD_TOP); // 옆은 배경이 넘쳐 그려진 만큼(16px) — 흔들릴 때 가장자리에 빈 띠가 안 생긴다
   ctx.clip();
 }
 

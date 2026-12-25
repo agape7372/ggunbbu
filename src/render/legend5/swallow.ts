@@ -211,10 +211,11 @@ const BLOOM: Cfg = {
   birds: [DESTROY.birds[0], DESTROY.birds[3]],
 };
 const FLOOR: Cfg = {
-  A: 56, H: 88, th: -0.18, T: 0.65, down: true, stripes: 2, shards: 2, U: 19, ground: true,
-  cuts: [[-18, -22, -0.55, 92, 0.08, 1.5, true], [22, -46, 0.5, 80, 0.13, 1.3, true]],
-  rings: [[0, -40, 52, 16, -0.2], [2, -64, 40, 12, 0.15]],
-  birds: [[0, 1.9, 1.6, 0.1], [0, 4.2, 1.3, 0.14], [1, 0.7, 1.4, 0.2]],
+  A: 56, H: 88, th: -0.18, T: 0.65, down: true, stripes: 2, shards: 0, U: 25, ground: true,
+  // 돔 안은 비운다 — 칼금 하나 · 제비 둘(궤도 줄은 앞의 한 마리만). 줄이 여럿이면 거미줄로 읽힌다
+  cuts: [[-18, -22, -0.55, 92, 0.08, 1.8, true]],
+  rings: [[0, -46, 52, 16, -0.2]],
+  birds: [[0, 1.9, 1.3, 0.1], [0, 0.6, 0, 0.16]],
 };
 const HIT: Cfg = {
   A: 36, H: 54, th: -0.16, T: 0.4, down: false, stripes: 1, shards: 0, U: 15,
@@ -263,7 +264,7 @@ export const swallow: Recipe = {
   },
   // 반 세기(필살 기본 판 표본)는 칼금 · 궤도 · 제비 없이 면만
   hit(x, y, k, c) {
-    scene(x, y, k < 0.7 ? HIT_LITE : HIT, c, 16, 0.42);
+    scene(x, y, k < 0.7 ? HIT_LITE : HIT, c, 16, 0.3);
   },
   floor(x, y, _k, c) {
     scene(x, y, FLOOR, c, 22, 0.5);

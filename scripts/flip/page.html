@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:disp;src:url(/fonts/display.woff2)}@font-face{font-family:brush;src:url(/fonts/brush.woff2)}</style>
+<script type="module">
+const q=new URLSearchParams(location.search);
+await Promise.all([document.fonts.load('40px disp','막차끝건'),document.fonts.load('40px brush','막차끝')]);
+const m=await import('./'+q.get('fx')+'.js'); const s=m.create({ss:+(q.get('ss')||2),px:+(q.get('px')||2)});
+window.N=s.n; window.shot=(f)=>{ s.frame(f); return s.gl.cv.toDataURL('image/png'); }; window.ready=true;
+</script>

@@ -41,7 +41,7 @@ import { licenseTitle } from '../meta/economy';
 import { dailyDone } from '../meta/missions';
 import { APP_VERSION } from '../version';
 import type { Loadout } from '../meta/types';
-import { brushNum, escapeHtml, infoHtml } from './html';
+import { brushNum, escapeHtml, infoHtml, goalHtml } from './html';
 import { todaySky } from '../render/weather';
 import { fmt, frameSvg, glyph, installInkVars, reduceMotion, replay, swordSvg } from './ink';
 import { CUT, cutFrom, type CutDir } from './cut';
@@ -1291,7 +1291,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   function paintRp(name: OverlayScreen, o: RpOpts): HTMLElement {
     const el = screenEl(name) as HTMLElement;
     const goal = o.goal
-      ? `<span class="rp-goal">${lb(o.goalTag ?? SCREENS.gameover.nextTag)}${o.goalId ? swordSvg(o.goalId) : ''}<span class="t">${escapeHtml(o.goal)}</span></span>`
+      ? `<span class="rp-goal">${lb(o.goalTag ?? SCREENS.gameover.nextTag)}${o.goalId ? swordSvg(o.goalId) : ''}<span class="t">${goalHtml(o.goal)}</span></span>`
       : '';
     const tab = o.tab ? `<button type="button" class="rk rp-go" data-act="${o.tab.act}">${o.tab.label}</button>` : '';
     const next = goal || tab ? `<div class="rp-next">${goal}${tab}</div>` : '';

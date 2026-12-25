@@ -273,16 +273,16 @@ export function drawHeatEdges(ctx: CanvasRenderingContext2D, combo: number): voi
 interface Caption { main: string; sub: string; t: number; drop: number }
 let caption: Caption | null = null;
 
-/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). drop = 더 내릴 px(튜토리얼 말풍선 밑) */
-export function startCaption(main: string, sub = '', drop = 0): void {
-  caption = { main, sub, t: 0, drop };
+/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). drop = 더 내릴 px(튜토리얼 말풍선 밑). wait = 늦게 들어올 틱(넘김 그림의 얼굴을 가리지 않게) */
+export function startCaption(main: string, sub = '', drop = 0, wait = 0): void {
+  caption = { main, sub, t: -wait, drop };
 }
 
 const backOut = (n: number): number => { const k = n - 1; return 1 + 2.70158 * k * k * k + 1.70158 * k * k; };
 
 function drawCaption(ctx: CanvasRenderingContext2D): void {
   const c = caption;
-  if (!c) return;
+  if (!c || c.t < 0) return;
   const L = JUICE_SYS.CAPTION_TICKS;
   const inU = Math.min(1, c.t / 6);
   const outU = Math.max(0, (c.t - (L - 7)) / 7);
