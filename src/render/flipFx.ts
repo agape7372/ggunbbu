@@ -38,6 +38,12 @@ export function flipLoad(weapon: string): void {
   }
 }
 
+/** 그 무기의 넘김 그림이 다 풀릴 때까지 — 검수 하네스가 찍기 전에 부른다(안 기다리면 대체용 코드 그림이 찍힌다) */
+export async function flipDecoded(weapon: string): Promise<void> {
+  flipLoad(weapon);
+  await Promise.all([...imgs].filter(([k]) => k.startsWith(weapon + '-')).map(([, im]) => im.decode()));
+}
+
 export function flipReady(key: string): boolean {
   const im = imgs.get(key);
   return !!SHEETS[key] && !!im?.complete && im.naturalWidth > 0;

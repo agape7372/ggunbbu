@@ -85,3 +85,22 @@ export function pathLen(pts: readonly number[]): number {
 export function scatter(t0: number, n: number, f: (i: number) => void, frames = 7, pace?: Pace): void {
   for (let i = 0; i < n; i++) later(t0 + (n === 1 ? 0 : (pace ? pace(i / (n - 1)) : i / (n - 1)) * (frames / 60)), () => f(i));
 }
+
+/** 곡선이 지나는 점 */
+export type P = readonly [number, number];
+
+/** 점들을 부드럽게 지나는 꺾은선(Catmull-Rom) — (x, y) 자리에 z배, d = 좌우(1 | −1), m = 마디당 표본 */
+export function curve(q: readonly P[], x: number, y: number, d: number, z: number, m = 5): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 1 < q.length; i++) {
+    const [a, b, c, e] = [q[Math.max(0, i - 1)], q[i], q[i + 1], q[Math.min(q.length - 1, i + 2)]];
+    for (let j = 0; j < m; j++) {
+      const u = j / m;
+      const f = (k: 0 | 1): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * u ** 3);
+      out.push(x + d * z * f(0), y + z * f(1));
+    }
+  }
+  const l = q[q.length - 1];
+  out.push(x + d * z * l[0], y + z * l[1]);
+  return out;
+}
