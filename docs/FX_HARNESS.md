@@ -22,6 +22,22 @@ export default { destroy(x, y, k, c) { now.destroy(x, y, k, c); } } satisfies Pa
 - 연장 무기 타격(`weaponFx.ts` `TOOLS`)과 필살 몸통(`wazaShow.ts`)은 초안으로 못 바꾼다. 고치기 전 띠를 먼저 뽑아 두고 src를 고친다.
 - 획은 이동만 되고 붓을 댄 곳(x0, y0)부터만 깎인다(DECISIONS의 「꼬리부터」가 이것이다). 뗀 곳부터 깎으려면 몸을 두 획으로 나눈다. `bent`는 중력을 안 넘기니 `put`을 직접 부른다.
 
+## 넘김 그림 완파 — `scripts/flip/`
+
+기록 대검 다섯 완파의 원본이다(`chain.js` · `safe.js` · `swallow.js` · `mixer.js` · `lasttrain.js`, 셈과 붓 = `core.js`). 한 벌이 헤드리스 크롬에서 30~80초에 나온다.
+
+```sh
+export PLAYWRIGHT_MODULE=<playwright 폴더>
+node scripts/flip/render.mjs lasttrain /tmp/lt --only 6,10      # 몇 장만 먼저
+node scripts/flip/render.mjs lasttrain /tmp/lt
+python3 scripts/flip/pack.py /tmp/lt public/img/fx/lasttrain-destroy.flip 720 8-13,24-29   # mixer 9-14,26-33 · safe 4-8,20-34 · chain 6-11,22-33 · swallow 11-14,24-35
+```
+
+- 마지막 인자 = 두 칸에 한 장만 쓰는 구간. 버티거나 천천히 흩어지는 데만 준다(터지는 칸은 다 쓴다).
+- 프레임 수를 바꾸면 `flipFx.ts` 표의 `n` · `FLIP_BEATS`(흔들림 · 진동)와 `sfx.ts`의 `fin*`(프레임 ÷ 30초)을 같이 옮긴다.
+- 두꺼운 윤곽선 · 흰 테두리 · 하이라이트 띠를 두르지 않는다(사용자 반려 「카툰 같은 테두리」). 모양은 붓결 명암(`dry` · `ramp` · `tint`), 겹침은 그늘로 가른다.
+- 화면에 붙는 그림이다. 공중에서 깨도 화면 바닥에서 솟는다. 글자가 있어 좌우를 뒤집지 않는다.
+
 ## 크기
 
 완파 = 화면 폭 60~90%나 주인공 키 4~6배 · 층 깨기는 완파의 60% · 타격은 40% · 헛스윙은 작게 · 한 사건 붓 획 40 안 · 칼 기운은 칼날에서 35px, 칼끝 너머 20px 안.

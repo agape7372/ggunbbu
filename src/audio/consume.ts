@@ -29,6 +29,13 @@ const WEAPON_HIT: Partial<Record<WeaponId, SfxName>> = {
   iron: 'hitStrong', saw: 'hitGrind', hazard: 'hitBar', beam: 'hitHammer', brick: 'hitHammer', rod: 'hitBar', glass: 'hitTick', chain: 'hitBar', safe: 'hitStrong', ...GREAT_OWN, ...TOOL_OWN,
 };
 
+/** 넘김 그림이 새로 지어진 완파 — 타격음 대신 그림 박자를 딴 마무리 소리를 붕괴음 위에 얹는다 */
+export const FINALE: Partial<Record<WeaponId, SfxName>> = { safe: 'finSafe', mixer: 'finMixer', lasttrain: 'finTrain', chain: 'finChain', swallow: 'finSwallow' };
+
+/** 필살이 부순 완파 — 그때는 완파 그림이 안 돈다(renderer beginChainHold와 같은 조건) */
+const brokenByWaza = (s: GameState): boolean =>
+  !!s.wazaRun || s.events.some((v) => v.kind === 'special' || v.kind === 'wazaHit' || v.kind === 'wazaBurst' || v.kind === 'wazaSwing');
+
 /** 딸려 온 것이 떨어져 나오는 소리 — 무너지는 소리에 안 묻히게 조금 늦춰 낸다(GUEST_DELAY) */
 const GUEST_SFX: Readonly<Record<GuestId, SfxName>> = {
   laundry: 'guCloth', pots: 'guPot', sale: 'guWood', pigeons: 'guFlap', closing: 'guCloth', cat: 'guMeow',
@@ -189,6 +196,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       return names.filter((n) => n != null);
     }
     case 'stackDestroy': {
+      const fin = FINALE[s.weapon];
+      if (fin && !brokenByWaza(s)) return ['destroy', 'gorogoro', fin];
       const own = GREAT_OWN[s.weapon] ?? TOOL_OWN[s.weapon];
       return own ? ['destroy', 'gorogoro', own] : ['destroy', 'gorogoro'];
     }

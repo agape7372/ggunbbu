@@ -17,3 +17,6 @@ export function infoHtml(lines: readonly string[]): string {
   return '<details class="info"><summary aria-label="구매 안내"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v7"/><circle class="d" cx="12" cy="7" r="1.6"/></svg></summary>'
     + `<div class="info-b">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}</div></details>`;
 }
+
+/** 결과 카드 목표 줄 — 줄이 접힐 때 가운뎃점이 새 줄 머리에 서지 않게 앞말에 붙인다 */
+export const goalHtml = (s: string): string => escapeHtml(s).replaceAll(' · ', '&nbsp;· ');

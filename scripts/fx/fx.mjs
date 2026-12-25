@@ -105,6 +105,7 @@ try {
     await document.fonts.ready;
     window.__fx = await import('/scripts/fx/page.ts');
   });
+  await page.evaluate((w) => window.__fx.ready(w), weapons);
   const names = drafts.length ? await page.evaluate((d) => window.__fx.loadDrafts(d), drafts) : [];
   console.log(`준비 ${ms(t0)} · ${url}${reused ? '(띄워 둔 서버)' : ''}${names.length ? ` · 초안 ${names.join(', ')}` : ''}`);
 

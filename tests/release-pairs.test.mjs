@@ -90,6 +90,28 @@ describe('그림 짝값', () => {
   });
 });
 
+describe('낱장 넘김 그림(.flip)', () => {
+  it('표의 프레임 수 · 그림 크기와 맞고, 바이트가 남거나 모자라지 않는다', () => {
+    const rows = [...read('src/render/flipFx.ts').matchAll(/src: '([^']+\.flip)', n: (\d+), fw: (\d+), fh: (\d+)/g)];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [, src, ...v] of rows) {
+      const [n, fw, fh] = v.map(Number);
+      const b = readFileSync(join(ROOT, 'public', src));
+      expect(b.toString('latin1', 0, 4), src).toBe('FLP1');
+      const m = b.readUInt16LE(4);
+      expect(b.readUInt16LE(6), src).toBe(n);
+      expect(Math.max(...b.subarray(8, 8 + n)), src).toBe(m - 1);
+      let at = 8 + n + m * 4;
+      for (let i = 0; i < m; i++) {
+        expect(b.toString('latin1', at + 12, at + 16), `${src} ${i}: 알파 있는 무손실 webp`).toMatch(/VP8[XL]/);
+        if (b.toString('latin1', at + 12, at + 16) === 'VP8L') { const bits = b.readUInt32LE(at + 21); expect([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], src).toEqual([fw, fh]); }
+        at += b.readUInt32LE(8 + n + i * 4);
+      }
+      expect(at, src).toBe(b.length);
+    }
+  });
+});
+
 describe('상점은 속이지 않는다', () => {
   it('특가는 실제로 더 비싸게 파는 같은 물건이 있을 때만 있다', () => {
     const now = Date.UTC(2026, 11, 24);

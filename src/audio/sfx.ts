@@ -22,7 +22,9 @@ export type SfxName =
   // 층 재질 꼬리(12판) — 유리 조각 · 얼음 · 판자. 무너지는 소리 위에 얇게
   | 'flGlass' | 'flIce' | 'flWood'
   // 구역 명물 둘째 벌(12판) — 물레방아 · 큰북 · 등대 고동
-  | 'waterWheel' | 'bigDrum' | 'fogHorn';
+  | 'waterWheel' | 'bigDrum' | 'fogHorn'
+  // 기록 대검 완파 — 넘김 그림(render/flipFx FLIP_BEATS)의 박자를 그대로 딴 한 묶음
+  | 'finSafe' | 'finMixer' | 'finTrain' | 'finChain' | 'finSwallow';
 
 export type BgmTrack = 'title' | 'act1' | 'market' | 'ridge' | 'coast' | 'act2a' | 'butter' | 'bolt' | 'boss' | 'ending';
 
@@ -819,6 +821,66 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playOsc(ctx, dest, t, 'square', 310, 0.04, 0.13, rate, { freqEnd: 260, attack: 0.002 });
     playOsc(ctx, dest, t + 0.09, 'square', 280, 0.04, 0.11, rate, { freqEnd: 230, attack: 0.002 });
     playOsc(ctx, dest, t, 'sine', 70, 0.18, 0.26, rate, { freqEnd: 48, attack: 0.004 });
+  },
+
+  // ── 기록 대검 완파 ── 시각 = 그림 프레임 ÷ 30. 무너지는 소리(destroy) 위에 얹는다
+  // 금고문 — 쿵(문이 선다) · 철컥 셋(빗장) · 쾅(문이 날아간다) · 촤르르(동전)
+  finSafe: (ctx, out, t) => {
+    const dest = trim(ctx, out, 0.8);
+    playGrains(ctx, dest, t, [
+      { at: 0.067, dur: 0.09, peak: 0.6, freq: jit(420) }, { at: 0.173, dur: 0.035, peak: 0.55, freq: 1500 },
+      { at: 0.218, dur: 0.035, peak: 0.6, freq: 1750 }, { at: 0.263, dur: 0.04, peak: 0.66, freq: 2050 },
+      { at: 0.32, dur: 0.2, peak: 0.7, freq: jit(620) },
+    ], 'bandpass', 3.2);
+    playOsc(ctx, dest, t + 0.067, 'triangle', 196, 0.22, 0.2, 1, { freqEnd: 174, attack: 0.002 });
+    playOsc(ctx, dest, t + 0.32, 'sine', 118, 0.42, 0.5, 1, { freqEnd: 40, attack: 0.003 });
+    const g: Grain[] = [];
+    let at = 0.36;
+    for (let i = 0; i < 34; i++) { g.push({ at, dur: 0.03, peak: 0.85 * (1 - i / 44), freq: rnd(3400, 7200), pan: rnd(-0.7, 0.7) }); at += rnd(0.012, 0.022) * (1 + i / 22); }
+    playGrains(ctx, dest, t, g, 'bandpass', 16);
+  },
+  // 레미콘 — 푸확(반죽을 쏜다) · 꿀렁꿀렁 · 빠직빠직(굳으며 금) · 와장창(깨진다)
+  finMixer: (ctx, out, t) => {
+    const dest = trim(ctx, out, 0.85);
+    playNoise(ctx, dest, t + 0.15, 0.5, 0.5, { filterType: 'lowpass', freqStart: 2600, freqEnd: 240, knee: [0.4, 0.4], attack: 0.012 });
+    playGrains(ctx, dest, t, [0.05, 0.27, 0.34, 0.4, 0.47].map((at, i) => ({ at, dur: 0.06, peak: 0.75, freq: jit([210, 300, 380, 280, 420][i]) })), 'bandpass', 7);
+    const crack: Grain[] = [];
+    for (let i = 0; i < 9; i++) crack.push({ at: 0.53 + 0.17 * (i / 9) ** 0.7, dur: 0.012, peak: 0.25 + 0.03 * i, freq: rnd(1800, 3600), pan: rnd(-0.4, 0.4) });
+    crack.push({ at: 0.7, dur: 0.12, peak: 0.85, freq: jit(700) }, ...debris(12, 0.8, 1.25, 0.4, 700, 2600, 0.8));
+    playGrains(ctx, dest, t, crack, 'bandpass', 1.5);
+    playOsc(ctx, dest, t + 0.7, 'sine', 105, 0.45, 0.5, 1, { freqEnd: 38, attack: 0.003 });
+  },
+  // 막차 — 웅(앞등) · 빠앙(얼굴을 들이민다) · 덜쿵덜쿵 지나가며 낮아진다
+  finTrain: (ctx, out, t) => {
+    const dest = trim(ctx, out, 0.8);
+    playOsc(ctx, dest, t, 'sine', 44, 0.5, 0.4, 1, { freqEnd: 82, attack: 0.05 });
+    playOsc(ctx, dest, t + 0.19, 'sawtooth', 311, 0.95, 0.27, 1, { freqEnd: 262, attack: 0.018 });
+    playOsc(ctx, dest, t + 0.19, 'square', 392, 0.95, 0.15, 1, { freqEnd: 330, attack: 0.022 });
+    playNoise(ctx, dest, t + 0.44, 0.62, 0.42, { filterType: 'bandpass', freqStart: 1500, freqEnd: 260, q: 0.8, attack: 0.07 });
+    playGrains(ctx, dest, t, [0.47, 0.51, 0.59, 0.63, 0.71, 0.75, 0.83, 0.87].map((at, i) => ({ at, dur: 0.035, peak: 0.62 * (1 - i * 0.07), freq: i % 2 ? 520 : 760 })), 'bandpass', 3);
+  },
+  // 쇠사슬 — 촤르르(솟는다) · 철컥(물린다) · 끼익(당겨진다) · 챙(끊어진다) · 고리들이 찰랑
+  finChain: (ctx, out, t) => {
+    const dest = trim(ctx, out, 0.8);
+    const g: Grain[] = [];
+    for (let i = 0; i < 9; i++) g.push({ at: i * 0.011, dur: 0.028, peak: 0.3 + i * 0.03, freq: rnd(1500, 2600), pan: rnd(-0.5, 0.5) });
+    g.push({ at: 0.1, dur: 0.07, peak: 0.85, freq: 900 }, { at: 0.125, dur: 0.05, peak: 0.6, freq: 1500 });
+    let at = 0.52;
+    for (let i = 0; i < 20; i++) { g.push({ at, dur: 0.05, peak: 0.62 * (1 - i / 26), freq: rnd(2300, 5200), pan: rnd(-0.8, 0.8) }); at += rnd(0.014, 0.034) * (1 + i / 14); }
+    playGrains(ctx, dest, t, g, 'bandpass', 14);
+    playOsc(ctx, dest, t + 0.2, 'sawtooth', 92, 0.235, 0.13, 1, { freqEnd: 168, attack: 0.12 });
+    playOsc(ctx, dest, t + 0.433, 'triangle', 1318, 0.5, 0.22, 1, { freqEnd: 1245, attack: 0.001 });
+    playOsc(ctx, dest, t + 0.433, 'sine', 126, 0.4, 0.38, 1, { freqEnd: 42, attack: 0.003 });
+  },
+  // 제비 — 쿵(뭉치가 터진다) · 푸드덕(떼) · 휙(날개를 편다) · 짧은 울음 · 솟는 바람
+  finSwallow: (ctx, out, t) => {
+    const dest = trim(ctx, out, 1.5);
+    const g: Grain[] = [{ at: 0.055, dur: 0.1, peak: 0.8, freq: jit(300) }];
+    for (let i = 0; i < 26; i++) g.push({ at: 0.09 + i * 0.031 + rnd(0, 0.012), dur: 0.024, peak: (i % 2 ? 0.34 : 0.5) * (1 - i / 34), freq: rnd(520, 1150), pan: rnd(-0.8, 0.8) });
+    playGrains(ctx, dest, t, g, 'bandpass', 2.2);
+    playNoise(ctx, dest, t + 0.27, 0.2, 0.5, { filterType: 'bandpass', freqStart: 500, freqEnd: 2100, q: 0.9, attack: 0.07 });
+    playOsc(ctx, dest, t + 0.37, 'sine', 3200, 0.1, 0.17, 1, { freqEnd: 4700, attack: 0.008 });
+    playNoise(ctx, dest, t + 0.5, 0.42, 0.42, { filterType: 'bandpass', freqStart: 420, freqEnd: 2600, q: 0.8, attack: 0.09 });
   },
 
   // ── 명물 보스 ──
