@@ -1,4 +1,4 @@
-// 시작 화면 — 막대(건물이 내려온 만큼)는 부른 만큼만, 뒤로 안 간다. 새 판을 받는 동안 그림 셈이 섞여 와도 마찬가지
+// 시작 화면 — 막대(획이 그어진 만큼)는 부른 만큼만, 뒤로 안 간다. 새 판을 받는 동안 그림 셈이 섞여 와도 마찬가지
 import { describe, expect, it } from 'vitest';
 import { nextFill } from '../src/ui/boot';
 

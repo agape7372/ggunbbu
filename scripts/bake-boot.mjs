@@ -1,66 +1,86 @@
-// 시작 화면 그림 넷을 굽는다(public/img/boot) — 새로 그리지 않는다: 판의 층 · 판의 졸라맨 · 붓 글꼴 그대로.
-// 층 그림이나 주인공 선이 바뀌면 다시 굽는다. 먼저 개발 서버(npx vite)를 띄우고:
-//   PLAYWRIGHT_MODULE=<playwright 폴더> node scripts/bake-boot.mjs [http://localhost:5173]
-import { writeFileSync, mkdirSync } from 'node:fs';
+// 시작 화면 그림 둘을 굽는다(public/img/boot) — 붓 한 획 속 「건뿌」(stroke)와 그 위를 덮은 종이(paper).
+// 종이가 오른쪽으로 밀려나는 만큼 획이 그어진다(index.html .bt). 획 · 글자를 바꾸면 다시 굽는다. 서버는 필요 없다:
+//   PLAYWRIGHT_MODULE=<playwright 폴더> node scripts/bake-boot.mjs
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
-const base = process.argv[2] ?? 'http://localhost:5173';
 const out = new URL('../public/img/boot/', import.meta.url);
 mkdirSync(out, { recursive: true });
+const font = readFileSync(new URL('../public/fonts/brush.woff2', import.meta.url)).toString('base64');
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
-const page = await browser.newPage({ viewport: { width: 416, height: 900 } });
-await page.goto(`${base}/?probe`);
-await page.waitForFunction(() => !!window.__app && document.querySelector('[data-screen="boot"]')?.inert !== true);
+const page = await browser.newPage();
+await page.setContent(`<style>@font-face{font-family:B;src:url(data:font/woff2;base64,${font})}</style>`);
 const shots = await page.evaluate(async () => {
-  const { makeStack, makeFloor } = await import('/src/core/building.ts');
-  const { dressStack } = await import('/src/render/floorLooks.ts');
-  const { drawStack } = await import('/src/render/sprites.ts');
-  const { paintHero } = await import('/src/ui/heroArt.ts');
-  const { VIEW } = await import('/src/config.ts');
-  const { DEFAULT_SAVE } = await import('/src/storage.ts');
+  await document.fonts.load('300px B', '건뿌');
+  const INK = '#1A1A20';
+  const PAPER = '#F4F1E8'; // index.html .bt 바탕과 같은 값 — 다르면 덮은 종이가 보인다
+  const [W, H] = [960, 420]; // 화면 폭의 74%로 놓는다 — 폭 430 × 3배 폰에서 1 : 1
   const cv = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-  /** 빈 둘레를 잘라 낸다 */
-  const trim = (c) => {
-    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-    let [x0, y0, x1, y1] = [c.width, c.height, 0, 0];
-    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const o = cv(x1 - x0 + 1, y1 - y0 + 1);
-    o.getContext('2d').drawImage(c, -x0, -y0);
-    return o;
-  };
-  const url = (c) => [c.toDataURL('image/webp', 0.86), c.width, c.height];
-  const res = {};
+  const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const h1 = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) * (1 - u) + h1(i + 1) * u; };
+  const lerp = (a, b, t) => a + (b - a) * t;
 
-  const st = makeStack({ variant: 'building', theme: 'europe', floors: ['mid', 'weak', 'mid', 'mid', 'mid'].map((f) => makeFloor(f)), y: 0 });
-  dressStack(st, 3 * 7919 + 5, undefined, false);
-  const h = st.floors.reduce((a, f) => a + f.h, 0);
-  const b = cv(VIEW.LANE_W * 2 + 8, h * 2 + 8);
-  const c = b.getContext('2d');
-  c.scale(2, 2);
-  c.translate(VIEW.LANE_W / 2 + 2 - VIEW.LANE_X[0], 2);
-  drawStack(c, st, h, 'none');
-  res.building = url(trim(b));
-
-  for (const pose of ['idle', 'attack']) {
-    const p = cv(1, 1);
-    p.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:420px';
-    document.body.append(p);
-    paintHero(p, { loadout: DEFAULT_SAVE.loadout, maskArt: '' }, pose);
-    res[`hero-${pose}`] = url(trim(p));
-    p.remove();
+  // 획 — 붓털 하나하나가 왼쪽 아래에서 솟아 오른쪽으로 빠진다. 먹은 가운데 털이 많이 물고, 갈수록 말라 끊긴다
+  const s = cv(W, H);
+  const c = s.getContext('2d');
+  c.strokeStyle = INK;
+  const r = rng(12);
+  const N = 210;
+  /** 붓대의 길 · 그 자리의 반폭 */
+  const spine = (t) => [lerp(34, 934, t), 244 - 66 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.6) + 14 * t];
+  const half = (t) => lerp(150, 116, t ** 1.4) + 8 * Math.sin(t * 7);
+  for (let i = 0; i < N; i++) {
+    const v = (i / (N - 1)) * 2 - 1;
+    const load = 0.84 - 0.2 * v * v + (noise(i * 0.11) - 0.5) * 0.36 + (r() - 0.5) * 0.16; // 이 털이 마르는 곳
+    const start = 0.012 + 0.03 * noise(i * 0.35) + 0.035 * (v + 1) * 0.5 + r() * 0.008;
+    const end = Math.min(1, load + 0.12 + 0.3 * r() * (1 - Math.abs(v) * 0.6));
+    const wob = (r() - 0.5) * 2.4;
+    c.lineWidth = 2.6 + r() * 1.3;
+    let on = false;
+    for (let t = start; t <= end; t += 0.0035) {
+      const [x, y] = spine(t);
+      const px = x + v * 20 * (1 - t);
+      const py = y + v * half(t) + wob;
+      // 마른 만큼 털이 종이에서 뜬다 — 이웃 털이 같이 떠서 줄무늬가 된다
+      const dry = Math.max(0, (t - load + 0.16) / 0.42);
+      const lift = noise(i * 0.33 + 40) * 0.45 + noise(t * 26 + i * 5.7) * 0.55;
+      const hair = Math.abs(v) > 0.3 && t > 0.1 && noise(i * 0.9 + 7) > 0.93 && noise(t * 9 + i) > 0.42; // 젖은 데도 실금 몇
+      const ink = lift > dry * 1.15 && !hair;
+      if (ink && !on) { c.beginPath(); c.moveTo(px, py); on = true; }
+      else if (ink) c.lineTo(px, py);
+      else if (on) { c.stroke(); on = false; }
+    }
+    if (on) c.stroke();
   }
+  // 튄 먹 — 획이 빠진 쪽에 몇 점
+  c.fillStyle = INK;
+  for (const [x, y, a, b] of [[905, 92, 5, 3.4], [934, 118, 3, 2.2], [872, 326, 4, 2.8], [742, 352, 3.2, 2.4], [90, 62, 3.6, 3]]) {
+    c.beginPath(); c.ellipse(x, y, a, b, -0.2, 0, 7); c.fill();
+  }
+  // 글자는 종이를 비운 자리다
+  c.globalCompositeOperation = 'destination-out';
+  c.translate(404, 206);
+  c.rotate(-0.07);
+  c.font = '272px B';
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  const m = c.measureText('건뿌');
+  c.fillText('건뿌', 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
 
-  const t = cv(700, 360);
-  const g = t.getContext('2d');
-  await document.fonts.load('260px "East Sea Dokdo"', '건뿌');
-  g.font = '260px "East Sea Dokdo"';
-  g.fillStyle = '#1A1A20';
-  g.textAlign = 'center';
-  g.fillText('건뿌', 350, 250);
-  res.title = url(trim(t));
-  return res;
+  // 덮은 종이 — 왼쪽 끝이 붓털 끝이다. 획과 같은 기울기로 들쭉날쭉하다
+  const F = 130;
+  const p = cv((W + F) / 2, H / 2); // 색 하나라 반 크기로 충분하다
+  const q = p.getContext('2d');
+  q.scale(0.5, 0.5);
+  q.fillStyle = PAPER;
+  for (let y = 0; y < H; y += 4) {
+    const reach = noise(y * 0.03 + 3) * 0.3 + h1(y * 0.37) ** 2 * 0.7; // 몇 가닥만 길게 앞서 간다
+    q.fillRect(F * reach + (y / H) * 30 - 10, y, W + F, 4.5);
+  }
+  return { stroke: [s.toDataURL('image/webp', 0.9), W, H], paper: [p.toDataURL('image/webp', 1), p.width, p.height] };
 });
 for (const [name, [data, w, h]] of Object.entries(shots)) {
   const buf = Buffer.from(data.split(',')[1], 'base64');

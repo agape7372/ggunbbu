@@ -438,7 +438,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   installInkVars();
   const m = SCREENS.menu;
   root.innerHTML = `
-    <div class="ov-screen ov-boot" data-screen="boot" data-act="boot" role="button" aria-label="눌러서 베기"></div>
+    <div class="ov-screen ov-boot" data-screen="boot" data-act="boot" role="button" aria-label="눌러서 들어가기"></div>
 
     <div class="ov-screen ov-field" data-screen="title" hidden>
       <div class="hf-band">
@@ -678,7 +678,6 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     const src = prev === 'none' || prev === 'pause' ? game : screenEl(prev);
     const scene = prev === 'boot' ? root.querySelector('.bt') : null;
     scene?.querySelector('.bt-mark')?.remove(); // 걷히는 움직임이 복제에서 처음부터 다시 돈다
-    scene?.classList.add('cut'); // 시작 화면 — 벤 자세로 바꾼 뒤 자른다
     // 현장 화면은 투명하다 — 밑의 판 캔버스를 같이 찍어야 조각에 하늘 · 원경이 남는다
     const cut = dir ? cutFrom(src, dir, FIELD_SCREENS.has(prev) ? game : null) : false;
     scene?.remove();
