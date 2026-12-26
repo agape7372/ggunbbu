@@ -12,6 +12,7 @@
 // 문법(DECISIONS 13): 먹 머리 → 시그니처 색 꼬리 · 알파 지우기 금지(모양으로) · shadowBlur · 블룸 · 별 · 원판 + 방사형 띠 · 아이콘 금지.
 // ⚠ bladeFx와 순환 import — 최상위에서 bladeFx 값을 부르지 않는다. 시험에서 이 파일을 bladeFx보다 먼저 import하지 않는다.
 import { PALETTE, VIEW, WEAPON_FX } from '../../config';
+import { leftX, rightX } from '../side';
 import { bent, drops, later, n01, put, samplePath, sgn, type Recipe } from '../bladeFx';
 import { follow, liteOf, moonPoint, pathLen, swingMoon } from './geom';
 
@@ -166,7 +167,7 @@ function fallRoom(pts: readonly number[], w: number, o: SO): number {
         const y = cy + K * (pts[i + 1] - cy) + dy;
         if (Math.abs(x - cx) < 18 + r && y > G - 60 - r) return true;
         if (x > cx + 42 - r && y > G - 98 - r) return true;
-        if (y > G + 1 || x < -40 || x > VIEW.W + 20) return true;
+        if (y > G + 1 || x < leftX() - 40 || x > rightX() + 20) return true;
       }
     }
     return false;

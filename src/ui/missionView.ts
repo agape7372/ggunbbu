@@ -3,7 +3,7 @@
 // 출근부 일곱 칸은 접속할 때 뜨는 창(attendBoard)이 맡는다 — 탭에는 오늘 칸만 남는다.
 
 import './meta.css';
-import { ACHIEVES, DAILY_POOL, nextRollover } from '../meta/missions';
+import { DAILY_POOL, nextRollover, shownAchieves } from '../meta/missions';
 import {
   ATTEND, ROOKIE, TITLES, WAGE_STEPS, achieveLines, rewardText, wageReward, type Attend, type Reward, type Salary,
 } from '../meta/progress';
@@ -396,7 +396,7 @@ function siteHtml(v: MissionView): string {
 const SEAL_CHAR: Readonly<Record<string, string>> = {
   '2막': '막', 가드: '방', 근속: '근', 깔림: '깔', 도감: '감', 맨손: '맨', 명물: '명', 무기: '무',
   버터: '버', 부활: '부', 자격: '격', 지시서: '지', 철거: '철', 콤보: '콤', 필살: '필', 출장: '출', 장비: '장',
-  금고: '금', 노다지: '노', 금맥: '맥',
+  점수: '점', 금고: '금', 노다지: '노', 금맥: '맥',
 };
 
 function recordHtml(v: MissionView): string {
@@ -417,7 +417,7 @@ function recordHtml(v: MissionView): string {
     </button>`;
   }).join('');
   const ready = recordReady(v);
-  return `<p class="ms-rec-h"><span>받은 <b class="ms-num">${got}/${ACHIEVES.length}</b></span><span>칭호 <b class="ms-num">${titles.length}</b>${titles.length ? ` · ${escapeHtml(titles[titles.length - 1].name)}` : ''}</span></p>
+  return `<p class="ms-rec-h"><span>받은 <b class="ms-num">${got}/${shownAchieves(v.achieves).length}</b></span><span>칭호 <b class="ms-num">${titles.length}</b>${titles.length ? ` · ${escapeHtml(titles[titles.length - 1].name)}` : ''}</span></p>
     ${ready ? '<button type="button" class="btn cta lg ms-all" data-take="allAchieves">모두 받기</button>' : ''}
     <div class="ms-seals">${cells}</div>`;
 }

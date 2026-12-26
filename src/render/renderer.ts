@@ -51,6 +51,7 @@ import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } fro
 import { drawGuestActors, releaseGuest, releaseProps, resetGuests, stepGuests } from './guests';
 import { addTrauma, defeatSlow, kickPx, pickHaptic, shakePx, shakeSample, type HapticCounters } from './feel';
 import * as fx from './screenfx';
+import { fullW, leftX, SHAKE_PAD, stripBeyond } from './side';
 
 /** 흔들림 진폭(px). 이벤트가 addTrauma로 쌓고 반감기 SHAKE_HALF_LIFE_F로 줄어든다. */
 let trauma = 0;
@@ -266,7 +267,8 @@ let deathWhy: LossWhy | undefined;
 function onDeath(why: LossWhy | undefined): void {
   deathWhy = why;
   fx.flash({ color: PALETTE.RED, a: 0.42, ticks: JUICE_SYS.DEATH_FLASH_TICKS });
-  fx.startDeath();
+  // 캔버스보다 넓은 화면(태블릿 가로 등)에선 틀이 가운데를 두른 상자로 보인다 — 번쩍만 화면 끝까지 간다
+  if (!stripBeyond()) fx.startDeath();
   fx.markDeathSlow();
 }
 
@@ -674,7 +676,7 @@ function drawNightWash(ctx: CanvasRenderingContext2D, cam: number): void {
   ctx.save();
   ctx.globalAlpha = JUICE_SYS.NIGHT_WASH_A;
   ctx.fillStyle = PALETTE.INK;
-  ctx.fillRect(-16, VIEW.FIELD_TOP - cam, VIEW.W + 32, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.fillRect(leftX() - SHAKE_PAD, VIEW.FIELD_TOP - cam, fullW() + SHAKE_PAD * 2, VIEW.FIELD_H - VIEW.FIELD_TOP);
   ctx.restore();
 }
 
@@ -694,16 +696,16 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.translate(-VIEW.W / 2, -pivotY);
 
   const bg = bgColor(s);
-  syncPageVar('--fr-bg', bg);
+  syncPageVar('--fr-bg', fx.pageTint(bg, false));
   ctx.fillStyle = bg;
-  ctx.fillRect(-48, -48, VIEW.W + 96, VIEW.H + 96); // 흔들림·회전에도 가장자리가 비지 않게 크게
+  ctx.fillRect(leftX() - 48, -48, fullW() + 96, VIEW.H + 96); // 흔들림·회전에도 가장자리가 비지 않게 크게
 
   ctx.save();
   clipField(ctx);
   // 배경은 얕게만 따라온다 — 하늘이 통째로 딸려 오르면 카메라가 움직인 게 아니라
   // 화면이 흔들린 것처럼 읽힌다(깊이 단서 상실).
   ctx.save();
-  ctx.translate(0, cam * CAMERA.BG_PARALLAX);
+  ctx.translate(0, Math.min(CAMERA.BG_MAX, cam * CAMERA.BG_PARALLAX));
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   const sky = weather(s);
   const paper = backdropPaper(backdropKey(s)) ?? bg;
@@ -718,7 +720,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';
-  ctx.fillRect(-16, VIEW.GROUND_Y, VIEW.W + 32, VIEW.H - VIEW.GROUND_Y);
+  ctx.fillRect(leftX() - SHAKE_PAD, VIEW.GROUND_Y, fullW() + SHAKE_PAD * 2, VIEW.H - VIEW.GROUND_Y);
   if (sky === 'snow') drawSnowGround(ctx, s.tick);
   fx.drawGroundLine(ctx);
   if (s.mode !== 'bonus') drawRubbleHeaps(ctx, razed, VIEW.GROUND_Y);
@@ -834,7 +836,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   // 필드 클립 재적용 — 파티클·팝업·마커가 조작 존(하단 170px)을 침범하지 않게 (08-30, P1-5)
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, VIEW.FIELD_TOP, VIEW.W, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.rect(leftX(), VIEW.FIELD_TOP, fullW(), VIEW.FIELD_H - VIEW.FIELD_TOP);
   ctx.clip();
   // 화면 고정 예고 마커 — 카메라 변환 밖 (공중에서도 절대 안 사라진다)
   for (const e of s.entities) {
@@ -857,7 +859,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   // 필드 상단 규칙선 — 건물이 클립 경계에서 '툭' 나타나는 걸 프레임 안으로 들어오는 것으로
   // 읽히게 한다. 조작 존 상단(#touch-layer::after)과 같은 굵기·같은 농도로 맞춘 액자 두 변.
   ctx.fillStyle = 'rgba(26, 26, 32, 0.16)';
-  ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, 1);
+  ctx.fillRect(leftX(), VIEW.FIELD_TOP, fullW(), 1);
 
   // 지면 인디케이터 (08-30 4차) — 카메라가 올라가 지면선이 화면 아래로 빠진 동안에만 뜬다.
   // 추종 카메라를 폐기했던 근거가 "지면이 화면 밖"이었다. 카메라는 되살리되 그 정보만은
@@ -867,7 +869,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     ctx.save();
     ctx.globalAlpha = 0.14 + 0.30 * a;
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(0, VIEW.FIELD_H - 2, VIEW.W, 2);
+    ctx.fillRect(leftX(), VIEW.FIELD_H - 2, fullW(), 2);
     const px = VIEW.LANE_X[s.player.lane];
     ctx.fillRect(px - 15, VIEW.FIELD_H - 8, 30, 2);
     ctx.restore();
@@ -972,9 +974,9 @@ function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number
 }
 
 /** 필드(띠 아래 ~ 땅) 밖은 그리지 않는다 — 플레이 · 홈 공통 */
-function clipField(ctx: CanvasRenderingContext2D): void {
+function clipField(ctx: CanvasRenderingContext2D, down = 0): void {
   ctx.beginPath();
-  ctx.rect(-16, VIEW.FIELD_TOP, VIEW.W + 32, VIEW.FIELD_H - VIEW.FIELD_TOP); // 옆은 배경이 넘쳐 그려진 만큼(16px) — 흔들릴 때 가장자리에 빈 띠가 안 생긴다
+  ctx.rect(leftX() - SHAKE_PAD, VIEW.FIELD_TOP, fullW() + SHAKE_PAD * 2, VIEW.FIELD_H - VIEW.FIELD_TOP + down); // 옆은 배경이 넘쳐 그려진 만큼 — 흔들릴 때 가장자리에 빈 띠가 안 생긴다
   ctx.clip();
 }
 
@@ -991,7 +993,7 @@ function syncPageVar(name: '--fr-bg' | '--fr-field', c: string): void {
 
 /** 필드 구간 띠 = 배경 그림의 종이색(그림을 못 그렸으면 캔버스 바탕색) */
 function syncFieldBg(drawn: boolean, b: BackdropInput, bg: string): void {
-  syncPageVar('--fr-field', (drawn && backdropPaper(backdropKey(b))) || bg);
+  syncPageVar('--fr-field', fx.pageTint((drawn && backdropPaper(backdropKey(b))) || bg, true));
 }
 
 /** 홈의 달 자리(scenery.sunAt의 p) — 왼쪽 하늘. 가운데는 걸린 건물이 가린다 */
@@ -1004,20 +1006,16 @@ const HOME_MOON_P = 0;
 export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, down = 0): void {
   syncPageVar('--fr-bg', PALETTE.BG);
   ctx.fillStyle = PALETTE.BG;
-  ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
   ctx.save();
-  // down = 홈이 조작 구역까지 쓸 때 땅선을 내리는 값. 위에 생긴 띠는 원경의 종이색으로 메운다
+  // down = 홈이 조작 구역까지 쓸 때 땅선을 내리는 값(위는 배경이 이어 그려져 있다)
+  clipField(ctx, down);
   ctx.translate(0, down);
-  clipField(ctx);
   const drawn = drawChapterBackdrop(ctx, b);
   syncFieldBg(drawn, b, PALETTE.BG);
   fx.drawGroundLine(ctx);
   ctx.restore();
   const paper = drawn && backdropPaper(backdropKey(b));
-  if (down && paper) {
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, down);
-  }
   const sky = todaySky();
   const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
   const ground = VIEW.GROUND_Y + down;

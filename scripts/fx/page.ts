@@ -16,6 +16,7 @@ import { tryHitBoss } from '../../src/core/boss';
 import { makeFloor, makeStack } from '../../src/core/building';
 import { cameraClamp } from '../../src/core/camera';
 import { PLAYER, VIEW } from '../../src/config';
+import { fullW, leftX, setSide, sideW } from '../../src/render/side';
 import type { Entity, GameState, InputFrame, Material, WazaId, WeaponId } from '../../src/core/types';
 
 type Draft = Partial<Recipe>;
@@ -35,7 +36,7 @@ interface Cell { label: string; cv: HTMLCanvasElement | null }
 interface Row { name: string; cells: Cell[]; gap?: number }
 /** 한 줄 = 무기 하나(초안이 있으면 「지금」 + 초안마다 한 줄 · --invuln이면 무적 표시 두 안) */
 interface Line { name: string; w: WeaponId; draft?: Draft; look?: InvulnLook; chill?: ChillPaint }
-export interface Opts { only?: string[]; scale?: number; gray?: boolean; waza?: WazaId; frames?: number; every?: number; cols?: number; from?: number; flash?: boolean; invuln?: boolean }
+export interface Opts { only?: string[]; scale?: number; gray?: boolean; waza?: WazaId; frames?: number; every?: number; cols?: number; from?: number; flash?: boolean; invuln?: boolean; wide?: number }
 
 // 장면 사전 — off = 사건 뒤 틱, crop = [폭, 높이, 위](논리 px), k = 시트 배율
 export const S: Record<string, Scene> = {
@@ -146,8 +147,8 @@ let cam = 0;
 function frame(s: GameState): void {
   fake += 1000 / 60;
   consumeEvents(s);
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.fillStyle = '#F4F1E8'; ctx.fillRect(0, 0, 360, 780);
+  ctx.setTransform(2, 0, 0, 2, sideW() * 2, 0);
+  ctx.fillStyle = '#F4F1E8'; ctx.fillRect(leftX(), 0, fullW(), 780);
   drawGame(ctx, s);
   cam = cameraClamp(cam, s.player.y);
   s.events = [];
@@ -168,9 +169,11 @@ function make(w: WeaponId, sc: Scene, waza?: WazaId): GameState {
 }
 
 function crop(s: GameState, [cw, ch, top]: Crop, k: number): HTMLCanvasElement {
+  const full = cw >= 360 || sideW() > 0; // --wide는 화면 끝을 보려는 것이라 늘 온 폭을 뜬다
+  if (full) cw = fullW();
   const c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
-  const x0 = cw >= 360 ? 0 : VIEW.LANE_X[s.player.lane] - cw / 2;
-  c.getContext('2d')!.drawImage(cv, x0 * 2, top * 2, cw * 2, ch * 2, 0, 0, c.width, c.height);
+  const x0 = full ? leftX() : VIEW.LANE_X[s.player.lane] - cw / 2;
+  c.getContext('2d')!.drawImage(cv, (x0 + sideW()) * 2, top * 2, cw * 2, ch * 2, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -181,6 +184,7 @@ function run(line: Line, sc: Scene, input: (t: number) => Partial<InputFrame>, o
   tickEffects(); // fxLastNow를 가짜 시계에 맞춘다 — 첫 프레임 dt가 판마다 1/60
   // 화면 번쩍임(다침 붉은 면 · 완파 반전 · 필살 반전)은 기본으로 끈다 — 무기 이펙트와 상관없이 양쪽 줄에 똑같이 깜빡여 판정 영상에서 눈이 아프다(11-22 지적). --flash면 게임 기본(2)
   setFeedbackOptions({ flashLevel: opts.flash ? 2 : 0 });
+  if (setSide(opts.wide ?? 0)) cv.width = fullW() * 2;
   setInvulnLook(line.look ?? 'blink'); // 안 주면 게임 기본(점멸)
   initRenderer(); // resetRunState(effects · screenfx · boss · landmark · wazaShow) + smoothCam 0
   resetBladeFx();
@@ -468,7 +472,7 @@ export function movieFrames(weapons: WeaponId[], draftNames: string[], opts: Opt
     const frames: string[] = [];
     const snap = (cap: string): void => {
       sg.filter = opts.gray ? 'grayscale(1)' : 'none';
-      sg.drawImage(cv, 0, 0, 720, 1560, 0, 0, 360, 780);
+      sg.drawImage(cv, sideW() * 2, 0, 720, 1560, 0, 0, 360, 780);
       sg.filter = 'none';
       sg.fillStyle = '#1A1A20'; sg.font = 'bold 13px sans-serif';
       sg.fillText(cap, 8, 772);

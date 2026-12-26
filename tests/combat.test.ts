@@ -236,6 +236,29 @@ describe('가드 스윕 판정 (터널링 방지)', () => {
   });
 });
 
+describe('톡 누른 땅 가드 — 손을 일찍 떼도 받는 틱까지 버틴다', () => {
+  const tap = (held: number): GameState => {
+    const s = makeState();
+    withStack(s, STACK.GUARD_ZONE_GROUND + 6, 'hard', 2);
+    s.stack!.vy = -300;
+    for (let t = 0; t < 12; t++) advance(s, inp({ guard: t < held }));
+    return s;
+  };
+  it('1틱(17ms)만 눌러도 때가 맞으면 튕긴다', () => {
+    for (const held of [1, 2, 3, 4]) expect(tap(held).stack!.vy, `${held}틱`).toBeGreaterThan(0);
+  });
+  it('버티는 동안 다음 키를 누르면 바로 놓는다', () => {
+    const s = makeState();
+    s.stack = null;
+    s.stackSpawnCd = 999;
+    advance(s, inp({ guard: true }));
+    expect(s.player.pose).toBe('guardG');
+    advance(s, inp({ attack: true }));
+    advance(s, inp());
+    expect(s.player.pose).toBe('attack');
+  });
+});
+
 describe('착지 직후 점프가드 불가 [정본 재현]', () => {
   it('공중 가드 유지 중 착지 → 지면 가드 전이(선딜 재적용)', () => {
     const s = makeState();

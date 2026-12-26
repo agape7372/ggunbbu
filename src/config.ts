@@ -95,6 +95,7 @@ export const CAMERA = {
   MAX: 1400,             // 안전 상한(공중 베기 상한 + 솟는 높이보다 크게) [튜닝]
   GROUND_FADE: 150,      // 지면 인디케이터가 다 짙어지는 카메라 거리
   BG_PARALLAX: 0.35,     // 배경이 카메라를 따라오는 비율. 1.0이면 깊이 단서가 죽는다
+  BG_MAX: 240,           // 배경이 내려앉는 한도(px) = 배경 · 구름을 위로 더 그려 두는 높이. 홈이 땅선을 내리는 170보다 크다
 } as const;
 
 // ── 플레이어 물리 ───────────────────────────────────────────────
@@ -136,6 +137,7 @@ export const PLAYER = {
   // 점프 버퍼 값) + 착지 틱 · 감쇠 몫 2f. tests/land-jump-buffer.test.ts가 실효 창을 잰다
   LAND_JUMP_BUFFER: 10,   // f [튜닝]
   GUARD_STARTUP_GROUND: 4, // f — "착지 직후 점프가드 불가"의 근원
+  GUARD_TAP: 7,           // f — 톡 누른 땅 가드가 버티는 길이(선딜 4 + 받는 틱 셋) [튜닝]
   GUARD_BREAK_STUN: 20,
   HIT_IFRAMES: 90,
   PIN_ESCAPE_IFRAMES_LIFT: 60,

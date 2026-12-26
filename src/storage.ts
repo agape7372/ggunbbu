@@ -218,6 +218,11 @@ function parseSlot(raw: string | null): SaveData | null {
   } catch {
     return null;
   }
+  return readSave(parsed);
+}
+
+/** 저장 객체 하나(기기 · 서버)를 검증한다. 객체가 아니면 null */
+export function readSave(parsed: unknown): SaveData | null {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null; // 배열도 객체라 통과하면 빈 저장이 .bak까지 덮는다
   return normalize(parsed as Record<string, unknown>);
 }
@@ -229,7 +234,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
   // 마이그레이션 후 필드 검증이 살릴 수 있는 만큼 살린다(clamp — 버리지 않는다).
   const data = migrate(raw);
   const owned = sanitizeOwned(data.owned); // BL-13: 카탈로그 교집합
-  owned.push(...scoreWeaponsDue(owned, num(data.bestArcade, 0, 99_999_999), num(data.bestTokoton, 0, 99_999_999))); // 점수 무기 — 이미 넘긴 기록은 불러올 때 소급
+  owned.push(...scoreWeaponsDue(owned, num(data.bestArcade, 0, 99_999_999), num(data.bestTokoton, 0, 99_999_999), data.act2Cleared === true)); // 점수 무기 — 이미 넘긴 기록은 불러올 때 소급
   // 깨진 그림은 빈 판으로 — 장착·소유는 그대로
   const book = loadMaskBook(data.masks, data.maskId, isMaskArt(data.maskArt) ? data.maskArt : emptyMask(), owned.includes('mask'));
   let loadout = enforceOwnedLoadout(validateLoadout(data.loadout), owned);

@@ -1,6 +1,7 @@
 // 메타(미션·재화·로드아웃) 공용 타입. DOM/캔버스 없음.
 
 // 08-30 스윕: WazaId는 core/types가 정본 — 이중 정의 제거, 재수출만
+import type { ModeId } from '../content/open';
 import type { WazaId, GreatswordId, ScoreWeaponId, WeaponId } from '../core/types';
 import type { KitPick } from './kit';
 export type { WazaId, GreatswordId, ScoreWeaponId, WeaponId };
@@ -46,10 +47,12 @@ export interface MissionDef {
   /** 먼지 · 궤도조각 말고 더 주는 것 */
   rewardItems?: KitPick;
   owns?: readonly string[];
+  /** 이 일감에서만 되는 것 — 닫혀 있으면(content/open.ts) 안 뽑고 안 보인다. 없으면 아케이드 */
+  mode?: ModeId;
 }
 
 /** 평생 값 — 실적 · 신입 과제가 읽는다 */
-export type StatKey = 'buildings' | 'specials' | 'guards' | 'bosses' | 'runs' | 'stageClears' | 'stageStamps' | 'weapons' | 'book' | 'license' | 'kitRuns' | 'todays' | 'vaults' | 'welds' | 'guests' | 'perks';
+export type StatKey = 'buildings' | 'specials' | 'guards' | 'bosses' | 'runs' | 'stageClears' | 'stageStamps' | 'weapons' | 'book' | 'license' | 'kitRuns' | 'todays' | 'vaults' | 'welds' | 'guests' | 'perks' | 'best';
 
 export interface MissionProgress {
   id: string;

@@ -62,6 +62,83 @@ describe('ads 경주', () => {
   });
 });
 
+describe('미리 받기 — 두 번째 광고부터 누르면 바로 뜬다', () => {
+  const seen = async (emit: (ev: string, info?: unknown) => void): Promise<unknown> => {
+    await tick(); emit('onRewardedVideoAdReward', { amount: 1 }); emit('onRewardedVideoAdDismissed'); return { amount: 1 };
+  };
+  const settle = async (): Promise<void> => { for (let i = 0; i < 4; i++) await tick(); };
+  /** 새로 켠 앱 */
+  async function boot() {
+    vi.resetModules();
+    return (await import('../src/platform/ads')).createAdsPort();
+  }
+
+  it('광고를 누르기 전에는 아무것도 안 보낸다(처리방침 국외 이전 「거부 방법」)', async () => {
+    const f = fakeAdMob(seen);
+    (await boot()).warm();
+    await settle();
+    expect(f.plugin.initialize).not.toHaveBeenCalled();
+    expect(f.plugin.prepareRewardVideoAd).not.toHaveBeenCalled();
+  });
+
+  it('받아 두면 누를 때 다시 안 받고, 겹쳐 불러도 한 편만', async () => {
+    const f = fakeAdMob(seen);
+    const ads = await boot();
+    await ads.showRewarded('revive');
+    ads.warm(); ads.warm();
+    await settle();
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(2);
+    expect(await ads.showRewarded('revive')).toBe('ok');
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(2);
+    expect(await ads.showRewarded('revive')).toBe('ok'); // 쓴 것은 없다 → 새로
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(3);
+  });
+
+  it('미리 받기가 실패했으면 누를 때 받는다', async () => {
+    let n = 0;
+    const f = fakeAdMob(seen, { prepare: async () => { if (++n === 2) throw new Error('no fill'); return {}; } });
+    const ads = await boot();
+    await ads.showRewarded('revive');
+    ads.warm();
+    await settle();
+    expect(await ads.showRewarded('revive')).toBe('ok');
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(3);
+  });
+
+  it('받아 둔 것이 안 뜨면 새로 받아 한 번 더', async () => {
+    let n = 0;
+    const f = fakeAdMob(async (emit) => {
+      if (++n !== 2) return seen(emit);
+      await tick(); emit('onRewardedVideoAdFailedToShow', { code: 1 }); return new Promise(() => undefined);
+    });
+    const ads = await boot();
+    await ads.showRewarded('revive');
+    ads.warm();
+    await settle();
+    expect(await ads.showRewarded('revive')).toBe('ok');
+    expect(f.plugin.showRewardVideoAd).toHaveBeenCalledTimes(3);
+  });
+
+  it('수명이 지난 것은 버린다', async () => {
+    const f = fakeAdMob(seen);
+    const ads = await boot();
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1_000_000);
+    await ads.showRewarded('revive');
+    ads.warm();
+    await settle();
+    now.mockReturnValue(1_000_000 + 51 * 60_000);
+    expect(await ads.showRewarded('revive')).toBe('ok');
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(3);
+    now.mockRestore();
+  });
+
+  it('웹 = 아무 일 없음', () => {
+    vi.stubGlobal('window', {});
+    expect(() => createAdsPort({ debugAutoOk: false }).warm()).not.toThrow();
+  });
+});
+
 describe('광고 단위 고르기 — 실 단위는 versionCode ≥ 10 앱에서만(OTA가 시험 앱 ID 앱에 실 단위를 못 보낸다)', () => {
   const LIVE = 'ca-app-pub-1234567890123456/1234567890';
   const TEST = 'ca-app-pub-3940256099942544/5224354917';

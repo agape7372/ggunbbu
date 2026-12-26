@@ -2,6 +2,7 @@
 
 import { BONUS, OPERATION, QUIP_STREAK_FROM, TOUR, WELD_DAY } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
+import { isOpen } from './open';
 import { BOSS_NAME } from './world';
 import type { LossWhy, Mode } from '../core/types';
 
@@ -56,8 +57,8 @@ export const SCREENS = {
     success: '작전성공',
     petals: '민들레 홀씨가 흩날린다…',
     score: (n: number) => `점수 ${n.toLocaleString('ko-KR')}`,
-    tokotonUnlock: '야근이 열렸다. 하늘은 아직 던진다.',
-    fullComboNote: '풀콤보. 「기계가 더 못 셉니다.」 야근이 열렸다.',
+    tokotonUnlock: isOpen('tokoton') ? '야근이 열렸다. 하늘은 아직 던진다.' : '집행기는 멈췄다. 하늘은 아직 던진다.',
+    fullComboNote: `풀콤보. 「기계가 더 못 셉니다.」${isOpen('tokoton') ? ' 야근이 열렸다.' : ''}`,
   },
 
   gameover: {
@@ -85,6 +86,9 @@ export const SCREENS = {
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
     scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점을 넘겨 들어왔다.`,
     scoreWeaponRetroToko: (best: string) => `야근 최고 기록 ${best}점을 넘겨 들어왔다.`,
+    /** 야근이 닫힌 동안 막차 대검이 오는 길(economy.byClear) */
+    clearWeaponRetro: '집행기를 부수고 얻었다.',
+    clearWeaponToast: (name: string) => `집행기를 부수고 ${name} 얻음`,
     scoreWeaponWhere: '상점에서 바로 장착할 수 있다.',
     /** 결과 카드 목표 줄(라벨 「새 대검」 · 신기록 도장이 곁에 있다) */
     scoreWeaponGot: (name: string) => `${name} 들어옴`,

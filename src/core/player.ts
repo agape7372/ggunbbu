@@ -101,7 +101,9 @@ export function stepPlayer(s: GameState, input: InputFrame, dt: number): void {
         s.events.push({ kind: 'guardDenied' });
         break;
       }
-      if (!input.guard) {
+      // 톡 누른 땅 가드 — 손을 일찍 떼도 받는 틱까지는 버틴다(선딜 4틱보다 짧은 탭은 때를 맞춰도 늘 깔렸다). 다음 키를 누르면 바로 놓는다
+      const brace = p.pose === 'guardG' && p.poseTick < PLAYER.GUARD_TAP && p.bufAttack === 0 && p.bufJump === 0;
+      if (!input.guard && !brace) {
         p.pose = airborne ? 'jump' : 'idle';
         p.poseTick = 0;
       }

@@ -8,10 +8,12 @@ import { onLateAsset, preloadAssets } from './render/assets';
 import { refreshFloorSheetAssets } from './render/floorSheetCache';
 import { createAdaptiveDpr } from './render/adaptiveDpr';
 import { createInsetProbe, fitStageBox } from './render/stageFit';
+import { fullW, setSide, SIDE_MAX, sideW } from './render/side';
 import { loadSave } from './storage';
 import { mountInstallPrompt } from './ui/installPrompt';
 import { notifyAppReady, onLifecycle, isNative } from './platform/native';
-import { initOta } from './platform/ota';
+import { initOta, updateNow } from './platform/ota';
+import { mountBoot } from './ui/boot';
 import { BEACON_FROM } from './platform/beacon';
 import { unlockAllSave } from './ui/debugMenu';
 
@@ -32,9 +34,9 @@ let curDpr = 1;
 let canvasCleared = false; // 크기를 다시 잡으면 비트맵이 지워진다 — 다음 프레임은 틱이 없어도 그린다
 function setupCanvas(): void {
   curDpr = Math.min(window.devicePixelRatio || 1, dprCap);
-  canvas.width = VIEW.W * curDpr;
+  canvas.width = fullW() * curDpr;
   canvas.height = VIEW.H * curDpr;
-  ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+  ctx.setTransform(curDpr, 0, 0, curDpr, sideW() * curDpr, 0); // 논리 좌표 0은 그대로 가운데 360의 왼쪽 끝이다
   ctx.imageSmoothingEnabled = false;
   canvasCleared = true;
 }
@@ -47,13 +49,16 @@ function fitStage(): void {
   const { scale, dx, dy, ox } = fitStageBox(window.innerWidth, window.innerHeight, insetProbe.read());
   stage.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
   stage.style.setProperty('--ov-x', `${ox}px`); // 메뉴층이 좌우 여백까지 편다(style.css #overlay-layer)
-  // 틀 폭 = 360 + 2·fr-x. 판 띠 · 띠 밑 가로 게이지 · 꼬리표 · 키가 이 틀 가장자리에 붙는다. 캔버스는 360 그대로
-  stage.style.setProperty('--fr-x', `${Math.min(ox, 120)}px`);
+  // 틀 폭 = 360 + 2·fr-x. 판 띠 · 띠 밑 가로 게이지 · 꼬리표 · 키가 이 틀 가장자리에 붙고, 캔버스도 이 폭까지 그린다(render/side.ts)
+  stage.style.setProperty('--fr-x', `${Math.min(ox, SIDE_MAX)}px`);
+  if (!setSide(ox)) return;
+  stage.style.setProperty('--cv-x', `${sideW()}px`);
+  setupCanvas();
 }
 
 setupCanvas();
 fitStage();
-window.addEventListener('resize', () => { setupCanvas(); fitStage(); });
+window.addEventListener('resize', () => { fitStage(); setupCanvas(); });
 window.addEventListener('orientationchange', fitStage);
 insetProbe.watch(fitStage); // 늦게 도착한 인셋·내비 모드 전환
 
@@ -62,6 +67,11 @@ touch.setLeftHanded(loadSave().settings.leftHanded);
 const input = createInput(touch);
 const app = createApp(ctx, input, touch);
 mountInstallPrompt();
+const boot = mountBoot(document.querySelector<HTMLElement>('[data-screen="boot"]'));
+// 새 판이 있으면 여기서 받아 바로 바꾼다(다시 켜진다). 그림 부르기와 나란히 돌고, 느리거나 끊기면 지금 판으로 켠다
+const fresh = Date.now() >= BEACON_FROM
+  ? updateNow((got) => boot.say(0.4 + got * 0.55, `새 판 받는 중 ${Math.round(got * 100)}%`)).catch(() => undefined)
+  : undefined;
 
 // probe = 기록 판 그대로 훅만(디버그 판은 기록 제외라 기록 · 지급 흐름을 못 본다) — 개발 빌드만
 if (import.meta.env.DEV && (new URLSearchParams(location.search).has('debug') || new URLSearchParams(location.search).has('probe'))) {
@@ -75,10 +85,12 @@ await Promise.race([
   document.fonts?.load('16px "Black Han Sans"'),
   new Promise((r) => setTimeout(r, 1500)),
 ]).catch(() => {});
-await preloadAssets().catch(() => {});
+await preloadAssets((n, all) => boot.say((n / all) * 0.9)).catch(() => {});
 refreshFloorSheetAssets();
 // 느린 망에서 타임아웃 뒤에 온 층 시트를 그때 자른다. 첫 자르기 뒤에 걸어야 조각을 지우지 않는다
 onLateAsset(() => refreshFloorSheetAssets(true));
+await fresh;
+boot.ready();
 
 // ── 고정 타임스텝 루프 ──
 let acc = 0;

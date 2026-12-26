@@ -11,6 +11,8 @@ export type AdResult = 'ok' | 'fail' | 'skip';
 export interface AdsPort {
   ready(): boolean;
   showRewarded(kind: AdKind): Promise<AdResult>;
+  /** 한 편을 미리 받아 둔다(홈 · 판 끝처럼 화면이 쉬는 때만 부른다). 이미 받아 뒀거나, 이번에 켠 뒤 광고를 누른 적이 없으면 아무 일도 없다 */
+  warm(): void;
 }
 
 /** AdMob 공식 테스트 리워드 단위 — 실 단위 ID로 교체 전까지 항상 이 값. */
@@ -39,6 +41,8 @@ const LOAD_FAILED_EVENT = 'onRewardedVideoAdFailedToLoad';
 const SHOW_FAILED_EVENT = 'onRewardedVideoAdFailedToShow';
 // prepare가 reject도 resolve도 없이 림보에 빠지는 경우의 상한 — settle 경주는 prepare 후에야 시작되므로 별도
 const PREPARE_TIMEOUT_MS = 30_000;
+// 미리 받은 광고의 수명 — AdMob 보상형은 한 시간 뒤 못 쓴다. 그 앞에서 버린다
+const WARM_MS = 50 * 60_000;
 // 닫힘 이벤트 미도달 상한 — 버튼이 영구히 물리는 것을 막는다 (podoal 실측 처방)
 const SETTLE_TIMEOUT_MS = 180_000;
 
@@ -113,12 +117,58 @@ function hasRewardAmount(value: unknown): boolean {
 // 두 호출 모두에 전달돼 N배 지급이 됐다. 진행 중이면 즉시 'fail' — 세 호출부를 한 번에 막는다.
 let adInFlight = false;
 
-/** 네이티브 리워드 광고 1회 — earned/dismissed/failed 를 AdResult로 접는다 */
-async function showNativeRewarded(): Promise<AdResult> {
+/** 광고 하나 불러오기. 실패는 throw */
+async function prepare(admob: AdMobPlugin): Promise<void> {
+  await ensureInitialized(admob);
+  const adId = await rewardedUnitId();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // ★prepare 림보 상한(08-30 검증): settle 경주는 prepare 이후에야 시작되므로 여기가 사각.
+    await Promise.race([
+      admob.prepareRewardVideoAd!({ adId }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('prepare timeout')), PREPARE_TIMEOUT_MS); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 미리 받기(12-26) — 부활은 죽은 직후에 누른다. 그때부터 불러오면 몇 초를 빈 화면으로 기다린다.
+// ★이번에 켠 뒤 광고 단추를 한 번은 누른 사람만: 처리방침이 「광고 보기 버튼을 누르지 않으면 전송되지 않습니다」라고 약속한다
+// (public/privacy.html 국외 이전). 처음부터 받으려면 그 문장부터 고쳐 시행한다.
+// 한 편만 쥐고, 실패하면 비워 다음 쉬는 때 다시 받는다. 플러그인은 단위마다 마지막으로 받은 한 편을 보여 준다.
+let pressed = false;
+let warmed: { at: number; got: Promise<boolean> } | null = null;
+function warmNative(): void {
   const admob = getAdMobPlugin();
-  if (!admob) return 'fail';
+  if (!admob || !pressed || adInFlight || (warmed && Date.now() - warmed.at < WARM_MS)) return;
+  const w = { at: Date.now(), got: prepare(admob).then(() => true, () => false) };
+  warmed = w;
+  void w.got.then((ok) => { if (!ok && warmed === w) warmed = null; });
+}
+
+/** 받아 둔 것이 있으면 그걸로, 보여 주지 못했으면 새로 받아 한 번 더 */
+async function showNativeRewarded(): Promise<AdResult> {
   if (adInFlight) return 'fail';
   adInFlight = true;
+  pressed = true;
+  try {
+    const w = warmed;
+    warmed = null;
+    if (w && Date.now() - w.at < WARM_MS && (await w.got)) {
+      const r = await showOnce(true);
+      if (r !== 'fail') return r;
+    }
+    return await showOnce(false);
+  } finally {
+    adInFlight = false;
+  }
+}
+
+/** 네이티브 리워드 광고 1회 — earned/dismissed/failed 를 AdResult로 접는다 */
+async function showOnce(prepared: boolean): Promise<AdResult> {
+  const admob = getAdMobPlugin();
+  if (!admob) return 'fail';
   const handles: ListenerHandle[] = [];
   let earned = false;
   let settle: ((o: AdResult) => void) | null = null;
@@ -143,12 +193,7 @@ async function showNativeRewarded(): Promise<AdResult> {
     });
     for (const h of [rewardHandle, dismissHandle, failHandle, showFailHandle]) if (h) handles.push(h);
 
-    // ★prepare 림보 상한(08-30 검증): settle 경주는 prepare 이후에야 시작되므로 여기가 사각.
-    const adId = await rewardedUnitId();
-    await Promise.race([
-      admob.prepareRewardVideoAd!({ adId }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('prepare timeout')), PREPARE_TIMEOUT_MS)),
-    ]);
+    if (!prepared) await prepare(admob);
 
     // ★show()를 그대로 await 금지: 플러그인은 보상 획득 시에만 resolve한다 —
     // 중간에 닫으면 영영 대기라 닫힘·타임아웃과 경주시킨다 (podoal 실측).
@@ -172,7 +217,6 @@ async function showNativeRewarded(): Promise<AdResult> {
     console.warn('[ads] rewarded failed', { err, adId: REWARDED_AD_UNIT_ID });
     return 'fail';
   } finally {
-    adInFlight = false;
     for (const h of handles) {
       try { h.remove?.(); } catch { /* 해제 실패 무해 */ }
     }
@@ -204,6 +248,12 @@ export function createAdsPort(opts?: { debugAutoOk?: boolean }): AdsPort {
       } catch {
         return 'fail';
       }
+    },
+
+    warm(): void {
+      try {
+        if (typeof window !== 'undefined' && nativeAdSupported()) warmNative();
+      } catch { /* 미리 받기는 없어도 된다 */ }
     },
   };
 }

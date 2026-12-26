@@ -77,7 +77,13 @@ function updater(): {
   list: () => Promise<{ bundles: BundleInfo[] }>;
   download: (o: { url: string; version: string; checksum: string }) => Promise<BundleInfo>;
   next: (o: { id: string }) => Promise<unknown>;
+  /** 지금 바로 이 번들로 바꾼다 — 페이지를 다시 싣는다 */
+  set?: (o: { id: string }) => Promise<unknown>;
+  /** 네이티브 다리는 약속이 아니라 손잡이를 바로 돌려줄 수 있다(12-26 냥수제비: .catch를 붙였다가 새 판을 못 받았다) */
+  addListener?: (ev: 'download', fn: (e: { percent: number }) => void) => unknown;
   delete: (o: { id: string }) => Promise<unknown>;
+  /** 부팅 실패로 되돌린 번들(한 번 읽으면 지워진다) */
+  getFailedUpdate?: () => Promise<{ bundle?: BundleInfo } | null>;
 } | null {
   const p = nativePlugin('CapacitorUpdater');
   if (!p || typeof p.current !== 'function' || typeof p.download !== 'function') return null;
@@ -137,54 +143,100 @@ async function fetchManifest(): Promise<OtaManifest | null> {
   }
 }
 
+const canOta = (): boolean => OTA_BASE.startsWith('https://') // 배포처 미설정 = OTA 꺼짐. 평문 http 배포처도 켜지 않는다
+  && isNative() // 웹(브라우저·PWA)에선 OTA 개념 자체가 없다 — 새로고침이 곧 갱신
+  && !!updater(); // 플러그인 미탑재 셸
+
+/** 시작 화면이 걸어 둔 받기 — 시간이 넘어 게임을 켰어도 이어서 받고 initOta가 이것을 이어 쓴다(두 번 받지 않게) */
+let going: Promise<BundleInfo | null> | null = null;
+const TRIED = 'gunbbu.ota.tried'; // 바로 바꿔 본 번들. 바꿨는데도 옛 판으로 켜지면 다시 안 바꾼다(켜기와 바꾸기가 끝없이 돌지 않게)
+const FAILED = 'gunbbu.ota.failed'; // 켜지다 죽어 되돌려진 번들. 배포처에 그 판이 남아 있는 동안 받기 → 깨짐 → 되돌림이 돌지 않게
+/** 새 판이 있는지 기다리는 시간 · 있으면 받는 시간(ms). 넘으면 지금 판으로 켠다 */
+export const OTA_WAIT = { LOOK: 2000, GET: 15_000 } as const;
+
+/**
+ * 시작 화면에서, 저장을 바꾸기 전에: 새 판이 있으면 받아 바로 바꾼다(냥수제비가 12-26에 겪었다 — 늘 뒤에서만 받으면 게시 뒤 첫 실행이 옛 판이다).
+ * 돌아오면 = 지금 판으로 켜면 된다. step = 받은 만큼(0~1). 계약 ②는 그대로다: 게임을 연 뒤에는 화면을 갈아끼우지 않는다.
+ */
+export async function updateNow(step: (got: number) => void): Promise<void> {
+  const up = canOta() ? updater() : null;
+  if (!up?.set) return;
+  let hit = false;
+  let on = true;
+  const wait = (ms: number): Promise<null> => new Promise((ok) => setTimeout(() => ok(null), ms));
+  try {
+    void Promise.resolve(up.addListener?.('download', (e) => { if (on && hit) step(Math.min(1, Math.max(0, e.percent / 100))); })).catch(() => undefined);
+  } catch { /* 막대만을 위한 듣기 — 못 걸어도 받기는 그대로 간다 */ }
+  going = fetchBundle(() => { hit = true; if (on) step(0); });
+  const b = await Promise.race([going, wait(OTA_WAIT.LOOK).then(() => (hit ? wait(OTA_WAIT.GET - OTA_WAIT.LOOK) : null))]);
+  on = false;
+  if (!b) return;
+  try {
+    if (readKey(TRIED) === b.version) return;
+    localStorage.setItem(TRIED, b.version); // 못 적으면(공간 부족) 던져서 바로 바꾸지 않는다 — 되풀이를 막을 길이 없다
+    await Promise.race([up.set({ id: b.id }), wait(5000)]);
+  } catch { /* 못 바꿈 — initOta가 다음 복귀 때로 예약한다 */ }
+}
+
 /**
  * 부팅 시 1회 호출. 조용히 새 번들을 확인해 다음 실행분으로 예약만 한다.
  * 반환값 없음 — UI는 OTA를 기다리지 않는다.
  */
 export function initOta(): void {
-  if (!OTA_BASE.startsWith('https://')) return; // 배포처 미설정 = OTA 꺼짐(1.0 기본). 평문 http 배포처도 켜지 않는다
-  if (!isNative()) return; // 웹(브라우저·PWA)에선 OTA 개념 자체가 없다 — 새로고침이 곧 갱신
-  if (!updater()) return; // 플러그인 미탑재 셸
+  if (!canOta()) return;
   setTimeout(() => void checkAndStage(), CHECK_DELAY_MS);
 }
+
+/** 매니페스트 → 서명 · 버전 확인 → 받은 번들. 새 판이 아니거나 못 받으면 null. found = 받을 새 판이 있음을 안 때 */
+async function fetchBundle(found?: () => void): Promise<BundleInfo | null> {
+  const up = updater();
+  if (!up) return null;
+  try {
+    try {
+      const bad = (await up.getFailedUpdate?.())?.bundle?.version;
+      if (bad) localStorage.setItem(FAILED, bad);
+    } catch { /* 못 읽거나 못 적어도 확인은 계속한다 */ }
+    const manifest = await fetchManifest();
+    if (!manifest || !(await signedOk(manifest))) return null; // 서명 없음 · 틀림 = 남이 만든 판일 수 있다 → 받지도 예약하지도 않는다
+
+    const cur = await up.current();
+    // 네이티브가 요구 버전보다 낮으면 이 번들은 못 쓴다 (플러그인 추가 등 — APK 재배포 몫)
+    if (manifest.minNative && compareVersions(cur.native, manifest.minNative) < 0) return null;
+    // builtin은 버전 비교 대상이 아니다 — 매니페스트가 네이티브보다 새로우면 받는다
+    const base = cur.bundle.version === 'builtin' ? cur.native : cur.bundle.version;
+    if (compareVersions(manifest.version, base) <= 0) return null;
+
+    if (manifest.version === readKey(FAILED)) return null; // 고친 판 · 되돌림 판은 새 번호라 받는다
+    found?.();
+    // 이미 받아 둔 같은 버전이 있으면 다시 받지 않는다
+    const staged = (await up.list()).bundles.find((b) => b.version === manifest.version);
+    return staged ?? (await up.download({ url: manifest.url, version: manifest.version, checksum: manifest.checksum }));
+  } catch {
+    return null; // 다운로드 실패·체크섬 불일치·디스크 부족 — 전부 조용히 넘어간다. 다음 실행에 다시 시도.
+  }
+}
+
+const readKey = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 
 async function checkAndStage(): Promise<void> {
   const up = updater();
   if (!up) return;
   try {
-    const manifest = await fetchManifest();
-    if (!manifest || !(await signedOk(manifest))) return; // 서명 없음 · 틀림 = 남이 만든 판일 수 있다 → 받지도 예약하지도 않는다
-
-    const cur = await up.current();
-    const currentVersion = cur.bundle.version; // 내장 번들이면 "builtin"
-    const nativeVersion = cur.native;
-
-    // 네이티브가 요구 버전보다 낮으면 이 번들은 못 쓴다 (플러그인 추가 등 — APK 재배포 몫)
-    if (manifest.minNative && compareVersions(nativeVersion, manifest.minNative) < 0) return;
-
-    // builtin은 버전 비교 대상이 아니다 — 매니페스트가 네이티브보다 새로우면 받는다
-    const base = currentVersion === 'builtin' ? nativeVersion : currentVersion;
-    if (compareVersions(manifest.version, base) <= 0) return;
-
-    // 이미 받아 둔 같은 버전이 있으면 다시 받지 않는다
-    const list = await up.list();
-    const staged = list.bundles.find((b) => b.version === manifest.version);
-    const bundle = staged ?? (await up.download({
-      url: manifest.url,
-      version: manifest.version,
-      checksum: manifest.checksum,
-    }));
-
+    const mine = going ?? fetchBundle();
+    going = null;
+    const bundle = await mine;
+    if (!bundle) return;
     // 다음 앱 시작(백그라운드 복귀)에 적용 — 세션 중 화면을 갈아끼우지 않는다
     await up.next({ id: bundle.id });
 
     // 오래된 번들 정리 — 현재/다음 것만 남긴다
-    for (const b of list.bundles) {
-      if (b.id !== bundle.id && b.version !== currentVersion) {
+    const now = (await up.current()).bundle.version;
+    for (const b of (await up.list()).bundles) {
+      if (b.id !== bundle.id && b.version !== now) {
         await up.delete({ id: b.id }).catch(() => undefined);
       }
     }
   } catch {
-    // 다운로드 실패·체크섬 불일치·디스크 부족 — 전부 조용히 넘어간다. 다음 실행에 다시 시도.
+    // 예약 실패 — 다음 실행에 다시 시도.
   }
 }

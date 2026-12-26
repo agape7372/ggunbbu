@@ -37,7 +37,7 @@ function perkNote(id: PerkId, k: 'jump' | 'attack'): string {
   return `<button type="button" class="hud-perk" data-k="${k}"><b>${p.name}</b><span>${p.gain}</span>${p.cost ? `<span class="cost">${p.cost}</span>` : ''}</button>`;
 }
 
-const pinHint = `${CAPTIONS.pinned}<small>탈출: 안전하게 · 공격: 아래층 베기(실패하면 목숨 −1)</small>`;
+const pinHint = `<b>${CAPTIONS.pinned}</b><p><i>탈출</i>그냥 빠져나온다</p><p><i>공격</i>아래층을 벤다 · 빗나가면 목숨 −1</p>`;
 
 /** 졸라맨 목숨 하나 — 잃으면 옅은 먹 위에 사선 한 획 */
 const life = (on: boolean): string =>

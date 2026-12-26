@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { advance, applyStartKit, makeState } from '../src/core/sim';
 import { PLAYER, WAZA_GAUGE } from '../src/config';
-import { ITEM_MAX, addItems, buyKit, clampPick, emptyItems, isBare, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
+import { ITEM_MAX, addItems, buyKit, clampPick, emptyItems, isBare, kitSheetAgain, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
 import { REGULAR_STEPS, SALARY_DAYS, takeRegular, dustOf, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, SKUS, SKU_IDS, skuById, soldOut, TOKEN_KEEP, type Buyer } from '../src/meta/catalog';
 import { armOffers, clockOf, emptyOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, shownOffers, validateOffers } from '../src/meta/offers';
 import {
@@ -57,6 +57,13 @@ describe('시작 장비', () => {
     expect(kitSheetUseful(emptyItems(), 19)).toBe(false);
     expect(kitSheetUseful(emptyItems(), 20)).toBe(true);
     expect(kitSheetUseful({ life: 1, waza: 0, dust2x: 0 }, 0)).toBe(true);
+  });
+
+  it('빈손으로 뛴 사람에게 「한 판 더」마다 시트를 다시 묻지 않는다', () => {
+    expect(kitSheetAgain({})).toBe(false);
+    expect(kitSheetAgain({ life: 0, waza: 0 })).toBe(false);
+    expect(kitSheetAgain({ life: 1 })).toBe(true);
+    expect(kitSheetAgain({ dust2x: 1 })).toBe(true); // 장비로는 안 치지만 고른 것이다
   });
 
   it('먼지 두 배만 들면 맨손이다', () => {
@@ -529,7 +536,7 @@ describe('출근부 · 일당 · 월급', () => {
 });
 
 function facts(over: Partial<Facts> = {}): Facts {
-  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
+  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0, best: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
 }
 
 describe('신입 과제', () => {
@@ -610,6 +617,7 @@ describe('평생 값', () => {
       owned: ['hammer', 'amber'],
       license: 1,
       unlockedChapters: 2,
+      bestArcade: 0,
     }, 12);
     expect(f.stageClears).toBe(1);
     expect(f.stageStamps).toBe(7); // 0b00101 = 둘 · 0b11111 = 다섯
