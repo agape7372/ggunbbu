@@ -1015,7 +1015,7 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .ev-next .tag { margin-top: 5px; font-style: normal; }
 
 /* ── 결과 넷 = 현장 화면 + 철거 보고서 한 장(「B 현장」 11-11 · overlay paintRp) ─────────
-   띠(모드 꼬리표) · 보고서(필드 기둥 x 14~346, 위 62 · 아래 끝 ≤ 480, 끝 줄 = 다음 목표 + 상점 · 미션 단추).
+   띠(모드 꼬리표) · 보고서(필드 기둥 x 14~346, 위 56 · 키는 내용만큼, 끝 줄 = 다음 목표 + 상점 · 미션 단추).
    그 아래로 진짜 판(무너진 건물 · 깔린 뿌뿌)이 보이고, 조작 구역엔 결과 단추(.rp-acts)만 — 조작 키는 숨는다(11-14 배치 시안).
    숫자는 --black, 제목 · 판정 · 비고는 붓(25 이상), 이름표는 본문. 그림자 · 둥근 모서리 없음 */
 .ov-rp.ov-field { bottom: 0; height: auto; }
@@ -1032,7 +1032,7 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
   left: calc(var(--fr-x, 0px) + 14px);
   top: 56px; /* 윗변이 띠 밑줄 밑으로 끼인다(밑줄이 위 층 · .ov-rp .hud-line) — 틈으로 뒤 건물이 비치지 않게 */
   width: 332px;
-  max-height: 418px;
+  /* 키를 상한으로 묶지 않는다 — 줄(금고 · 조건 · 대검)이 늘면 끝 줄이 종이 밖으로 샌다. 줄이 다 서도 필드(610) 안이다 */
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1074,10 +1074,10 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .rp-bg span:last-child { font: 400 25px/1.1 var(--brush); }
 .rp-ln { font: 700 15px/1.4 var(--body); }
 .rp-ln.muted { color: var(--ink2); }
-/* 현장 조건 한 줄(이름표 옆에 값) — 줄이 하나 늘어난 만큼만 종이가 길어진다 */
+/* 조건 · 대검 한 줄씩(이름표 옆에 값) — 늘어난 줄만큼 종이가 길어진다 */
 .rp-perk { display: flex; align-items: baseline; gap: 10px; }
 .rp-perk span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp:has(.rp-perk) { max-height: 444px; }
+.rp-perk + .rp-perk { margin-top: -6px; } /* 둘이면 한 묶음으로 붙는다 */
 
 /* 결과 단추 — 곧은 먹 테(.rk) · 주홍 폭 단추(.seal.rk-main). 닫힌 단추(게이트 shut)는 옅다 — 눌러도 버린다(scenes) */
 .rk { position: relative; flex: 1; min-width: 0; height: 52px; padding: 0 10px; border: 2.5px solid var(--ink); background: var(--card); font: 700 17px/1.1 var(--body); white-space: nowrap; }

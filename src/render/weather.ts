@@ -126,8 +126,11 @@ export function flyable(kind: Weather): boolean {
   return kind === 'clear' || kind === 'cloud' || kind === 'wind';
 }
 
-/** 안개 — 종이색 띠가 원경을 군데군데 지운다(어둡게 하지 않는다). 띠마다 흐르는 빠르기가 다르다 */
+/** 안개 — 종이색 띠가 원경을 군데군데 옅게 덮는다(어둡게 하지 않는다). 띠마다 흐르는 빠르기가 다르다.
+ *  다 지우면 결과 종이 밑처럼 좁은 틈에서 건물이 가로로 잘린 것으로 읽힌다(사용자 12-26 「다 잘린거아니야?」) — 윤곽이 비치게 둔다 */
+const FOG_ALPHA = 0.7;
 function drawFog(c: C, tick: number, paper: string, ground: number): void {
+  c.globalAlpha = FOG_ALPHA;
   wash(c, paper, () => {
     mistBand(c, tick, ground - 232, 0.1, 1.5, 250, 40);
     mistBand(c, tick + 900, ground - 148, -0.16, 1.9, 290, 190);

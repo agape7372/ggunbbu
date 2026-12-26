@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overcast, weatherOf } from '../src/render/weather';
+import { drawWeather, overcast, weatherOf } from '../src/render/weather';
 
 const tally = (month: number): Record<string, number> => {
   const n: Record<string, number> = {};
@@ -22,5 +22,15 @@ describe('판마다 다른 날씨', () => {
   });
   it('해는 구름 · 비 · 눈에만 가린다', () => {
     expect((['clear', 'cloud', 'wind', 'rain', 'fog', 'snow'] as const).filter(overcast)).toEqual(['cloud', 'rain', 'snow']);
+  });
+  it('안개는 원경을 다 지우지 않는다(윤곽이 비친다)', () => {
+    const alphas: number[] = [];
+    const c = {
+      globalAlpha: 1, save() {}, restore() {}, beginPath() {}, moveTo() {}, ellipse() {}, arc() {}, closePath() {},
+      fill() { alphas.push(this.globalAlpha); },
+    };
+    drawWeather(c as unknown as CanvasRenderingContext2D, 'fog', 0, '#fff');
+    expect(alphas.length).toBeGreaterThan(0);
+    for (const a of alphas) expect(a).toBeLessThan(0.85);
   });
 });
