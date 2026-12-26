@@ -4,7 +4,7 @@
 import type { Bolt, GameState, Lane } from './types';
 import { makeFloor, makeStack } from './building';
 import { registerHit, hurtPlayer, addScore, addGauge, addCombo, hitGauge } from './combat';
-import { guardActive, makePlayer } from './player';
+import { guardActive, guardCatches, makePlayer } from './player';
 import { ACT2, LANDMARK, PLAYER, SCORE, STACK, TICK, VIEW } from '../config';
 import { boltGauge, guardMax, liftOf } from './perks';
 import { initBoss, stepBoss, tryHitBoss } from './boss';
@@ -190,7 +190,7 @@ export function stepEntities(s: GameState): void {
           // 가드 중·공중·깔림 중이면 무해하게 적재 [원작 공략 재현]
           // pinned 면제는 08-30 검증 발견: 깔림 진입이 무적 0이라 후속 돌이 직격해
           // 방치 시 ~2초 전멸하던 신규 경로 봉인 — 깔린 몸 위 돌은 쌓이기만 한다.
-          if (s.player.y <= 4 && !guardActive(s.player) && s.player.pose !== 'pinned') {
+          if (s.player.y <= 4 && !guardCatches(s) && s.player.pose !== 'pinned') {
             hurtPlayer(s, 'rock');
           }
           // 1막(구역 위험물 기와)엔 더미가 안 쌓인다 — 더미가 건물 밑동 베기를 먹어 못 깨고 깔리기를 되풀이했다(7판 나1 반론)
@@ -204,7 +204,7 @@ export function stepEntities(s: GameState): void {
       e.y += e.vy * TICK;
       const px = VIEW.LANE_X[s.player.lane];
       if (Math.abs(e.x - px) < 24 && e.y < s.player.y + 48 && e.y > s.player.y - 4) {
-        const blocked = e.guardable && guardActive(s.player) !== null;
+        const blocked = e.guardable && guardCatches(s) !== null;
         if (!blocked) hurtPlayer(s, 'shot');
         remove.push(i);
         continue;

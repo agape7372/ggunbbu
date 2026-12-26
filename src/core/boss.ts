@@ -4,7 +4,7 @@
 
 import type { BossPattern, BossState, GameState } from './types';
 import { registerHit, hurtPlayer, addScore } from './combat';
-import { guardActive } from './player';
+import { guardCatches } from './player';
 import { rand, randInt } from './rng';
 import { spawnBolt } from './act2';
 import { BOSS, SCORE, SPECIAL, STAGE, TICK, VIEW } from '../config';
@@ -100,7 +100,7 @@ export function stepBoss(s: GameState): void {
       const dashDur = b.pattern === 'pbCharge' ? BOSS.PB_CHARGE.DASH : BOSS.CHARGE.DASH;
       // 접촉 판정: 저공 돌진 — 플레이어가 지상 부근이면 피격, 가드로 저지
       if (b.stTick === Math.floor(dashDur / 2)) {
-        const ga = guardActive(p);
+        const ga = guardCatches(s);
         const blocked = b.pattern === 'pbCharge'
           ? ga === 'ground'                       // [정본] 영거리: 지면가드/필살 무적만
           : ga !== null;                          // [정본] 돌진: 가드로 저지

@@ -23,6 +23,17 @@ export function guardActive(p: PlayerState): 'ground' | 'air' | null {
   return null;
 }
 
+/**
+ * 맞는 틱의 가드 판정(건물이 땅에 닿음 · 기와 · 전기탄 · 집행기 돌진) — 땅에서 이미 누른 가드는 선딜 중이어도 받는다.
+ * 화면은 손보다 서너 틱 늦다: 눈에 맞춰 누른 가드가 선딜 4틱에 걸려 「눌렀는데 깔렸다」가 됐다(대역 봇 깔림의 7할).
+ * 공중 가드로 쥔 채 내려온 가드는 뺀다(착지 직후 가드 불가 [정본]).
+ * 지시서 · 오늘의 현장은 옛 판정이다 — 기한과 전임자가 봇 기록에 묶여 있다. 그 모드를 열 때 다시 재며 넓힌다.
+ */
+export function guardCatches(s: GameState): 'ground' | 'air' | null {
+  const p = s.player;
+  return s.mode !== 'stage' && p.pose === 'guardG' && !p.guardLanded ? 'ground' : guardActive(p);
+}
+
 /** 공격 활성 프레임인가 */
 export function attackActive(p: PlayerState): boolean {
   return p.pose === 'attack'
@@ -164,7 +175,7 @@ function land(s: GameState, p: PlayerState): void {
   s.events.push({ kind: 'land' });
   if (p.pose === 'jump') { p.pose = 'idle'; p.poseTick = 0; }
   // [정본 재현] 공중 가드 유지 중 착지 → 지면 가드로 전이, 선딜 4f 재적용
-  else if (p.pose === 'guardA') { p.pose = 'guardG'; p.poseTick = 0; }
+  else if (p.pose === 'guardA') { p.pose = 'guardG'; p.poseTick = 0; p.guardLanded = true; }
 }
 
 function startAttack(p: PlayerState, fromAir: boolean): void {
@@ -282,4 +293,5 @@ function tryEnterGuard(s: GameState, airborne: boolean): void {
   }
   p.pose = airborne ? 'guardA' : 'guardG';
   p.poseTick = 0;
+  delete p.guardLanded;
 }

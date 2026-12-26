@@ -259,6 +259,50 @@ describe('톡 누른 땅 가드 — 손을 일찍 떼도 받는 틱까지 버틴
   });
 });
 
+describe('닿는 순간 누른 가드', () => {
+  /** 다음 틱에 땅에 닿을 건물 */
+  function landing(s: GameState): void {
+    withStack(s, 2);
+    s.stack!.vy = -240;
+  }
+
+  it('닿기 바로 앞 틱에 누른 땅 가드는 선딜 중이어도 받는다', () => {
+    const s = makeState();
+    withStack(s, 6);
+    s.stack!.vy = -240; // 4px/틱 — 둘째 틱에 닿는다
+    advance(s, inp({ guard: true }));
+    advance(s, inp({ guard: true }));
+    expect(s.lives).toBe(PLAYER.LIVES);
+    expect(s.stack!.vy).toBeGreaterThan(0);
+  });
+
+  it('안 눌렀으면 그대로 깔린다', () => {
+    const s = makeState();
+    landing(s);
+    advance(s, EMPTY_INPUT);
+    expect(s.player.pose).toBe('pinned');
+    expect(s.lives).toBe(PLAYER.LIVES - 1);
+  });
+
+  it('공중 가드로 쥔 채 내려온 가드는 못 받는다', () => {
+    const s = makeState();
+    advance(s, inp({ jump: true }));
+    while (s.player.y > 0 || s.player.vy > 0) { s.stack = null; advance(s, inp({ guard: true })); }
+    expect(s.player.pose).toBe('guardG');
+    landing(s);
+    advance(s, inp({ guard: true }));
+    expect(s.player.pose).toBe('pinned');
+  });
+
+  it('지시서 판은 옛 판정 그대로다(기한이 봇 기록에 묶여 있다)', () => {
+    const s = makeState();
+    s.mode = 'stage';
+    landing(s);
+    advance(s, inp({ guard: true }));
+    expect(s.player.pose).toBe('pinned');
+  });
+});
+
 describe('착지 직후 점프가드 불가 [정본 재현]', () => {
   it('공중 가드 유지 중 착지 → 지면 가드 전이(선딜 재적용)', () => {
     const s = makeState();

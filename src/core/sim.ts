@@ -4,7 +4,7 @@
 
 import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
-import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
+import { makePlayer, stepPlayer, collectBuffers, guardActive, guardCatches, attackActive, carryUnderStack } from './player';
 import { arcadeRule, sightOver, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
@@ -176,7 +176,7 @@ export function advance(s: GameState, input: InputFrame): void {
     const grounded = stepStack(stack, g, vterm, TICK);
     if (s.training) hoverStack(s, stack); // 교육판 멈춤 높이 — 밑면 붙어 내려가기 앞
     // 접지 전에 가드 스윕 판정 기회를 준다 (공중가드가 접지 직전 프레임을 잡도록)
-    if (grounded && !tryGuardBounce(s, guardActive(s.player), s.player.y, prevStackY)) {
+    if (grounded && !tryGuardBounce(s, guardCatches(s), s.player.y, prevStackY)) {
       onStackGrounded(s);
     }
   }

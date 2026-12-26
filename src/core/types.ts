@@ -167,6 +167,8 @@ export interface PlayerState {
   /** 현재 pose 진행 틱 (0=시작). guard 선딜/attack 프레임/스턴 카운트에 사용 */
   poseTick: number;
   invulnTicks: number;
+  /** 지금 땅 가드가 공중 가드로 쥔 채 내려온 것인가 — 땅에서 새로 누른 가드만 선딜 중에도 받는다(player.ts guardCatches) */
+  guardLanded?: boolean;
   /** 공격 입력 버퍼 남은 틱 */
   bufAttack: number;
   bufJump: number;
