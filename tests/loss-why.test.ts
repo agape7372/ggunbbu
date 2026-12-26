@@ -53,7 +53,7 @@ describe('lifeLost 원인(why)', () => {
   }
   for (const z of [false, true]) {
     seen.push(...collect(makeState({ seed: 9 }), idle(z)));
-    for (const ph of ['tower', 'moon'] as const) {
+    for (const ph of ['tower', 'moon', 'rock'] as const) { // rock = 아무도 안 막는 화산탄(닿는 순간 누른 가드도 받아서 엉성한 손은 이제 안 맞는다)
       const s = makeState({ seed: 9 });
       enterAct2Phase(s, ph);
       seen.push(...collect(s, idle(z)));

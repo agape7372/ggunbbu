@@ -62,6 +62,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     chainN: 0,
     hitAt: -1e9,
     counterAt: -1e9,
+    lostAt: -1e9,
     tokotonCycle: 0,
     stage: null,
     lm: null,
@@ -608,6 +609,7 @@ function loseLife(s: GameState, why: LossWhy): void {
   if (s.over) return; // 같은 틱에 먼저 끝났다(combat.ts hurtPlayer와 같은 꼴)
   if (s.mode === 'training') return; // 수습 교육판은 목숨이 안 준다 — 깔림 · 피격 연출(hurt)은 호출부가 그대로 낸다
   s.lives -= 1;
+  s.lostAt = s.tick;
   s.events.push({ kind: 'lifeLost', n: s.lives, why });
   if (s.lives <= 0) {
     s.player.pose = 'dead';

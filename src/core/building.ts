@@ -52,6 +52,12 @@ export const arcadeRule = (s: GameState): boolean => s.mode === 'act1' || s.mode
 /** 구역 명물이 끝났고 다음 구역(2막)으로 넘어가기를 기다리는 틈 — 새 건물도 위험물도 안 낸다 */
 export const sightOver = (s: GameState): boolean => s.mode === 'act1' && s.sights !== null && s.sights > s.chapter && !s.stack;
 
+/** 숨 고르기 — 목숨을 잃은 직후엔 천천히 떨어지다 제 빠르기로 돌아온다(0~1, 진행 p에 곱한다) */
+export function breath(s: GameState): number {
+  const t = (s.tick - s.lostAt) / ACT1.BREATH.TICKS;
+  return t < 1 ? ACT1.BREATH.FROM + (1 - ACT1.BREATH.FROM) * Math.max(0, t) : 1;
+}
+
 /** 페이즈별 낙하 물리 파라미터 */
 export function stackPhysics(s: GameState): { g: number; vterm: number } {
   if (s.mode === 'bonus') return { g: STACK.BUTTER_G, vterm: STACK.BUTTER_VTERM };
@@ -63,7 +69,7 @@ export function stackPhysics(s: GameState): { g: number; vterm: number } {
   // act1 / tokoton: p로 보간 (tokoton은 p∈[1,2] 구간 연장).
   // 아케이드 변종(stack.vary): 빠른 낙하 = 한 단계(STAGE.FAST_SPEED_ADD) 앞의 p · 성급 급락 = fall 배율(지시서 stage.ts와 같은 셈)
   const v = s.stack?.vary;
-  const p0 = s.mode === 'act1' && s.gimmick === 'none' ? Math.min(s.p, ACT1.FALL_CAP_P) : s.p;
+  const p0 = s.mode === 'act1' && s.gimmick === 'none' ? Math.min(s.p, ACT1.FALL_CAP_P) * breath(s) : s.p;
   const p = v?.fast ? p0 + STAGE.FAST_SPEED_ADD : p0;
   // 서리 대검 fallMul: 1막 · 토코톤(구역 작전은 1막)만. 튜토리얼 · 2막 · 지시서 · 버터바는 위에서 갈렸거나 여기서 뺀다
   const fm = arcadeRule(s) ? WEAPON[s.weapon].fallMul ?? 1 : 1;

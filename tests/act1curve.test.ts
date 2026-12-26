@@ -3,9 +3,9 @@
 // 자릿수 이탈(노잼/순삭)을 커밋 단계에서 잡는 가드.
 import { describe, it, expect } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
-import { stackPhysics } from '../src/core/building';
+import { makeFloor, makeStack, stackPhysics } from '../src/core/building';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
-import { ACT1, SCORE, TOKOTON } from '../src/config';
+import { ACT1, PLAYER, SCORE, TOKOTON } from '../src/config';
 
 /** 1막 생존 정책: 연타 + 비상 가드 (act2run 스택 정책의 경량판) */
 function act1Policy(s: GameState): InputFrame {
@@ -34,6 +34,20 @@ describe('1막 곡선/토코톤', () => {
     expect(at(1)).toEqual(at(ACT1.FALL_CAP_P));
     for (const gimmick of ['glass', 'ice', 'night', 'orbit'] as const) expect(at(1, { gimmick }).vterm, gimmick).toBeGreaterThan(at(ACT1.FALL_CAP_P, { gimmick }).vterm);
     expect(at(1, { mode: 'tokoton' }).vterm).toBeGreaterThan(at(ACT1.FALL_CAP_P, { mode: 'tokoton' }).vterm);
+  });
+
+  it('목숨을 잃으면 잠깐 느려졌다가 제 빠르기로 돌아온다. 특별작전 · 야근은 그대로다', () => {
+    const at = (since: number, over: Partial<GameState> = {}) => stackPhysics(Object.assign(makeState(), { p: 0.3, tick: 5000, lostAt: 5000 - since }, over)).vterm;
+    expect(at(0)).toBeLessThan(at(ACT1.BREATH.TICKS / 2));
+    expect(at(ACT1.BREATH.TICKS / 2)).toBeLessThan(at(ACT1.BREATH.TICKS));
+    expect(at(ACT1.BREATH.TICKS)).toBe(at(99_999));
+    for (const over of [{ gimmick: 'glass' }, { mode: 'tokoton' }] as const) expect(at(0, over)).toBe(at(99_999, over));
+    const s = makeState();
+    s.stack = makeStack({ variant: 'building', theme: 'europe', floors: [makeFloor('hard'), makeFloor('hard')], y: 2 });
+    s.stack.vy = -240;
+    advance(s, EMPTY_INPUT);
+    expect(s.lives).toBe(PLAYER.LIVES - 1);
+    expect(s.lostAt).toBeGreaterThanOrEqual(0);
   });
 
   it('10분 실측: 점수가 2막 해금 사거리(±1자릿수) 안', () => {

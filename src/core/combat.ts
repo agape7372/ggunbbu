@@ -317,6 +317,7 @@ export function hurtPlayer(s: GameState, why: LossWhy): boolean {
   const p = s.player;
   if (s.over || p.invulnTicks > 0 || p.pose === 'special' || p.pose === 'pinned' || wonAlready(s)) return false; // 끝난 판(같은 틱에 먼저 죽었다)은 더 안 깎는다
   s.lives -= 1;
+  s.lostAt = s.tick;
   p.invulnTicks = PLAYER.HIT_IFRAMES;
   breakCombo(s);
   s.events.push({ kind: 'hurt' }, { kind: 'lifeLost', n: s.lives, why });

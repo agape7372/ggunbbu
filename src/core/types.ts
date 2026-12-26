@@ -522,6 +522,8 @@ export interface GameState {
   hitAt: number;
   /** 가드로 건물을 튕긴 틱(쇠사슬 대검 counterTicks가 잰다 · 맞히면 −1e9로 되돌림) */
   counterAt: number;
+  /** 마지막으로 목숨을 잃은 틱(아케이드 숨 고르기 · building breath) */
+  lostAt: number;
   /** 토코톤 버터바 사이클 진입 인덱스 — 히트스톱이 경계 틱을 삼켜도 소실 없게 (08-30 검증) */
   tokotonCycle: number;
   /** 작업 지시서 진행 (mode 'stage'일 때만) */
