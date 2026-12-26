@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { advance, applyStartKit, makeState } from '../src/core/sim';
 import { PLAYER, WAZA_GAUGE } from '../src/config';
-import { ITEM_MAX, addItems, buyKit, clampPick, emptyItems, isBare, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
+import { ITEM_MAX, addItems, buyKit, clampPick, emptyItems, isBare, kitSheetAgain, kitSheetUseful, pickCount, spendKit, validateItems } from '../src/meta/kit';
 import { REGULAR_STEPS, SALARY_DAYS, takeRegular, dustOf, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, SKUS, SKU_IDS, skuById, soldOut, TOKEN_KEEP, type Buyer } from '../src/meta/catalog';
 import { armOffers, clockOf, emptyOffers, leftText, liveOffers, noteOfferBought, offerClock, offerToPop, shownOffers, validateOffers } from '../src/meta/offers';
 import {
@@ -57,6 +57,13 @@ describe('시작 장비', () => {
     expect(kitSheetUseful(emptyItems(), 19)).toBe(false);
     expect(kitSheetUseful(emptyItems(), 20)).toBe(true);
     expect(kitSheetUseful({ life: 1, waza: 0, dust2x: 0 }, 0)).toBe(true);
+  });
+
+  it('빈손으로 뛴 사람에게 「한 판 더」마다 시트를 다시 묻지 않는다', () => {
+    expect(kitSheetAgain({})).toBe(false);
+    expect(kitSheetAgain({ life: 0, waza: 0 })).toBe(false);
+    expect(kitSheetAgain({ life: 1 })).toBe(true);
+    expect(kitSheetAgain({ dust2x: 1 })).toBe(true); // 장비로는 안 치지만 고른 것이다
   });
 
   it('먼지 두 배만 들면 맨손이다', () => {

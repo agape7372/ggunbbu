@@ -82,7 +82,7 @@ import {
 import { betterGrade, isOpId, opGrade, opLimitTicks, opValue, type OpId } from '../meta/ops';
 import { TOUR_TICKS, tourGrade, tourLaps } from '../meta/tour';
 import { nextGrade, weldGrade } from '../meta/weldDay';
-import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
+import { buyKit, clampPick, isBare, kitDef, kitSheetAgain, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
@@ -343,7 +343,12 @@ export function createApp(
           goPlay();
         }
         break;
-      case 'retry': playSfx('uiOk'); lastRun(); break;
+      case 'retry':
+        playSfx('uiOk');
+        if (!kitSheetAgain(runKit)) kitPick = {}; // 고른 것으로 친다 — askKit이 창 없이 지나간다
+        lastRun();
+        kitPick = null; // 잠긴 판이라 못 떴으면 다음 착수까지 새지 않게
+        break;
       case 'home': playSfx('uiBack'); goTitle(); break;
       case 'list': {
         const event = butterChallenge || state?.gimmick === 'tour' || state?.gimmick === 'weld';

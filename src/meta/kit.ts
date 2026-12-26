@@ -75,6 +75,14 @@ export function kitSheetUseful(items: Items, orbit: number): boolean {
   return KITS.some((k) => items[k.id] > 0 || orbit >= k.orbit);
 }
 
+/**
+ * 「한 판 더」에서 시트를 다시 띄울까 — 지난 판에 장비를 든 사람만. 빈손으로 시작한 사람에게 판마다 되묻지 않는다
+ * (궤도조각 20개만 모여도 매번 창이 떠 재시작이 두 번 누르기가 됐다). 홈에서 착수하면 늘 묻는다
+ */
+export function kitSheetAgain(last: KitPick): boolean {
+  return pickCount(last) > 0;
+}
+
 /** 맨손 판인가 — 먼지 두 배는 판 내용을 안 바꾸니 장비로 치지 않는다 */
 export function isBare(pick: KitPick): boolean {
   return !pick.life && !pick.waza;
