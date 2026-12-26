@@ -137,6 +137,7 @@ export const PLAYER = {
   // 점프 버퍼 값) + 착지 틱 · 감쇠 몫 2f. tests/land-jump-buffer.test.ts가 실효 창을 잰다
   LAND_JUMP_BUFFER: 10,   // f [튜닝]
   GUARD_STARTUP_GROUND: 4, // f — "착지 직후 점프가드 불가"의 근원
+  GUARD_TAP: 7,           // f — 톡 누른 땅 가드가 버티는 길이(선딜 4 + 받는 틱 셋) [튜닝]
   GUARD_BREAK_STUN: 20,
   HIT_IFRAMES: 90,
   PIN_ESCAPE_IFRAMES_LIFT: 60,
