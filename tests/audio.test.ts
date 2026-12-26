@@ -252,6 +252,20 @@ describe('파괴 소리 레시피 — CPU 예산', () => {
   });
 });
 
+describe('튀는 소리 낮추기 (12-26 렌더로 잼)', () => {
+  it('번개 타격 · 바람 휘파람은 줄인 버스를 지나서 나간다', () => {
+    for (const n of ['hitThunder', 'windIn', 'windOut'] as const) {
+      const { ctx } = fakeCtx();
+      const gains: { gain: { value: number } }[] = [];
+      const make = ctx.createGain.bind(ctx);
+      ctx.createGain = () => { const g = make(); gains.push(g); return g; };
+      SFX_PRESETS[n](ctx, ctx as unknown as AudioNode, 0.5, 1);
+      expect(gains[0].gain.value, n).toBeGreaterThan(0.3);
+      expect(gains[0].gain.value, n).toBeLessThan(0.7);
+    }
+  });
+});
+
 describe('믹스 — 덜 누르고 리미터로 막는다', () => {
   it('컴프레서 비율 4 이하, 리미터는 높은 비율·-1~-2dB 근처', () => {
     expect(AUDIO.COMP.RATIO).toBeLessThanOrEqual(4);
