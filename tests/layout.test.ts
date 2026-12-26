@@ -19,6 +19,10 @@ function cssBox(id: string, mirror = false): { left: number; top: number; width:
   return { left: n('left'), top: n('top'), width: n('width'), height: n('height') };
 }
 
+it('메뉴 화면의 먹 틀이 버튼 배치 · 도트판 위로 비치지 않는다 — 틀 줄이 「가드」와 「저장」을 가렸다', () => {
+  expect(/\n\.ov-screen \{([^}]*)\}/.exec(css)?.[1]).toMatch(/isolation: isolate/);
+});
+
 describe('기본 자리 = style.css', () => {
   for (const a of KEY_ACTIONS) {
     it(`${a}: 오른손 · 왼손(.mirror) · 크기가 CSS 와 같다`, () => {
