@@ -86,3 +86,12 @@ curl -s https://gunbbu-ota.vercel.app/manifest.json      # version 확인
 - 매니페스트 서명 키 = `D:\keys\gunbbu\ota-sign.pem`. 잃으면 둘째 키를 `OTA_KEY=<경로>`로 준다. 둘 다 잃으면 새 키 + 새 AAB다.
 - 놀이 횟수 보기: `vercel metrics vercel.request.count --scope jirings-projects -p gunbbu-ota --since 7d -f "startswith(request_path, '/e/')" --group-by request_path`.
 - 환불 회수(`ota/api/refund.ts`)는 꺼져 있다. 켜려면 Vercel 변수 `PLAY_SA_JSON` + 앱 빌드 변수 `VITE_REFUND_URL` + 처리방침 한 줄.
+
+## 9. 계정(지금은 닫혀 있다)
+
+코드는 다 있고(`src/platform/account.ts` · `db/account.sql`), `.env.production`에 값 셋이 있어야 설정에 줄이 선다. 순서:
+
+1. 돌아오는 주소(`gunbbu://auth`)는 AAB에 든다. 이 줄이 든 AAB(versionCode 3부터)를 먼저 올려야 나머지를 OTA로 켤 수 있다.
+2. 건뿌만 쓰는 Supabase 프로젝트를 만들고 `db/account.sql`을 돌린다. Auth에서 Google · Kakao(이메일 없는 계정 허용) · manual linking을 켜고 Redirect URL에 `gunbbu://auth/callback`을 넣는다.
+3. 처리방침에 계정 · 저장 보관(Supabase, 국외 이전)과 지우는 길을 적어 시행하고, Play 데이터 보안 답과 스토어 글 「계정도 로그인도 없습니다」를 고친다.
+4. `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON`(공개 키) · `VITE_ACCOUNT_FROM`(시행일)을 적고 OTA를 낸다.

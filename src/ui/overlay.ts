@@ -46,6 +46,7 @@ import { todaySky } from '../render/weather';
 import { fmt, frameSvg, glyph, installInkVars, reduceMotion, replay, swordSvg } from './ink';
 import { CUT, cutFrom, type CutDir } from './cut';
 import { paintHero } from './heroArt';
+import { paintAccount, type AccountView } from './accountUi';
 
 export type OverlayScreen =
   | 'none'
@@ -258,6 +259,8 @@ export interface OverlayHandlers {
   /** start = 첫 실행 안내의 「시작」을 눌렀다(뒤로 · Esc로 닫으면 false) */
   onHowtoDone(start: boolean): void;
   onResetData(): void;
+  /** 계정 줄 · 창의 단추(ui/accountView.ts) */
+  onAccount(act: string): void;
   /** 설정 「수습 교육」 — 교육판을 다시 한다 */
   onTraining(): void;
 }
@@ -274,7 +277,7 @@ export interface OverlayApi {
   setTitleJob(job: JobId, facts: HomeFacts, dir: -1 | 1): void;
   showStory(lines: readonly string[], opts?: StoryOpts): void;
   showPause(v: PauseView): void;
-  showSettings(s: SaveSettings, fromPause: boolean): void;
+  showSettings(s: SaveSettings, fromPause: boolean, account?: AccountView | null): void;
   /** v = 새 보기 값(판에서 돌아올 때 — 오늘의 현장 완수 글) */
   showEvents(v?: TitleView): void;
   showButterPick(tier: number): void;
@@ -510,6 +513,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           </div>
           <button type="button" class="set-link" data-act="howto">조작 안내</button>
           <button type="button" class="set-link" data-act="training" data-el="training-row">${SCREENS.training.setting}</button>
+          <div data-el="acc-row" hidden></div>
           <h3 class="set-h">정보</h3>
           <div class="set-links">
             <button type="button" class="set-link" data-act="privacy">개인정보 처리방침</button>
@@ -1159,6 +1163,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       case 'doc-ofl-bhs': openDoc('Black Han Sans', './fonts/OFL-BlackHanSans.txt'); break;
       case 'doc-ofl-plex': openDoc('IBM Plex', './fonts/OFL-IBMPlex.txt'); break;
       case 'reset': confirmReset(); break;
+      case 'account': h.onAccount(t.getAttribute('data-acc') ?? ''); break;
       case 'reset-yes':
         if (resetArmed) { closeModal(); h.onResetData(); }
         break;
@@ -1373,9 +1378,10 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           + (v.perks ? `<span class="p-perk">${escapeHtml(v.perks)}</span>` : '');
       });
     },
-    showSettings(s: SaveSettings, fromPause: boolean): void {
+    showSettings(s: SaveSettings, fromPause: boolean, account?: AccountView | null): void {
       enter('settings', () => {
         paintSettings(s);
+        paintAccount($('acc-row'), fromPause ? null : account ?? null); // 판 도중엔 저장을 갈아 끼우지 않는다
         $('set-back').textContent = fromPause ? '뒤로' : '홈';
         // 판 도중엔 기록 지우기를 숨긴다 — 진행 중인 판과 저장이 엇갈리는 길을 막는다
         $('reset-row').hidden = fromPause;

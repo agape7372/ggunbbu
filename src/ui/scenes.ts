@@ -61,6 +61,7 @@ import type { KitView } from './kitView';
 import { achieveDetail, attendBoard, type SeasonView, type TakeKind } from './missionView';
 import { goods, skuGoods } from './goodsArt';
 import { BUY_NOTES, armFuses, offerHtml, onFuseOut, partsHtml, type OfferRow, type PackView } from './packView';
+import { createAccountUi } from './accountUi';
 import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } from './rewardFx';
 import { pickShopWeapon, type ShopTab } from './shopView';
 import {
@@ -608,6 +609,7 @@ export function createApp(
     syncFaces();
     bgm('title');
     warmAd();
+    void acc.account.sync();
   }
 
   /** 수습 교육판 — 글 창 대신 손으로(core/training.ts). 맨몸 · 기록 없음 · 판 수에 안 센다(신입 과제 「첫 판 끝내기」는 첫 진짜 판이 채운다) */
@@ -1248,6 +1250,7 @@ export function createApp(
     save = loadSave();
     save.offers = offers; // 끝난 특가는 기록을 지워도 다시 안 열린다
     saveSave(save);
+    acc.account.wiped();
     rookieAsked = false; // 지운 기록엔 첫 출근 창 · 출근 창이 다시 떠야 한다
     attendAsked = '';
     applySettingsToRuntime(save, settingsSinks);
@@ -1671,7 +1674,7 @@ export function createApp(
 
   function applySettingsPatch(p: Partial<SaveSettings>): void {
     patchSettings(save, p, settingsSinks);
-    overlay.showSettings(save.settings, settingsFrom === 'pause');
+    overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view());
     playSfx('uiBlip');
   }
 
@@ -1689,7 +1692,7 @@ export function createApp(
 
   function openSettings(): void {
     settingsFrom = scene === 'pause' ? 'pause' : 'title';
-    overlay.showSettings(save.settings, settingsFrom === 'pause');
+    overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view());
   }
 
   /** 안드로이드 뒤로가기·Esc 공용. 창 → 하위 화면 → 타이틀 → 앱 내리기 순으로 한 칸씩 물러난다. */
@@ -1841,10 +1844,29 @@ export function createApp(
     // 「시작」 = 홈 「착수」와 같은 판. 출근부 · 신입 과제는 그 판이 끝나 홈에 설 때(goTitle → homeNudge) 뜬다
     onHowtoDone: (start) => { save.howtoSeen = true; saveSave(save); if (start) confirmTitle(); else homeNudge(); },
     onResetData: resetData,
+    onAccount: (act) => acc.act(act),
     onTraining: () => { playSfx('uiOk'); startTrainingRun(); },
   });
 
   if (DEV_TOOLS && (debug || isDevUnlocked())) mountDebugMenu(() => state, debug); // 전해금 뒤 부팅은 접어서
+
+  const acc = createAccountUi({
+    overlay,
+    read: () => save,
+    free: () => (scene === 'title' || scene === 'boot') && !overlay.modalOpen() && !rewardOpen() && !adBusy,
+    write: (c) => {
+      const next: SaveData = { ...c, settings: save.settings };
+      next.loadout = enforceOwnedLoadout(next.loadout, next.owned);
+      if (!saveSave(next)) return false;
+      save = next;
+      homeJob = save.homeJob;
+      applyCosmetics(save.loadout, save.maskArt);
+      iapRedraw();
+      return true;
+    },
+    redraw: () => { if (overlay.getScreen() === 'settings') overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view()); },
+    sfx: (ok) => playSfx(ok ? 'uiBlip' : 'uiDeny'),
+  });
 
   overlay.showBoot();
   setChrome('boot');
@@ -1878,6 +1900,7 @@ export function createApp(
     return iap.init().then(() => { if (iap.available()) iapRedraw(); });
   }
 
+  void acc.account.start();
   void iap.init().then(pendingBuys).then((got) => {
     iapRedraw();
     noteGot(got);
@@ -1887,6 +1910,7 @@ export function createApp(
   onLifecycle((fg) => {
     if (fg) {
       resumeIfNeeded();
+      void acc.account.sync();
       void retryIap(); // 복구와 따로 돈다 — 준비가 늦어도 못 받은 결제는 바로 받는다
       void pendingBuys().then((got) => {
         if (got > 0 && overlay.getScreen() === 'shop') openShop();
@@ -1897,6 +1921,7 @@ export function createApp(
     enterPause();
     suspendAudio();
     saveSave(save);
+    void acc.account.sync();
   });
   onBackButton(handleBack);
 

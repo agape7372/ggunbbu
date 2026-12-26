@@ -218,6 +218,11 @@ function parseSlot(raw: string | null): SaveData | null {
   } catch {
     return null;
   }
+  return readSave(parsed);
+}
+
+/** 저장 객체 하나(기기 · 서버)를 검증한다. 객체가 아니면 null */
+export function readSave(parsed: unknown): SaveData | null {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null; // 배열도 객체라 통과하면 빈 저장이 .bak까지 덮는다
   return normalize(parsed as Record<string, unknown>);
 }
