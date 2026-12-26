@@ -18,7 +18,7 @@ import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
-import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
+import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
 import type { TouchInput } from '../input/touch';
@@ -197,6 +197,7 @@ export function createApp(
   let stageEnd: StageEndView | null = null; // 떠 있는 보고서(단추가 읽는다)
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
+  let runPrevBest = 0; // 판 시작 때의 최고 — 2막 진입 · 일어나기 앞 저장이 올려도 이 판의 「신기록」이 안 사라진다
   let barBest = 0; // 위 진행 막대의 「내 최고 지점」 눈금 — 기록이 남는 아케이드 판만
   let homeAfter: HomeAfter | undefined; // 방금 판 — 홈에 돌아온 주인공이 한 번 말하고 비운다
   let runWeaponPrev = 0; // 판 시작 때 이 무기의 최고 — 판 도중 저장이 올려도 「넘었다」를 잡는다
@@ -204,6 +205,7 @@ export function createApp(
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
   let teachFreeze = 0;
+  let resumeHold = 0; // 「계속 부수기」 뒤 판이 서 있는 틱
   let teachPulse = 0;
   let denyKey: 'guard' | 'special' = 'guard'; // 거부 반응을 얹을 키(마지막 필살 · 가드 누름)
   let denyGuardWas = false;
@@ -532,6 +534,7 @@ export function createApp(
     const track = kind === 'tokoton' ? 'tokoton' : undefined;
     const weapons = kind === 'arcade' || kind === 'tokoton' ? SCORE_WEAPONS.filter((w) => w.track === track && !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
+    runPrevBest = prevBest;
     barBest = kind === 'arcade' && !runExempt ? prevBest : 0;
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
     runWeaponPrev = kind === 'arcade' && !runExempt ? save.weaponBest[save.loadout.weapon as WeaponId] ?? 0 : 0;
@@ -582,6 +585,7 @@ export function createApp(
     pendingOver = null;
     pendingOps = null;
     pendingStage = null;
+    resumeHold = 0;
     scene = 'play';
     overlay.hide();
     setChrome('playing');
@@ -1676,6 +1680,7 @@ export function createApp(
   function resumePause(): void {
     if (scene !== 'pause') return;
     goPlay();
+    resumeHold = UI_FLOW.RESUME_HOLD;
   }
 
   function applySettingsPatch(p: Partial<SaveSettings>): void {
@@ -1926,7 +1931,8 @@ export function createApp(
     }
     enterPause();
     suspendAudio();
-    saveSave(save);
+    if (scene === 'pause') persist(); // 판 도중 기록까지 — 뒤에서 앱이 꺼져도 넘긴 최고 점수는 남는다
+    else saveSave(save);
     void acc.account.sync();
   });
   onBackButton(handleBack);
@@ -2031,6 +2037,8 @@ export function createApp(
       case 'play': {
         if (sideways?.matches) { enterPause(); break; } // 가로인 채로 판에 들어왔다(컷이 끝남 · 키보드 재개) — 첫 틱 전에 멈춘다
         const s = state!;
+        resumeHold = resumeStep(resumeHold, f);
+        if (resumeHold > 0) break;
         if (teachFreeze > 0) {
           // 평생 첫 목숨 손실 — 판을 잠깐 세워 가드를 가르친다. 캔버스는 그 장면 그대로 (C1)
           teachFreeze -= 1;
@@ -2556,7 +2564,7 @@ export function createApp(
       return;
     }
     if (s.over === 'cleared') {
-      const prevBest = save.bestArcade;
+      const prevBest = runPrevBest;
       const best = !runExempt && s.score > 0 && s.score > prevBest;
       save.act2Cleared = true;
       deathStreak = 0; // 클리어하면 연속 사망은 끝
@@ -2586,15 +2594,12 @@ export function createApp(
       return;
     }
     if (s.over === 'gameover') {
-      const prevBest = tokoRun(s) ? save.bestTokoton
-        : butterChallenge && butterRoundNo > 0 ? (save.butterBest[butterRoundNo] ?? 0)
-          : save.bestArcade;
       persist();
       bgm(null);
       scene = 'gameover';
       setChrome('gameover');
       // 카드는 잠깐 뒤에 — 그동안 캔버스가 마지막 장면을 보여 준다
-      pendingOver = gameoverView(s, prevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
+      pendingOver = gameoverView(s, runPrevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
       homeAfter = homeAfterOf(pendingOver);
       // 목숨 소리(lifeLost)가 끝난 뒤 판 종료 신호 — 신기록이면 가라앉는 소리 대신 고비 소리(감사 feel-05)
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });

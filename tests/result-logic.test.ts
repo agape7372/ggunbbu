@@ -2,9 +2,10 @@
 // 원칙: 옅은 키는 안 눌리고 켜진 키는 눌린다 — 얼굴(resultFaces)과 판정(gateStep)이 같은 값(gate.shut)을 읽는다
 import { describe, it, expect } from 'vitest';
 import {
-  KEY_QUIET_MS, REVIVE_HOLD_MS, REVIVE_QUIET_MS, gateStep, newGate, resultActs, resultFaces, reviveKey,
+  KEY_QUIET_MS, REVIVE_HOLD_MS, REVIVE_QUIET_MS, gateStep, newGate, resultActs, resultFaces, reviveKey, resumeStep,
   type ResultCtx, type ResultGate,
 } from '../src/ui/resultLogic';
+import { UI_FLOW } from '../src/config';
 import type { TouchAction } from '../src/input/touch';
 
 const go = (o: Partial<Extract<ResultCtx, { kind: 'gameover' }>> = {}): ResultCtx => ({
@@ -246,5 +247,17 @@ describe('결과 숫자가 쌓인다(rollAt)', () => {
     expect(rollAt(first, 1000, 800, 0).score).toBeGreaterThan(800);
     expect(rollAt(first - 10, 1000, 800, 0).score).toBeLessThanOrEqual(800);
     expect(rollAt(Infinity, 700, 800, 0).mark).toBe(false);
+  });
+});
+
+describe('멈춤에서 돌아오기', () => {
+  it('판이 잠깐 섰다가 흐르고, 키를 누르면 바로 흐른다', () => {
+    let left: number = UI_FLOW.RESUME_HOLD;
+    let held = 0;
+    while (left > 0) { left = resumeStep(left, none); held++; }
+    expect(held / 60).toBeGreaterThanOrEqual(0.5);
+    expect(held / 60).toBeLessThanOrEqual(1);
+    for (const k of ['jump', 'attack', 'special', 'guard'] as const) expect(resumeStep(40, tap(k))).toBe(0);
+    expect(resumeStep(0, none)).toBe(0);
   });
 });

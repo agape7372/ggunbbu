@@ -147,3 +147,8 @@ export function rollAt(e: number, to: number, prevBest: number, dustTo: number):
   const q = dustTo > 0 ? Math.min(1, Math.max(0, (e - ROLL.SCORE_MS - ROLL.DUST_GAP) / ROLL.DUST_MS)) : 1;
   return { score, dust: Math.round(dustTo * q), mark: score > prevBest, done: p >= 1 && q >= 1 };
 }
+
+/** 멈춤에서 돌아온 뒤 남은 정지 틱 — 누를 준비가 된 사람은 기다리지 않는다 */
+export function resumeStep(left: number, f: Readonly<Record<TouchAction, boolean>>): number {
+  return f.jump || f.attack || f.special || f.guard ? 0 : Math.max(0, left - 1);
+}
