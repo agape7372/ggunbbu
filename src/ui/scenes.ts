@@ -607,6 +607,7 @@ export function createApp(
     homeAfter = undefined;
     syncFaces();
     bgm('title');
+    warmAd();
   }
 
   /** 수습 교육판 — 글 창 대신 손으로(core/training.ts). 맨몸 · 기록 없음 · 판 수에 안 센다(신입 과제 「첫 판 끝내기」는 첫 진짜 판이 채운다) */
@@ -1207,18 +1208,25 @@ export function createApp(
     if (adBusy) return false;
     adBusy = true;
     duckBgm('ad', true);
-    overlay.toast('광고를 불러오는 중…');
+    const slow = setTimeout(() => overlay.toast('광고를 불러오는 중…'), 300); // 미리 받아 뒀으면 바로 뜬다
     try {
       const r = await ads.showRewarded(kind);
+      clearTimeout(slow);
       overlay.toast('');
       if (r === 'ok') return true;
       overlay.toast(r === 'skip' ? '끝까지 봐야 받아요.' : '광고를 못 불러왔어요. 다시 눌러 주세요.');
       playSfx('uiDeny');
       return false;
     } finally {
+      clearTimeout(slow);
       adBusy = false;
       duckBgm('ad', false);
     }
+  }
+
+  /** 광고 한 편 미리 받기 — 화면이 쉬는 때만(홈 · 판 끝). 판 도중에 받으면 프레임이 튄다 */
+  function warmAd(): void {
+    if (ads.ready() && !adFree() && save.howtoSeen) ads.warm();
   }
 
   function gainText(dust: number, orbit: number): string {
@@ -1722,6 +1730,7 @@ export function createApp(
     bgm('title');
     if (!save.howtoSeen) startTrainingRun(); // 첫 실행 — 읽기 전에 손부터(수습 교육판). 글 창 「작업 안내」는 설정에 그대로
     else homeNudge();
+    warmAd();
   }
 
   function backFromSettings(): void {
@@ -2560,6 +2569,7 @@ export function createApp(
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;
       overlayTicks = 0;
+      warmAd(); // 홈에서 못 받았거나 앞에서 써 버렸으면 결과 종이를 읽는 동안
       return;
     }
   }
