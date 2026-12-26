@@ -11,7 +11,7 @@ export type AdResult = 'ok' | 'fail' | 'skip';
 export interface AdsPort {
   ready(): boolean;
   showRewarded(kind: AdKind): Promise<AdResult>;
-  /** 한 편을 미리 받아 둔다(홈 · 판 끝처럼 화면이 쉬는 때만 부른다). 이미 받아 뒀거나 광고가 없으면 아무 일도 없다 */
+  /** 한 편을 미리 받아 둔다(홈 · 판 끝처럼 화면이 쉬는 때만 부른다). 이미 받아 뒀거나, 이번에 켠 뒤 광고를 누른 적이 없으면 아무 일도 없다 */
   warm(): void;
 }
 
@@ -134,11 +134,14 @@ async function prepare(admob: AdMobPlugin): Promise<void> {
 }
 
 // 미리 받기(12-26) — 부활은 죽은 직후에 누른다. 그때부터 불러오면 몇 초를 빈 화면으로 기다린다.
+// ★이번에 켠 뒤 광고 단추를 한 번은 누른 사람만: 처리방침이 「광고 보기 버튼을 누르지 않으면 전송되지 않습니다」라고 약속한다
+// (public/privacy.html 국외 이전). 처음부터 받으려면 그 문장부터 고쳐 시행한다.
 // 한 편만 쥐고, 실패하면 비워 다음 쉬는 때 다시 받는다. 플러그인은 단위마다 마지막으로 받은 한 편을 보여 준다.
+let pressed = false;
 let warmed: { at: number; got: Promise<boolean> } | null = null;
 function warmNative(): void {
   const admob = getAdMobPlugin();
-  if (!admob || adInFlight || (warmed && Date.now() - warmed.at < WARM_MS)) return;
+  if (!admob || !pressed || adInFlight || (warmed && Date.now() - warmed.at < WARM_MS)) return;
   const w = { at: Date.now(), got: prepare(admob).then(() => true, () => false) };
   warmed = w;
   void w.got.then((ok) => { if (!ok && warmed === w) warmed = null; });
@@ -148,6 +151,7 @@ function warmNative(): void {
 async function showNativeRewarded(): Promise<AdResult> {
   if (adInFlight) return 'fail';
   adInFlight = true;
+  pressed = true;
   try {
     const w = warmed;
     warmed = null;

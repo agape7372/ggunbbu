@@ -1224,9 +1224,9 @@ export function createApp(
     }
   }
 
-  /** 광고 한 편 미리 받기 — 화면이 쉬는 때만(홈 · 판 끝). 판 도중에 받으면 프레임이 튄다 */
+  /** 다음 광고 한 편 미리 받기 — 화면이 쉬는 때만(홈 · 판 끝). 판 도중에 받으면 프레임이 튄다. 첫 광고는 눌러야 받는다(ads.ts pressed) */
   function warmAd(): void {
-    if (ads.ready() && !adFree() && save.howtoSeen) ads.warm();
+    if (!adFree()) ads.warm();
   }
 
   function gainText(dust: number, orbit: number): string {
@@ -2569,7 +2569,7 @@ export function createApp(
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;
       overlayTicks = 0;
-      warmAd(); // 홈에서 못 받았거나 앞에서 써 버렸으면 결과 종이를 읽는 동안
+      warmAd();
       return;
     }
   }
