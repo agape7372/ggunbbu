@@ -5,10 +5,10 @@ import { VIEW } from '../config';
 import { stageSeed } from '../core/stage';
 import { ceiling, hash, mistBand, mod, puff, WASH, wash } from './ruinScene';
 import { SCENE_WASH } from './scenery';
+import { fullW, leftX, rightX } from './side';
 
 type C = CanvasRenderingContext2D;
 export type Weather = 'clear' | 'cloud' | 'wind' | 'rain' | 'fog' | 'snow';
-const W = VIEW.W;
 const TOP = VIEW.FIELD_TOP;
 
 /** 철마다 [날씨, 무게] — 겨울엔 비 대신 눈, 여름엔 비가 잦다 */
@@ -37,8 +37,11 @@ export function todaySky(): Weather {
 function fall(tick: number, i: number, span: number, slide: number): [x: number, a: number] {
   const at = tick + i * 211;
   const a = mod(at, span) / span;
-  return [mod(hash(i * 7 + Math.floor(at / span) * 13) * W + slide * a, W + 40) - 20, a];
+  return [leftX() + mod(hash(i * 7 + Math.floor(at / span) * 13) * fullW() + slide * a, fullW() + 40) - 20, a];
 }
+
+/** 넓은 화면은 폭만큼 더 내린다 — 성기지 않게 */
+const many = (n: number): number => Math.round((n * fullW()) / VIEW.W);
 
 function pen(c: C, width: number): void {
   c.strokeStyle = SCENE_WASH.bird;
@@ -48,7 +51,7 @@ function pen(c: C, width: number): void {
 
 function drawRain(c: C, tick: number, ground: number): void {
   pen(c, 1);
-  for (let i = 0; i < 34; i++) { // 줄기마다 따로 긋는다(drawFlakes와 같은 까닭)
+  for (let i = 0; i < many(34); i++) { // 줄기마다 따로 긋는다(drawFlakes와 같은 까닭)
     const [x, a] = fall(tick, i, 52 + (i % 5) * 6, -34);
     const y = TOP + a * (ground - TOP);
     const len = 13 + (i % 4) * 4;
@@ -99,7 +102,7 @@ function drawGusts(c: C, tick: number): void {
     const at = tick + i * 149;
     const span = 190 + i * 11;
     const a = mod(at, span) / span;
-    const x = -10 + a * (W + 20);
+    const x = leftX() - 10 + a * (fullW() + 20);
     const y = TOP + 70 + 380 * hash(i * 3 + Math.floor(at / span)) + Math.sin(a * 11 + i) * 12;
     const tilt = a * 21 + i;
     c.moveTo(x - Math.cos(tilt) * 2.8, y - Math.sin(tilt) * 2.2);
@@ -109,7 +112,7 @@ function drawGusts(c: C, tick: number): void {
 }
 
 function drawFlakes(c: C, tick: number, ground: number): void {
-  for (let i = 0; i < 38; i++) { // 송이마다 따로 칠한다 — 한 경로로 묶으면 화면 전체를 훑어 몇 배 느리다
+  for (let i = 0; i < many(38); i++) { // 송이마다 따로 칠한다 — 한 경로로 묶으면 화면 전체를 훑어 몇 배 느리다
     const [x, a] = fall(tick, i, 420 + (i % 6) * 60, -26);
     const r = 1.5 + (i % 4) * 0.6;
     wash(c, SCENE_WASH.flake, () => puff(c, x + Math.sin(a * 13 + i) * 9, TOP + a * (ground - TOP), r, r));
@@ -182,12 +185,13 @@ export function drawSnowGround(c: C, tick: number, ground: number = VIEW.GROUND_
   pen(c, 1.2);
   c.fillStyle = SCENE_WASH.snow;
   c.beginPath();
-  c.moveTo(-20, ground);
-  for (let i = 0; i <= 10; i++) {
+  const first = -Math.ceil(-leftX() / 40);
+  c.moveTo(first * 40 - 20, ground);
+  for (let i = first; i <= 10 - first; i++) {
     const x = -20 + i * 40;
     c.quadraticCurveTo(x + 20, ground - deep * (1.1 + 0.9 * hash(i * 3)), x + 40, ground - deep * (0.35 + 0.4 * hash(i * 5)));
   }
-  c.lineTo(W + 60, ground);
+  c.lineTo(rightX() + 100, ground);
   c.fill();
   c.stroke();
   c.restore();

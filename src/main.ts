@@ -8,6 +8,7 @@ import { onLateAsset, preloadAssets } from './render/assets';
 import { refreshFloorSheetAssets } from './render/floorSheetCache';
 import { createAdaptiveDpr } from './render/adaptiveDpr';
 import { createInsetProbe, fitStageBox } from './render/stageFit';
+import { fullW, setSide, SIDE_MAX, sideW } from './render/side';
 import { loadSave } from './storage';
 import { mountInstallPrompt } from './ui/installPrompt';
 import { notifyAppReady, onLifecycle, isNative } from './platform/native';
@@ -33,9 +34,9 @@ let curDpr = 1;
 let canvasCleared = false; // 크기를 다시 잡으면 비트맵이 지워진다 — 다음 프레임은 틱이 없어도 그린다
 function setupCanvas(): void {
   curDpr = Math.min(window.devicePixelRatio || 1, dprCap);
-  canvas.width = VIEW.W * curDpr;
+  canvas.width = fullW() * curDpr;
   canvas.height = VIEW.H * curDpr;
-  ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+  ctx.setTransform(curDpr, 0, 0, curDpr, sideW() * curDpr, 0); // 논리 좌표 0은 그대로 가운데 360의 왼쪽 끝이다
   ctx.imageSmoothingEnabled = false;
   canvasCleared = true;
 }
@@ -48,13 +49,16 @@ function fitStage(): void {
   const { scale, dx, dy, ox } = fitStageBox(window.innerWidth, window.innerHeight, insetProbe.read());
   stage.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
   stage.style.setProperty('--ov-x', `${ox}px`); // 메뉴층이 좌우 여백까지 편다(style.css #overlay-layer)
-  // 틀 폭 = 360 + 2·fr-x. 판 띠 · 띠 밑 가로 게이지 · 꼬리표 · 키가 이 틀 가장자리에 붙는다. 캔버스는 360 그대로
-  stage.style.setProperty('--fr-x', `${Math.min(ox, 120)}px`);
+  // 틀 폭 = 360 + 2·fr-x. 판 띠 · 띠 밑 가로 게이지 · 꼬리표 · 키가 이 틀 가장자리에 붙고, 캔버스도 이 폭까지 그린다(render/side.ts)
+  stage.style.setProperty('--fr-x', `${Math.min(ox, SIDE_MAX)}px`);
+  if (!setSide(ox)) return;
+  stage.style.setProperty('--cv-x', `${sideW()}px`);
+  setupCanvas();
 }
 
 setupCanvas();
 fitStage();
-window.addEventListener('resize', () => { setupCanvas(); fitStage(); });
+window.addEventListener('resize', () => { fitStage(); setupCanvas(); });
 window.addEventListener('orientationchange', fitStage);
 insetProbe.watch(fitStage); // 늦게 도착한 인셋·내비 모드 전환
 

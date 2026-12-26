@@ -6,6 +6,9 @@
  *  - 낱장 묶음(.flip): 원본 = scripts/flip/(레포 안). 720×1260 그림을 한 장씩 풀고 지나간 것은 놓는다(많아야 40MB)
  * 기준점 (180, 610).
  */
+import { VIEW } from '../config';
+import { fullW, SHAKE_PAD, sideW } from './side';
+
 interface Sheet {
   src: string; cols?: number; n: number; fw: number; fh: number; fps: number; ox: number; oy: number; hold: number;
   /** 화면 1px에 그림 몇 px인가(없으면 1) */
@@ -14,26 +17,30 @@ interface Sheet {
   back?: boolean;
   /** 「N층 철거!」 자막이 늦게 들어올 틱 — 그림의 얼굴이 자막 자리에 있을 때 */
   say?: number;
+  /** 먹이 칸 양 끝에 크게 닿는 프레임(처음, 끝) — 넓은 화면에선 이 동안 끝을 이어 그린다 */
+  spill?: readonly [number, number];
+  /** 넓은 화면에서 필살 그림을 키우는 축의 높이(칸 위에서 px, 없으면 MID) */
+  mid?: number;
 }
 
 /** ox · oy = 기준점(주인공 발 = 땅 가운데, 화면 px). hold = 게임이 층을 세워 두는 틱(끊김 프레임 × 2)
  *  화면에 붙는다(카메라를 안 탄다) — 점프로 카메라가 올라가도 화면 바닥(조작판 윗선)에서 솟아 꼭대기까지 닿는다 */
 const SHEETS: Record<string, Sheet> = {
   // 쇠사슬 완파 — 네 줄이 한가운데서 엇갈려 물리고, 팽팽히 떨다가 구리 고리가 끊어지며 휘날린다
-  'chain-destroy': { src: 'img/fx/chain-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 26 },
+  'chain-destroy': { src: 'img/fx/chain-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 26, spill: [13, 23] },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 금고문 완파 — 문이 쿵 솟고 빗장이 셋 풀린 뒤 정중앙 위로 날아가며 돈이 꼭대기까지 터진다
-  'safe-destroy': { src: 'img/fx/safe-destroy.flip', n: 35, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true },
+  'safe-destroy': { src: 'img/fx/safe-destroy.flip', n: 35, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, spill: [10, 16] },
   'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 제비 완파 — 떼가 감아 돌며 솟고, 앞 제비 한 마리가 눈앞에서 날개를 편 뒤 꼭대기로 빠진다
-  'swallow-destroy': { src: 'img/fx/swallow-destroy.flip', n: 36, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 38 },
+  'swallow-destroy': { src: 'img/fx/swallow-destroy.flip', n: 36, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 38, spill: [10, 14] },
   'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 레미콘 완파 — 정중앙 드럼이 웅크렸다가 반죽을 꼭대기까지 쏘고, 반죽은 공중에서 굳어 깨진다
-  'mixer-destroy': { src: 'img/fx/mixer-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true },
+  'mixer-destroy': { src: 'img/fx/mixer-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, spill: [5, 33] },
   'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 막차 완파 — 발밑 한가운데서 앞등이 켜지고 솟은 막차가 얼굴을 들이민 뒤 꼭대기로 빠진다(글자가 있어 뒤집지 않는다)
   'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.flip', n: 30, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 27 },
-  'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
+  'lasttrain-special': { src: 'img/fx/lasttrain-special.webp', cols: 6, n: 30, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10, mid: 120 },
 };
 
 /** 그림 속 큰 박자 — 그 프레임에 화면이 받는 흔들림 · 킥(px) · 진동(ms). 소리는 audio/sfx의 fin*가 같은 박자로 낸다 */
@@ -216,6 +223,8 @@ export function updateFlip(dt: number): void {
 
 /** 화면을 꽉 채우는 그림은 발을 축으로 조금 키워 그린다 — 화면이 흔들려도 그림이 끝나는 세로줄이 안 보인다 */
 const BLEED = 1.045;
+/** 필살 그림이 터지는 가운데 높이(칸 위에서 px) — 막차는 얼굴이 위에 있어 따로 준다 */
+const MID = 340;
 
 /** back = 건물 · 주인공 뒤에 그리는 것만 / 아니면 앞에 그리는 것만 */
 export function drawFlip(ctx: CanvasRenderingContext2D, back = false): void {
@@ -228,10 +237,25 @@ export function drawFlip(ctx: CanvasRenderingContext2D, back = false): void {
     if (!im) continue;
     const sx = s.cols ? (f % s.cols) * s.fw : 0;
     const sy = s.cols ? Math.floor(f / s.cols) * s.fh : 0;
-    const k = s.back ? BLEED : 1;
+    // 넓은 화면의 필살 — 화면 가운데서 터지는 그림이라 그 가운데를 축으로 화면 폭만큼 키운다
+    const wide = s.back ? 1 : fullW() / VIEW.W;
+    const k = s.back ? BLEED : wide;
     const w = (s.fw / (s.px ?? 1)) * k;
     const h = (s.fh / (s.px ?? 1)) * k;
-    ctx.drawImage(im, sx, sy, s.fw, s.fh, p.x - s.ox * k, p.y - s.oy * k, w, h);
+    const x = p.x - s.ox * k;
+    const y = p.y - s.oy * k + (s.oy - (s.mid ?? MID)) * (wide - 1);
+    ctx.drawImage(im, sx, sy, s.fw, s.fh, x, y, w, h);
+    if (!sideW() || !s.spill || f < s.spill[0] || f > s.spill[1]) continue;
+    // 넓은 화면의 완파 — 땅에 선 그림이라 키우면 위가 잘린다. 먹이 칸 끝(폭 360)에 닿는 동안만 뒤집어 화면 끝까지 잇는다. 1px 겹쳐 실금을 막는다
+    const strip = sideW() + SHAKE_PAD;
+    const sw = strip * (s.fw / w);
+    for (const right of [false, true]) {
+      ctx.save();
+      ctx.translate(right ? 2 * (x + w) - 1 : 2 * x + 1, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(im, right ? sx + s.fw - sw : sx, sy, sw, s.fh, right ? x + w - strip : x, y, strip, h);
+      ctx.restore();
+    }
   }
 }
 

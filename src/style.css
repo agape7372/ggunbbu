@@ -160,14 +160,14 @@ img { display: block; -webkit-user-drag: none; }
   background: var(--fr-field, transparent);
   pointer-events: none;
 }
-/* 기둥 양 끝 마감 — 스카이라인이 뚝 끊기지 않게 16px 안에서 종이색으로 스민다. 캔버스 위 · HUD 아래. --fr-x 0이면 폭 0. 건물 자리(x 45~315)는 안 닿는다 */
+/* 캔버스보다 더 넓은 화면(--ov-x > --fr-x)의 양 끝 마감 — 스카이라인이 뚝 끊기지 않게 16px 안에서 종이색으로 스민다. 캔버스 위 · HUD 아래 */
 #stage::after {
-  --edge: min(16px, calc(var(--fr-x, 0px) * 100));
+  --edge: min(16px, calc((var(--ov-x, 0px) - var(--fr-x, 0px)) * 100));
   content: '';
   position: absolute;
   z-index: 1;
-  left: 0;
-  right: 0;
+  left: calc(-1 * var(--cv-x, 0px));
+  right: calc(-1 * var(--cv-x, 0px));
   top: 50px;
   height: calc(var(--field-h, 610px) - 50px);
   background:
@@ -176,9 +176,13 @@ img { display: block; -webkit-user-drag: none; }
   pointer-events: none;
 }
 
+/* 그림만 틀 폭까지 넓다(--cv-x = render/side.ts). 판 자리 0~360은 그대로 무대 안 */
 #game {
+  position: absolute;
   display: block;
-  width: 100%;
+  top: 0;
+  left: calc(-1 * var(--cv-x, 0px));
+  width: calc(100% + 2 * var(--cv-x, 0px));
   height: 100%;
   image-rendering: auto;
 }
@@ -528,7 +532,7 @@ img { display: block; -webkit-user-drag: none; }
 
 /* ── HUD ────────────────────────────────────────────────────
    「B 현장」(11-11): 위 50 한지 띠 한 줄 + 띠 바로 밑 가로 진행 게이지 한 줄. 층은 틀 폭(360 + 2·--fr-x)으로 편다 — 띠는 틀 전체,
-   띠 안 칸은 틀 가장자리에 붙는다. 캔버스(필드)는 가운데 360 그대로라 판 위 글줄은 --fr-x만큼 안으로 들인다.
+   띠 안 칸은 틀 가장자리에 붙는다. 판 자리(0~360)는 가운데 그대로라 판 위 글줄은 --fr-x만큼 안으로 들인다.
    띠 안엔 붓글씨가 없다: 숫자(층 · 점수 · 시계)는 --black, 이름은 본문 13.5 이상. 주홍은 띠에 쓰지 않는다.
    가드·필살 게이지는 조작 키 안에 있다. 콤보는 판 위 도장(renderer) */
 #hud-layer { left: calc(-1 * var(--fr-x, 0px)); right: calc(-1 * var(--fr-x, 0px)); }
@@ -1244,7 +1248,7 @@ button.m-x:active { scale: 0.93; }
   overflow: hidden;
 }
 .cut-piece { position: absolute; inset: 0; background: var(--paper); will-change: transform; }
-.cut-piece > canvas { position: absolute; top: 0; left: var(--ov-x, 0px); width: 360px; height: 780px; }
+.cut-piece > canvas { position: absolute; top: 0; left: calc(var(--ov-x, 0px) - var(--cv-x, 0px)); width: calc(360px + 2 * var(--cv-x, 0px)); height: 780px; }
 .cut-piece.a { clip-path: polygon(0 0, 100% 0, 100% var(--y1), 0 var(--y0)); transform-origin: 50% 50%; animation: fallA 0.58s cubic-bezier(0.55, 0, 1, 0.55) 0.06s forwards; }
 .cut-piece.b { clip-path: polygon(0 var(--y0), 100% var(--y1), 100% 100%, 0 100%); transform-origin: 50% 50%; animation: fallB 0.6s cubic-bezier(0.55, 0, 1, 0.55) 0.14s forwards; }
 .cut-edge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }

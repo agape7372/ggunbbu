@@ -24,6 +24,7 @@ import { entityAssetKey, playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
 import { isMaskArt, maskIsBlank } from '../meta/mask';
+import { stretchX } from './side';
 
 // ── 공통 색상 ────────────────────────────────────────────────────
 const OUTLINE = '#0A0A14';
@@ -1565,7 +1566,8 @@ function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number)
   drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - 10, e.y * ROCK_SPIN);
 }
 
-function drawShotEntity(ctx: CanvasRenderingContext2D, e: Shot, groundY: number): void {
+function drawShotEntity(ctx: CanvasRenderingContext2D, shot: Shot, groundY: number): void {
+  const e = { ...shot, x: stretchX(shot.x, 0, 40) }; // 시뮬은 기둥 밖 40에서 지운다 — 넓은 화면에선 화면 끝까지 날아가 보이게
   const y = groundY - e.y;
   const sp = Math.hypot(e.vx, e.vy);
   if (sp > 1) {
@@ -1627,7 +1629,7 @@ function drawRabbitEntity(ctx: CanvasRenderingContext2D, e: Rabbit, groundY: num
   const foot = cy + 12; // 늘이고 줄이는 축 = 발밑
   const { sx, sy, dx } = rabbitPose(e);
   ctx.save();
-  ctx.translate(e.x + e.side * dx, foot); // 반동은 바깥쪽(퇴장하는 쪽)
+  ctx.translate(stretchX(e.x, 50, 20) + e.side * dx, foot); // 반동은 바깥쪽(퇴장하는 쪽)
   ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 토끼는 뒤집어 그린다
   ctx.translate(0, -foot);
   drawAssetHalo(ctx, entityAssetKey('rabbit'), 0, cy);

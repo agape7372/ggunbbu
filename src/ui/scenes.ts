@@ -15,6 +15,7 @@ import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
 import { todaySky } from '../render/weather';
+import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
@@ -2601,7 +2602,7 @@ export function createApp(
 
   function draw(): void {
     ctx.fillStyle = PALETTE.BG;
-    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+    ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
 
     if (state && (scene === 'play' || scene === 'pause' || scene === 'story' || scene === 'gameover' || scene === 'opsend' || scene === 'stageend' || scene === 'ending')) {
       drawGame(ctx, state);

@@ -5,7 +5,8 @@
 
 import manifestJson from '../assets/manifest.json';
 import { drawHalo, haloFor } from './halo';
-import { JUICE_SYS, PALETTE } from '../config';
+import { CAMERA, JUICE_SYS, PALETTE } from '../config';
+import { SHAKE_PAD, sideW } from './side';
 import { fillSmallPaperPockets } from './skylineWindows';
 import { paintSceneTiers } from './scenery';
 
@@ -228,14 +229,17 @@ export function drawAssetHalo(
 
 /**
  * 챕터 배경을 오프스크린 1장(논리 크기의 고정 2배)에 한 번 굽고 매 프레임 그 한 장만 복사한다.
- * 배경이 바뀔 때(키·이미지 객체·크기·야간 여부)만 다시 굽는다. 결과 그림은 drawBackdrop과 같다.
+ * 배경이 바뀔 때(키·이미지 객체·크기·야간 여부·화면 폭)만 다시 굽는다. 칸 안 그림은 drawBackdrop과 같고,
+ * 칸 밖 — 넓은 화면 옆(sideW + 흔들림 여유)과 카메라가 오르면 드러나는 위(BG_RISE) — 은 그림을 뒤집어 이어 붙인다(이음매가 없다).
  * night면 굽는 김에 스카이라인의 작게 닫힌 칸(창)을 잉크로 채운다 — 원본 PNG는 그대로다.
  */
 const BG_SS = 2;
-let bgCache: { key: string; image: LoadedImage; dw: number; dh: number; night: boolean; cv: HTMLCanvasElement } | null = null;
+const BG_RISE = CAMERA.BG_MAX;
+interface BgCache { key: string; image: LoadedImage; dw: number; dh: number; night: boolean; pad: number; cv: HTMLCanvasElement }
+let bgCache: BgCache | null = null;
 /** 구역이 바뀌면 옛 배경을 잠깐 겹쳐 흐린다 — 이야기 화면 없이 넘어가는 판(명물 네 채 · 야근)에서 툭 끊기지 않게 */
 const BG_FADE_MS = 300;
-let bgFade: { cv: HTMLCanvasElement; from: number } | null = null;
+let bgFade: { cv: HTMLCanvasElement; pad: number; from: number } | null = null;
 const paperByKey = new Map<string, string>();
 
 /** 배경 그림의 종이색(구울 때 키마다 한 번) — 넓은 화면 옆 띠를 기둥과 같은 색으로 칠한다. 못 읽었으면 undefined */
@@ -243,11 +247,11 @@ export function backdropPaper(key: string): string | undefined {
   return paperByKey.get(key);
 }
 
-/** 구운 배경 왼쪽 위(하늘) 6×6 평균. 픽셀을 못 읽으면 조용히 건너뛴다 */
-function measurePaper(c: CanvasRenderingContext2D, key: string, h: number): void {
+/** 구운 배경 칸의 왼쪽 위(하늘) 6×6 평균. 픽셀을 못 읽으면 조용히 건너뛴다. (x, y) = 칸 왼쪽 위 px */
+function measurePaper(c: CanvasRenderingContext2D, key: string, x: number, y: number, h: number): void {
   if (paperByKey.has(key)) return;
   try {
-    const d = c.getImageData(0, Math.round(h * 0.2), 6, 6).data;
+    const d = c.getImageData(x, y + Math.round(h * 0.2), 6, 6).data;
     const sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
     const n = d.length / 4;
@@ -266,37 +270,54 @@ export function drawBackdropCached(
   const image = loaded.get(key);
   if (!image || !manifest.images[key]) return false;
   if (typeof document === 'undefined') return drawBackdrop(ctx, key, dx, dy, dw, dh);
-  if (!bgCache || bgCache.key !== key || bgCache.image !== image || bgCache.dw !== dw || bgCache.dh !== dh || bgCache.night !== night) {
+  const pad = sideW() + SHAKE_PAD;
+  if (!bgCache || bgCache.key !== key || bgCache.image !== image || bgCache.dw !== dw || bgCache.dh !== dh || bgCache.night !== night || bgCache.pad !== pad) {
     const cv = document.createElement('canvas');
-    cv.width = Math.round(dw * BG_SS);
-    cv.height = Math.round(dh * BG_SS);
+    const [px, py, pw, ph] = [pad * BG_SS, BG_RISE * BG_SS, Math.round(dw * BG_SS), Math.round(dh * BG_SS)];
+    cv.width = pw + px * 2;
+    cv.height = ph + py;
     const c = cv.getContext('2d', { willReadFrequently: night }); // 야간은 창 칠하기가 픽셀을 통째로 읽는다
     if (!c) return drawBackdrop(ctx, key, dx, dy, dw, dh);
+    c.translate(px, py);
     c.scale(BG_SS, BG_SS);
     if (!drawBackdrop(c, key, 0, 0, dw, dh)) return false;
-    measurePaper(c, key, cv.height);
-    if (night) inkSkylineWindows(c, cv.width, cv.height);
+    measurePaper(c, key, px, py, ph);
+    if (night) inkSkylineWindows(c, px, py, pw, ph);
     paintSceneTiers(c, key, dw, dh); // 먹 농담 원경 두 단(scenery.ts) — 창 칠하기 뒤에 얹는다(종이 색 판정이 안 흔들리게)
-    if (bgCache && bgCache.key !== key) bgFade = { cv: bgCache.cv, from: performance.now() };
-    bgCache = { key, image, dw, dh, night, cv };
+    mirrorOut(c, cv, px, py, pw, ph);
+    if (bgCache && bgCache.key !== key) bgFade = { cv: bgCache.cv, pad: bgCache.pad, from: performance.now() };
+    bgCache = { key, image, dw, dh, night, pad, cv };
   }
-  ctx.drawImage(bgCache.cv, dx, dy, dw, dh);
+  const stamp = (cv: HTMLCanvasElement, p: number): void => ctx.drawImage(cv, dx - p, dy - BG_RISE, dw + p * 2, dh + BG_RISE);
+  stamp(bgCache.cv, bgCache.pad);
   const left = bgFade ? 1 - (performance.now() - bgFade.from) / BG_FADE_MS : 0;
   if (bgFade && left > 0) {
     ctx.save();
     ctx.globalAlpha *= left;
-    ctx.drawImage(bgFade.cv, dx, dy, dw, dh);
+    stamp(bgFade.cv, bgFade.pad);
     ctx.restore();
   } else bgFade = null;
   return true;
 }
 
+/** 칸(px, py, pw, ph) 밖을 제 그림으로 채운다 — 옆은 좌우로, 위는 위아래로 뒤집는다. 스카이라인 선이 이음매에서 안 끊긴다 */
+function mirrorOut(c: CanvasRenderingContext2D, cv: HTMLCanvasElement, px: number, py: number, pw: number, ph: number): void {
+  c.save();
+  c.setTransform(-1, 0, 0, 1, 2 * px, 0);
+  c.drawImage(cv, px, py, px, ph, px, py, px, ph);
+  c.setTransform(-1, 0, 0, 1, 2 * (px + pw), 0);
+  c.drawImage(cv, pw, py, px, ph, pw, py, px, ph);
+  c.setTransform(1, 0, 0, -1, 0, 2 * py);
+  c.drawImage(cv, 0, py, cv.width, py, 0, py, cv.width, py);
+  c.restore();
+}
+
 /** 야간: 굽힌 배경에서 창을 잉크로 채운다. 픽셀을 못 읽는 환경이면 조용히 건너뛴다(낮 배경 그대로). */
-function inkSkylineWindows(c: CanvasRenderingContext2D, w: number, h: number): void {
+function inkSkylineWindows(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
   try {
-    const data = c.getImageData(0, 0, w, h);
+    const data = c.getImageData(x, y, w, h);
     const rgb = parseHex(PALETTE.INK);
-    if (rgb && fillSmallPaperPockets(data.data, w, h, JUICE_SYS.NIGHT_WINDOW_MAX_AREA, rgb) > 0) c.putImageData(data, 0, 0);
+    if (rgb && fillSmallPaperPockets(data.data, w, h, JUICE_SYS.NIGHT_WINDOW_MAX_AREA, rgb) > 0) c.putImageData(data, x, y);
   } catch { /* 낮 배경 그대로 */ }
 }
 

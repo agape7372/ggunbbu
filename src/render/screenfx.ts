@@ -5,6 +5,7 @@
 // DOM 없음 — ctx만 받는다. 시간은 drawGame이 틱마다 부르는 stepScreenFx()가 한 칸씩 흘린다.
 
 import { JUICE_SYS, PALETTE, VIEW } from '../config';
+import { fullW, leftX, rightX, SHAKE_PAD } from './side';
 import { flashMul } from './feel';
 
 /** 먹 붓글씨(동해독도) — 25px 이상에만. 캔버스는 DOM이 아직 안 쓴 글꼴을 대체 글꼴로 그리니 불러올 때 한 번 당겨 둔다 */
@@ -51,7 +52,7 @@ function drawFlash(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.globalAlpha = Math.min(1, a);
   ctx.fillStyle = st.color;
-  ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
   ctx.restore();
 }
 
@@ -83,17 +84,18 @@ const ease = (n: number): number => { const t = Math.max(0, Math.min(1, n)); ret
 function drawTapeBand(ctx: CanvasRenderingContext2D, y: number, dir: 1 | -1, u: number, alpha: number): void {
   const h = 13;
   const slide = ease(u / 0.35);                 // 처음 35%에 가장자리에서 들어온다
-  const x = dir * (1 - slide) * VIEW.W * 1.1;
+  const w = fullW();
+  const x = leftX() + dir * (1 - slide) * w * 1.1;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.rect(0, 0, VIEW.W, h);
+  ctx.rect(0, 0, w, h);
   ctx.clip();
   ctx.fillStyle = PALETTE.YELLOW;
-  ctx.fillRect(0, 0, VIEW.W, h);
+  ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = PALETTE.INK;                  // 대각 줄무늬 — 공사 테이프
-  for (let sx = -h; sx < VIEW.W + h; sx += 22) {
+  for (let sx = -h; sx < w + h; sx += 22) {
     ctx.beginPath();
     ctx.moveTo(sx, h);
     ctx.lineTo(sx + 9, h);
@@ -102,8 +104,8 @@ function drawTapeBand(ctx: CanvasRenderingContext2D, y: number, dir: 1 | -1, u: 
     ctx.closePath();
     ctx.fill();
   }
-  ctx.fillRect(0, 0, VIEW.W, 1.5);
-  ctx.fillRect(0, h - 1.5, VIEW.W, 1.5);
+  ctx.fillRect(0, 0, w, 1.5);
+  ctx.fillRect(0, h - 1.5, w, 1.5);
   ctx.restore();
 }
 
@@ -139,10 +141,10 @@ function drawDeathFrame(ctx: CanvasRenderingContext2D): void {
   ctx.globalAlpha = Math.min(1, u * 1.4) * flashMul(flashLevel);
   ctx.strokeStyle = PALETTE.RED;
   ctx.lineWidth = 4;
-  ctx.strokeRect(3, top + 2, VIEW.W - 6, h - 4);
+  ctx.strokeRect(leftX() + 3, top + 2, fullW() - 6, h - 4);
   ctx.strokeStyle = PALETTE.INK;
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(9, top + 8, VIEW.W - 18, h - 16);
+  ctx.strokeRect(leftX() + 9, top + 8, fullW() - 18, h - 16);
   ctx.restore();
 }
 
@@ -156,7 +158,7 @@ export function drawGroundLine(ctx: CanvasRenderingContext2D): void {
   if (lineT <= 0) return;
   ctx.save();
   ctx.fillStyle = PALETTE.INK;
-  ctx.fillRect(-16, VIEW.GROUND_Y - 1.5, VIEW.W + 32, 3);
+  ctx.fillRect(leftX() - SHAKE_PAD, VIEW.GROUND_Y - 1.5, fullW() + SHAKE_PAD * 2, 3);
   ctx.restore();
 }
 
@@ -172,7 +174,7 @@ let inkGap = 0; // 필살 반전 사이 남은 틱(inkFrame)
 /** 필드만 그린다 — 조작 존을 침범하지 않게 */
 function clipField(ctx: CanvasRenderingContext2D): void {
   ctx.beginPath();
-  ctx.rect(0, VIEW.FIELD_TOP, VIEW.W, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.rect(leftX(), VIEW.FIELD_TOP, fullW(), VIEW.FIELD_H - VIEW.FIELD_TOP);
   ctx.clip();
 }
 
@@ -235,10 +237,10 @@ function drawInvert(ctx: CanvasRenderingContext2D): void {
   clipField(ctx);
   ctx.globalCompositeOperation = 'difference';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
   ctx.globalCompositeOperation = 'saturation';
   ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
   ctx.restore();
 }
 
@@ -278,7 +280,7 @@ export function drawHeatEdges(ctx: CanvasRenderingContext2D, combo: number): voi
     const inset = 3 + ((i * 7) % 5) * 5;
     const len = 26 + ((i * 37) % 48);
     const y = VIEW.FIELD_TOP - len + ((heatT * (5 + tier * 2) + i * 131) % (span + len));
-    const x = left ? inset : VIEW.W - inset;
+    const x = left ? leftX() + inset : rightX() - inset;
     ctx.moveTo(x, y);
     ctx.lineTo(x, y + len);
   }
@@ -303,7 +305,7 @@ function drawCaption(ctx: CanvasRenderingContext2D): void {
   const L = JUICE_SYS.CAPTION_TICKS;
   const inU = Math.min(1, c.t / 6);
   const outU = Math.max(0, (c.t - (L - 7)) / 7);
-  const cx = VIEW.W / 2 - (1 - backOut(inU)) * VIEW.W + outU * outU * VIEW.W * 1.2;
+  const cx = VIEW.W / 2 - (1 - backOut(inU)) * fullW() + outU * outU * fullW() * 1.2;
   const cy = VIEW.FIELD_TOP + 92 + c.drop;
   ctx.save();
   clipField(ctx);

@@ -2,6 +2,7 @@
 // 문법은 scenery.ts 와 같다: 종이에 곱한 한 색 면 + 옅은 먹 선. 비 · 눈 · 안개엔 안 뜬다.
 
 import { VIEW } from '../config';
+import { fullW, leftX, rightX } from './side';
 import { hash, mod, puff, wash } from './ruinScene';
 import { SCENE_WASH, type SceneTheme } from './scenery';
 
@@ -217,10 +218,10 @@ export function drawPasserby(c: C, theme: SceneTheme, seed: number, tick: number
   const t = at - slot * PASSERBY.SLOT;
   const [paint, speed] = BY_THEME[theme][(slot + (seed % 2)) % 2];
   const gone = t * speed;
-  if (gone > VIEW.W + PASSERBY.EDGE * 2) return;
+  if (gone > fullW() + PASSERBY.EDGE * 2) return;
   const dir = roll < 0.5 ? 1 : -1;
   c.save();
-  c.translate(dir > 0 ? gone - PASSERBY.EDGE : VIEW.W + PASSERBY.EDGE - gone, VIEW.FIELD_TOP + 130 + 130 * hash(slot * 3.1 + 1) + Math.sin(t * 0.017) * 5);
+  c.translate(dir > 0 ? leftX() + gone - PASSERBY.EDGE : rightX() + PASSERBY.EDGE - gone, VIEW.FIELD_TOP + 130 + 130 * hash(slot * 3.1 + 1) + Math.sin(t * 0.017) * 5);
   c.strokeStyle = SCENE_WASH.bird;
   c.lineWidth = 1.2;
   c.lineCap = 'round';
