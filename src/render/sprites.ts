@@ -1561,7 +1561,26 @@ function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: num
 /** 떨어지는 동안 천천히 돈다 — 높이에 비례해 땅(e.y 0)에서 0이 되므로 더미 맨 아래 돌(각 0)과 각이 이어진다 */
 export const ROCK_SPIN = 0.012;
 
+/** 떨어지는 돌의 먹 꼬리 길이(px) — 느리거나 튕겨 오르는 돌엔 없다 */
+export const rockTail = (vy: number): number => (vy < -60 ? Math.min(30, -vy * 0.055) : 0);
+
 function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
+  // 떨어지는 획 셋 — 회색 돌은 연기 · 산 위에서 묻힌다(12-26 캡처). 전기탄 · 총알처럼 먹 꼬리로 오는 길과 빠르기를 읽힌다
+  const len = rockTail(e.vy);
+  if (len > 0) {
+    const x = VIEW.LANE_X[e.lane], top = groundY - e.y - 21;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = PALETTE.INK;
+    for (const [dx, k, w] of [[-7, 0.6, 1.6], [0, 1, 2.4], [7, 0.75, 1.6]] as const) {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x + dx, top + Math.abs(dx) * 0.5);
+      ctx.lineTo(x + dx, top + Math.abs(dx) * 0.5 - len * k);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다. 키우지 않는다
   drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - 10, e.y * ROCK_SPIN);
 }
