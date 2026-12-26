@@ -10,6 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
+import { noticeY } from './notice';
 import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
@@ -486,7 +487,7 @@ function react(s: GameState, e: JuiceEvent): void {
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
     // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-    const y = VIEW.GROUND_Y - ((big ? noticeY(s) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
@@ -499,21 +500,6 @@ function react(s: GameState, e: JuiceEvent): void {
       rot: -0.08 + scatter() * 0.12,
     });
   }
-}
-
-/** 큰 안내 글(금고 · 도감 · 용접) 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
- *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다. 그 건물이 살아 있는 동안 그릴 때마다 다시 잰다 */
-function noticeY(s: GameState): number | undefined {
-  const st = s.stack;
-  if (!st?.floors.length) return undefined;
-  const ceil = 470 + smoothCam; // 화면 맨 위에서 HUD와 글 한 줄을 뺀 높이
-  const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
-  if (top <= ceil) return top;
-  if (st.y <= 150) return ceil;
-  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 그대로 둔다
-  const under = Math.min(st.y - 70, ceil);
-  const overlaps = under + 20 < s.player.y + PLAYER.H; // 글 아랫변 = 높이 + 20
-  return overlaps && s.player.y > 70 ? s.player.y - 70 : under;
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
@@ -1387,7 +1373,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === s.stack) { const y = noticeY(s); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 + (p.dy ?? 0) - p.y) * 0.3; }
+    if (p.follow && p.follow === s.stack) p.y += (VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + (p.dy ?? 0) - p.y) * 0.3;
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
