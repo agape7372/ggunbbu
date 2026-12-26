@@ -261,12 +261,19 @@ export function applyCosmetics(loadout: { body: string; blade: string; letters: 
   setFxMask(mask ? maskColors(mask) : null); // 필살·완파 때 그 색 도트가 흩어진다(weaponFx)
 }
 
+/** 캔버스 양옆에 띠가 있나(main fitStage의 --fr-x) */
+function sideStrip(): boolean {
+  if (typeof document === 'undefined') return false;
+  return parseFloat(document.getElementById('stage')?.style.getPropertyValue('--fr-x') ?? '') > 0;
+}
+
 /** 사망 — 붉은 번쩍·틀·잠깐 느린 파편. 화면 전환은 B(씬)가 늦춘 만큼 이 연출이 캔버스를 채운다. */
 let deathWhy: LossWhy | undefined;
 function onDeath(why: LossWhy | undefined): void {
   deathWhy = why;
   fx.flash({ color: PALETTE.RED, a: 0.42, ticks: JUICE_SYS.DEATH_FLASH_TICKS });
-  fx.startDeath();
+  // 옆 띠가 있는 화면에선 틀이 가운데 기둥만 두른 상자로 보인다 — 번쩍만 화면 끝까지 간다
+  if (!sideStrip()) fx.startDeath();
   fx.markDeathSlow();
 }
 
@@ -694,7 +701,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.translate(-VIEW.W / 2, -pivotY);
 
   const bg = bgColor(s);
-  syncPageVar('--fr-bg', bg);
+  syncPageVar('--fr-bg', fx.pageTint(bg, false));
   ctx.fillStyle = bg;
   ctx.fillRect(-48, -48, VIEW.W + 96, VIEW.H + 96); // 흔들림·회전에도 가장자리가 비지 않게 크게
 
@@ -991,7 +998,7 @@ function syncPageVar(name: '--fr-bg' | '--fr-field', c: string): void {
 
 /** 필드 구간 띠 = 배경 그림의 종이색(그림을 못 그렸으면 캔버스 바탕색) */
 function syncFieldBg(drawn: boolean, b: BackdropInput, bg: string): void {
-  syncPageVar('--fr-field', (drawn && backdropPaper(backdropKey(b))) || bg);
+  syncPageVar('--fr-field', fx.pageTint((drawn && backdropPaper(backdropKey(b))) || bg, true));
 }
 
 /** 홈의 달 자리(scenery.sunAt의 p) — 왼쪽 하늘. 가운데는 걸린 건물이 가린다 */

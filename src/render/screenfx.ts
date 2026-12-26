@@ -55,6 +55,23 @@ function drawFlash(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
+const rgb = (c: string): number[] => (c[0] === '#' ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : (c.match(/\d+/g) ?? []).map(Number));
+
+/** 캔버스 밖 띠의 색 — 넓은 화면에서 번쩍 · 반전이 가운데 기둥만 물들이지 않게 띠도 같은 셈을 먹인다(drawInvert → drawFlash 순서) */
+export function pageTint(paper: string, field: boolean): string {
+  const st = stages[0];
+  const a = Math.min(1, stageAlpha() * flashK());
+  const flip = field && invertT > 0;
+  if ((!st || a < 0.01) && !flip) return paper;
+  let c = rgb(paper);
+  if (flip) {
+    const g = Math.round(255 - (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]));
+    c = [g, g, g];
+  }
+  if (st && a >= 0.01) c = rgb(st.color).map((v, i) => Math.round(c[i] + (v - c[i]) * a));
+  return `rgb(${c.join(',')})`;
+}
+
 // ── 공사 테이프 2줄(보스 포효) ─────────────────────────────────
 let tapeT = 0;
 export function startTape(): void {

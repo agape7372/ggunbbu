@@ -126,11 +126,12 @@ function loadOne(key: string, entry: AssetEntry): Promise<void> {
 }
 
 /** manifest의 모든 이미지를 병렬 로드. 개별 실패는 삼키므로 이 프라미스는 항상 resolve된다. */
-export async function preloadAssets(): Promise<void> {
+/** onStep = 그림 하나가 끝날 때마다(실패도 센다) — 시작 화면의 막대 */
+export async function preloadAssets(onStep?: (done: number, all: number) => void): Promise<void> {
   loaded.clear(); // 재로드가 실패한 키에 이전 이미지가 남지 않게 한다.
-  await Promise.all(
-    Object.entries(manifest.images).map(([key, entry]) => loadOne(key, entry))
-  );
+  const all = Object.entries(manifest.images);
+  let n = 0;
+  await Promise.all(all.map(([key, entry]) => loadOne(key, entry).finally(() => onStep?.(++n, all.length))));
 }
 
 /** 로드 성공한 이미지. 미로드/실패면 null(호출부가 폴백 여부를 직접 판단할 때 사용). */

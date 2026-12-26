@@ -666,9 +666,12 @@ img { display: block; -webkit-user-drag: none; }
 .hud-note.in-b { animation: kwang2 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hud-cap { top: 250px; font-size: 32px; rotate: 3deg; }
 .hud-teach { top: 430px; font-size: 32px; rotate: -3deg; }
-.hud-pin { top: 452px; font-size: 44px; rotate: -4deg; }
-.hud-teach small,
-.hud-pin small { display: block; margin-top: 6px; font: 700 15px/1.4 var(--body); }
+/* 깔림 — 잔해 위에 뜨는 글이라 한지 쪽지에 얹는다(.hud-perk와 같은 문법). 키 이름은 먹 칩 */
+.hud-pin { top: 344px; left: calc(var(--fr-x, 0px) + 40px); right: calc(var(--fr-x, 0px) + 40px); padding: 10px 14px 12px; background: var(--paper); border: 3px solid var(--ink); text-align: left; text-shadow: none; rotate: -1.5deg; animation: g-in 140ms ease-out both; }
+.hud-pin b { display: block; font: 400 34px/1 var(--brush); }
+.hud-pin p { display: flex; align-items: center; gap: 8px; margin-top: 7px; font: 700 15px/1.25 var(--sans); white-space: nowrap; }
+.hud-pin i { padding: 1px 6px; background: var(--ink); color: var(--paper); font-style: normal; }
+.hud-teach small { display: block; margin-top: 6px; font: 700 15px/1.4 var(--body); }
 
 /* 튜토리얼 담당자 무전(11-20 2판, src/ui/hudGuide.ts) — 위 띠 밑 한지 말풍선 + 곧은 먹 테 3px(.hud-perk와 같은 문법). 말풍선엔 주홍 없음.
    머리 = 무전기(먹 한 색) + 붓 「담당자」 · 대사(두 줄 안) · 행동 유도 한 줄(먹 금 위 · 먹 세모). 키 이름은 먹 칩. 밑단은 화면 y 200 안(약 5층 꼭대기 212).
@@ -762,11 +765,7 @@ img { display: block; -webkit-user-drag: none; }
 .ov-nav .nav-stamp { background: var(--ink); color: var(--paper); }
 button.nav-top { cursor: pointer; min-height: 44px; min-width: 44px; background-clip: content-box; -webkit-tap-highlight-color: transparent; }
 
-/* ── 표지(부팅) ─────────────────────────────────────────── */
-.ov-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 28px; }
-.boot-mark { width: 128px; height: 128px; }
-.boot-tag { font: 400 34px/1.15 var(--brush); text-align: center; rotate: -3deg; text-wrap: balance; }
-.boot-hint { font: 700 15px/1 var(--body); color: var(--ink2); animation: breathe2 1.8s ease-in-out infinite; }
+/* 시작 화면 장면(.bt)은 index.html에 있다 — 묶음이 오기 전에 그려야 해서 */
 
 /* ── 홈 = 현장 화면(「B 현장」 11-11) ─────────────────────────
    투명한 화면 — 밑의 판 캔버스(하늘 · 원경)와 조작 키 넷이 그대로 보인다. 키 = 메뉴 키(touch.ts setFaces, 고르기는 키로).
