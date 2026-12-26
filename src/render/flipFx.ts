@@ -7,7 +7,7 @@
  * 기준점 (180, 610).
  */
 import { VIEW } from '../config';
-import { fullW, SHAKE_PAD, sideW } from './side';
+import { fullW } from './side';
 
 interface Sheet {
   src: string; cols?: number; n: number; fw: number; fh: number; fps: number; ox: number; oy: number; hold: number;
@@ -17,8 +17,8 @@ interface Sheet {
   back?: boolean;
   /** 「N층 철거!」 자막이 늦게 들어올 틱 — 그림의 얼굴이 자막 자리에 있을 때 */
   say?: number;
-  /** 먹이 칸 양 끝에 크게 닿는 프레임(처음, 끝) — 넓은 화면에선 이 동안 끝을 이어 그린다 */
-  spill?: readonly [number, number];
+  /** 완파를 넓은 화면에서 위로 키우는 한도 — 더 키우면 꼭대기 그림(앞 제비의 머리)이 잘린다. 없으면 안 키운다(막차 = 꼭대기에 글자가 있고 양 끝에 닿는 먹이 없다) */
+  grow?: number;
   /** 넓은 화면에서 필살 그림을 키우는 축의 높이(칸 위에서 px, 없으면 MID) */
   mid?: number;
 }
@@ -27,16 +27,16 @@ interface Sheet {
  *  화면에 붙는다(카메라를 안 탄다) — 점프로 카메라가 올라가도 화면 바닥(조작판 윗선)에서 솟아 꼭대기까지 닿는다 */
 const SHEETS: Record<string, Sheet> = {
   // 쇠사슬 완파 — 네 줄이 한가운데서 엇갈려 물리고, 팽팽히 떨다가 구리 고리가 끊어지며 휘날린다
-  'chain-destroy': { src: 'img/fx/chain-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 26, spill: [13, 23] },
+  'chain-destroy': { src: 'img/fx/chain-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, grow: 1.3, say: 26 },
   'chain-special': { src: 'img/fx/chain-special.webp', cols: 6, n: 24, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 금고문 완파 — 문이 쿵 솟고 빗장이 셋 풀린 뒤 정중앙 위로 날아가며 돈이 꼭대기까지 터진다
-  'safe-destroy': { src: 'img/fx/safe-destroy.flip', n: 35, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, spill: [10, 16] },
+  'safe-destroy': { src: 'img/fx/safe-destroy.flip', n: 35, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, grow: 1.3 },
   'safe-special': { src: 'img/fx/safe-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 제비 완파 — 떼가 감아 돌며 솟고, 앞 제비 한 마리가 눈앞에서 날개를 편 뒤 꼭대기로 빠진다
-  'swallow-destroy': { src: 'img/fx/swallow-destroy.flip', n: 36, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 38, spill: [10, 14] },
+  'swallow-destroy': { src: 'img/fx/swallow-destroy.flip', n: 36, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, grow: 1.2, say: 38 },
   'swallow-special': { src: 'img/fx/swallow-special.webp', cols: 6, n: 26, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 레미콘 완파 — 정중앙 드럼이 웅크렸다가 반죽을 꼭대기까지 쏘고, 반죽은 공중에서 굳어 깨진다
-  'mixer-destroy': { src: 'img/fx/mixer-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, spill: [5, 33] },
+  'mixer-destroy': { src: 'img/fx/mixer-destroy.flip', n: 34, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, grow: 1.3 },
   'mixer-special': { src: 'img/fx/mixer-special.webp', cols: 6, n: 20, fw: 360, fh: 630, fps: 30, ox: 180, oy: 610, hold: 10 },
   // 막차 완파 — 발밑 한가운데서 앞등이 켜지고 솟은 막차가 얼굴을 들이민 뒤 꼭대기로 빠진다(글자가 있어 뒤집지 않는다)
   'lasttrain-destroy': { src: 'img/fx/lasttrain-destroy.flip', n: 30, fw: 720, fh: 1260, px: 2, fps: 30, ox: 180, oy: 610, hold: 0, back: true, say: 27 },
@@ -225,6 +225,39 @@ export function updateFlip(dt: number): void {
 const BLEED = 1.045;
 /** 필살 그림이 터지는 가운데 높이(칸 위에서 px) — 막차는 얼굴이 위에 있어 따로 준다 */
 const MID = 340;
+/** 완파를 위로 키운 것보다 옆으로 더 늘리는 한도 — 금고 문이 납작해 보이지 않는 만큼 */
+const WIDEN = 1.12;
+
+/** 마른 붓 자국 한 줄의 [높이 몫, 끝까지 남는 px, 골의 깊이 px] — 양 끝이 거울 짝이 아니게 따로 굴린다 */
+const BRISTLE: readonly (readonly (readonly [number, number, number])[])[] = [3, 8].map((seed) => {
+  const rnd = (i: number): number => { const v = Math.sin((i + seed) * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const rows = Array.from({ length: 96 }, (_, i) => {
+    const swell = 10 + 9 * Math.sin(i * 0.17 + seed) * Math.sin(i * 0.053 + seed * 2);
+    return [0.4 + rnd(i) * 1.4, swell * rnd(i + 200) ** 1.5, swell + 6 + 12 * rnd(i + 400)] as const;
+  });
+  const sum = rows.reduce((a, [r]) => a + r, 0);
+  return rows.map(([r, tip, root]) => [r / sum, tip, root] as const);
+});
+
+/** 그림 양 끝을 마른 붓 자국으로 자르는 길 */
+function dryEdge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  let t = y;
+  ctx.moveTo(x + BRISTLE[0][0][2], t);
+  for (const [r, tip, root] of BRISTLE[0]) {
+    ctx.lineTo(x + tip, t + r * h * 0.35);
+    ctx.lineTo(x + tip + 3, t + r * h * 0.7);
+    t += r * h;
+    ctx.lineTo(x + root, t);
+  }
+  for (let i = BRISTLE[1].length - 1; i >= 0; i--) {
+    const [r, tip, root] = BRISTLE[1][i];
+    ctx.lineTo(x + w - root, t);
+    ctx.lineTo(x + w - tip - 3, t - r * h * 0.3);
+    ctx.lineTo(x + w - tip, t - r * h * 0.65);
+    t -= r * h;
+  }
+  ctx.closePath();
+}
 
 /** back = 건물 · 주인공 뒤에 그리는 것만 / 아니면 앞에 그리는 것만 */
 export function drawFlip(ctx: CanvasRenderingContext2D, back = false): void {
@@ -237,25 +270,26 @@ export function drawFlip(ctx: CanvasRenderingContext2D, back = false): void {
     if (!im) continue;
     const sx = s.cols ? (f % s.cols) * s.fw : 0;
     const sy = s.cols ? Math.floor(f / s.cols) * s.fh : 0;
-    // 넓은 화면의 필살 — 화면 가운데서 터지는 그림이라 그 가운데를 축으로 화면 폭만큼 키운다
-    const wide = s.back ? 1 : fullW() / VIEW.W;
-    const k = s.back ? BLEED : wide;
-    const w = (s.fw / (s.px ?? 1)) * k;
-    const h = (s.fh / (s.px ?? 1)) * k;
-    const x = p.x - s.ox * k;
-    const y = p.y - s.oy * k + (s.oy - (s.mid ?? MID)) * (wide - 1);
-    ctx.drawImage(im, sx, sy, s.fw, s.fh, x, y, w, h);
-    if (!sideW() || !s.spill || f < s.spill[0] || f > s.spill[1]) continue;
-    // 넓은 화면의 완파 — 땅에 선 그림이라 키우면 위가 잘린다. 먹이 칸 끝(폭 360)에 닿는 동안만 뒤집어 화면 끝까지 잇는다. 1px 겹쳐 실금을 막는다
-    const strip = sideW() + SHAKE_PAD;
-    const sw = strip * (s.fw / w);
-    for (const right of [false, true]) {
+    // 넓은 화면 — 필살은 화면 가운데서 터지는 그림이라 그 가운데를 축으로 화면 폭만큼 키운다.
+    // 완파는 땅에 선 그림이라 위로는 grow까지만 키우고 옆으로 조금 더 늘린다. 태블릿처럼 그래도 모자라면 끝을 마른 붓 자국으로 끝낸다
+    // (뒤집어 이으면 돌과 새가 거울 짝으로 보이고, 그냥 두면 먹이 세로로 뚝 끊긴다)
+    const wide = fullW() / VIEW.W;
+    const up = s.back ? Math.min(s.grow ?? 1, wide) : wide;
+    const over = s.back && s.grow ? Math.min(wide, up * WIDEN) : up;
+    const bleed = s.back ? BLEED : 1;
+    const w = (s.fw / (s.px ?? 1)) * over * bleed;
+    const h = (s.fh / (s.px ?? 1)) * up * bleed;
+    const x = p.x - s.ox * over * bleed;
+    const y = p.y - s.oy * up * bleed + (s.back ? 0 : (s.oy - (s.mid ?? MID)) * (wide - 1));
+    const dry = !!s.grow && w < fullW();
+    if (dry) {
       ctx.save();
-      ctx.translate(right ? 2 * (x + w) - 1 : 2 * x + 1, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(im, right ? sx + s.fw - sw : sx, sy, sw, s.fh, right ? x + w - strip : x, y, strip, h);
-      ctx.restore();
+      ctx.beginPath();
+      dryEdge(ctx, x, y, w, h);
+      ctx.clip();
     }
+    ctx.drawImage(im, sx, sy, s.fw, s.fh, x, y, w, h);
+    if (dry) ctx.restore();
   }
 }
 

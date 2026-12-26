@@ -48,6 +48,8 @@ try {
     const { makeStack, makeFloor } = await import('/src/core/building.ts');
     const { enterAct2Phase } = await import('/src/core/act2.ts');
     window.requestAnimationFrame = () => 0;
+    let clock = performance.now(); // 파편 · 자막 · 넘김 그림은 그릴 때 실제 시각으로 나이를 먹는다. 시계도 틱에 묶는다
+    performance.now = () => clock;
     const code = { attack: 'KeyZ', special: 'KeyX' };
     const press = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: code[k], bubbles: true }));
     const st = () => window.__app.getState();
@@ -62,7 +64,7 @@ try {
         s.stack = makeStack({ variant: 'normal', theme, floors: floors.map(makeFloor), y });
       },
       boss() { const s = st(); s.stack = null; s.stackSpawnCd = 0; s.entities.length = 0; s.score = 1512000; s.combo = 0; s.chapter = 'act2'; s.act2Phase = null; s.boss = null; enterAct2Phase(s, 'moon'); this.run(120); s.lives = 3; s.player.invulnTicks = 9999; },
-      run(n) { for (let i = 0; i < n; i++) { window.__app.update(1 / 60); window.__app.draw(); } }, // 파편 · 자막은 그릴 때 나이를 먹는다
+      run(n) { for (let i = 0; i < n; i++) { clock += 1000 / 60; window.__app.update(1 / 60); window.__app.draw(); } },
       /** 실제 빠르기로 넘긴다. 넘김 그림(기록 대검 완파 · 필살)은 앞장을 그때그때 풀어 와서 몰아 넘기면 안 나온다 */
       async live(n) { for (let i = 0; i < n; i++) { this.run(1); await new Promise((r) => setTimeout(r, 16)); } },
       async hold(weapon) { st().weapon = weapon; this.run(2); await new Promise((r) => setTimeout(r, 1500)); }, // 그 대검의 그림이 실릴 때까지
@@ -82,7 +84,7 @@ try {
     // 필살: 막차가 건물로 들어온다
     [3, async () => { const a = window.__shot; await a.hold('lasttrain'); a.set(1, 'asia', ['mid', 'mid', 'mid', 'mid', 'mid'], 90, 431900); a.st().wazaGauge = 100; a.tap('special'); return a.live(11); }],
     // 2막 집행기
-    [4, () => { const a = window.__shot; a.boss(); a.st().weapon = 'swallow'; a.run(204); a.st().combo = 46; a.tap('attack'); a.run(40); a.tap('attack'); return a.live(10); }],
+    [4, () => { const a = window.__shot; a.boss(); a.st().weapon = 'swallow'; a.run(204); a.st().combo = 46; a.tap('attack'); a.run(40); a.tap('attack'); return a.live(4); }],
   ]) {
     await T(fn);
     await page.waitForTimeout(350); // HUD 막대 전이
