@@ -298,12 +298,12 @@ export const WEAPON: Record<WeaponId, WeaponSpec> = {
   sword: { reach: PLAYER.ATTACK_REACH, lift: STACK.HIT_LIFT_V, gauge: 1, shake: 1 },
   hammer: { reach: 60, lift: 95, gauge: 1, shake: 1.6, collapseChain: 6 }, // 띄우기 ↑ · 여섯째 층마다 아래층까지 울림(12판) / 사거리 ↓
   crowbar: { reach: 88, lift: STACK.HIT_LIFT_V, gauge: 0.8, shake: 1, pry: true }, // 사거리 ↑ · 깔림에서 가드로 나오며 층을 뜯음(12판) / 필살 ↓
-  grinder: { reach: PLAYER.ATTACK_REACH, lift: 65, gauge: 1.4, shake: 0.8, weldDouble: true }, // 필살 ↑ · 용접한 층을 두 번 깎음(12판) / 띄우기 ↓
+  grinder: { reach: PLAYER.ATTACK_REACH, lift: 72, gauge: 1.5, shake: 0.8, weldDouble: true }, // 필살 ↑ · 용접한 층을 두 번 깎음(12판) / 띄우기 ↓
   // 연장 일곱(11-20 다섯 → 맨홀 뚜껑 빼고 드릴 셋). 세 칸 + 고유 규칙 하나
   shovel: { reach: 66, lift: 82, gauge: 0.8, shake: 1.1, keepCombo: 0.5 },
   pickaxe: { reach: 72, lift: 78, gauge: 0.8, shake: 1.2, collapseGauge: 2 },
   jackhammer: { reach: 64, lift: 76, gauge: 0.95, shake: 1.5, holdRepeat: 8, holdPull: 4 },
-  pipe: { reach: 62, lift: 80, gauge: 1, shake: 1, airReach: 26 },
+  pipe: { reach: 65, lift: 80, gauge: 1, shake: 1, airReach: 26 },
   drill: { reach: 60, lift: 84, gauge: 1.05, shake: 0.9, holdRepeat: 10, holdMin: 7, holdPull: 6 },
   coredrill: { reach: 70, lift: 76, gauge: 0.85, shake: 1, comboGauge: 0.5 },
   auger: { reach: 70, lift: 84, gauge: 0.75, shake: 1.5, pinSave: 1, pinSaveEvery: 25 },
