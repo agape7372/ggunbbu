@@ -137,3 +137,11 @@ describe('불러오기', () => {
     expect(loadSave().settings.buttonLayout).toBeUndefined();
   });
 });
+
+describe('결과 보고서 종이', () => {
+  it('키를 상한으로 묶지 않는다(줄이 늘면 「다음 목표」가 종이 밖으로 샌다)', () => {
+    const rules = [...css.matchAll(/^\.rp(?![\w-])[^{]*\{[^}]*\}/gm)].map((m) => m[0]);
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.filter((r) => /(?:^|[\s;{])(?:max-)?height:/.test(r))).toEqual([]);
+  });
+});
