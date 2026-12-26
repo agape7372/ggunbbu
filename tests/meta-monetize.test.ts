@@ -529,7 +529,7 @@ describe('출근부 · 일당 · 월급', () => {
 });
 
 function facts(over: Partial<Facts> = {}): Facts {
-  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
+  return { buildings: 0, runs: 0, specials: 0, guards: 0, bosses: 0, kitRuns: 0, todays: 0, vaults: 0, welds: 0, guests: 0, perks: 0, best: 0, stageClears: 0, stageStamps: 0, weapons: 1, book: 9, license: 0, chapters: 0, ...over };
 }
 
 describe('신입 과제', () => {
@@ -610,6 +610,7 @@ describe('평생 값', () => {
       owned: ['hammer', 'amber'],
       license: 1,
       unlockedChapters: 2,
+      bestArcade: 0,
     }, 12);
     expect(f.stageClears).toBe(1);
     expect(f.stageStamps).toBe(7); // 0b00101 = 둘 · 0b11111 = 다섯

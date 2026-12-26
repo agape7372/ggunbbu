@@ -2,6 +2,7 @@
 // 일일 리셋 = KST 05:00. Math.random 금지 — dateKey 해시로 쉬움 1 · 보통 2 · 도전 1을 고른다.
 // 실적은 부문(line)마다 단계 줄이다. 기존 id는 저장에 남아 있으니 바꾸지 않는다.
 
+import { isOpen } from '../content/open';
 import type { DailyState, MissionDef, MissionProgress } from './types';
 import { ORBIT_MISSION_BASE, ORBIT_PER_AD, applyAdBoost } from './economy';
 
@@ -128,7 +129,7 @@ export const DAILY_POOL: readonly MissionDef[] = [
     tier: 1,
   },
   { id: 'crate_1', kind: 'daily', title: '보급 상자 하나', desc: '떨어지면 줍는다.', goal: 1, rewardDust: 10, rewardOrbit: 8, tier: 0 },
-  { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '문 달린 강철 층을 깬다. 아케이드 · 구역 작전에 나온다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
+  { id: 'vault_1', kind: 'daily', title: '금고 하나', desc: '문 달린 강철 층을 깬다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'weld_1', kind: 'daily', title: '용접한 층 가드로 깨기', desc: '용접한 층을 가드로 깬다.', goal: 1, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'order_2', kind: 'daily', title: '담당자 주문 둘', desc: '아케이드 중간에 무전으로 온다.', goal: 2, rewardDust: 20, rewardOrbit: 12, tier: 1 },
   { id: 'perk_2', kind: 'daily', title: '현장 조건 두 장', desc: '아케이드 도중에 오는 쪽지에서 고른다.', goal: 2, rewardDust: 20, rewardOrbit: 12, tier: 1 },
@@ -140,7 +141,7 @@ export const DAILY_POOL: readonly MissionDef[] = [
   { id: 'destroy_40', kind: 'daily', title: '건물 마흔 채', desc: '오늘 합쳐서 마흔.', goal: 40, rewardDust: 60, rewardOrbit: 20, tier: 2 },
   { id: 'combo_100d', kind: 'daily', title: '콤보 100', desc: '한 판에서 끊지 않고 100.', goal: 100, rewardDust: 50, rewardOrbit: 20, tier: 2 },
   { id: 'guard_20', kind: 'daily', title: '가드 스무 번', desc: '오늘 합쳐서 스물.', goal: 20, rewardDust: 50, rewardOrbit: 20, tier: 2 },
-  { id: 'stage_clear', kind: 'daily', title: '지시서 한 장', desc: '작업 지시서를 끝낸다. 난이도는 상관없다.', goal: 1, rewardDust: 60, rewardOrbit: 20, tier: 2 },
+  { id: 'stage_clear', kind: 'daily', title: '지시서 한 장', desc: '작업 지시서를 끝낸다. 난이도는 상관없다.', goal: 1, rewardDust: 60, rewardOrbit: 20, tier: 2, mode: 'stage' },
 ];
 
 export const ACHIEVES: readonly MissionDef[] = [
@@ -204,6 +205,7 @@ export const ACHIEVES: readonly MissionDef[] = [
     rewardDust: 40,
     rewardOrbit: ORBIT_MISSION_BASE * 2,
     line: '버터',
+    mode: 'event',
   },
   {
     id: 'pin_escape',
@@ -237,12 +239,12 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_g20', kind: 'achieve', title: '가드 20번', desc: '평생 누적.', goal: 20, rewardDust: 30, rewardOrbit: 12, line: '가드', stat: 'guards' },
   { id: 'ach_g100', kind: 'achieve', title: '가드 100번', desc: '평생 누적.', goal: 100, rewardDust: 60, rewardOrbit: 20, rewardItems: { life: 1 }, line: '가드', stat: 'guards' },
   { id: 'ach_g500', kind: 'achieve', title: '가드 500번', desc: '평생 누적.', goal: 500, rewardDust: 150, rewardOrbit: 50, rewardItems: { life: 2 }, line: '가드', stat: 'guards' },
-  { id: 'ach_st1', kind: 'achieve', title: '지시서 1장', desc: '서로 다른 지시서를 끝낸다.', goal: 1, rewardDust: 40, rewardOrbit: 12, rewardItems: { waza: 1 }, line: '지시서', stat: 'stageClears' },
-  { id: 'ach_st5', kind: 'achieve', title: '지시서 5장', desc: '서로 다른 지시서를 끝낸다.', goal: 5, rewardDust: 100, rewardOrbit: 30, rewardItems: { dust2x: 2 }, line: '지시서', stat: 'stageClears' },
-  { id: 'ach_st13', kind: 'achieve', title: '지시서 전부', desc: '열세 장을 다 끝낸다.', goal: 13, rewardDust: 300, rewardOrbit: 80, line: '지시서', stat: 'stageClears' },
-  { id: 'ach_sp10', kind: 'achieve', title: '정규 도장 10개', desc: '작업 지시서 도장을 모은다.', goal: 10, rewardDust: 60, rewardOrbit: 20, line: '도장', stat: 'stageStamps' },
-  { id: 'ach_sp25', kind: 'achieve', title: '정규 도장 25개', desc: '작업 지시서 도장을 모은다.', goal: 25, rewardDust: 150, rewardOrbit: 40, line: '도장', stat: 'stageStamps' },
-  { id: 'ach_sp40', kind: 'achieve', title: '정규 도장 40개', desc: '작업 지시서 도장을 모은다.', goal: 40, rewardDust: 300, rewardOrbit: 80, line: '도장', stat: 'stageStamps' },
+  { id: 'ach_st1', kind: 'achieve', title: '지시서 1장', desc: '서로 다른 지시서를 끝낸다.', goal: 1, rewardDust: 40, rewardOrbit: 12, rewardItems: { waza: 1 }, line: '지시서', stat: 'stageClears', mode: 'stage' },
+  { id: 'ach_st5', kind: 'achieve', title: '지시서 5장', desc: '서로 다른 지시서를 끝낸다.', goal: 5, rewardDust: 100, rewardOrbit: 30, rewardItems: { dust2x: 2 }, line: '지시서', stat: 'stageClears', mode: 'stage' },
+  { id: 'ach_st13', kind: 'achieve', title: '지시서 전부', desc: '열세 장을 다 끝낸다.', goal: 13, rewardDust: 300, rewardOrbit: 80, line: '지시서', stat: 'stageClears', mode: 'stage' },
+  { id: 'ach_sp10', kind: 'achieve', title: '정규 도장 10개', desc: '작업 지시서 도장을 모은다.', goal: 10, rewardDust: 60, rewardOrbit: 20, line: '도장', stat: 'stageStamps', mode: 'stage' },
+  { id: 'ach_sp25', kind: 'achieve', title: '정규 도장 25개', desc: '작업 지시서 도장을 모은다.', goal: 25, rewardDust: 150, rewardOrbit: 40, line: '도장', stat: 'stageStamps', mode: 'stage' },
+  { id: 'ach_sp40', kind: 'achieve', title: '정규 도장 40개', desc: '작업 지시서 도장을 모은다.', goal: 40, rewardDust: 300, rewardOrbit: 80, line: '도장', stat: 'stageStamps', mode: 'stage' },
   { id: 'ach_bo1', kind: 'achieve', title: '명물 첫 격파', desc: '명물이나 집행기를 쓰러뜨린다.', goal: 1, rewardDust: 40, rewardOrbit: 12, line: '명물', stat: 'bosses' },
   { id: 'ach_bo5', kind: 'achieve', title: '명물 5번', desc: '평생 누적.', goal: 5, rewardDust: 80, rewardOrbit: 25, rewardItems: { life: 1 }, line: '명물', stat: 'bosses' },
   { id: 'ach_bo20', kind: 'achieve', title: '명물 20번', desc: '평생 누적.', goal: 20, rewardDust: 200, rewardOrbit: 60, line: '명물', stat: 'bosses' },
@@ -267,9 +269,9 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'bare_act2', kind: 'achieve', title: '맨손 2막', desc: '예비 목숨 · 필살 충전 없이 2막에 들어간다.', goal: 1, rewardDust: 80, rewardOrbit: 25, line: '맨손' },
   { id: 'bare_moon', kind: 'achieve', title: '맨손 격파', desc: '예비 목숨 · 필살 충전 없이 집행기를 쓰러뜨린다.', goal: 1, rewardDust: 200, rewardOrbit: 60, line: '맨손' },
   // 3판 4 — 끝에 붙인다(기존 도장 자리가 안 밀리게). 실적 도장 격자 3열 × 6줄 = 18줄
-  { id: 'ach_t7', kind: 'achieve', title: '출장 7일', desc: '오늘의 현장을 7일 끝낸다.', goal: 7, rewardDust: 60, rewardOrbit: 15, rewardItems: { waza: 1 }, line: '출장', stat: 'todays' },
-  { id: 'ach_t30', kind: 'achieve', title: '출장 30일', desc: '오늘의 현장을 30일 끝낸다.', goal: 30, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '출장', stat: 'todays' },
-  { id: 'ach_t100', kind: 'achieve', title: '출장 100일', desc: '오늘의 현장을 100일 끝낸다.', goal: 100, rewardDust: 300, rewardOrbit: 80, line: '출장', stat: 'todays' },
+  { id: 'ach_t7', kind: 'achieve', title: '출장 7일', desc: '오늘의 현장을 7일 끝낸다.', goal: 7, rewardDust: 60, rewardOrbit: 15, rewardItems: { waza: 1 }, line: '출장', stat: 'todays', mode: 'event' },
+  { id: 'ach_t30', kind: 'achieve', title: '출장 30일', desc: '오늘의 현장을 30일 끝낸다.', goal: 30, rewardDust: 150, rewardOrbit: 40, rewardItems: { dust2x: 2 }, line: '출장', stat: 'todays', mode: 'event' },
+  { id: 'ach_t100', kind: 'achieve', title: '출장 100일', desc: '오늘의 현장을 100일 끝낸다.', goal: 100, rewardDust: 300, rewardOrbit: 80, line: '출장', stat: 'todays', mode: 'event' },
   { id: 'ach_k10', kind: 'achieve', title: '장비 10판', desc: '평생 누적.', goal: 10, rewardDust: 40, rewardOrbit: 12, rewardItems: { life: 1 }, line: '장비', stat: 'kitRuns' },
   { id: 'ach_k50', kind: 'achieve', title: '장비 50판', desc: '평생 누적.', goal: 50, rewardDust: 80, rewardOrbit: 20, rewardItems: { waza: 2 }, line: '장비', stat: 'kitRuns' },
   { id: 'ach_k200', kind: 'achieve', title: '장비 200판', desc: '평생 누적.', goal: 200, rewardDust: 150, rewardOrbit: 40, rewardItems: { life: 2, waza: 2 }, line: '장비', stat: 'kitRuns' },
@@ -289,6 +291,11 @@ export const ACHIEVES: readonly MissionDef[] = [
   { id: 'ach_p5', kind: 'achieve', title: '현장 조건 5번', desc: '판 중간에 조건을 고른다.', goal: 5, rewardDust: 40, rewardOrbit: 12, line: '조건', stat: 'perks' },
   { id: 'ach_p25', kind: 'achieve', title: '현장 조건 25번', desc: '판 중간에 조건을 고른다.', goal: 25, rewardDust: 80, rewardOrbit: 20, rewardItems: { waza: 1 }, line: '조건', stat: 'perks' },
   { id: 'ach_p100', kind: 'achieve', title: '현장 조건 100번', desc: '판 중간에 조건을 고른다.', goal: 100, rewardDust: 150, rewardOrbit: 40, rewardItems: { waza: 2 }, line: '조건', stat: 'perks' },
+  // 12-26 아케이드만 여는 출시 — 기록 대검 문턱(30 · 60 · 100 · 150만) 사이를 메운다
+  { id: 'ach_sc20', kind: 'achieve', title: '20만 점', desc: '아케이드 한 판에서 넘긴다.', goal: 200_000, rewardDust: 40, rewardOrbit: 12, line: '점수', stat: 'best' },
+  { id: 'ach_sc50', kind: 'achieve', title: '50만 점', desc: '아케이드 한 판에서 넘긴다.', goal: 500_000, rewardDust: 100, rewardOrbit: 25, rewardItems: { waza: 1 }, line: '점수', stat: 'best' },
+  { id: 'ach_sc80', kind: 'achieve', title: '80만 점', desc: '아케이드 한 판에서 넘긴다.', goal: 800_000, rewardDust: 180, rewardOrbit: 45, rewardItems: { life: 1 }, line: '점수', stat: 'best' },
+  { id: 'ach_sc120', kind: 'achieve', title: '120만 점', desc: '아케이드 한 판에서 넘긴다.', goal: 1_200_000, rewardDust: 300, rewardOrbit: 80, line: '점수', stat: 'best' },
 ];
 
 export const TRACK_BY_ID: Readonly<Record<string, MissionTrack>> = {
@@ -376,7 +383,7 @@ export function defById(id: string): MissionDef | undefined {
 export function pickDailyIds(dateKey: string, allowAd = true, reached = 3, avoid: readonly string[] = []): string[] {
   // 08-30: 광고 경로가 없는 환경(웹)에선 'ad' 트랙 미션이 영구 미달성이 된다 — 풀에서 제외
   // C6: 구역 조건 미션은 그 구역에 닿은 사람에게만 — 신규 플레이어가 못 깨는 항목을 안 낸다
-  const pool = DAILY_POOL.filter((d) => (allowAd || TRACK_BY_ID[d.id] !== 'ad') && (d.minChapter ?? 0) <= reached);
+  const pool = DAILY_POOL.filter((d) => isOpen(d.mode) && (allowAd || TRACK_BY_ID[d.id] !== 'ad') && (d.minChapter ?? 0) <= reached);
   const ids = pool.map((d) => d.id);
   let seed = hash32(dateKey);
   for (let i = ids.length - 1; i > 0; i--) {
@@ -402,10 +409,12 @@ export function ensureDaily(state: DailyState | null, nowMs: number, allowAd = t
   if (state && state.dateKey >= dateKey) {
     // 광고 경로가 사라진 환경에서 이미 뽑힌 광고 미션은 그날 안에 영구 미달성 — 그 항목만 걷어낸다
     // 걷은 자리는 광고 없는 같은 날 뽑기에서 아직 없는 것으로 채운다 — 칸이 줄면 일당 둘째 단계에 못 닿는다
-    if (!allowAd && state.items.some((p) => TRACK_BY_ID[p.id] === 'ad')) {
-      const spare = pickDailyIds(state.dateKey, false, reached).filter((id) => !state.items.some((p) => p.id === id));
+    // 닫힌 일감의 미션(content/open.ts)도 같다 — 이미 채운 것은 남겨 받게 한다
+    const dead = (p: MissionProgress): boolean => (!allowAd && TRACK_BY_ID[p.id] === 'ad') || (!isOpen(DEFS_BY_ID.get(p.id)?.mode) && !p.claimed && p.count < goalOf(p.id));
+    if (state.items.some(dead)) {
+      const spare = pickDailyIds(state.dateKey, allowAd, reached).filter((id) => !state.items.some((p) => p.id === id));
       const items = state.items.flatMap((p) => {
-        if (TRACK_BY_ID[p.id] !== 'ad') return [p];
+        if (!dead(p)) return [p];
         const id = spare.shift();
         return id ? [blankProgress(id)] : [];
       });
@@ -435,6 +444,15 @@ export function dailyDone(daily: DailyState | null): { done: number; total: numb
 
 export function initAchieveProgress(): MissionProgress[] {
   return ACHIEVES.map((d) => blankProgress(d.id));
+}
+
+/** 보여 줄 실적 — 열린 일감의 것 + 닫혔어도 이미 채운 것(받은 기록 · 받을 보상을 안 숨긴다) */
+export function shownAchieves(list: readonly MissionProgress[]): MissionDef[] {
+  return ACHIEVES.filter((d) => {
+    if (isOpen(d.mode)) return true;
+    const p = list.find((x) => x.id === d.id);
+    return !!p && (p.claimed || p.count >= d.goal);
+  });
 }
 
 /** 저장의 실적을 지금 목록에 맞춘다 — 받은 기록은 살리고, 새 실적은 빈 칸으로, 없어진 id는 버린다 */

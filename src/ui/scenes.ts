@@ -16,7 +16,7 @@ import { greatLook } from '../render/sprites';
 import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
 import { todaySky } from '../render/weather';
 import { ambienceOf, type Ambience } from '../audio/ambience';
-import { PHASE_ART, butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { PHASE_ART, butterTier, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -42,6 +42,7 @@ import {
   sightNote,
   ENDING_FULL_COMBO,
 } from '../content';
+import { isOpen } from '../content/open';
 import { introFor } from '../content/story';
 import { STAGE_MODE, fmtGap, fmtStageTime, setStageText, stageText } from '../content/stages';
 import { SIGHT_NAME } from '../content/juice';
@@ -70,7 +71,7 @@ import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootF
 import {
   grant, grantOrbit, MAX_REVIVES_PER_RUN, ORBIT_PER_AD, spendOrbit, orbitCost, exchangeDust, DUST_EXCHANGE,
   dustCost, spendDust, DUST_PER_BUILDING, DUST_PER_SPECIAL, DUST_PER_SUPPLY, MASK_DUST_COST,
-  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon, SCORE_WEAPONS,
+  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon, byClear, SCORE_WEAPONS,
 } from '../meta/economy';
 import { enforceOwnedLoadout, equip, SCORE_WEAPON_IDS } from '../meta/loadout';
 import {
@@ -86,7 +87,7 @@ import {
 import { OFFER_RUNS, armOffers, leftText, noteOfferBought, offerClock, offerToPop, shownOffers, type LiveOffer } from '../meta/offers';
 import { noteRecent, recentRank } from '../meta/recentRuns';
 import {
-  ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, TITLE_TOTAL, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
+  ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, titleTotal, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
   readyAchieves, rewardText, rookieReady, salaryAdFree, salaryReady, syncAchieves, titlesOf, wageReady, type Reward,
 } from '../meta/progress';
 import {
@@ -268,6 +269,7 @@ export function createApp(
 
   /** 이전 · 다음 일감 — 고르는 즉시 저장한다(다음에 홈에 오면 그 일감) */
   function moveJob(dir: -1 | 1): void {
+    if (openJobs().length < 2) return;
     homeJob = stepJob(homeJob, dir);
     save.homeJob = homeJob;
     saveSave(save);
@@ -419,7 +421,7 @@ export function createApp(
         title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네', '다섯'][unseen.length]} 자루`,
         lines: [
           ...(unseen.some((id) => !isToko(id)) ? [SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade))] : []),
-          ...(unseen.some(isToko) ? [SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton))] : []),
+          ...(unseen.some(isToko) ? [save.bestTokoton >= 1_000_000 ? SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton)) : SCREENS.gameover.clearWeaponRetro] : []),
           SCREENS.gameover.scoreWeaponWhere,
         ], yes: SCREENS.tabs.shop, no: '닫기',
       }, () => { pickShopWeapon(last); openShop('gear'); });
@@ -908,7 +910,7 @@ export function createApp(
     const nextT = nextScoreWeapon(save.owned, 'tokoton');
     return {
       titles: titlesOf(save.achieves, save.rookie),
-      titleTotal: TITLE_TOTAL,
+      titleTotal: titleTotal(save.achieves),
       rank: licenseTitle(save.license),
       big: [
         ['벤 건물', fmt(s.buildings)],
@@ -921,14 +923,13 @@ export function createApp(
         // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
         ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '다 모음'],
         ['맨손 최고', fmt(save.bestBare)],
-        ['야근 최고', fmt(save.bestTokoton)],
-        ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음'],
+        ...(isOpen('tokoton') ? [['야근 최고', fmt(save.bestTokoton)], ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음']] as [string, string][] : []),
         ['쓴 필살', fmt(s.specials)],
         ['연 금고', fmt(s.vaults)],
         ['용접한 층', fmt(s.welds)],
         ['딸려 온 것', fmt(s.guests)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
-        ['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)],
+        ...(isOpen('stage') ? [['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)]] as [string, string][] : []),
         ['출근한 판', fmt(s.runs)],
       ],
     };
@@ -1602,7 +1603,7 @@ export function createApp(
 
   /** 최고 기록으로 문턱을 넘은 점수 무기를 넣는다. 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다 */
   function takeScoreWeapons(): void {
-    const due = scoreWeaponsDue(save.owned, save.bestArcade, save.bestTokoton);
+    const due = scoreWeaponsDue(save.owned, save.bestArcade, save.bestTokoton, save.act2Cleared);
     if (!due.length) return;
     save.owned = [...save.owned, ...due];
     save.scoreSeen = [...save.scoreSeen, ...due]; // 결과 카드 · 엔딩 쪽지가 알린다
@@ -1783,7 +1784,7 @@ export function createApp(
         + Number(seasonReady(save.season));
     },
     shopBadge: () => coffeeReady(save.coffee, kstDateKey(Date.now())),
-    eventBadge: () => save.stats.runs > 0 && save.eventsSeen < EVENT_STAGES.length,
+    eventBadge: () => isOpen('event') && save.stats.runs > 0 && save.eventsSeen < EVENT_STAGES.length,
     onEventsSeen: () => {
       if (save.eventsSeen !== EVENT_STAGES.length) { save.eventsSeen = EVENT_STAGES.length; saveSave(save); }
     },
@@ -2538,7 +2539,8 @@ export function createApp(
         });
         // 엔딩엔 목표 줄이 없다 — 이번 판에 들어온 점수 무기는 쪽지로(100만은 클리어 판에서 넘기 쉽다)
         const got = runScoreGot[runScoreGot.length - 1];
-        if (got) overlay.toast(SCREENS.gameover.scoreWeaponGotToast(WEAPON_COPY[got].name));
+        const how = got && byClear(SCORE_WEAPONS.find((w) => w.id === got) ?? {}) ? SCREENS.gameover.clearWeaponToast : SCREENS.gameover.scoreWeaponGotToast;
+        if (got) overlay.toast(how(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
       }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS });
       return;

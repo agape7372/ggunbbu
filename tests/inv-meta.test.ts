@@ -961,9 +961,9 @@ describe('날짜 · 진행', () => {
     for (const k of Object.keys(TRACK_BY_ID)) expect(defById(k), k).toBeDefined();
     for (const t of TITLES) expect(defById(t.id), t.id).toBeDefined();
     const list = initAchieveProgress();
-    syncAchieves(list, factsOf({ stats: { buildings: 1, runs: 1, specials: 1, guards: 1, bosses: 1, kitRuns: 1, todays: 1, vaults: 1, welds: 0, guests: 0, perks: 0 }, stages: {}, owned: [], license: 0, unlockedChapters: 0 }, 0));
+    syncAchieves(list, factsOf({ stats: { buildings: 1, runs: 1, specials: 1, guards: 1, bosses: 1, kitRuns: 1, todays: 1, vaults: 1, welds: 0, guests: 0, perks: 0 }, stages: {}, owned: [], license: 0, unlockedChapters: 0, bestArcade: 0 }, 0));
     expect(list.every((p) => Number.isFinite(p.count))).toBe(true);
-    const big = factsOf({ stats: { buildings: 1e6, runs: 1e6, specials: 1e6, guards: 1e6, bosses: 1e6, kitRuns: 1e6, todays: 1e6, vaults: 1e6, welds: 1e6, guests: 1e6, perks: 1e6 }, stages: Object.fromEntries(STAGES.map((s) => [s.id, { lamp: 3, stamps: 31 }])) as never, owned: [...WEAPON_IDS], license: 3, unlockedChapters: 3 }, book);
+    const big = factsOf({ stats: { buildings: 1e6, runs: 1e6, specials: 1e6, guards: 1e6, bosses: 1e6, kitRuns: 1e6, todays: 1e6, vaults: 1e6, welds: 1e6, guests: 1e6, perks: 1e6 }, stages: Object.fromEntries(STAGES.map((s) => [s.id, { lamp: 3, stamps: 31 }])) as never, owned: [...WEAPON_IDS], license: 3, unlockedChapters: 3, bestArcade: 99_999_999 }, book);
     ROOKIE.forEach((_, i) => expect(rookieReady(i, big), `신입 ${i}`).toBe(true));
   });
 

@@ -1,6 +1,7 @@
 // 메타 재화. 먼지(dust)=플레이 적립, 궤도(orbit)=광고·미션·상점.
 // DOM/core 없음. 지갑 객체는 호출측이 들고, 여기선 더하고 뺀다.
 
+import { isOpen } from '../content/open';
 import type { ScoreWeaponId } from '../core/types';
 
 export interface Wallet {
@@ -89,9 +90,12 @@ export const SCORE_WEAPONS: readonly { id: ScoreWeaponId; score: number; track?:
 ];
 
 /** 아케이드 최고 best · 야근 최고 bestToko로 열렸는데 아직 없는 점수 무기 — 표 순서 */
-export function scoreWeaponsDue(owned: readonly string[], best: number, bestToko = 0): ScoreWeaponId[] {
-  return SCORE_WEAPONS.filter((w) => (w.track ? bestToko : best) >= w.score && !owned.includes(w.id)).map((w) => w.id);
+export function scoreWeaponsDue(owned: readonly string[], best: number, bestToko = 0, cleared = false): ScoreWeaponId[] {
+  return SCORE_WEAPONS.filter((w) => ((w.track ? bestToko : best) >= w.score || (byClear(w) && cleared)) && !owned.includes(w.id)).map((w) => w.id);
 }
+
+/** 야근이 닫혀 있는 동안 야근 대검은 집행기를 부수면 들어온다 — 얻을 길이 없는 칸을 안 남긴다. 먼저 얻은 것은 야근을 열어도 그대로다 */
+export const byClear = (w: { track?: 'tokoton' }): boolean => !!w.track && !isOpen('tokoton');
 
 /** 그 트랙(없으면 아케이드)에서 아직 못 연 다음 점수 무기 */
 export function nextScoreWeapon(owned: readonly string[], track?: 'tokoton'): { id: ScoreWeaponId; score: number } | null {

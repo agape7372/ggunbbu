@@ -23,7 +23,7 @@ import { STAGE_MODE, STAGE_TEXT, fmtStageTime } from '../content/stages';
 import { STAGES } from '../core/stages';
 import type { Theme } from '../core/types';
 import { STAMP_KEYS, recordOf } from '../meta/stageRecord';
-import { JOBS, heroIdleLine, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId, type StoryArt } from './homeLogic';
+import { heroIdleLine, homeFactsOf, jobBuilding, nextGoal, openJobs, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId, type StoryArt } from './homeLogic';
 import { paintHang, paintStoryArt } from './homeArt';
 import type { StageDiff } from '../core/types';
 import { paintMissions, type MissionView, type TakeKind } from './missionView';
@@ -461,7 +461,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         <span class="s-st" data-el="slip-st"></span>
         <span class="seal hf-go" data-el="slip-go" aria-hidden="true"></span>
       </button>
-      <span class="hf-dots" data-el="dots" aria-hidden="true">${JOBS.map(() => '<i></i>').join('')}</span>
+      <span class="hf-dots" data-el="dots" aria-hidden="true">${openJobs().map(() => '<i></i>').join('')}</span>
       <button type="button" class="hf-tab tl t1" data-act="tab-missions" data-badge-host><b>미션</b><i data-el="nav-today"></i><b class="dot" data-badge hidden></b></button>
       <button type="button" class="hf-tab tl t2" data-act="tab-shop"><b>상점</b><b class="dot" data-shop-dot hidden></b></button>
       <button type="button" class="hf-tab tr t1" data-act="tab-book"><b>도감</b><b class="dot" data-book-dot hidden></b></button>
@@ -806,7 +806,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       return lines.length ? lines.join(', ') : el.textContent ?? '';
     };
     $('slip').setAttribute('aria-label', parts.map(([k]) => read($(k))).filter(Boolean).join(', '));
-    $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', JOBS[i] === v.job));
+    const jobs = openJobs();
+    const many = jobs.length > 1; // 열린 일감이 하나면 넘길 것이 없다 — 꼬리표와 점을 뺀다
+    for (const k of ['dots', 'peek-prev', 'peek-next']) ($(k).closest('button') ?? $(k)).hidden = !many;
+    if (!many) return;
+    $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', jobs[i] === v.job));
     const prev = stepJob(v.job, -1);
     const next = stepJob(v.job, 1);
     $('peek-prev').textContent = `‹\u00a0${JOB_SHORT[prev]}`;
@@ -827,6 +831,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     if (!force && key === artKey) return;
     artKey = key;
     paintHang(hang, b(v.job), 30, false, true); // 건물 바닥을 한 높이에 — 남는 자리는 줄이 받는다
+    if (openJobs().length < 2) return;
     paintHang($('peek-prev-cv') as HTMLCanvasElement, b(prev), 20, true);
     paintHang($('peek-next-cv') as HTMLCanvasElement, b(next), 20, true);
   }

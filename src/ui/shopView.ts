@@ -8,7 +8,7 @@ import './shop.css';
 import { WEAPON } from '../config';
 import {
   COSMETIC_ORBIT_COST, DUST_EXCHANGE, EXCHANGE_DAILY, MASK_DUST_COST, ORBIT_COSTS, ORBIT_PER_AD, WAZA_ORBIT_COST, WEAPON_DUST_COST,
-  SCORE_WEAPONS, examStatus, licenseTitle, nextDustGoal, nextExam,
+  SCORE_WEAPONS, byClear, examStatus, licenseTitle, nextDustGoal, nextExam,
 } from '../meta/economy';
 import type { Loadout, WeaponId } from '../meta/types';
 import { MASK_MAX, SAMPLE_MASK, wornMask, wornMaskId } from '../meta/mask';
@@ -41,6 +41,8 @@ interface Item {
   rec?: number;
   /** 야근 트랙 점수 무기 — 야근 최고 기록으로 연다 */
   toko?: boolean;
+  /** 야근이 닫힌 동안 — 집행기를 부수면 들어온다(economy.byClear) */
+  clear?: boolean;
 }
 
 const GREAT = new Set<string>(GREATSWORD_IDS);
@@ -59,6 +61,7 @@ const WEAPONS: readonly Item[] = WEAPON_IDS.map((id) => ({
   pay: 'dust',
   rec: recOf(id),
   toko: !!SCORE_WEAPONS.find((w) => w.id === id)?.track,
+  clear: byClear(SCORE_WEAPONS.find((w) => w.id === id) ?? {}),
 }));
 
 const WAZA: readonly Item[] = WAZA_IDS.map((id) => ({
@@ -395,6 +398,7 @@ function wornHtml(l: Loadout, inv: ShopInv): string {
 /** 아직 기록이 없는 무기의 값 — 기본 · 기록 문턱 · 먼지 */
 function heroPrice(it: Item, base: boolean): string {
   if (base) return '<b>기본</b>';
+  if (it.clear) return '<b>집행기</b>를 부수면';
   if (it.rec) return `${it.toko ? '야근' : '기록'} <b>${man(it.rec)}</b>부터`;
   return `<b>${fmt(it.cost)}</b> 먼지`;
 }
@@ -449,6 +453,7 @@ function heroHtml(
 function rackPrice(it: Item, base: boolean): string {
   if (base) return '기본';
   if (!it.rec) return glyph('dust') + fmt(it.cost);
+  if (it.clear) return '집행기 격파';
   return it.toko ? `야근 ${man(it.rec).replace(' 점', '')}` : man(it.rec);
 }
 
@@ -461,7 +466,7 @@ function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boo
   const more = st === 'short' && !it.rec ? `<span class="tag sh-more">${fmt(it.cost - inv.dust)} 더</span>` : '';
   const stand = st === 'ok' ? '<svg class="sh-stand" viewBox="0 0 60 10" aria-hidden="true"><path d="M1 3 Q30 0 59 4 L58 8 Q30 10 2 7 Z"/></svg>' : '';
   const ring = sel ? '<svg class="sh-ring" viewBox="0 0 80 104" aria-hidden="true"><path d="M40 4 C70 2 80 30 76 60 C72 92 40 104 20 96 C2 88 0 50 8 28 C14 12 28 6 44 6"/></svg>' : '';
-  const say = on ? '장착 중' : st === 'owned' ? '보유' : it.rec ? `${it.toko ? '야근 최고' : '최고 기록'} ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${fmt(it.cost)} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
+  const say = on ? '장착 중' : st === 'owned' ? '보유' : it.clear ? '집행기를 부수면 들어옴' : it.rec ? `${it.toko ? '야근 최고' : '최고 기록'} ${man(it.rec)}이면 들어옴` : st === 'ok' ? `${fmt(it.cost)} 먼지` : `먼지 ${fmt(it.cost - inv.dust)} 더`;
   const tier = WEAPON_TIER[it.id as WeaponId];
   const ghost = tier === 'rare' ? swordSvg(it.id, 'sh-pic sh-gh') : '';
   const flash = tier === 'legend' || RECORD.has(it.id) ? '<svg class="sw sh-cflash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="y" d="M0 100 Q50 56 100 0 Q54 74 0 100 Z"/></svg>' : '';
@@ -479,6 +484,7 @@ function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) =
   if (st === 'owned') {
     return `<button type="button" class="stroke s3 sh-act" data-equip-slot="${it.slot}" data-equip-id="${it.id}"><b>장착</b></button>`;
   }
+  if (it.clear) return '<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>2막 끝에 있다</span></button>';
   if (it.rec) {
     const left = Math.max(0, it.rec - ((it.toko ? inv.bestToko : inv.best) ?? 0));
     return `<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>${man(left >= 10_000 ? Math.ceil(left / 10_000) * 10_000 : left)} 남음</span></button>`;

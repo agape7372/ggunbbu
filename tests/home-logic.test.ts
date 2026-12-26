@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { JOBS, butterTier, confirmLabel, heroIdleLine, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
 import { EVENT_STAGES } from '../src/content';
+import { OPEN, type ModeId } from '../src/content/open';
 import { STAGES } from '../src/core/stages';
 import { emptyRecord, type StageRecord } from '../src/meta/stageRecord';
 import { DEFAULT_LAYOUT, KEY_ACTIONS, resolveLayout, spreadSide } from '../src/input/layout';
@@ -14,6 +15,11 @@ const cleared = (n: number, lamp: 1 | 2 | 3 = 1): Record<string, StageRecord> =>
 const facts = (o: Partial<HomeFacts> = {}): HomeFacts => ({
   act2Cleared: false, butterTierReached: 0, stages: {}, diffPick: 1, allOpen: false, ...o,
 });
+
+// 닫힌 일감도 다시 열 때 그대로 돌아야 한다 — 이 파일은 다 연 채로 보고, 닫힌 판은 tests/open-modes.test.ts 가 본다
+const shut = { ...OPEN };
+beforeEach(() => { for (const k of Object.keys(OPEN) as ModeId[]) OPEN[k] = true; });
+afterEach(() => { Object.assign(OPEN, shut); });
 
 describe('일감 순서', () => {
   it('아케이드 · 작업 지시서 · 구역 작전 · 야근 · 이벤트 스테이지, 끝에서 돈다', () => {
