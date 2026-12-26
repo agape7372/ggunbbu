@@ -168,6 +168,12 @@ let pendingBuy: string | null = null;
 let picked: WeaponId | null = null;
 /** 다음에 열 때 이 칼을 골라 둔다(홈 「새 대검」 창 → 상점) */
 export const pickShopWeapon = (id: WeaponId): void => { picked = id; };
+/** 목록 아래에서 골라 큰 칼까지 끌려 올라왔을 때 보던 자리 — 큰 칼 밑 「보던 곳으로」가 되돌린다. null이면 단추 없음 */
+let backTo: number | null = null;
+/** 이만큼은 끌려 올라와야 「보던 곳으로」를 띄운다 — 바로 밑 줄에서 고른 건 손으로 내리면 된다 */
+export const BACK_MIN = 240;
+/** 고를 때 되돌아갈 자리 — gap = 큰 칼 위끝이 머리 아래끝보다 얼마나 위인가(가렸으면 음수) */
+export const backSpot = (gap: number, scrollTop: number): number | null => (gap < -BACK_MIN ? scrollTop : null);
 /** 칼꽂이를 눌러 다시 그리는 중 — 등장 안무는 쉬고 큰 칼만 다시 그린다 */
 let selecting = false;
 /** 지난 그리기의 지갑 — 산 순간 여기서부터 숫자를 굴린다 */
@@ -196,7 +202,7 @@ export function paintShop(
   h: ShopHandlers,
   openTab?: ShopTab,
 ): void {
-  if (openTab) { tab = openTab; resetPackTab(); for (const k of Object.keys(tabTop) as ShopTab[]) delete tabTop[k]; }
+  if (openTab) { tab = openTab; backTo = null; resetPackTab(); for (const k of Object.keys(tabTop) as ShopTab[]) delete tabTop[k]; }
   const fresh = pendingBuy;
   pendingBuy = null;
   const sel = selecting;
@@ -324,7 +330,7 @@ export function paintShop(
   if (wasFocus) root.querySelector<HTMLElement>(`[data-sel="${wasFocus}"]`)?.focus({ preventScroll: true });
 
   root.onclick = (e) => {
-    const t = (e.target as HTMLElement).closest('[data-sel],[data-shop-sku],[data-shop-ad],[data-orbit-id],[data-dust-id],[data-shop-exchange],[data-shop-exam],[data-equip-id],[data-shop-tab],[data-pack-tab],[data-kit-buy],[data-shop-restore],[data-shop-coffee],[data-shop-regular]') as HTMLButtonElement | null;
+    const t = (e.target as HTMLElement).closest('[data-sel],[data-shop-sku],[data-shop-ad],[data-orbit-id],[data-dust-id],[data-shop-exchange],[data-shop-exam],[data-equip-id],[data-shop-tab],[data-pack-tab],[data-kit-buy],[data-shop-restore],[data-shop-coffee],[data-shop-regular],[data-shop-back]') as HTMLButtonElement | null;
     if (!t || t.disabled) return;
     e.preventDefault();
     const next = t.getAttribute('data-shop-tab') as ShopTab | null;
@@ -347,20 +353,25 @@ export function paintShop(
     if (t.hasAttribute('data-shop-restore')) { h.onRestore(); return; }
     if (t.hasAttribute('data-shop-coffee')) { h.onCoffee(); return; }
     if (t.hasAttribute('data-shop-regular')) { h.onRegular(); return; }
+    const behavior = reduceMotion() ? 'auto' : 'smooth';
+    if (t.hasAttribute('data-shop-back')) {
+      if (backTo !== null) root.scrollTo({ top: backTo, behavior });
+      backTo = null;
+      t.remove();
+      return;
+    }
     const pick = t.getAttribute('data-sel');
     if (pick) {
-      if (pick === picked) return;
+      // 목록을 내린 채 고르면 큰 칼이 붙어 있는 머리 밑에 가린다 — 가렸으면 머리 바로 아래로 끌어온다
+      const gap = heroGap(root);
+      const pull = (): void => { if (gap < 0) root.scrollBy({ top: gap, behavior }); };
+      const spot = backSpot(gap, root.scrollTop);
+      if (pick === picked && spot === null) return;
+      backTo = spot;
       picked = pick as WeaponId;
       selecting = true;
       paintShop(root, inv, owned, paths, pack, h);
-      // 목록을 내린 채 고르면 큰 칼이 붙어 있는 머리 밑에 가린다 — 가렸으면 머리 바로 아래로 끌어온다
-      const top = root.querySelector('.sh-top');
-      const hero = root.querySelector('.sh-hero');
-      if (top && hero) {
-        const gap = hero.getBoundingClientRect().top - top.getBoundingClientRect().bottom;
-        const k = root.getBoundingClientRect().height / (root.offsetHeight || 1); // 무대 배율(화면 px → 무대 px)
-        if (gap < 0) root.scrollBy({ top: gap / k, behavior: reduceMotion() ? 'auto' : 'smooth' });
-      }
+      pull();
       return;
     }
     if (t.hasAttribute('data-shop-exam')) { h.onExam(); return; }
@@ -382,6 +393,15 @@ export function paintShop(
     const id = t.getAttribute('data-shop-sku');
     if (id && skuById(id)) h.onBuy(id);
   };
+}
+
+/** 큰 칼 위끝 − 붙어 있는 머리 아래끝(무대 px). 음수면 큰 칼이 머리 밑에 가렸다 */
+function heroGap(root: HTMLElement): number {
+  const top = root.querySelector('.sh-top');
+  const hero = root.querySelector('.sh-hero');
+  if (!top || !hero) return 0;
+  const k = root.getBoundingClientRect().height / (root.offsetHeight || 1); // 무대 배율(화면 px → 무대 px)
+  return (hero.getBoundingClientRect().top - top.getBoundingClientRect().bottom) / k;
 }
 
 /** 지금 장착 — 여섯 칸 이름을 먹 쪽지로 한 줄에 */
@@ -444,6 +464,7 @@ function heroHtml(
       <p class="sh-desc" style="--i:3">${escapeHtml(WEAPON_COPY[it.id as WeaponId].desc)}</p>
       ${stats}
       <div class="sh-fx" style="--i:7">${fx}</div>
+      ${backTo === null ? '' : '<button type="button" class="tag sh-back" style="--i:8" data-shop-back="1">보던 곳으로</button>'}
       <div class="sh-hact" style="--i:8">${actHtml(it, st, on, takeMain, inv, true)}</div>
     </div>
   </section>`;
