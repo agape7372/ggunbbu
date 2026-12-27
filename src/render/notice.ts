@@ -19,3 +19,8 @@ export function noticeY(s: GameState, cam: number): number {
   const overlaps = under + 20 < s.player.y + PLAYER.H; // 글 아랫변 = 높이 + 20
   return overlaps && s.player.y > 70 ? s.player.y - 70 : under;
 }
+
+/** 큰 안내 글의 윗선(월드 y) — 완파 자막 판이 떠 있는 동안은 그 밑으로 비킨다. 필살이 꼭대기 층을 깨면 지붕이 없어진 뒤에도 글이 화면 위 끝에 남아
+ *  「도감 · 풍선 다발」이 「5층 철거!」 판 뒤에 숨었다(12-27). low = 판 아래 가장자리(화면 y), dy = 겹친 글끼리 비킨 만큼 */
+export const noticeTop = (low: number | null, cam: number, dy: number): number =>
+  low === null ? -Infinity : low + 30 - cam + Math.abs(dy);

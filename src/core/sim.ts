@@ -368,7 +368,9 @@ function wazaHit(s: GameState, r: NonNullable<GameState['wazaRun']>, lift: boole
   const res = damageStack(st, s.player.lane, st.y - 1, st.y + 1, 1);
   if (res === 'miss') return;
   if (lift && !st.specialImmune) { // 면역 건물(명물 · 2막)은 안 띄운다 — 구층탑이 화면 위로 떠 1분 넘게 손이 안 닿았다
-    st.vy = Math.max(st.vy, STACK.GUARD_GROUND_V);
+    // 1막은 다 오른 밑면이 화면 안에 남을 만큼만 — 세 타를 가드 반동 그대로 이으면 건물이 화면 위로 사라져 빈 하늘을 2~3초 봤다
+    const fit = Math.sqrt(2 * stackPhysics(s).g * Math.max(0, STACK.WAZA_LIFT_TOP - st.y));
+    st.vy = Math.max(st.vy, s.mode === 'act1' ? Math.max(STACK.HIT_LIFT_V, Math.min(STACK.GUARD_GROUND_V, fit)) : STACK.GUARD_GROUND_V);
     st.resting = false;
   }
   if (res === 'collapse') {

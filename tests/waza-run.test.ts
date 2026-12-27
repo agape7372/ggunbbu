@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
 import { makeFloor, makeStack } from '../src/core/building';
 import { EMPTY_INPUT, type GameState, type InputFrame, type JuiceEvent } from '../src/core/types';
-import { JUICE, SCORE, WAZA_GAUGE, WAZA_RUN } from '../src/config';
+import { JUICE, SCORE, STACK, WAZA_GAUGE, WAZA_RUN } from '../src/config';
 
 const inp = (o: Partial<InputFrame> = {}): InputFrame => ({ ...EMPTY_INPUT, ...o });
 
@@ -82,6 +82,18 @@ describe('시간차 필살', () => {
     expect(evs.filter((e) => e.kind === 'wazaHit' || e.kind === 'floorCollapse').length).toBe(3);
     expect(s.stack!.vy).toBeGreaterThan(0);
     expect(evs.some((e) => e.kind === 'wazaBurst')).toBe(false);
+  });
+
+  it('용오름 — 낮게 있던 건물도 화면 밖으로 안 사라진다(밑면이 WAZA_LIFT_TOP까지만 오른다)', () => {
+    const s = makeState();
+    s.waza = 'baram';
+    s.wazaGauge = WAZA_GAUGE.MAX;
+    s.stack = tower(8, 'hard', 60);
+    advance(s, inp({ special: true }));
+    let top = 0;
+    for (let i = 0; i < 180 && s.stack; i++) { advance(s, inp({})); top = Math.max(top, s.stack?.y ?? 0); }
+    expect(top).toBeGreaterThan(STACK.WAZA_LIFT_TOP * 0.8);
+    expect(top).toBeLessThan(STACK.WAZA_LIFT_TOP + 20);
   });
 
   it('월하난무(dalmuri) — 보스 · 명물이 없으면 터질 때 건물만. 무음일섬이 가장 늦게 터진다(참철도 정적 1.6초)', () => {

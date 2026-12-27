@@ -297,6 +297,12 @@ export function startCaption(main: string, sub = '', drop = 0, wait = 0, life: n
   caption = { main, sub, t: -wait, drop, life };
 }
 
+/** 떠 있는 자막 판의 아래 가장자리(화면 y — 판 · 점수 칩 · 기울기까지). 없거나 빠지는 중이면 null */
+export function captionLow(): number | null {
+  const c = caption;
+  return c && c.t > -8 && c.t < c.life - 7 ? VIEW.FIELD_TOP + 150 + c.drop : null;
+}
+
 const backOut = (n: number): number => { const k = n - 1; return 1 + 2.70158 * k * k * k + 1.70158 * k * k; };
 
 function drawCaption(ctx: CanvasRenderingContext2D): void {

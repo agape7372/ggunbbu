@@ -188,6 +188,8 @@ export const STACK = {
   PIN_MERCY_V: 680,       // 깔림 Z 실패 자비 바운스
   GUARD_ZONE_GROUND: 66,  // building.y ≤ 66(플레이어 키 55 + 여유) 에서 지면 가드 판정
   GUARD_ZONE_AIR: 12,     // |building.y − (footY + PLAYER.H)| ≤ 12
+  /** 용오름이 띄운 건물 밑면이 닿는 가장 높은 자리 */
+  WAZA_LIFT_TOP: 440,
   SPAWN_Y: 720,           // 화면 밖 위
   RESPAWN_TICKS: 45,      // 완파 후 다음 스폰
   // ★08-30 7차: 완파 후 스폰까지의 공백에 아무 신호도 없었다(사용자 영상 판정) — 화면이 빈 채로
