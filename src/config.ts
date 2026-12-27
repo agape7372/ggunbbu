@@ -204,6 +204,8 @@ export const STACK = {
   // 여기서 3초 만에 목숨 셋을 잃었다(그 뒤 관문은 다 넘는다). 지금 값은 다섯이 다 넘고 목숨 하나쯤 잃는다. tests/act2gate.test.ts
   CATHEDRAL_G: 2400, CATHEDRAL_VTERM: 620,
   TOWER_G: 1190, TOWER_VTERM: 170,
+  /** 마천루가 생기는 높이 — 화면 맨 위 바로 위. 천천히 내려오는 건물이라 SPAWN_Y(720)에서 내리면 막간 뒤 1초 가까이 빈 하늘만 보인다 */
+  TOWER_SPAWN_Y: 566,
   ROCK_G: 1700, ROCK_VTERM: 544,
   TOKOTON_G_MAX: 4080, TOKOTON_VTERM_MAX: 952,
 } as const;

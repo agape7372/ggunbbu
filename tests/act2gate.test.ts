@@ -1,11 +1,12 @@
 // 2막 첫 관문(석조 대성당) — 1막을 넘어온 손이면 넘을 수 있다. 벽이 되면(다 죽으면) 뒤의 네 관문을 아무도 못 보고,
 // 공짜가 되면(목숨을 거의 안 잃으면) 절정이 아니다. 봇은 stageBot의 사람 대역이라 「사람도 이렇다」가 아니라 앞뒤 관문과 견준 잣대다.
 import { describe, expect, it } from 'vitest';
-import { ACT1 } from '../src/config';
-import { enterAct2 } from '../src/core/act2';
+import { ACT1, ACT2, STACK, VIEW } from '../src/config';
+import { enterAct2, enterAct2Phase } from '../src/core/act2';
 import { stackPhysics } from '../src/core/building';
 import { advance, makeState } from '../src/core/sim';
 import type { GameState, InputFrame } from '../src/core/types';
+import { EMPTY_INPUT as IDLE } from '../src/core/types';
 import { humanBot, userBot } from './stageBot';
 
 const HANDS: Record<string, (seed: number) => (s: GameState) => InputFrame> = {
@@ -46,5 +47,18 @@ describe('대성당은 넘을 수 있는 벽이다', () => {
     const full = stackPhysics(s);
     expect(slow.g).toBeLessThan(full.g * 0.7);
     expect(slow.vterm).toBeLessThan(full.vterm * 0.7);
+  });
+});
+
+describe('마천루', () => {
+  it('막간이 끝나면 반 초 안에 화면에 든다', () => {
+    const s = makeState({ seed: 1 });
+    enterAct2(s);
+    enterAct2Phase(s, 'tower');
+    while (!s.stack) advance(s, { ...IDLE });
+    expect(s.tick).toBeLessThanOrEqual(ACT2.INTERLUDE_TICKS + 5);
+    expect(STACK.TOWER_SPAWN_Y).toBeGreaterThan(VIEW.GROUND_Y - 60); // 생기는 순간은 위쪽 줄 뒤 — 뿅 나타나지 않는다
+    for (let t = 0; t < 30; t++) advance(s, { ...IDLE });
+    expect(s.stack!.y).toBeLessThan(VIEW.GROUND_Y - 60);
   });
 });

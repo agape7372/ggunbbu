@@ -84,7 +84,7 @@ export function stepAct2(s: GameState): void {
           ...Array.from({ length: ACT2.TOWER_OFFICE_FLOORS }, () => makeFloor('office')),
           makeFloor('penthouse'),
         ];
-        s.stack = makeStack({ variant: 'skyscraper', theme: 'modern', floors, specialImmune: true });
+        s.stack = makeStack({ variant: 'skyscraper', theme: 'modern', floors, specialImmune: true, y: STACK.TOWER_SPAWN_Y });
         c.spawned = true;
       } else if (s.stack) {
         // 체크포인트 기록: 로비 격파(40) / 사무층 완료(148)
