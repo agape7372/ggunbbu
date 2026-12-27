@@ -607,6 +607,7 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/function drawPopups[^]*?if \(s\.perk\?\.offer\) \{ popups\.length = 0; return; \}/);
     const u = readFileSync('src/ui/scenes.ts', 'utf8');
+    expect(readFileSync('src/ui/hud.ts', 'utf8')).toMatch(/offerEl\.hidden = !o;\s*if \(o\) noteEl\.hidden = true;/);
     expect(u).toMatch(/const quiet = !!s\.perk\?\.offer \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
   });
   it('안 보이거나 얼어 있는 판은 그리지 않는다 — 멈춤 · 메뉴 · 결과에서 같은 그림을 초당 60번 그려 폰이 뜨거워졌다. 크기를 다시 잡으면 쉬는 중에도 그린다', () => {
