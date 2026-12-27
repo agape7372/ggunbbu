@@ -1126,6 +1126,9 @@ export const wasRoof = (f: Floor): boolean => tops.has(f);
 const snowy = new WeakSet<Floor>();
 /** 눈 오는 날 내려온 건물의 지붕층인가 */
 export const wasSnowy = (f: Floor): boolean => snowy.has(f);
+/** 가운데에 시계 · 날개 · 북 · 등이 걸리는 명물 층 — 벽 가운데를 비운다(sightArt · sightTwins가 거는 자리와 같다) */
+const hung = new WeakSet<Floor>();
+const HANGS: Record<string, number> = { bell: 3, mill: 3, wheel: 3, light: 3, drum: 2 };
 /** 입힌 건물의 현관 아닌 층. 안 입힌 건물(홈의 지시서 건물 · 명물 몸 · 상점 그림)의 층은 여기 안 든다 */
 export const wasUpper = (f: Floor): boolean => looks.has(f) && !feet.has(f);
 const baked = new Map<string, HTMLCanvasElement>();
@@ -1156,6 +1159,8 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook, s
     if (snow) snowy.add(top);
     if (last) Object.assign(last, { door, roof });
   }
+  const every = HANGS[stack.sight ?? ''];
+  if (every) stack.floors.forEach((f, i) => { if ((stack.floors.length - 1 - i) % every === 1) hung.add(f); });
   let below: number | undefined;
   let prev: Floor | undefined;
   for (const f of stack.floors) {
@@ -1184,7 +1189,7 @@ const ICE_MATS: readonly Material[] = ['weak', 'mid', 'hard'];
 export function lookIndex(key: string, floor: Floor | undefined): number {
   const n = LOOKS[key]?.length ?? 0;
   const seed = floor && looks.get(floor);
-  if (!n || seed === undefined || floor!.guest) return 0;
+  if (!n || seed === undefined || floor!.guest || hung.has(floor!)) return 0;
   if (NO_SHEET.has(key)) return 1 + (seed % n);
   if (key === 'ice') return 1 + ICE_MATS.indexOf(floor!.mat) * 2 + (seed % 2);
   return seed % (n + 1);
@@ -1193,7 +1198,7 @@ export function lookIndex(key: string, floor: Floor | undefined): number {
 /** 시트 조각 위에 갈래를 그린 캔버스 */
 export function lookTile(key: string, floor: Floor | undefined, sheet: HTMLCanvasElement): HTMLCanvasElement {
   const n = lookIndex(key, floor);
-  if (!n && !floor?.guest && SHEET_FILL[`${key}+`]) return bakeLook(`${key}+`, 0, sheet);
+  if (!n && !floor?.guest && !(floor && hung.has(floor)) && SHEET_FILL[`${key}+`]) return bakeLook(`${key}+`, 0, sheet);
   return n || SHEET_FILL[key] ? bakeLook(key, n, sheet) : sheet;
 }
 

@@ -1,6 +1,7 @@
 // 층 그림 갈래(12판) — 같은 층은 깨질 때까지 같은 그림이고, 딸려 온 것이 붙은 벽은 비워 둔다.
 import { describe, expect, it } from 'vitest';
 import { makeFloor, makeStack } from '../src/core/building';
+import { SIGHT } from '../src/config';
 import { FLOOR_ROWS, SPECIAL_ROWS } from '../src/render/floorSheets';
 import { dressStack, FILL_KEYS, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
 import { floorLook } from '../src/render/sprites';
@@ -22,6 +23,25 @@ describe('층 그림 갈래', () => {
       if (key.endsWith('+')) expect(FILL_KEYS).toContain(key.slice(0, -1)); // 딸려 온 것이 붙은 벽의 짝
     }
     for (const t of ['europe', 'asia', 'modern']) for (const row of ['weak', 'entrance']) expect(FILL_KEYS).toContain(`${t}:${row}`);
+  });
+
+  it('명물의 시계 · 날개 · 북 · 등이 걸리는 층은 벽 가운데가 빈 시트 그림이다', () => {
+    for (const [ch, sight, every] of [[0, 'bell', 3], [0, 'mill', 3], [1, 'wheel', 3], [2, 'drum', 2], [3, 'light', 3]] as const) {
+      const theme = (['europe', 'asia', 'eastasia', 'modern'] as const)[ch];
+      let free = 0;
+      for (let seed = 1; seed < 20; seed++) {
+        const st = makeStack({ variant: 'building', theme, floors: SIGHT.FLOORS[ch].map((m) => makeFloor(m)), vy: 0 });
+        st.sight = sight;
+        dressStack(st, seed * 7919);
+        const last = st.floors.length - 1;
+        st.floors.forEach((f, i) => {
+          const n = lookIndex(`${theme}:${f.mat}`, f);
+          if ((last - i) % every === 1) expect(n, `${sight} ${i}층`).toBe(0);
+          else free += n > 0 ? 1 : 0;
+        });
+      }
+      expect(free, `${sight}의 나머지 층은 그대로 섞인다`).toBeGreaterThan(20);
+    }
   });
 
   it('다시 입혀도 · 아래층이 깨져도 남은 층은 하나 남을 때까지 제 그림을 지킨다', () => {
