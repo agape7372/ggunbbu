@@ -1988,6 +1988,8 @@ export function createApp(
     void acc.account.sync();
   });
   onBackButton(handleBack);
+  // 알림창을 내리거나 다른 창이 위에 뜨면 앱은 뒤로 간 것이 아니라 위 신호가 안 온다 — 가려진 채 판이 흘러가지 않게 멈춘다
+  window.addEventListener('blur', enterPause);
 
   // 웹 탭 둘: 다른 탭이 저장을 바꾸면 이 탭이 든 옛 저장으로 덮지 않게 얼리고 다시 읽는다. 자기 탭 저장엔 이 이벤트가 안 와서 앱(WebView 하나)은 그대로다
   let staleSave = false;

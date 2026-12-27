@@ -619,6 +619,12 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
   it('죽는 순간에 누른 뒤로 가기는 결과를 건너뛰지 않는다 — 멈추려던 손이 결과와 이어 하기를 못 보고 홈으로 나갔다', () => {
     expect(stripCode(readFileSync('src/ui/scenes.ts', 'utf8'))).toMatch(/case 'gameover':\s*if \(gameoverDelay > 0 \|\| overlayTicks > 0\) return;/);
   });
+  it('판이 가려지면 멈춘다 — 앱이 뒤로 갈 때만이 아니라 알림창이 덮을 때(창 초점만 잃는다)와 눕혔을 때도', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/window\.addEventListener\('blur', enterPause\);/);
+    expect(u).toMatch(/onLifecycle\(\(fg\) => \{[^]*?enterPause\(\);\s*suspendAudio\(\);/);
+    expect(u).toMatch(/sideways\?\.addEventListener\?\.\('change', \(e\) => \{ if \(e\.matches\) enterPause\(\); \}\);/);
+  });
   it('집행기 격파는 자막 판이 말한다 — 먹 글씨는 먹 튐과 몸통에 묻히고, 엔딩 도장과 같은 말을 두 번 했다', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/case 'bossDefeat':\s*fx\.startImpact[^]*?fx\.startCaption\(s\.boss \? BOSS_CAPTION/);
