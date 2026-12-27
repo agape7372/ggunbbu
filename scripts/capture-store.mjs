@@ -83,8 +83,16 @@ try {
     [2, () => { const a = window.__shot; a.set(2, 'eastasia', ['mid', 'weak', 'mid', 'hard', 'mid'], 60, 812300); a.run(8); }],
     // 필살: 막차가 건물로 들어온다
     [3, async () => { const a = window.__shot; await a.hold('lasttrain'); a.set(1, 'asia', ['mid', 'mid', 'mid', 'mid', 'mid'], 90, 431900); a.st().wazaGauge = 100; a.tap('special'); return a.live(11); }],
-    // 2막 집행기
-    [4, () => { const a = window.__shot; a.boss(); a.st().weapon = 'swallow'; a.run(204); a.st().combo = 46; a.tap('attack'); a.run(40); a.tap('attack'); return a.live(4); }],
+    // 2막 집행기: 드론 둘이 양옆에서 쏘는 사이에 몸통을 벤다. 무엇을 베고 무엇이 날아오는지가 한 장에 든다
+    [4, async () => {
+      const a = window.__shot; a.boss();
+      const b = a.st().boss;
+      Object.assign(b, { st: 'attacking', pattern: 'rabbits', stTick: 0, step: 0, hittable: true });
+      a.st().combo = 46;
+      b.y = 120;
+      await a.hold('swallow');
+      for (let i = 0; i < 8; i++) { b.y = 120; if (i > 1 && i % 2) a.tap('attack'); await a.live(i % 2 ? 3 : 12); }
+    }],
   ]) {
     await T(fn);
     await page.waitForTimeout(350); // HUD 막대 전이
