@@ -57,7 +57,7 @@ describe('변종 확률표', () => {
   });
 
   it('뽑힌 빈도가 표를 따른다(구역 끝, 3000채)', () => {
-    const ends = [0.249, 0.499, 0.749, 1];
+    const ends = [...ACT1.CHAPTER_BOUNDS.map((b) => b - 0.001), 1];
     ends.forEach((pc, ch) => {
       const s = makeState({ seed: 100 + ch });
       const n = { fast: 0, hasty: 0, joined: 0 };

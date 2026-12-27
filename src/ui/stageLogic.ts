@@ -51,7 +51,8 @@ export function bossName(id: string): string {
 
 /** 위 막대 한 칸 — n = 금 그을 칸 수(0이면 통 막대), end = 막대 끝 이름표(없으면 '') */
 /** mark = 내 최고 지점 눈금(0~1) — 아직 못 넘은 판에만 있다 */
-export interface HudBar { label: string; fill: number; n: number; end: string; mark?: number }
+/** cuts = 칸 금이 고르지 않을 때 그 자리(0~1). 없으면 n으로 똑같이 나눈다 */
+export interface HudBar { label: string; fill: number; n: number; end: string; mark?: number; cuts?: readonly number[] }
 
 const BODY = { bell: LANDMARK.BELL, wind: LANDMARK.WIND, pagoda: LANDMARK.PAGODA, crane: LANDMARK.CRANE } as const;
 
@@ -97,7 +98,7 @@ export function arcadeBar(s: GameState, best = 0): HudBar | null {
     const left = Math.ceil((1 - s.p) * 100);
     const mark = best / ACT1.UNLOCK_SCORE;
     return {
-      label: `${STAGE_MODE.barLeft} ${left}%`, fill: s.p, n: ACT1.CHAPTER_BOUNDS.length + 1, end: STAGE_MODE.barAct2,
+      label: `${STAGE_MODE.barLeft} ${left}%`, fill: s.p, n: ACT1.CHAPTER_BOUNDS.length + 1, cuts: ACT1.CHAPTER_BOUNDS, end: STAGE_MODE.barAct2,
       ...(mark > s.p && mark < 1 ? { mark } : {}),
     };
   }

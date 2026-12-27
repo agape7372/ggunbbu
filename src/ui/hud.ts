@@ -45,6 +45,9 @@ export function perkPairHtml(o: { a: PerkId; b: PerkId }, jumpRight: boolean): s
   return (jumpRight ? attack + jump : jump + attack) + `<p class="hud-pick">${SCREENS.perkPick[jumpRight ? 1 : 0]}</p>`;
 }
 
+/** 고르지 않은 칸 금 — 한지 틈 한 줄 위에 먹 실선 한 줄(막대 테와 같은 SVG 안, viewBox 0 0 100 12) */
+const cutPath = (cuts: readonly number[]): string => cuts.map((c) => `M${(c * 100).toFixed(1)} 1.5V10.5`).join('');
+
 const pinHint = `<b>${CAPTIONS.pinned}</b><p><i>탈출</i>그냥 빠져나온다</p><p><i>공격</i>아래층을 벤다 · 빗나가면 목숨 −1</p>`;
 
 /** 졸라맨 목숨 하나 — 잃으면 옅은 먹 위에 사선 한 획 */
@@ -91,7 +94,7 @@ export function mountHud(
       </div>
       <svg class="hud-line" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 Q150 -1 296 3.5 L306 6 L294 8.5 Q150 11 0 11 Z"/></svg>
       <div class="hud-boss" data-el="boss" role="img" hidden>
-        <div class="boss-bar" data-el="boss-bar"><i class="ghost"></i><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
+        <div class="boss-bar" data-el="boss-bar"><i class="ghost"></i><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path class="gap" data-el="boss-gap"/><path data-el="boss-cut"/><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
         <span class="boss-mk" data-el="boss-label"></span>
         <b class="boss-end" data-el="boss-end" hidden></b>
       </div>
@@ -117,6 +120,7 @@ export function mountHud(
   const bossWrap = el('boss');
   const bossLabel = el('boss-label');
   const bossBar = el('boss-bar');
+  const bossCuts = [el('boss-gap'), el('boss-cut')];
   const bossEnd = el('boss-end');
   const bonusEl = el('bonus');
   const capEl = el('cap');
@@ -302,7 +306,9 @@ export function mountHud(
           bossWrap.setAttribute('aria-label', `${bar.end} ${bar.label}`.trim());
           bossLabel.innerHTML = markHtml(bar.label);
           bossLabel.hidden = !bar.label.includes(' '); // 숫자 없는 보스 이름(「종탑」)은 띠 가운데가 이미 보인다
-          bossBar.classList.toggle('notched', bar.n > 1);
+          bossBar.classList.toggle('notched', bar.n > 1 && !bar.cuts);
+          const cuts = cutPath(bar.cuts ?? []);
+          for (const p of bossCuts) p.setAttribute('d', cuts);
           bossEnd.hidden = !bar.end;
           bossEnd.textContent = bar.end;
         }

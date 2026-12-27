@@ -68,7 +68,7 @@ describe('판 위 한 줄과 진척', () => {
 
   it('아케이드 막대: 1막은 장 네 칸 끝 「2막」, 2막은 남은 단계 끝 집행기, 특별작전 · 버터바엔 없다', () => {
     const s = makeState({ seed: 1 });
-    expect(arcadeBar(s)).toEqual({ label: '남은 100%', fill: 0, n: ACT1.CHAPTER_BOUNDS.length + 1, end: '2막' });
+    expect(arcadeBar(s)).toEqual({ label: '남은 100%', fill: 0, n: ACT1.CHAPTER_BOUNDS.length + 1, cuts: ACT1.CHAPTER_BOUNDS, end: '2막' });
     s.p = 0.375;
     expect(arcadeBar(s)?.label).toBe('남은 63%');
     expect(arcadeBar(s, ACT1.UNLOCK_SCORE * 0.5)?.mark).toBe(0.5); // 내 최고 지점 — 넘기 전까지만
@@ -88,11 +88,12 @@ describe('판 위 한 줄과 진척', () => {
 
   it('다음 구역 목표 — 문턱 6할부터, 마지막 구역은 2막, 특별작전엔 없다', () => {
     const s = makeState({ seed: 1 });
-    s.p = 0.14;
+    const first = ACT1.CHAPTER_BOUNDS[0];
+    s.p = first * 0.58;
     expect(nextZone(s)).toBeNull();
-    s.p = 0.15;
-    s.score = ACT1.UNLOCK_SCORE * 0.15;
-    expect(nextZone(s)?.left).toBe(ACT1.UNLOCK_SCORE * 0.1);
+    s.p = first * 0.62;
+    s.score = Math.round(ACT1.UNLOCK_SCORE * first * 0.62);
+    expect(nextZone(s)?.left).toBe(Math.round(ACT1.UNLOCK_SCORE * first) - s.score);
     s.p = 0.8;
     s.score = ACT1.UNLOCK_SCORE * 0.8;
     expect(nextZone(s)).toEqual({ name: '2막', left: ACT1.UNLOCK_SCORE * 0.2 });

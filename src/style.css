@@ -626,6 +626,7 @@ img { display: block; -webkit-user-drag: none; }
 .boss-bar.chasing .fill { transition: none; }
 .boss-bar svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; filter: url(#rough2); } /* 테가 채움 · 칸 금 위 — 거친 테 안쪽에 한지 실금이 안 비친다 */
 .boss-bar svg path { fill: none; stroke: var(--ink); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.boss-bar svg .gap { stroke: var(--paper); stroke-width: 4; } /* 고르지 않은 칸 금(아케이드) — 한지 틈 위에 먹 실선. 고른 금은 아래 .notched */
 /* 칸 금 = 한지 틈 속 먹 실선 — 찬 칸에선 틈으로, 빈 칸에선 실선으로 보인다 */
 .boss-bar.notched::after {
   content: '';

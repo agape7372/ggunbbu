@@ -1022,7 +1022,7 @@ export function createApp(
     applyRunMeta(state, op.gimmick);
     state.chapter = op.themeIndex;
     if (op.gimmick === 'none' && op.themeIndex > 0) {
-      state.p = ACT1.CHAPTER_BOUNDS[op.themeIndex - 1];
+      state.p = ACT1.OPS_ZONE_P[op.themeIndex - 1];
       state.score = Math.floor(ACT1.UNLOCK_SCORE * state.p);
     } else if (isOpId(op.id)) {
       // 특별작전: 시작 p 를 점수로 주입하고 목표를 따라 센다 (C3)
