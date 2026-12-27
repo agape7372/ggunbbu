@@ -38,7 +38,3 @@ export function playerSheetFrame(pose: PlayerPose, animTick: number): number {
   }
   return PLAYER_SHEET.indexOf(key);
 }
-
-export function entityAssetKey(kind: 'boltCue' | 'rabbit' | 'cannon'): string {
-  return `ent-${kind}`;
-}

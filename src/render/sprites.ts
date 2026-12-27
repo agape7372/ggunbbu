@@ -20,7 +20,7 @@ import { drawGuest } from './guests';
 import { drawSnowCap } from './weather';
 import { drawSight } from './sightArt';
 import { drawTwin } from './sightTwins';
-import { entityAssetKey, playerSheetFrame } from './frames';
+import { playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
 import { isMaskArt, maskIsBlank } from '../meta/mask';
@@ -1382,25 +1382,6 @@ function drawLiveBody(ctx: CanvasRenderingContext2D, b: Body, x: number, footY: 
 // ══════════════════════════════════════════════════════════════
 // 엔티티 (bolt/rock/shot/rabbit/cannon)
 // ══════════════════════════════════════════════════════════════
-function buildRabbitIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(28, 20);
-  block(c, 6, 8, 16, 8, '#8a8f94'); // 정찰 드론 몸통
-  c.strokeStyle = '#5a5f64';
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(0, 9);
-  c.lineTo(6, 9);
-  c.stroke();
-  c.beginPath();
-  c.moveTo(22, 9);
-  c.lineTo(28, 9);
-  c.stroke(); // 프로펠러
-  block(c, 12, 11, 4, 4, '#2a3a4a'); // 렌즈
-  c.fillStyle = PALETTE.RED;
-  c.fillRect(13, 12, 2, 2);
-  return cv;
-}
-
 /** 번개 예고 표지(공사 표지판) 위치 — 필드 클립 안. 예전 y=20~26은 FIELD_TOP(50) 위라 통째로 잘려 안 보였다. */
 const BOLT_CUE_Y = VIEW.FIELD_TOP + 36;
 
@@ -1643,18 +1624,61 @@ function rabbitPose(e: Rabbit): { sx: number; sy: number; dx: number } {
   return { sx: 1 - 0.08 * k, sy: 1 + 0.12 * k, dx: 4 * k };
 }
 
+/** 정찰 드론 한 대(가운데 0,0 · 총구는 왼쪽 아래). turn = 날개가 도는 만큼. 28×20 PNG를 늘려 그리던 것은 회색 얼룩으로 보였다 */
+function drawDrone(ctx: CanvasRenderingContext2D, turn: number): void {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  for (const side of [-1, 1]) {
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(side * 9, -3);
+    ctx.lineTo(side * 17, -8);
+    ctx.lineTo(side * 17, -12);
+    ctx.stroke();
+    const half = 3 + 7 * Math.abs(Math.cos(turn + side * 0.7)); // 도는 날개는 옆에서 보면 길이가 변한다
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(side * 17 - half, -12.5);
+    ctx.lineTo(side * 17 + half, -12.5);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 5; // 총열
+  ctx.beginPath();
+  ctx.moveTo(-3, 5);
+  ctx.lineTo(-9, 11);
+  ctx.stroke();
+  ctx.fillStyle = CANNON_IRON;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-10, -6);
+  ctx.lineTo(10, -6);
+  ctx.lineTo(12, 1);
+  ctx.lineTo(7, 7);
+  ctx.lineTo(-7, 7);
+  ctx.lineTo(-12, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.WHITE;
+  ctx.beginPath();
+  ctx.arc(-4, 0, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.beginPath();
+  ctx.arc(-5, 0.8, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawRabbitEntity(ctx: CanvasRenderingContext2D, e: Rabbit, groundY: number): void {
-  const cv = entityCache!.get('rabbit')!;
-  const y = groundY - e.y - 10;
-  const cy = y + 10;
-  const foot = cy + 12; // 늘이고 줄이는 축 = 발밑
+  const cy = groundY - e.y;
   const { sx, sy, dx } = rabbitPose(e);
   ctx.save();
-  ctx.translate(stretchX(e.x, 50, 20) + e.side * dx, foot); // 반동은 바깥쪽(퇴장하는 쪽)
-  ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 토끼는 뒤집어 그린다
-  ctx.translate(0, -foot);
-  drawAssetHalo(ctx, entityAssetKey('rabbit'), 0, cy);
-  if (!drawAsset(ctx, entityAssetKey('rabbit'), 0, cy)) ctx.drawImage(cv, -14, y);
+  ctx.translate(stretchX(e.x, 50, 20) + e.side * dx, cy + 12); // 반동은 바깥쪽(퇴장하는 쪽) · 늘이고 줄이는 축 = 발밑
+  ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 것은 뒤집어 그린다 — 총구가 늘 안쪽
+  ctx.translate(0, -12);
+  drawDrone(ctx, (e.fireTicks + e.leaveTicks) * 0.9);
   ctx.restore();
 }
 
@@ -1742,7 +1766,6 @@ function drawCannonEntity(ctx: CanvasRenderingContext2D, e: Cannon, groundY: num
 // ══════════════════════════════════════════════════════════════
 let initialized = false;
 let tileCache: Map<string, HTMLCanvasElement> | null = null;
-let entityCache: Map<string, HTMLCanvasElement> | null = null;
 
 export function initSprites(): void {
   if (initialized) return;
@@ -1762,9 +1785,6 @@ export function initSprites(): void {
     tileCache.set(mat, cv);
   }
   // 졸라맨 프레임은 처음 그릴 때 그 배율로 굽는다(pickPlayerFrame)
-
-  entityCache = new Map();
-  entityCache.set('rabbit', buildRabbitIcon());
 }
 
 // ══════════════════════════════════════════════════════════════

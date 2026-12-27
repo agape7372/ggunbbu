@@ -161,6 +161,7 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       if (e.mat === 'bell') return ['bellClang']; // 종은 안 깎인다 — 깡
       if (!e.mat && s.boss?.pattern === 'rabbits') return ['cancel'];
       const own = WEAPON_HIT[s.weapon];
+      if (e.rockBreak) return [own ?? 'hitStrong', 'rockLand']; // 떨어지는 돌이 깨졌다 — 타격음 밑에 돌 부서지는 소리
       // 두 번 깎은 베기 — 제 타격음 밑에 묵직한 한 겹(히트 확인 · 12-18)
       if (e.cut2) return [own ?? 'hitStrong', own === 'hitStrong' ? 'hitBar' : 'hitStrong'];
       // 금고 층(맞고 남은 층 = 맨 아래) — 제 타격음 위에 쇠 울림을 얹는다(9판 히트 확인)

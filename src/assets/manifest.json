@@ -65,24 +65,6 @@
       "anchor": "center",
       "smooth": true
     },
-    "ent-boltCue": {
-      "src": "char/bolt-cue.png",
-      "w": 12,
-      "h": 12,
-      "anchor": "center"
-    },
-    "ent-rabbit": {
-      "src": "char/rabbit.png",
-      "w": 28,
-      "h": 20,
-      "anchor": "center"
-    },
-    "ent-cannon": {
-      "src": "char/cannon.png",
-      "w": 24,
-      "h": 28,
-      "anchor": "center"
-    },
     "floors-europe": {
       "src": "floors/europe.png",
       "w": 270,

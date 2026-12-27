@@ -20,6 +20,13 @@ const pcOf = (hz: number): number => ((Math.round(12 * Math.log2(hz / 440)) + 9)
 const state = (o: Partial<GameState> = {}): GameState => ({ mode: 'act1', act2Phase: null, weapon: 'sword', boss: null, player: { pose: 'idle' }, ...o }) as unknown as GameState;
 const map = (e: JuiceEvent, s: GameState = state()) => mapEvent(e, s, new Set([e.kind]));
 
+describe('떨어지는 돌', () => {
+  it('깨진 틱에만 돌 부서지는 소리가 타격음 밑에 깔린다', () => {
+    expect(map({ kind: 'hit', lane: 0, rockBreak: true } as JuiceEvent)).toEqual(['hitStrong', 'rockLand']);
+    expect(map({ kind: 'hit', lane: 0 } as JuiceEvent)).not.toContain('rockLand');
+  });
+});
+
 describe('BGM 10곡 — 4마디 A·A′·B 변주', () => {
   const names = Object.keys(BGM_TRACKS) as (keyof typeof BGM_TRACKS)[];
 
