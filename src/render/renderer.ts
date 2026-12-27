@@ -870,7 +870,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.restore();
   drawComboMark(ctx, cam);
   drawHatFx(ctx, s, cam);
-  drawWazaTitle(ctx);
+  drawWazaTitle(ctx, s.mode === 'training' ? 54 : 0);
   ctx.restore();
   ctx.restore();
 

@@ -1269,14 +1269,15 @@ function seal(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
 
 // ── 이름 — 화면 왼쪽 여백에 세로 붓글씨, 크게 찍혀 들어와 자리 잡는다 + 인주 낙관(판 · 테 없음) ─────
 
-export function drawWazaTitle(ctx: CanvasRenderingContext2D): void {
+/** down = 아래로 내리는 만큼 — 튜토리얼에선 담당자 말풍선이 첫 글자를 덮는다(완파 자막과 같은 까닭) */
+export function drawWazaTitle(ctx: CanvasRenderingContext2D, down = 0): void {
   const sh = show;
   if (!sh) return;
   const name = WAZA_COPY[sh.id].name;
   const px = 40;
   const step = px * 1.02;
   const x = TITLE_X;
-  const y0 = VIEW.FIELD_TOP + 64;
+  const y0 = VIEW.FIELD_TOP + 64 + down;
   const H = name.length * step;
   const last = Math.min(sh.end, P + 64);
   const gone = eat(sh.f, last - 8, 8); // 위에서부터 걷힌다 — 옅어지지 않는다

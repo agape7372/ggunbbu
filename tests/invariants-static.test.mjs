@@ -625,6 +625,11 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     expect(u).toMatch(/onLifecycle\(\(fg\) => \{[^]*?enterPause\(\);\s*suspendAudio\(\);/);
     expect(u).toMatch(/sideways\?\.addEventListener\?\.\('change', \(e\) => \{ if \(e\.matches\) enterPause\(\); \}\);/);
   });
+  it('튜토리얼에선 필살 이름과 완파 자막을 담당자 말풍선 아래로 내린다 — 처음 쓴 필살이 「지개벽」으로 읽혔다', () => {
+    const r = stripCode(readFileSync('src/render/renderer.ts', 'utf8'));
+    expect(r).toMatch(/drawWazaTitle\(ctx, s\.mode === 'training' \? 54 : 0\)/);
+    expect(r).toMatch(/s\.mode === 'training' \? 74 : 0, flipSay\(\)/);
+  });
   it('집행기 격파는 자막 판이 말한다 — 먹 글씨는 먹 튐과 몸통에 묻히고, 엔딩 도장과 같은 말을 두 번 했다', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/case 'bossDefeat':\s*fx\.startImpact[^]*?fx\.startCaption\(s\.boss \? BOSS_CAPTION/);
