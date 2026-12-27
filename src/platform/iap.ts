@@ -168,11 +168,21 @@ export async function voidedOf(tokens: readonly string[], url: string = REFUND_U
   }
 }
 
+const SWEEP_WAIT_MS = 8000;
+
 export function createIapPort(): IapPort {
   const prices = new Map<string, string>();
   let ready = false;
   let busy = false;
   let initing: Promise<void> | null = null;
+  let sweeping: Promise<unknown> | null = null; // 앱으로 돌아올 때마다 저절로 도는 복구 — 사람이 누른 것은 이걸 기다린다
+
+  /** 저절로 돌던 복구가 끝날 때까지(길어도 SWEEP_WAIT_MS). 안 기다리면 되는 결제가 「못 했어요」로 끝난다 */
+  async function afterSweep(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([sweeping, new Promise((r) => { timer = setTimeout(r, SWEEP_WAIT_MS); })]);
+    clearTimeout(timer);
+  }
 
   /** 끝난 구매 하나 처리. 지급과 저장이 끝난 뒤에만 스토어에 알린다 */
   async function finish(p: PurchasesPlugin, tx: Tx, onPaid: OnPaid): Promise<boolean> {
@@ -254,6 +264,7 @@ export function createIapPort(): IapPort {
     },
 
     async purchase(id: SkuId, onPaid: OnPaid, ledger?: Ledger): Promise<IapResult> {
+      if (sweeping) await afterSweep();
       if (busy) return 'fail';
       const p = getPlugin();
       if (!p) {
@@ -281,12 +292,16 @@ export function createIapPort(): IapPort {
     async restore(onPaid: OnPaid, ledger?: Ledger): Promise<number | null> {
       const p = getPlugin();
       if (!p) return 0;
+      if (sweeping) await afterSweep();
       if (busy) return null;
       busy = true;
+      const run = sweep(p, onPaid, ledger);
+      sweeping = run;
       try {
-        return await sweep(p, onPaid, ledger);
+        return await run;
       } finally {
         busy = false;
+        sweeping = null;
       }
     },
   };

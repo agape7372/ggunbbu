@@ -6,11 +6,13 @@
 // 서버가 생기면 podoal admobSsv.ts 이식이 다음 단계.
 
 export type AdKind = 'revive' | 'missionBoost' | 'orbitPack';
-export type AdResult = 'ok' | 'fail' | 'skip';
+/** left = 받는 사이 그 화면을 떠났다. 광고는 띄우지 않고 다음 누름에 쓰게 쥐고 있다 */
+export type AdResult = 'ok' | 'fail' | 'skip' | 'left';
 
 export interface AdsPort {
   ready(): boolean;
-  showRewarded(kind: AdKind): Promise<AdResult>;
+  /** still = 다 받은 뒤에도 띄워도 되나. 그새 다른 화면으로 갔으면 난데없이 전면 광고가 덮친다 */
+  showRewarded(kind: AdKind, still?: () => boolean): Promise<AdResult>;
   /** 한 편을 미리 받아 둔다(홈 · 판 끝처럼 화면이 쉬는 때만 부른다). 이미 받아 뒀거나, 이번에 켠 뒤 광고를 누른 적이 없으면 아무 일도 없다 */
   warm(): void;
 }
@@ -39,8 +41,9 @@ const DISMISS_EVENT = 'onRewardedVideoAdDismissed';
 const LOAD_FAILED_EVENT = 'onRewardedVideoAdFailedToLoad';
 // show 실패는 Dismissed가 안 오고 show() 콜도 영구 미결(플러그인 소스 실측) — 이 이벤트가 유일 공지
 const SHOW_FAILED_EVENT = 'onRewardedVideoAdFailedToShow';
-// prepare가 reject도 resolve도 없이 림보에 빠지는 경우의 상한 — settle 경주는 prepare 후에야 시작되므로 별도
-const PREPARE_TIMEOUT_MS = 30_000;
+// prepare가 reject도 resolve도 없이 림보에 빠지는 경우의 상한 — settle 경주는 prepare 후에야 시작되므로 별도.
+// 사람이 글 한 줄을 보며 기다리는 시간이라 30초에서 줄였다(12-27). 늦게 온 광고는 버려진다
+const PREPARE_TIMEOUT_MS = 15_000;
 // 미리 받은 광고의 수명 — AdMob 보상형은 한 시간 뒤 못 쓴다. 그 앞에서 버린다
 const WARM_MS = 50 * 60_000;
 // 닫힘 이벤트 미도달 상한 — 버튼이 영구히 물리는 것을 막는다 (podoal 실측 처방)
@@ -148,7 +151,7 @@ function warmNative(): void {
 }
 
 /** 받아 둔 것이 있으면 그걸로, 보여 주지 못했으면 새로 받아 한 번 더 */
-async function showNativeRewarded(): Promise<AdResult> {
+async function showNativeRewarded(still: () => boolean): Promise<AdResult> {
   if (adInFlight) return 'fail';
   adInFlight = true;
   pressed = true;
@@ -156,17 +159,18 @@ async function showNativeRewarded(): Promise<AdResult> {
     const w = warmed;
     warmed = null;
     if (w && Date.now() - w.at < WARM_MS && (await w.got)) {
-      const r = await showOnce(true);
+      if (!still()) { warmed = w; return 'left'; }
+      const r = await showOnce(true, still);
       if (r !== 'fail') return r;
     }
-    return await showOnce(false);
+    return await showOnce(false, still);
   } finally {
     adInFlight = false;
   }
 }
 
 /** 네이티브 리워드 광고 1회 — earned/dismissed/failed 를 AdResult로 접는다 */
-async function showOnce(prepared: boolean): Promise<AdResult> {
+async function showOnce(prepared: boolean, still: () => boolean): Promise<AdResult> {
   const admob = getAdMobPlugin();
   if (!admob) return 'fail';
   const handles: ListenerHandle[] = [];
@@ -193,7 +197,10 @@ async function showOnce(prepared: boolean): Promise<AdResult> {
     });
     for (const h of [rewardHandle, dismissHandle, failHandle, showFailHandle]) if (h) handles.push(h);
 
-    if (!prepared) await prepare(admob);
+    if (!prepared) {
+      await prepare(admob);
+      if (!still()) { warmed = { at: Date.now(), got: Promise.resolve(true) }; return 'left'; }
+    }
 
     // ★show()를 그대로 await 금지: 플러그인은 보상 획득 시에만 resolve한다 —
     // 중간에 닫으면 영영 대기라 닫힘·타임아웃과 경주시킨다 (podoal 실측).
@@ -239,10 +246,10 @@ export function createAdsPort(opts?: { debugAutoOk?: boolean }): AdsPort {
       return debugAutoOk;
     },
 
-    async showRewarded(_kind: AdKind): Promise<AdResult> {
+    async showRewarded(_kind: AdKind, still: () => boolean = () => true): Promise<AdResult> {
       try {
         if (typeof window === 'undefined') return 'ok';
-        if (nativeAdSupported()) return await showNativeRewarded();
+        if (nativeAdSupported()) return await showNativeRewarded(still);
         if (debugAutoOk) return 'ok';
         return 'skip';
       } catch {

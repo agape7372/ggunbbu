@@ -180,6 +180,22 @@ describe('iap', () => {
     expect(await buying).toBe('ok');
   });
 
+  it('앱으로 돌아와 복구가 도는 사이에 산 것은 복구를 기다렸다 산다 — 「못 했어요」로 끝나지 않는다', async () => {
+    const { plugin } = fakePlugin({ productIdentifier: 'orbit_s', purchaseToken: 'q', purchaseState: '1' });
+    let list: (v: { purchases: never[] }) => void = () => undefined;
+    plugin.getPurchases.mockImplementationOnce(() => new Promise((r) => { list = r; }));
+    const iap = createIapPort();
+    const sweep = iap.restore(() => undefined);
+    const buying = iap.purchase('orbit_s', () => undefined);
+    const again = iap.restore(() => undefined);
+    await Promise.resolve();
+    expect(plugin.purchaseProduct).not.toHaveBeenCalled();
+    list({ purchases: [] });
+    expect(await sweep).toBe(0);
+    expect(await buying).toBe('ok');
+    expect(await again).toBeNull(); // 결제가 먼저 잡았다
+  });
+
   it('가격을 받은 상품만 판다 — 못 받은 것은 목록에서 빠진다', async () => {
     fakePlugin(new Error('x'));
     const iap = createIapPort();

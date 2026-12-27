@@ -94,6 +94,22 @@ describe('미리 받기 — 두 번째 광고부터 누르면 바로 뜬다', ()
     expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(3);
   });
 
+  it('받는 사이 그 화면을 떠났으면 띄우지 않고, 다음 누름에 그걸 쓴다', async () => {
+    let got: (v: unknown) => void = () => undefined;
+    const f = fakeAdMob(seen, { prepare: () => new Promise((r) => { got = r; }) });
+    const ads = await boot();
+    let here = true;
+    const first = ads.showRewarded('revive', () => here);
+    await settle();
+    here = false;
+    got({});
+    expect(await first).toBe('left');
+    expect(f.plugin.showRewardVideoAd).not.toHaveBeenCalled();
+    expect(await ads.showRewarded('revive', () => here)).toBe('left'); // 받아 둔 것도 떠난 화면엔 안 띄운다
+    expect(await ads.showRewarded('revive', () => true)).toBe('ok');
+    expect(f.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(1);
+  });
+
   it('미리 받기가 실패했으면 누를 때 받는다', async () => {
     let n = 0;
     const f = fakeAdMob(seen, { prepare: async () => { if (++n === 2) throw new Error('no fill'); return {}; } });

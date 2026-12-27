@@ -316,7 +316,8 @@ export interface OverlayApi {
   /** 확인 창이 떠 있나 — 뒤로가기가 창부터 닫는다 */
   modalOpen(): boolean;
   closeModal(): void;
-  toast(text: string): void;
+  /** hold = 스스로 안 사라진다(기다리는 중). 다음 toast가 바꾸거나 빈 글로 내린다 */
+  toast(text: string, hold?: boolean): void;
   hide(): void;
 }
 
@@ -1507,12 +1508,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     showHowto,
     modalOpen: () => !$('modal').hidden,
     closeModal: () => closeModal(),
-    toast(text: string): void {
+    toast(text: string, hold = false): void {
       window.clearTimeout(toastTimer);
       if (!text) { toastEl.classList.remove('on'); return; }
       toastEl.textContent = text;
       replay(toastEl, 'on');
-      toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), TOAST_MS);
+      if (!hold) toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), TOAST_MS);
     },
     hide(): void { enter('none'); },
   };

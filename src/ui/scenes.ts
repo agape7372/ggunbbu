@@ -1193,7 +1193,7 @@ export function createApp(
     if (!prog) return;
     if (boost) {
       if (!adPath()) { playSfx('uiDeny'); return; } // 웹: 광고 없음 — 버튼도 안 그리지만 백스톱 (08-30)
-      if (!(await watchAd('missionBoost'))) return;
+      if (!(await watchAd('missionBoost', () => overlay.getScreen() === 'missions'))) return;
       applyMissionEvent(daily, save.achieves, { kind: 'adWatched' });
     }
     const was = prog.claimed;
@@ -1214,18 +1214,19 @@ export function createApp(
     });
   }
 
-  /** 보상형 광고 1편. 불러오는 중·실패·건너뜀을 토스트로 말한다. 진행 중이면 두 번째 탭은 무시. */
-  async function watchAd(kind: AdKind): Promise<boolean> {
+  /** 보상형 광고 1편. 불러오는 중·실패·건너뜀을 토스트로 말한다. 진행 중이면 두 번째 탭은 무시. still = 누른 화면에 아직 있나(떠났으면 안 띄운다) */
+  async function watchAd(kind: AdKind, still: () => boolean): Promise<boolean> {
     if (adFree()) return true; // 광고가 꺼져 있으면 보상만 받는다
     if (adBusy) return false;
     adBusy = true;
     duckBgm('ad', true);
-    const slow = setTimeout(() => overlay.toast('광고를 불러오는 중…'), 300); // 미리 받아 뒀으면 바로 뜬다
+    const slow = setTimeout(() => overlay.toast('광고를 불러오는 중…', true), 300); // 미리 받아 뒀으면 바로 뜬다
     try {
-      const r = await ads.showRewarded(kind);
+      const r = await ads.showRewarded(kind, still);
       clearTimeout(slow);
       overlay.toast('');
       if (r === 'ok') return true;
+      if (r === 'left') return false;
       overlay.toast(r === 'skip' ? '끝까지 봐야 받아요.' : '광고를 못 불러왔어요. 다시 눌러 주세요.');
       playSfx('uiDeny');
       return false;
@@ -1336,17 +1337,32 @@ export function createApp(
     }, () => { if (blocked()) { playSfx('uiDeny'); openShop(); return; } void buySku(sku.id); });
   }
 
+  /** 결제 창이 뜨거나 복원이 끝날 때까지 한 줄을 띄워 둔다. 그새 또 누르면 못 들은 척한다(두 번째가 「못 했어요」로 끝나면 돈이 샌 줄 안다) */
+  let payBusy = false;
+  async function whilePaying<T>(text: string, run: () => Promise<T>): Promise<T> {
+    payBusy = true;
+    const slow = setTimeout(() => overlay.toast(text, true), 300);
+    try {
+      return await run();
+    } finally {
+      clearTimeout(slow);
+      overlay.toast('');
+      payBusy = false;
+    }
+  }
+
   async function buySku(id: SkuId): Promise<void> {
+    if (payBusy) return;
     const sku = skuById(id)!;
     const first = !save.firstGift;
     const orbit = orbitOf(sku, save.bought);
     const dust = dustOf(sku, save.bought);
     let got = 0;
     let fresh = false; // 이미 보유 오류로 남은 구매만 정리됐으면 이번 결제도 지급도 없다
-    const r = await iap.purchase(id, (p) => paid(p, () => {
+    const r = await whilePaying('결제 창을 여는 중…', () => iap.purchase(id, (p) => paid(p, () => {
       got += 1;
       fresh ||= p.id === id;
-    }), ledger);
+    }), ledger));
     if (r === 'cancel') return;
     if (r === 'pending') { overlay.toast('결제가 끝나면 받아요.'); return; }
     if (r === 'fail') {
@@ -1372,8 +1388,9 @@ export function createApp(
   }
 
   async function restoreBuys(): Promise<void> {
+    if (payBusy) return;
     let got = 0;
-    const n = await iap.restore((p) => paid(p, () => { got += 1; }), ledger);
+    const n = await whilePaying('구매를 확인하는 중…', () => iap.restore((p) => paid(p, () => { got += 1; }), ledger));
     if (n === null) playSfx('uiDeny');
     overlay.toast(n === null ? '복원을 못 했어요. 잠시 뒤 다시 눌러 주세요.' : got > 0 ? `${got}건을 되찾았어요.` : '되찾을 구매가 없어요.');
     if (overlay.getScreen() === 'shop') openShop();
@@ -1390,7 +1407,8 @@ export function createApp(
       overlay.toast('오늘 광고 보상은 다 받았어요.');
       return;
     }
-    if (!(await watchAd('orbitPack'))) return;
+    const from = overlay.getScreen();
+    if (!(await watchAd('orbitPack', () => overlay.getScreen() === from))) return;
     noteAdOrbit(save.adDay, key);
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -1576,7 +1594,7 @@ export function createApp(
     const usedAd = ads.ready() && !adFree();
     let ok: boolean;
     try {
-      ok = usedAd ? await watchAd('revive') : true;
+      ok = usedAd ? await watchAd('revive', () => scene === 'gameover') : true;
     } finally {
       reviving = false; // 광고 경로가 어떤 이유로든 throw해도 부활 버튼이 세션 내내 안 죽게
     }
