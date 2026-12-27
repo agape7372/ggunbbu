@@ -610,6 +610,12 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     expect(readFileSync('src/ui/hud.ts', 'utf8')).toMatch(/offerEl\.hidden = !o;\s*if \(o\) noteEl\.hidden = true;/);
     expect(u).toMatch(/const quiet = !!s\.perk\?\.offer \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
   });
+  it('고른 쪽지가 날아가는 시간은 hud.ts와 style.css가 같고, 날아가는 동안 손을 막지 않는다', () => {
+    const ms = readFileSync('src/ui/hud.ts', 'utf8').match(/const TAKEN_MS = (\d+);/)?.[1];
+    const css = readFileSync('src/style.css', 'utf8');
+    expect(css).toContain(`animation: perk-took ${ms}ms both`);
+    expect(css).toMatch(/\.hud-taken \.hud-perk \{ pointer-events: none; \}/);
+  });
   it('안 보이거나 얼어 있는 판은 그리지 않는다 — 멈춤 · 메뉴 · 결과에서 같은 그림을 초당 60번 그려 폰이 뜨거워졌다. 크기를 다시 잡으면 쉬는 중에도 그린다', () => {
     const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
     expect(u).toMatch(/function draw\(force = false\): void \{\s*if \(resting\(\) && !force\) return;/);

@@ -13,6 +13,9 @@ import { NOTE_LEFT, noteRight, type Band, type MarkBox } from '../render/notice'
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
+/** 고른 쪽지가 날아가는 시간(style.css took과 같다) */
+const TAKEN_MS = 360;
+
 /** 띠 가운데 둘째 줄 — head가 있으면 구역 이름 대신 첫 줄에 선다(지시서: 「1-1 회랑 3번지」 + 시계) */
 /** sub = 줄이 길어 띠 바로 아래로 내린다 */
 export interface HudOp { head?: string; line: string; sub?: boolean }
@@ -107,6 +110,7 @@ export function mountHud(
       <div class="hud-teach" data-el="teach" hidden></div>
       <div class="hud-pin" data-el="pin" hidden>${pinHint}</div>
       <div class="hud-offer" data-el="offer" hidden></div>
+      <div class="hud-offer hud-taken" data-el="taken" aria-hidden="true" hidden></div>
     </div>
   `;
 
@@ -131,6 +135,8 @@ export function mountHud(
   const noteEl = el('note');
   const teachEl = el('teach');
   const offerEl = el('offer');
+  const takenEl = el('taken');
+  let takenTimer = 0;
   const orderEl = el('order');
   const orderText = orderEl.querySelector('span') as HTMLElement;
   let orderTimer = 0;
@@ -164,7 +170,23 @@ export function mountHud(
     handlers.onPerk(k);
   });
 
+  /** 고른 쪽지는 먹으로 뒤집혀 졸라맨에게 날아가고, 안 고른 쪽지는 접힌다 — 그냥 사라지면 무엇을 골랐는지, 저절로 골라진 건지 모른다 */
+  function showTaken(s: GameState, k: 'jump' | 'attack'): void {
+    window.clearTimeout(takenTimer);
+    takenEl.replaceChildren(...[...offerEl.querySelectorAll<HTMLElement>('.hud-perk')].map((note, i) => {
+      const slip = document.createElement('div');
+      slip.className = `hud-perk ${note.dataset.k === k ? 'took' : 'left'}`;
+      slip.innerHTML = note.innerHTML;
+      slip.style.setProperty('--dx', `${i ? -86 : 86}px`); // 쪽지 가운데(95 · 265)에서 졸라맨(180)까지
+      slip.style.setProperty('--dy', `${VIEW.GROUND_Y - Math.min(200, s.player.y) - PLAYER.H / 2 - 236}px`);
+      return slip;
+    }));
+    takenEl.hidden = false;
+    takenTimer = window.setTimeout(() => { takenEl.hidden = true; }, TAKEN_MS);
+  }
+
   let lastOffer = '';
+  let lastPair: { a: PerkId; b: PerkId } | null = null;
   let lastLeft = '';
   let lastScore = -1;
   let lastLives = -1;
@@ -373,6 +395,10 @@ export function mountHud(
       const ok = o ? `${o.a}|${o.b}` : '';
       if (ok !== lastOffer) {
         lastOffer = ok;
+        const took = lastPair && !o ? s.perk?.picked.at(-1) : undefined;
+        if (lastPair && took && (took === lastPair.a || took === lastPair.b)) showTaken(s, took === lastPair.a ? 'jump' : 'attack');
+        else takenEl.hidden = true;
+        lastPair = o;
         offerEl.hidden = !o;
         if (o) noteEl.hidden = true; // 떠 있던 자막이 두 쪽지 틈으로 비친다
         const keyX = (id: string): number => document.getElementById(id)?.getBoundingClientRect().left ?? 0;

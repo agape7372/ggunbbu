@@ -718,7 +718,11 @@ img { display: block; -webkit-user-drag: none; }
 
 /* 현장 조건 쪽지(11-19) — 구역 사이 판 위 한지 쪽지 둘(왼쪽 = 점프 · 오른쪽 = 공격). 곧은 먹 사각 · 붓 이름 + 읽는 글 고딕.
    주홍 없음 — 둘 다 고를 수 있다(누를 것 하나가 아니다). 치르는 것은 옅은 먹 금 밑 연먹 */
-.hud-offer { position: absolute; left: calc(var(--fr-x, 0px) + 16px); right: calc(var(--fr-x, 0px) + 16px); top: 170px; display: flex; gap: 12px; animation: g-in 140ms ease-out both; }
+.hud-offer { position: absolute; left: calc(var(--fr-x, 0px) + 16px); right: calc(var(--fr-x, 0px) + 16px); top: 170px; display: flex; gap: 12px; }
+.hud-offer:not(.hud-taken) .hud-perk { animation: perk-in 150ms ease-out both; }
+.hud-offer:not(.hud-taken) .hud-perk + .hud-perk { animation-delay: 70ms; } /* 하나씩 놓인다 */
+.hud-offer .hud-pick { animation: perk-in 120ms 160ms ease-out both; }
+@keyframes perk-in { from { scale: 1.12; translate: 0 16px; visibility: hidden; } to { scale: 1; translate: 0 0; visibility: visible; } }
 .hud-perk { flex: 1 1 0; min-width: 0; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); text-align: center; pointer-events: auto; }
 .hud-pick { position: absolute; left: 0; right: 0; top: calc(100% + 18px); text-align: center; font: 700 16px/1.25 var(--sans); color: var(--ink); text-shadow: var(--halo); }
 .hud-perk b { font: 400 30px/1 var(--brush); white-space: nowrap; }
@@ -728,6 +732,23 @@ img { display: block; -webkit-user-drag: none; }
 /* 9판 — 가만두면 점프 쪽지로 정해진다. 남은 시간을 그 쪽지 밑 곧은 먹 선으로(--left 1 → 0, hud.ts). 깜빡이지 않고 줄기만 한다 */
 .hud-perk[data-k="jump"] { position: relative; }
 .hud-perk[data-k="jump"]::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: -12px; height: 3px; background: var(--ink); transform-origin: left center; transform: scaleX(var(--left, 1)); }
+
+/* 골랐다 — 고른 쪽지는 먹으로 뒤집혀 한 번 눌렸다가 졸라맨에게 날아가고, 안 고른 쪽지는 접힌다(hud.ts showTaken) */
+.hud-taken { animation: none; pointer-events: none; }
+.hud-taken[hidden] { display: none; }
+.hud-taken .hud-perk { pointer-events: none; }
+.hud-taken .took { z-index: 1; background: var(--ink); color: var(--paper); animation: perk-took 360ms both; }
+.hud-taken .took .cost { border-color: var(--ink2); color: var(--ink3); }
+.hud-taken .left { animation: perk-left 130ms ease-in both; }
+@keyframes perk-took {
+  0% { scale: 1.1; }
+  20% { scale: 0.97; }
+  32%, 48% { scale: 1; translate: 0 0; rotate: 0deg; animation-timing-function: ease-in; }
+  76% { scale: 0.36; translate: calc(var(--dx) * 0.55) calc(var(--dy) * 0.4); rotate: 14deg; animation-timing-function: linear; } /* 먼저 작아진다 — 바로 뛰어오른 졸라맨을 덮지 않게 */
+  100% { scale: 0.05; translate: var(--dx) var(--dy); rotate: 30deg; }
+}
+@keyframes perk-left { to { scale: 1 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-taken .left { visibility: hidden; } }
 
 /* ── 메뉴 화면 공통 ─────────────────────────────────────── */
 .ov-screen {
