@@ -18,6 +18,7 @@ import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, dayTurn, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { achieveList } from './html';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, storyPass, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -2379,15 +2380,15 @@ export function createApp(
     return opRun ? opValue(opRun.id, { buildings: opRun.buildings, ticks: s.tick }) : 0;
   }
 
-  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제 */
-  function runNews(): string {
+  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제. 이미 채운 것은 「다음 목표」가 아니라 채웠다는 꼬리표를 단다 */
+  function runNews(): { tag?: string; text: string } | null {
     syncAchieves(save.achieves, factsOf(save, runBook));
     const hit = readyAchieves(save.achieves).filter((d) => !runReady0.has(d.id)).map((d) => d.title);
-    if (hit.length) return `실적 · ${hit.slice(0, 2).join(' · ')}${hit.length > 2 ? ` 외 ${hit.length - 2}개` : ''}`;
+    if (hit.length) return { tag: SCREENS.gameover.achieveTag, text: achieveList(hit) };
     const step = ROOKIE[save.rookie];
-    if (!step) return '';
-    const ready = rookieReady(save.rookie, factsOf(save, runBook));
-    return `${ready ? '신입 과제 받기' : `신입 과제 ${save.rookie + 1}/${ROOKIE.length}`} · ${step.title}`;
+    if (!step) return null;
+    if (rookieReady(save.rookie, factsOf(save, runBook))) return { tag: SCREENS.gameover.rookieTag, text: step.title };
+    return { text: `신입 과제 ${save.rookie + 1}/${ROOKIE.length} · ${step.title}` };
   }
 
   /** 홈에 돌아온 주인공의 한마디 — 잘한 것이 먼저, 아니면 진 까닭 */
@@ -2430,7 +2431,7 @@ export function createApp(
     if (best) deathStreak = 0;
     // 작전 판이면 다음 도장까지가 다음 목표다
     const opGoal = opRun ? SCREENS.ops.progress(opRun.id, opNow(s)) : '';
-    const news = opGoal ? '' : runNews();
+    const news = opGoal ? null : runNews();
     // 점수 무기 — 이번 판에 문턱을 넘었으면 그 소식이 먼저, 아니면 다음 문턱 7할을 넘긴 판에 남은 점수
     const got = runScoreGot[runScoreGot.length - 1];
     const toko = tokoRun(s);
@@ -2450,9 +2451,9 @@ export function createApp(
       vaultDust: runVaultDust,
       zone: toko ? overtimeClock(s.tick) : hudModeLabel(s.mode, s.chapter, s.act2Phase),
       zoneTag: toko ? SCREENS.tokoton.leftAt : undefined,
-      goal: opGoal || scoreGoal || news || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
+      goal: opGoal || scoreGoal || news?.text || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
       goalId: scoreGoal ? scoreId : opGoal || news || zoneGoal || !goalName ? undefined : goal?.id,
-      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : undefined,
+      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : opGoal || scoreGoal ? undefined : news?.tag,
       goalMissions: !scoreGoal && !!news,
       line,
       best,
