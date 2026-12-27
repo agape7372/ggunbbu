@@ -502,16 +502,16 @@ function react(s: GameState, e: JuiceEvent): void {
     if (same >= 0) popups.splice(same, 1);
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
-    // 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    // 상자에서 나온 것은 상자보다 한 칸 위에 쓴다 — 바로 위는 베는 획과 튀어나온 물건이 지나가는 자리라 먹 위의 먹글씨가 됐다(12-27)
+    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - (supply ? 95 : 30);
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       y: y + dy,
       ...(big ? { dy, spot: { side: noticeSide(s, smoothCam), off: 0 }, ...(s.stack ? { follow: s.stack } : {}) } : {}),
-      ticks: found || tell ? 70 : 40, // 처음 보는 말이라 조금 더 둔다
-      life: found || tell ? 70 : 40,
+      ticks: found || tell ? 70 : supply ? 55 : 40, // 처음 보는 말이라 조금 더 둔다
+      life: found || tell ? 70 : supply ? 55 : 40,
       px: JUICE_SYS.ONOMATO_PX * (supply || found || tell ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
