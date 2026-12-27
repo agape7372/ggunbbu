@@ -67,23 +67,25 @@ describe('딸려 온 것', () => {
   });
 
   it('붙은 층이 깨지는 틱에 이벤트가 한 번, 층 높이와 함께 나온다', () => {
-    const bot = userBot(11, 7, { J: 5, seed: 3 });
-    const s = makeState({ seed: 7919 });
     let hung = 0;
     let got = 0;
-    let last: object | null = null;
-    for (let t = 0; t < 60 * 180 && s.mode === 'act1'; t++) {
-      s.lives = 3;
-      advance(s, bot(s) ?? EMPTY_INPUT);
-      const f = s.stack?.floors.find((x) => x.guest) ?? null;
-      if (f && f !== last) { hung += 1; last = f; }
-      for (const e of s.events) {
-        if (e.kind !== 'guest') continue;
-        got += 1;
-        expect(GUEST.ORDER).toContain(e.guest);
-        expect(e.y).toBeGreaterThan(0);
+    for (const seed of [7919, 15838]) {
+      const bot = userBot(11, 7, { J: 5, seed: 3 });
+      const s = makeState({ seed });
+      let last: object | null = null;
+      for (let t = 0; t < 60 * 180 && s.mode === 'act1'; t++) {
+        s.lives = 3;
+        advance(s, bot(s) ?? EMPTY_INPUT);
+        const f = s.stack?.floors.find((x) => x.guest) ?? null;
+        if (f && f !== last) { hung += 1; last = f; }
+        for (const e of s.events) {
+          if (e.kind !== 'guest') continue;
+          got += 1;
+          expect(GUEST.ORDER).toContain(e.guest);
+          expect(e.y).toBeGreaterThan(0);
+        }
+        s.events.length = 0; // 이벤트는 쓰는 쪽이 비운다
       }
-      s.events.length = 0; // 이벤트는 쓰는 쪽이 비운다
     }
     expect(hung).toBeGreaterThan(5);
     expect(got).toBeGreaterThan(5);
