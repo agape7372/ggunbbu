@@ -1,6 +1,6 @@
 // 넘김 그림 불러오기 — 다 푼 뒤에만 준비됨 · 무기를 바꾸면 앞 무기 그림을 놓는다(격자 한 장이 30MB 안팎) · 낱장 묶음은 지금 쓸 것만 풀어 둔다
 import { afterEach, expect, it, vi } from 'vitest';
-import { drawFlip, FLIP_AHEAD, FLIP_BEATS, FLIP_LEAD, flipDecoded, flipLoad, flipPlay, flipReady, resetFlip, takeFlipBeats, updateFlip } from '../src/render/flipFx';
+import { drawFlip, FLIP_AHEAD, FLIP_BEATS, FLIP_LEAD, flipDecoded, flipFace, flipLoad, flipPlay, flipReady, resetFlip, takeFlipBeats, updateFlip } from '../src/render/flipFx';
 import { setSide } from '../src/render/side';
 
 afterEach(() => { resetFlip(); setSide(0); vi.unstubAllGlobals(); });
@@ -105,4 +105,16 @@ it('넓은 화면의 완파는 한 번만 그리고(뒤집어 잇지 않는다) 
     expect([x + bw / 2, y + (bh * 610) / 630], w).toEqual([expect.closeTo(180, 3), expect.closeTo(610, 3)]);
   }
   expect(await draw('lasttrain', 67)).toEqual(await draw('lasttrain', 0));
+});
+
+it('얼굴이 자막 자리에 있는 동안만 자막을 붙든다 — 제비는 38틱, 끝나면 놓는다', async () => {
+  stub();
+  expect(flipFace()).toBe(false);
+  await flipDecoded('swallow');
+  flipPlay('swallow-destroy', 0, 0);
+  expect(flipFace()).toBe(true);
+  for (let i = 0; i < 37; i++) updateFlip(1 / 60);
+  expect(flipFace()).toBe(true);
+  updateFlip(2 / 60);
+  expect(flipFace()).toBe(false); // 그림은 아직 도는 중 — 얼굴만 지나갔다
 });
