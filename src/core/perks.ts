@@ -69,6 +69,9 @@ export function openOffer(s: GameState): void {
   const b = greed[Math.floor(rand(s) * greed.length)];
   r.seen.push(a, b);
   r.offer = { a, b, t: 0, calm: 0 };
+  // 판이 서는 동안 휘두르다 만 자세로 굳지 않게 — 땅에 있으면 바로 선다
+  const p = s.player;
+  if (p.y <= 0 && (p.pose === 'attack' || p.pose === 'guardG')) { p.pose = 'idle'; p.poseTick = 0; }
   s.events.push({ kind: 'perkOffer' });
 }
 

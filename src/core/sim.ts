@@ -225,9 +225,11 @@ export function advance(s: GameState, input: InputFrame): void {
     for (let i = evStart; i < s.events.length; i++) {
       if (s.events[i].kind === 'stackDestroy') onBuildingDown(s);
     }
-    // early first offer: arcade only (s.perk), once per run (seen empty), deferred past a running waza like the zone offer
+    // early first offer: arcade only (s.perk), once per run (seen empty), deferred past a running waza like the zone offer.
+    // 완파를 볼 틈(LEAD)이 지난 빈 하늘에서만 — 위험물이 떠 있으면 그 다음 틈으로 미룬다
     if (s.perk && s.perk.seen.length === 0 && s.mode === 'act1' && s.gimmick === 'none'
-      && s.drops >= PERK_RUN.FIRST && !s.wazaRun && !s.over) openOffer(s);
+      && s.drops >= PERK_RUN.FIRST && !s.wazaRun && !s.over
+      && !s.stack && s.stackSpawnCd <= PERK_RUN.LEAD && !liveHazard(s)) openOffer(s);
   }
   // ── 굴착 드릴 다시 채우기 (완파 수) ── 상자 셈과 따로 · 모든 모드 · 버터바는 건물이 아니다(완파 점수 pts가 없다)
   const every = WEAPON[s.weapon].pinSaveEvery;

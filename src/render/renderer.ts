@@ -838,7 +838,9 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       ctx.scale(sqX, sqY);
       ctx.translate(-px, -footY);
     }
-    drawPlayer(ctx, s.player.pose, s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick, px, footY, 1, inv.ink); // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick
+    // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick. 쪽지를 고르는 동안도 멈춘다 — 숨은 쪽지 셈으로 쉰다
+    const beat = s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick + (s.player.pose === 'idle' ? s.perk?.offer?.t ?? 0 : 0);
+    drawPlayer(ctx, s.player.pose, beat, px, footY, 1, inv.ink);
     drawMask(ctx, s.player.pose, s.player.poseTick, px, footY);
     const lying = s.player.pose === 'dead' ? playerHead('dead', s.player.poseTick) : null;
     if (lying) drawDeathMark(ctx, deathWhy, px + lying[0], footY + lying[1]);

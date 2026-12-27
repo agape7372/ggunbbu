@@ -265,15 +265,20 @@ describe('현장 조건 — 제안 · 고르기', () => {
     return [];
   }
 
-  it('아케이드 첫 쪽지 = FIRST채째 완파 틱에 한 번 — 구역 쪽지 · 상한 셋은 그대로', () => {
+  it('아케이드 첫 쪽지 = FIRST채째 완파를 볼 틈이 지난 빈 하늘에서 한 번 — 구역 쪽지 · 상한 셋은 그대로', () => {
     const s = arcade(7);
     s.lives = 99;
     s.drops = PERK_RUN.FIRST - 2;
     expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false); // FIRST − 1채째엔 없다
-    const ev = downOne(s);
+    expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false); // 완파 틱엔 안 덮는다 — 완파 그림이 먼저다
     expect(s.drops).toBe(PERK_RUN.FIRST);
-    expect(ev.filter((e) => e.kind === 'perkOffer')).toHaveLength(1);
-    expect(s.stack).toBeNull(); // 완파 틱이라 떨어지는 건물이 없다
+    let wait = 0;
+    let n = 0;
+    while (!s.perk!.offer && wait < 120) { advance(s, EMPTY_INPUT); wait += 1; n += s.events.filter((e) => e.kind === 'perkOffer').length; }
+    expect(n).toBe(1);
+    expect(wait).toBeGreaterThanOrEqual(STACK.RESPAWN_TICKS - PERK_RUN.LEAD); // 완파를 볼 틈
+    expect(s.stack).toBeNull(); // 떨어지는 건물이 없다
+    expect(s.player.y).toBe(0); // 뛰어오른 채 멈추지 않는다
     pick(s, JUMP);
     expect(s.perk!.picked).toHaveLength(1);
     // 더 부숴도 다시 안 나온다

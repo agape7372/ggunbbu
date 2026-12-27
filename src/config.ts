@@ -610,6 +610,8 @@ export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */
   FIRST: 10,
+  /** 첫 쪽지는 다음 건물까지 이만큼 남았을 때 뜬다 — 완파 틱에 바로 뜨면 완파 그림을 덮고 뛰어오른 채 멈춘다(12-27) */
+  LEAD: 10,
   /** 이만큼(10초) 안 고르면 왼쪽으로 정한다 */
   AUTO: 600,
   /** 손을 이만큼 놓았다가 새로 눌러야 고른다 — 버터바 연타가 쪽지를 고르지 않게(결과 키 KEY_QUIET_MS 250과 같은 뜻) */
