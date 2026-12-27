@@ -47,6 +47,13 @@ export const SCREENS = {
   /** 현장 조건 쪽지 밑 한 줄 — 왼쪽 쪽지 밑 줄어드는 선이 무엇인지 */
   perkPick: '하나 고르기 · 두면 왼쪽',
 
+  /** 닫은 일감 알림 — 해 본 사람에게 한 번(meta/closed.ts) */
+  closed: {
+    meta: '현장 알림',
+    title: '손보는 중',
+    lines: (names: string) => [`${names}: 문을 닫고 손보는 중이다.`, '기록과 받은 것은 그대로 있다.'],
+  },
+
   tabs: {
     missions: '미션',
     shop: '상점',

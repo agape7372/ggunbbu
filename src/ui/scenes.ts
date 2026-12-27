@@ -87,6 +87,7 @@ import { buyKit, clampPick, isBare, kitDef, kitSheetAgain, kitSheetUseful, pickC
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
+import { closedPlayed } from '../meta/closed';
 import { OFFER_RUNS, armOffers, leftText, noteOfferBought, offerClock, offerToPop, shownOffers, type LiveOffer } from '../meta/offers';
 import { noteRecent, recentRank } from '../meta/recentRuns';
 import {
@@ -416,6 +417,13 @@ export function createApp(
     if (save.rookie === 0 && !rookieAsked && rookieReady(0, facts())) {
       rookieAsked = true;
       void takeDaily('rookie');
+      return;
+    }
+    const closed = save.closedTold ? [] : closedPlayed(save);
+    if (closed.length) {
+      save.closedTold = true;
+      saveSave(save);
+      overlay.ask({ tone: 'navy', meta: SCREENS.closed.meta, title: SCREENS.closed.title, lines: SCREENS.closed.lines(closed.join(' · ')), yes: '확인' }, () => homeNudge());
       return;
     }
     // 불러올 때 소급으로 들어온 점수 무기 — 판 결과로 알린 적이 없으니 홈에서 한 번

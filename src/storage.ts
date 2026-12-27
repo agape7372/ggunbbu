@@ -90,6 +90,7 @@ export interface SaveData {
   season: Season; // 이달의 현장 — meta/season.ts (무버전 추가 키)
   regular: Regular; // 단골 도장 (무버전 추가 키)
   firstGift: boolean; // 첫 결제 선물을 받았나 (무버전 추가 키)
+  closedTold: boolean; // 닫은 일감을 알렸나 — meta/closed.ts (무버전 추가 키)
   coffee: string; // 공짜 커피를 받은 날 (무버전 추가 키)
   today: TodaySave; // 오늘의 현장 — meta/today.ts (무버전 추가 키)
   homeJob: JobId; // 홈에서 마지막에 고른 일감 — ui/homeLogic.ts (무버전 추가 키)
@@ -178,6 +179,7 @@ export const DEFAULT_SAVE: SaveData = {
   season: emptySeason(),
   regular: { stamps: 0, got: 0 },
   firstGift: false,
+  closedTold: false,
   coffee: '',
   today: { ...TODAY_EMPTY },
   homeJob: 'arcade',
@@ -296,6 +298,7 @@ function normalize(raw: Record<string, unknown>): SaveData {
     season: validateSeason(data.season),
     regular: validateRegular(data.regular),
     firstGift: data.firstGift === true,
+    closedTold: data.closedTold === true,
     coffee: dayKey(data.coffee),
     today: validateToday(data.today),
   };
