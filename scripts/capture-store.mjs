@@ -63,6 +63,7 @@ try {
         this.run(150); // 앞 장면의 파편 · 자막을 걷는다
         s.stack = makeStack({ variant: 'normal', theme, floors: floors.map(makeFloor), y });
       },
+      phase(id, score) { const s = st(); Object.assign(s, { score, chapter: 3, hitstop: 0, stack: null, wazaGauge: 40, lives: 3 }); s.entities.length = 0; enterAct2Phase(s, id); s.stackSpawnCd = 0; s.player.invulnTicks = 9999; },
       boss() { const s = st(); s.stack = null; s.stackSpawnCd = 0; s.entities.length = 0; s.score = 1512000; s.combo = 0; s.chapter = 'act2'; s.act2Phase = null; s.boss = null; enterAct2Phase(s, 'moon'); this.run(120); s.lives = 3; s.player.invulnTicks = 9999; },
       run(n) { for (let i = 0; i < n; i++) { clock += 1000 / 60; window.__app.update(1 / 60); window.__app.draw(); } },
       /** 실제 빠르기로 넘긴다. 넘김 그림(기록 대검 완파 · 필살)은 앞장을 그때그때 풀어 와서 몰아 넘기면 안 나온다 */
@@ -80,8 +81,16 @@ try {
   for (const [n, fn] of [
     // 완파: 먹 제비 떼가 솟는 틱
     [1, async () => { const a = window.__shot; await a.hold('swallow'); a.set(0, 'europe', ['weak', 'weak', 'weak', 'weak', 'weak'], 70, 86400); a.st().combo = 23; return a.smash(18); }],
-    // 떨어지는 건물
-    [2, () => { const a = window.__shot; a.set(2, 'eastasia', ['mid', 'weak', 'mid', 'hard', 'mid'], 60, 812300); a.run(8); }],
+    // 2막 대성당: 정문이 깨져 나가고 장미창과 첨탑이 다 보이는 틱
+    [2, async () => {
+      const a = window.__shot; await a.hold('swallow');
+      a.phase('cathedral', 1503400);
+      const s = a.st(); s.combo = 31;
+      for (let i = 0; i < 300 && !s.stack; i++) a.run(1);
+      a.run(2); s.stack.floors.splice(4, 1); s.stack.floors[0].segs[0].hp = 1; s.stack.y = 70; s.stack.vy = 0;
+      for (let i = 0; i < 20 && s.stack.floors.length > 4; i++) a.tap('attack');
+      return a.live(10);
+    }],
     // 필살: 막차가 건물로 들어온다
     [3, async () => { const a = window.__shot; await a.hold('lasttrain'); a.set(1, 'asia', ['mid', 'mid', 'mid', 'mid', 'mid'], 90, 431900); a.st().wazaGauge = 100; a.tap('special'); return a.live(11); }],
     // 2막 집행기: 굴뚝과 이가 부러진 얼굴 · 양옆 드론과 탄 · 켜진 필살. 무엇을 베고 무엇이 날아오는지가 한 장에 든다
