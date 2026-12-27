@@ -1,6 +1,7 @@
 // 판 도중 자막(C11): 콤보 100·500 첫 도달 · 판 중 기록 돌파 · 구역 도달 — 전부 판당 한 번.
 import { describe, it, expect } from 'vitest';
-import { createRunCaps } from '../src/ui/runCaps';
+import { createRunCaps, pinTeller } from '../src/ui/runCaps';
+import { makeState } from '../src/core/sim';
 import { CAPTIONS } from '../src/content';
 import { REGIONS } from '../src/content/world';
 
@@ -124,5 +125,27 @@ describe('쪽지를 고르는 동안(자막 줄이 쪽지 뒤에 깔린다)', ()
     const combo = createRunCaps({ prevBest: 0, countsRecord: true });
     combo.observe({ combo: 98, score: 1 });
     expect(combo.observe({ combo: 101, score: 1 }).map((c) => c.text)).toEqual([CAPTIONS.combo100]);
+  });
+});
+
+describe('깔렸을 때 할 일 쪽지', () => {
+  it('판마다 앞 세 번만 · 밑에서 한 대 치면 바로 걷힌다 — 건물 한가운데와 이펙트를 내내 덮었다', () => {
+    const tell = pinTeller();
+    const s = makeState({ seed: 1 });
+    const at = (tick: number, pose: 'idle' | 'pinned', score = 0): boolean => {
+      s.tick = tick; s.player.pose = pose; s.score = score;
+      return tell(s);
+    };
+    expect(at(1, 'idle')).toBe(false);
+    expect([at(2, 'pinned'), at(3, 'pinned')]).toEqual([true, true]);
+    expect(at(4, 'pinned', 30)).toBe(false); // 쳤다
+    expect(at(5, 'pinned', 30)).toBe(false);
+    at(6, 'idle', 30);
+    expect(at(7, 'pinned', 30)).toBe(true);
+    at(8, 'idle', 30);
+    expect(at(9, 'pinned', 30)).toBe(true);
+    at(10, 'idle', 30);
+    expect(at(11, 'pinned', 30)).toBe(false); // 네 번째
+    expect(at(1, 'pinned')).toBe(true); // 새 판
   });
 });

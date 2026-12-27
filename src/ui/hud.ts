@@ -8,6 +8,7 @@ import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
 import { mountGuide, RADIO, type GuideView } from './hudGuide';
+import { pinTeller } from './runCaps';
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
@@ -113,6 +114,7 @@ export function mountHud(
   const bonusEl = el('bonus');
   const capEl = el('cap');
   const pinEl = el('pin');
+  const tellPin = pinTeller();
   const opEl = el('op');
   const noteEl = el('note');
   const teachEl = el('teach');
@@ -336,7 +338,7 @@ export function mountHud(
         lastBonus = '';
       }
 
-      pinEl.hidden = s.player.pose !== 'pinned' || teaching || guiding; // 가르치는 동안은 가르치는 줄 하나만
+      pinEl.hidden = !tellPin(s) || teaching || guiding; // 가르치는 동안은 가르치는 줄 하나만
 
       const o = s.perk?.offer ?? null;
       const ok = o ? `${o.a}|${o.b}` : '';

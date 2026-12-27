@@ -3,6 +3,7 @@
 
 import { CAPTIONS, regionOf, scoreWeaponCaption, scoreWeaponNearCaption, SCORE_WEAPON_NEAR } from '../content';
 import { comboMilestone } from '../audio/consume';
+import type { GameState } from '../core/types';
 
 export interface RunCap {
   text: string;
@@ -61,5 +62,25 @@ export function createRunCaps(init: RunCapsInit): RunCaps {
       if (near && score >= near.score - SCORE_WEAPON_NEAR && once(`n${near.score}`)) return [{ text: scoreWeaponNearCaption(near.name) }];
       return [];
     },
+  };
+}
+
+/** 깔렸을 때 할 일 쪽지를 이 판에서 몇 번까지 띄우나 */
+const PIN_TELL = 3;
+
+/**
+ * 깔렸을 때 할 일(탈출 · 공격) 쪽지를 지금 띄울까. 쪽지가 건물 한가운데와 이펙트를 덮어서, 판마다 앞 세 번만 띄우고
+ * 밑에서 한 대 치면(할 일을 안다) 바로 걷는다. 가드 키가 「탈출」로 바뀌는 것은 늘 그대로다.
+ */
+export function pinTeller(): (s: Pick<GameState, 'tick' | 'score' | 'player'>) => boolean {
+  let pins = 0;
+  let from = -1; // 깔린 때의 점수. -1 = 안 깔림
+  let tick = 0;
+  return (s) => {
+    if (s.tick < tick) { pins = 0; from = -1; } // 새 판
+    tick = s.tick;
+    if (s.player.pose !== 'pinned') { from = -1; return false; }
+    if (from < 0) { from = s.score; pins += 1; }
+    return pins <= PIN_TELL && s.score === from;
   };
 }
