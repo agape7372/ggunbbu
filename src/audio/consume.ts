@@ -56,7 +56,7 @@ const SIGHT_SFX: Readonly<Record<SightId, SfxName>> = {
 const HIT_VARIANTS: readonly SfxName[] = ['hit', 'hitLow', 'hitTick'];
 let hitRR = 0;
 let prevCombo = 0;
-let bossBreakFired = false;
+let bossEnter = 0; // 집행기 입장 소리를 어디까지 냈나
 let incomingFired = false;
 
 /** 콤보 → 타격음 피치(반음). 장조 펜타토닉 사다리, 상한 +7, 내려가지 않는다. */
@@ -111,18 +111,16 @@ export function consumeAudio(s: GameState): void {
   prevCombo = s.combo;
   setComboLayer(s.combo);
 
-  // 보스 입장 BREAK(집게가 놓은 층이 부서지는 틱) — 상태 읽기, 이벤트 없음. 한 번만.
+  // 보스 입장 — 곡이 빠진 정적 속에 집게가 층을 놓고(철컥), 그 층이 부서지는 틱에 포효와 곡이 같이 터진다. 상태 읽기, 이벤트 없음. 한 번씩만.
   const b = s.boss;
-  if (b?.st === 'enter' && b.stTick >= BOSS.INTRO.BREAK) {
-    if (!bossBreakFired) { bossBreakFired = true; playSfx('bossRoar'); }
-  } else {
-    bossBreakFired = false;
-  }
+  const cue = b?.st !== 'enter' ? 0 : b.stTick >= BOSS.INTRO.BREAK ? 2 : b.stTick >= BOSS.INTRO.RELEASE ? 1 : 0;
+  if (cue > bossEnter) playSfx(cue === 2 ? 'bossRoar' : 'craneClunk');
+  bossEnter = cue;
 
   // 다음 건물 낙하 예고(렌더의 ▼가 뜨는 바로 그 틱) — 히트스톱으로 틱이 반복돼도 한 번만
-  const cue = spawnCueCd(s) === STACK.SPAWN_CUE_TICKS;
-  if (cue && !incomingFired) playSfx('incoming');
-  incomingFired = cue;
+  const incoming = spawnCueCd(s) === STACK.SPAWN_CUE_TICKS;
+  if (incoming && !incomingFired) playSfx('incoming');
+  incomingFired = incoming;
 
   playLandmark(s);
 }

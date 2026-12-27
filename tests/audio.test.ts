@@ -2,10 +2,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { BGM_TRACKS, SFX_PRESETS, chordRootPc, type SfxName } from '../src/audio/sfx';
 import { comboSemitones, comboMilestone, mapEvent, consumeAudio } from '../src/audio/consume';
-import { AUDIO, STACK } from '../src/config';
+import { AUDIO, BOSS, STACK } from '../src/config';
 import { ambienceOf } from '../src/audio/ambience';
+import { bgmFor } from '../src/audio/track';
+import { makeState, advance } from '../src/core/sim';
+import { enterAct2, enterAct2Phase } from '../src/core/act2';
 import { lateSkipSteps, comboLayerOf } from '../src/audio/audio';
-import type { GameState, JuiceEvent } from '../src/core/types';
+import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
 
 // consumeAudio가 부르는 재생·덕킹만 가로챈다(AudioContext는 node에 없다)
 vi.mock('../src/audio/audio', async (orig) => ({
@@ -19,6 +22,21 @@ import * as audioMod from '../src/audio/audio';
 const pcOf = (hz: number): number => ((Math.round(12 * Math.log2(hz / 440)) + 9) % 12 + 12) % 12;
 const state = (o: Partial<GameState> = {}): GameState => ({ mode: 'act1', act2Phase: null, weapon: 'sword', boss: null, player: { pose: 'idle' }, ...o }) as unknown as GameState;
 const map = (e: JuiceEvent, s: GameState = state()) => mapEvent(e, s, new Set([e.kind]));
+
+describe('집행기 앞뒤의 정적', () => {
+  it('물고 온 층이 부서지는 틱에 곡이 터지고, 부순 뒤엔 비운다', () => {
+    const s = makeState({ seed: 3 });
+    enterAct2(s);
+    enterAct2Phase(s, 'moon');
+    let from = -1;
+    for (let i = 0; i < 900 && from < 0; i++) { advance(s, EMPTY_INPUT); if (bgmFor(s) === 'boss') from = s.boss!.stTick; }
+    expect(from).toBe(BOSS.INTRO.BREAK);
+    s.boss!.st = 'idle';
+    expect(bgmFor(s)).toBe('boss');
+    s.boss!.st = 'defeated';
+    expect(bgmFor(s)).toBeNull();
+  });
+});
 
 describe('떨어지는 돌', () => {
   it('깨진 틱에만 돌 부서지는 소리가 타격음 밑에 깔린다', () => {

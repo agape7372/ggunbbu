@@ -28,6 +28,7 @@ import {
 } from '../audio/audio';
 import { consumeAudio } from '../audio/consume';
 import type { BgmTrack } from '../audio/sfx';
+import { bgmFor } from '../audio/track';
 import {
   STORY,
   SCREENS,
@@ -113,8 +114,6 @@ type Chrome = 'boot' | 'title' | 'playing' | 'paused' | 'story' | 'gameover' | '
 
 const CHROME: readonly Chrome[] = ['boot', 'title', 'playing', 'paused', 'story', 'gameover', 'ending'];
 type TitleNote = TitleView['note'];
-/** 1막 구역별 곡 — 순서는 ACT1.CHAPTER_THEMES와 같다 */
-const ACT1_BGM: readonly BgmTrack[] = ['act1', 'market', 'ridge', 'coast'];
 /** 이벤트 화면 「다음 현장」에 매다는 날 수 */
 const NEXT_DAYS = 4;
 
@@ -2147,16 +2146,6 @@ export function createApp(
     prevTitleGuard = f.guard;
   }
 
-  function bgmFor(s: GameState): BgmTrack {
-    const zone = ACT1_BGM[s.chapter] ?? 'act1';
-    if (s.mode === 'stage') return s.lm || s.boss ? 'boss' : zone;
-    if (s.mode === 'bonus') return 'butter';
-    if (s.act2Phase === 'moon') return 'boss';
-    if (s.act2Phase === 'bolt' || s.act2Phase === 'rock') return 'bolt';
-    if (s.mode === 'act2') return 'act2a';
-    return zone;
-  }
-
   function noteKind(kind: string, extra?: { n?: number; combo?: number; zone?: string }): void {
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2588,7 +2577,7 @@ export function createApp(
       return;
     }
     if (s.mode === 'act2' && wasPhase && s.act2Phase && wasPhase !== s.act2Phase && !s.over) {
-      bgm(bgmFor(s)); // 새 국면 곡은 배너와 같이 시작
+      bgm(bgmFor(s)); // 새 국면 곡은 배너와 같이 시작(집행기만은 배너부터 정적)
       showOverlay(phaseBanner(s.act2Phase), 60 * 3, undefined, { ...wipe, hang: PHASE_ART[s.act2Phase] });
       return;
     }
