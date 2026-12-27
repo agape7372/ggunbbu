@@ -608,7 +608,11 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     expect(r).toMatch(/function drawPopups[^]*?if \(s\.perk\?\.offer\) \{ popups\.length = 0; return; \}/);
     const u = readFileSync('src/ui/scenes.ts', 'utf8');
     expect(readFileSync('src/ui/hud.ts', 'utf8')).toMatch(/offerEl\.hidden = !o;\s*if \(o\) noteEl\.hidden = true;/);
-    expect(u).toMatch(/const quiet = !!s\.perk\?\.offer \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
+    // 고른 쪽지가 날아가는 동안(style.css perk-took)도 비운다 — 「미션 · 기와능선에 닿기」가 날아가는 쪽지 밑에서 떴다
+    expect(u).toMatch(/if \(s\.perk\?\.offer\) offerHold = OFFER_HOLD;/);
+    const hold = Number(u.match(/OFFER_HOLD = (\d+)/)?.[1]) * (1000 / 60);
+    expect(hold).toBeGreaterThanOrEqual(Number(readFileSync('src/style.css', 'utf8').match(/perk-took (\d+)ms/)?.[1]));
+    expect(u).toMatch(/const quiet = offerHold > 0 \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
   });
   it('고른 쪽지가 날아가는 시간은 hud.ts와 style.css가 같고, 날아가는 동안 손을 막지 않는다', () => {
     const ms = readFileSync('src/ui/hud.ts', 'utf8').match(/const TAKEN_MS = (\d+);/)?.[1];

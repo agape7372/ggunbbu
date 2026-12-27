@@ -2213,6 +2213,8 @@ export function createApp(
     return shown;
   }
 
+  const OFFER_HOLD = 24; // 고른 쪽지가 날아가는 0.36초(style.css perk-took)보다 조금 길게
+  let offerHold = 0;
   function noteMissions(s: GameState): void {
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2327,9 +2329,11 @@ export function createApp(
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }
-    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 뒤에 띄운다
+    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 쪽지가 날아간 뒤에 띄운다
     // 집행기를 부순 뒤 3초도 비운다 — 보너스 100만에 무기 문턱을 넘어 「대검 들어옴」이 격파보다 크게 떴다. 그 말은 엔딩 뒤 쪽지가 한다
-    const quiet = !!s.perk?.offer || s.boss?.st === 'defeated';
+    if (s.perk?.offer) offerHold = OFFER_HOLD;
+    else if (offerHold > 0) offerHold -= 1;
+    const quiet = offerHold > 0 || s.boss?.st === 'defeated';
     const caps = quiet ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
