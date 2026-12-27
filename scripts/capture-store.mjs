@@ -76,6 +76,7 @@ try {
   });
   const T = (fn, arg) => page.evaluate(fn, arg);
   await T(() => { const a = window.__shot; a.set(1, 'asia', ['weak'], 90); a.st().wazaGauge = 100; a.tap('special'); a.run(200); }); // 첫 필살의 미션 쪽지를 먼저 보낸다
+  const only = Number(cliOption('--only', '0')); // 한 장만 다시 찍기 — 앞 장면의 난수를 건너뛰어 배경 새 · 티끌 자리는 달라진다
   for (const [n, fn] of [
     // 완파: 먹 제비 떼가 솟는 틱
     [1, async () => { const a = window.__shot; await a.hold('swallow'); a.set(0, 'europe', ['weak', 'weak', 'weak', 'weak', 'weak'], 70, 86400); a.st().combo = 23; return a.smash(18); }],
@@ -83,17 +84,19 @@ try {
     [2, () => { const a = window.__shot; a.set(2, 'eastasia', ['mid', 'weak', 'mid', 'hard', 'mid'], 60, 812300); a.run(8); }],
     // 필살: 막차가 건물로 들어온다
     [3, async () => { const a = window.__shot; await a.hold('lasttrain'); a.set(1, 'asia', ['mid', 'mid', 'mid', 'mid', 'mid'], 90, 431900); a.st().wazaGauge = 100; a.tap('special'); return a.live(11); }],
-    // 2막 집행기: 드론 둘이 양옆에서 쏘는 사이에 몸통을 벤다. 무엇을 베고 무엇이 날아오는지가 한 장에 든다
+    // 2막 집행기: 굴뚝과 이가 부러진 얼굴 · 양옆 드론과 탄 · 켜진 필살. 무엇을 베고 무엇이 날아오는지가 한 장에 든다
     [4, async () => {
-      const a = window.__shot; a.boss();
+      const a = window.__shot; await a.hold('swallow'); a.boss();
       const b = a.st().boss;
-      Object.assign(b, { st: 'attacking', pattern: 'rabbits', stTick: 0, step: 0, hittable: true });
-      a.st().combo = 46;
-      b.y = 120;
-      await a.hold('swallow');
-      for (let i = 0; i < 8; i++) { b.y = 120; if (i > 1 && i % 2) a.tap('attack'); await a.live(i % 2 ? 3 : 12); }
+      Object.assign(b, { st: 'attacking', pattern: 'rabbits', stTick: 0, step: 0, hittable: true, tier: 1, hp: 124 });
+      a.st().combo = 77; a.st().wazaGauge = 88;
+      const low = async (n) => { for (let i = 0; i < n; i++) { b.y = 130; await a.live(1); } };
+      await low(30);
+      for (let i = 0; i < 6; i++) { a.tap('attack'); await low(8); }
+      await a.live(6); // 획이 가늘어지고 얼굴이 드러나는 틱
     }],
   ]) {
+    if (only && n !== only) continue;
     await T(fn);
     await page.waitForTimeout(350); // HUD 막대 전이
     await shot(n);
