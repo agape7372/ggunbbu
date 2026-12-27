@@ -200,7 +200,9 @@ export const STACK = {
   // 12판: 153 · 생김 720 · 첫 출발 3초로는 가장 높이 뛰어 필살까지 써도 1회차 7/8 · 2회차 6/7이라 「완벽」을 받을 수 없었다.
   // 지금 값(생김은 화면 맨 위 camera.spawnTopY) = 1 · 2회차를 하나도 안 놓치면 2초쯤 남기고 끝난다. 100겹이 든 3회차는 땅에서만 베면 필살이 있어야 하고, 뛰어 매달려 베면 없이도 된다(12-25 밑면 차단 뒤). tests/butter.test.ts가 지킨다
   BUTTER_G: 1020, BUTTER_VTERM: 220,
-  CATHEDRAL_G: 4080, CATHEDRAL_VTERM: 952,
+  // 12-27: 4080 · 952였다. 아케이드 낙하를 2구역 가운데서 멈춘 뒤로(12-24) 1막에서 본 가장 빠른 집의 곱절이 되어, 사람 흉내 다섯이 모두
+  // 여기서 3초 만에 목숨 셋을 잃었다(그 뒤 관문은 다 넘는다). 지금 값은 다섯이 다 넘고 목숨 하나쯤 잃는다. tests/act2gate.test.ts
+  CATHEDRAL_G: 2400, CATHEDRAL_VTERM: 620,
   TOWER_G: 1190, TOWER_VTERM: 170,
   ROCK_G: 1700, ROCK_VTERM: 544,
   TOKOTON_G_MAX: 4080, TOKOTON_VTERM_MAX: 952,

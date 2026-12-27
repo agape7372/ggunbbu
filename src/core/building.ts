@@ -63,7 +63,10 @@ export function stackPhysics(s: GameState): { g: number; vterm: number } {
   if (s.mode === 'bonus') return { g: STACK.BUTTER_G, vterm: STACK.BUTTER_VTERM };
   if (s.mode === 'stage' && s.stage) return { g: s.stage.fallG, vterm: s.stage.fallV };
   if (s.mode === 'act2') {
-    if (s.act2Phase === 'cathedral') return { g: STACK.CATHEDRAL_G, vterm: STACK.CATHEDRAL_VTERM };
+    if (s.act2Phase === 'cathedral') {
+      const k = 0.4 + 0.6 * breath(s); // 여기도 숨을 고른다 — 한 번 깔리면 셋을 내리 잃었다
+      return { g: STACK.CATHEDRAL_G * k, vterm: STACK.CATHEDRAL_VTERM * k };
+    }
     if (s.act2Phase === 'tower') return { g: STACK.TOWER_G, vterm: STACK.TOWER_VTERM };
   }
   // act1 / tokoton: p로 보간 (tokoton은 p∈[1,2] 구간 연장).

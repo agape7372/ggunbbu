@@ -1,0 +1,50 @@
+// 2막 첫 관문(석조 대성당) — 1막을 넘어온 손이면 넘을 수 있다. 벽이 되면(다 죽으면) 뒤의 네 관문을 아무도 못 보고,
+// 공짜가 되면(목숨을 거의 안 잃으면) 절정이 아니다. 봇은 stageBot의 사람 대역이라 「사람도 이렇다」가 아니라 앞뒤 관문과 견준 잣대다.
+import { describe, expect, it } from 'vitest';
+import { ACT1 } from '../src/config';
+import { enterAct2 } from '../src/core/act2';
+import { stackPhysics } from '../src/core/building';
+import { advance, makeState } from '../src/core/sim';
+import type { GameState, InputFrame } from '../src/core/types';
+import { humanBot, userBot } from './stageBot';
+
+const HANDS: Record<string, (seed: number) => (s: GameState) => InputFrame> = {
+  '사용자 대역': (seed) => userBot(10, 7, { J: 5, seed }),
+  '빠른 손': (seed) => userBot(7, 6, { J: 3, seed }),
+  '6틱 늦는 손': (seed) => humanBot(6, 8, 6 + (seed % 4) * 2),
+  '9틱 늦는 손': (seed) => humanBot(9, 8, 9 + (seed % 4) * 2),
+  '12틱 늦는 손': (seed) => humanBot(12, 8, 12 + (seed % 4) * 2),
+};
+const SEEDS = 4;
+
+/** 대성당만 — 넘었나 · 잃은 목숨 */
+function gate(bot: (s: GameState) => InputFrame, seed: number): { ok: boolean; lost: number } {
+  const s = makeState({ seed: seed * 7919 + 1 });
+  enterAct2(s);
+  const lives = s.lives;
+  for (let t = 0; t < 60 * 90 && !s.over && s.act2Phase === 'cathedral'; t++) { advance(s, bot(s)); s.events.length = 0; }
+  return { ok: !s.over && s.act2Phase !== 'cathedral', lost: lives - s.lives };
+}
+
+describe('대성당은 넘을 수 있는 벽이다', () => {
+  it('사람 대역 다섯이 열에 여덟은 넘고, 목숨은 평균 0.3~2개를 잃는다', () => {
+    let ok = 0, lost = 0, n = 0;
+    for (const make of Object.values(HANDS)) {
+      for (let seed = 0; seed < SEEDS; seed++) { const r = gate(make(seed), seed); n++; lost += r.lost; if (r.ok) ok++; }
+    }
+    expect(ok / n).toBeGreaterThanOrEqual(0.8);
+    expect(lost / n).toBeGreaterThan(0.3);
+    expect(lost / n).toBeLessThan(2);
+  });
+  it('목숨을 잃은 직후엔 천천히 내려오다 제 빠르기로 돌아온다', () => {
+    const s = makeState({ seed: 1 });
+    enterAct2(s);
+    s.tick = 5000;
+    s.lostAt = 5000;
+    const slow = stackPhysics(s);
+    s.tick += ACT1.BREATH.TICKS;
+    const full = stackPhysics(s);
+    expect(slow.g).toBeLessThan(full.g * 0.7);
+    expect(slow.vterm).toBeLessThan(full.vterm * 0.7);
+  });
+});
