@@ -238,6 +238,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       // 종탑 종 던지기 · 크레인 놓기도 이 이벤트를 쓴다 — 댕 · 철컥은 landmarkSounds가 따로 낸다
       if (s.lm?.id === 'bell' || s.lm?.id === 'crane') return null;
       return [mapBoltCue(s)];
+    case 'shotFire': // 드론 총 · 대포
+      return [s.boss?.pattern === 'cannons' ? 'zap2' : 'zap'];
     case 'boltStrike':
       return [mapBoltStrike(s)];
     case 'gaugeFull':
@@ -290,7 +292,6 @@ function mapBoltCue(s: GameState): SfxName {
 
 function mapBoltStrike(s: GameState): SfxName {
   const b = s.boss;
-  if (b?.pattern === 'rabbits' && b.st === 'attacking') return 'zap';
   if (b?.pattern === 'cannons') return 'zap3';
   return 'boltStrike';
 }

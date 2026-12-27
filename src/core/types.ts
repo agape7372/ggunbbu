@@ -372,7 +372,7 @@ export type ItemId = 'gloves' | 'coffee' | 'hat' | 'dust';
 export type JuiceKind =
   | 'hit' | 'floorCollapse' | 'stackDestroy' | 'butterCollapse'
   | 'special' | 'hurt' | 'guardBounce' | 'guardAirBounce' | 'bossHit' | 'bossDefeat'
-  | 'boltCue' | 'boltStrike' | 'gaugeFull' | 'comboBreak'
+  | 'boltCue' | 'boltStrike' | 'shotFire' | 'gaugeFull' | 'comboBreak'
   | 'chapterUnlock' | 'bonusEnter' | 'bonusPerfect' | 'phaseClear'
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
@@ -384,6 +384,8 @@ export interface JuiceEvent {
   lane?: Lane;
   /** 발생 고도 (렌더 좌표 계산용) */
   y?: number;
+  /** 발생한 가로 자리(px) — 레인 밖에서 난 일만(shotFire의 총구 · 옆에 떨어진 대포탄 boltStrike) */
+  x?: number;
   mat?: Material;
   combo?: number;
   /** 부가 수치 (완파 층수 등) */

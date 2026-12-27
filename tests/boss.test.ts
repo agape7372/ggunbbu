@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
 import { enterAct2Phase } from '../src/core/act2';
 import { EMPTY_INPUT, type GameState } from '../src/core/types';
-import { BOSS, SPECIAL } from '../src/config';
-import { stepBoss, tryHitBoss, specialHitBoss } from '../src/core/boss';
+import { BOSS, SPECIAL, VIEW } from '../src/config';
+import { initBoss, stepBoss, tryHitBoss, specialHitBoss } from '../src/core/boss';
 
 function bossState(): GameState {
   const s = makeState({ seed: 777 });
@@ -216,5 +216,29 @@ describe('집행기 보스', () => {
     specialHitBoss(s);
     expect(b.hp).toBe(BOSS.HP - SPECIAL.MOON_DMG);
     expect(b.dmg).toBe(SPECIAL.MOON_DMG);
+  });
+});
+
+describe('드론 총 · 대포', () => {
+  const fight = (pattern: 'rabbits' | 'cannons', ticks: number) => {
+    const s = makeState();
+    enterAct2Phase(s, 'moon');
+    s.boss = Object.assign(initBoss(), { st: 'attacking', pattern, stTick: 0, step: 0 });
+    s.lives = 99;
+    const out: { kind: string; x?: number; lane?: number }[] = [];
+    for (let i = 0; i < ticks; i++) { advance(s, EMPTY_INPUT); out.push(...s.events); s.events = []; }
+    return out;
+  };
+  it('쏘는 것은 총구에서 난다 — 쏜 틱에 졸라맨 발밑이 맞은 것처럼 튀지 않는다', () => {
+    const ev = fight('rabbits', 40);
+    const fire = ev.filter((e) => e.kind === 'shotFire');
+    expect(fire.length).toBeGreaterThan(0);
+    for (const e of fire) expect(Math.abs((e.x ?? VIEW.LANE_X[0]) - VIEW.LANE_X[0])).toBeGreaterThan(60);
+    expect(ev.some((e) => e.kind === 'boltStrike')).toBe(false);
+  });
+  it('옆에 떨어진 대포탄은 떨어진 자리에서 튄다', () => {
+    const hit = fight('cannons', 90).filter((e) => e.kind === 'boltStrike');
+    expect(hit.length).toBeGreaterThan(0);
+    expect(hit[0].x).toBe(BOSS.CANNON.X[0]);
   });
 });

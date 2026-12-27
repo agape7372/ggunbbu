@@ -285,7 +285,7 @@ function stepRabbits(s: GameState): void {
           vy: (dy / len) * shotV,
           guardable: true, cancellable: true,   // [정본: 공격으로 상쇄 가능]
         });
-        s.events.push({ kind: 'boltStrike', lane: s.player.lane });
+        s.events.push({ kind: 'shotFire', x: e.x, y: e.y });
         e.leaveTicks = BOSS.RABBIT.LEAVE;
       }
     } else {
@@ -313,6 +313,7 @@ function stepCannons(s: GameState, b: BossState): void {
         vx: 0, vy: -BOSS.CANNON.SHOT_V,
         guardable: false, cancellable: false,
       });
+      s.events.push({ kind: 'shotFire', x: e.x, y: BOSS.CANNON.MUZZLE_Y });
     }
     if (e.fireTicks <= -30) remove.push(i); // 발사 후 잠시 뒤 퇴장
   }

@@ -791,13 +791,14 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   if (!finale) drawBackEffects(ctx, 'front'); // 갓 터진 조각 · 벽에 튄 먹 — 건물 앞, 졸라맨 뒤
   drawGuestActors(ctx); // 딸려 온 것 — 층 조각에 묻히지 않게 그 앞
   drawGroundRocks(ctx, s.groundRocks, g);
-  for (const e of s.entities) {
-    if (e.kind === 'stack') continue;
+  for (const e of s.entities) if (e.kind === 'cannon') drawEntity(ctx, e, g); // 포탑은 집행기 배 속에서 나온다
+  if (s.boss) drawBoss(ctx, s.boss, g);
+  for (const e of s.entities) { // 날아오는 것은 집행기 앞 — 뒤로 그리면 탄이 몸통에 가렸다가 맞는 순간 나타난다
+    if (e.kind === 'stack' || e.kind === 'cannon') continue;
     // 번개 예고 마커는 대응 신호 — 카메라와 무관하게 화면 고정으로 아래 별도 패스 (08-30, P0-4)
     if (e.kind === 'bolt' && e.cueTicks > 0) continue;
     drawEntity(ctx, e, g);
   }
-  if (s.boss) drawBoss(ctx, s.boss, g);
   if (s.gimmick === 'night') drawNightWash(ctx, cam);
 
   // ★08-30 계약 개정: 관통 시각화(반투명·스침 획·착지 위험 표시)는 전부 제거했다.

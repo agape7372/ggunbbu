@@ -594,6 +594,12 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
       expect(at('drawPlayer(ctx, s.player.pose')).toBeLessThan(at(`${f}(ctx, cam, part)`));
     }
   });
+  it('날아오는 것은 집행기 앞에 그린다 — 뒤로 그리면 드론 탄이 몸통에 가렸다가 맞는 순간 나타난다', () => {
+    const src = stripCode(read(join(ROOT, 'src/render/renderer.ts')));
+    const boss = src.indexOf('drawBoss(ctx, s.boss, g)');
+    expect(src.lastIndexOf('drawEntity(ctx, e, g)', boss)).toBeGreaterThan(src.indexOf("e.kind === 'cannon'")); // 앞에는 포탑만
+    expect(src.indexOf('drawEntity(ctx, e, g)', boss)).toBeGreaterThan(boss);
+  });
   it('게임 캔버스는 그림을 부드럽게 줄인다 — 끄면 기운 조각의 선이 톱니 · 점선이 된다', () => {
     expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/ctx\.imageSmoothingEnabled = true;/);
   });

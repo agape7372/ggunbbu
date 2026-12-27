@@ -1382,20 +1382,6 @@ function drawLiveBody(ctx: CanvasRenderingContext2D, b: Body, x: number, footY: 
 // ══════════════════════════════════════════════════════════════
 // 엔티티 (bolt/rock/shot/rabbit/cannon)
 // ══════════════════════════════════════════════════════════════
-function buildShotIcon(cancellable: boolean): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(16, 10);
-  const col = cancellable ? '#29E0E6' : PALETTE.RED;
-  c.fillStyle = col;
-  c.beginPath();
-  c.arc(11, 5, 4, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = 1;
-  c.stroke();
-  c.fillRect(0, 4, 8, 2); // 꼬리
-  return cv;
-}
-
 function buildRabbitIcon(): HTMLCanvasElement {
   const { cv, c } = mkCanvas(28, 20);
   block(c, 6, 8, 16, 8, '#8a8f94'); // 정찰 드론 몸통
@@ -1595,46 +1581,52 @@ function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number)
   drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - (ROCK_H * k) / 2, e.y * ROCK_SPIN, false, k);
 }
 
+/** 전기탄 반지름(px) */
+const SHOT_R = 7;
+/** 전기탄 — 벨 수 있는 것은 속 빈 고리, 못 베는 것은 속 찬 먹 알에 종이빛 가위표. 멀리서도 실루엣부터 다르다 */
 function drawShotEntity(ctx: CanvasRenderingContext2D, shot: Shot, groundY: number): void {
-  const e = { ...shot, x: stretchX(shot.x, 0, 40) }; // 시뮬은 기둥 밖 40에서 지운다 — 넓은 화면에선 화면 끝까지 날아가 보이게
-  const y = groundY - e.y;
-  const sp = Math.hypot(e.vx, e.vy);
+  const x = stretchX(shot.x, 0, 40); // 시뮬은 기둥 밖 40에서 지운다 — 넓은 화면에선 화면 끝까지 날아가 보이게
+  const y = groundY - shot.y;
+  const sp = Math.hypot(shot.vx, shot.vy);
+  ctx.save();
+  ctx.lineCap = 'round';
   if (sp > 1) {
-    // 꼬리 — 속도 반대 방향 잉크 획. 어디서 어디로 얼마나 빨리 오는지가 읽힌다(화면 y는 물리 y의 반대)
-    const len = Math.min(26, 8 + sp * 0.025);
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.globalAlpha = 0.8;
+    // 꼬리 세 획 — 떨어지는 돌과 같은 말. 어디서 어디로 얼마나 빨리 오는지가 읽힌다(화면 y는 물리 y의 반대)
+    const [ux, uy] = [shot.vx / sp, -shot.vy / sp];
+    const len = Math.min(34, 10 + sp * 0.035);
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(e.x, y);
-    ctx.lineTo(e.x - (e.vx / sp) * len, y + (e.vy / sp) * len);
-    ctx.stroke();
-    ctx.restore();
-  }
-  const pngKey = entityAssetKey(e.cancellable ? 'shotOk' : 'shotNo');
-  drawAssetHalo(ctx, pngKey, e.x, y);
-  if (!drawAsset(ctx, pngKey, e.x, y)) {
-    const key = e.cancellable ? 'shotOk' : 'shotCancel';
-    ctx.drawImage(entityCache!.get(key)!, e.x - 8, y - 5);
-  }
-  if (!e.cancellable) {
-    // 벨 수 없는 탄 — 잉크 가위표 한 획(아이보리 밑줄로 어두운 배경에서도 산다). 고리 탄과 실루엣부터 다르다
-    ctx.save();
-    ctx.lineCap = 'round';
-    for (const [w, color] of [[3.6, PALETTE.WHITE], [1.5, PALETTE.INK]] as const) {
-      ctx.strokeStyle = color;
+    for (const [at, far, w] of [[-5, 0.6, 1.4], [0, 1, 2.2], [5, 0.75, 1.4]] as const) {
+      const from = SHOT_R + 3;
+      const [bx, by] = [x - ux * from - uy * at, y - uy * from + ux * at];
       ctx.lineWidth = w;
       ctx.beginPath();
-      ctx.moveTo(e.x - 6, y - 6);
-      ctx.lineTo(e.x + 6, y + 6);
-      ctx.moveTo(e.x + 6, y - 6);
-      ctx.lineTo(e.x - 6, y + 6);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - ux * len * far, by - uy * len * far);
       ctx.stroke();
     }
-    ctx.restore();
   }
+  ctx.beginPath();
+  ctx.arc(x, y, SHOT_R, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.WHITE; // 배경 지붕선에서 떼어 놓는 종이 테
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = shot.cancellable ? PALETTE.WHITE : PALETTE.INK;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  if (!shot.cancellable) {
+    const r = SHOT_R * 0.42;
+    ctx.strokeStyle = PALETTE.WHITE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r);
+    ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** 쏘기 전 납작하게 웅크림(예비) · 쏜 뒤 늘어나며 바깥으로 튀는 반동(7판 나3) — 렌더만. 쏘기 전엔 아무 기척 없이 탄이 나갔다 */
@@ -1772,8 +1764,6 @@ export function initSprites(): void {
   // 졸라맨 프레임은 처음 그릴 때 그 배율로 굽는다(pickPlayerFrame)
 
   entityCache = new Map();
-  entityCache.set('shotOk', buildShotIcon(true));
-  entityCache.set('shotCancel', buildShotIcon(false));
   entityCache.set('rabbit', buildRabbitIcon());
 }
 

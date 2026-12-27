@@ -967,6 +967,7 @@ export const JUICE: Record<string, JuiceSpec> = {
   hatGet:         { hitstop: 0, shake: 0, flash: 0, particles: 0 },
   // 번개 착탄(hurt가 따로 붙는다) — 땅에 꽂히는 순간 불꽃·먼지
   boltStrike:     { hitstop: 0, shake: 6, flash: 2, particles: 10 },
+  shotFire:       { hitstop: 0, shake: 0, flash: 0, particles: 5 },   // 총구에서만 튄다 — 쏜 것이지 맞은 것이 아니다
   // ── 보스 연출 · 렌더 전용 ──
   bossBreak:      { hitstop: 0, shake: 10, flash: 0, particles: 12 },  // 입장 BREAK 틱: 물고 온 층이 부서진다
   bossRoar:       { hitstop: 0, shake: 10, flash: 0, particles: 0 },   // 티어 포효 시작(phaseClear n>=100)

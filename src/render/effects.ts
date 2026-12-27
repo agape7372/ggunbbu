@@ -11,6 +11,7 @@
 import type { FallingStack, GameState, ItemId, JuiceEvent, WeaponId } from '../core/types';
 import { DEBRIS, JUICE, JUICE_SYS, PALETTE, RECORD_LITE, SLASH_INK, TICK, VIEW, WEAPON_INK, WEAPON_LITE } from '../config';
 import { drawAsset } from './assets';
+import { stretchX } from './side';
 import { bladeReact, inPart, resetBladeFx, tierK, updateBladeFx, type FxPart } from './bladeFx';
 import { stackScale } from './feel';
 import { PRESS, brushLine, enso, hotCore, inkBlot, inkDrop, inkDust, inkSplat, popScale, spatter } from './ink';
@@ -797,8 +798,12 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     if (e.lane === undefined) dust(x, y - 2, JUICE_SYS.LAND_DUST);
     return;
   }
+  if (e.kind === 'shotFire') { // 총구에서 아래로 튀는 먹 몇 방울
+    drops(stretchX(e.x ?? x, 0, 40), y, JUICE.shotFire.particles, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9, 90, 220, 2.2, 0.25);
+    return;
+  }
   if (e.kind === 'boltStrike') {
-    boltStrikeBurst(x, VIEW.GROUND_Y, JUICE.boltStrike.particles);
+    boltStrikeBurst(e.x === undefined ? x : stretchX(e.x, 0, 40), VIEW.GROUND_Y, JUICE.boltStrike.particles);
     return;
   }
   if (e.kind === 'stackDestroy') {

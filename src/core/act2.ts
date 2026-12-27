@@ -216,7 +216,7 @@ export function stepEntities(s: GameState): void {
             { kind: 'shot', lane: e.lane, x: e.x, y: 12, vx: -300, vy: 0, guardable: false, cancellable: false },
             { kind: 'shot', lane: e.lane, x: e.x, y: 12, vx: 300, vy: 0, guardable: false, cancellable: false },
           );
-          s.events.push({ kind: 'boltStrike', lane: e.lane });
+          s.events.push({ kind: 'boltStrike', x: e.x });
         }
         remove.push(i);
         continue;

@@ -71,18 +71,6 @@
       "h": 12,
       "anchor": "center"
     },
-    "ent-shotOk": {
-      "src": "char/shot-ok.png",
-      "w": 16,
-      "h": 10,
-      "anchor": "center"
-    },
-    "ent-shotNo": {
-      "src": "char/shot-no.png",
-      "w": 16,
-      "h": 10,
-      "anchor": "center"
-    },
     "ent-rabbit": {
       "src": "char/rabbit.png",
       "w": 28,
