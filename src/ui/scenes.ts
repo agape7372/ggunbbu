@@ -1621,7 +1621,7 @@ export function createApp(
     pendingAfterOverlay = after ?? null;
     // 동작 줄이기 설정이면 와이프 없이 바로 컷. 판 도중에 뜬 이야기(와이프가 있는 것)만 연타를 막는다 — 새 판의 도입 글은 바로 넘긴다
     const wipeTicks = reduceMotion() ? 0 : opts?.wipeTicks ?? 0;
-    Object.assign(story, { age: 0, wipe: wipeTicks, firm: opts?.ending === true, hold: opts?.ending ? UI_FLOW.ENDING_HOLD : opts?.wipeTicks ? UI_FLOW.STORY_HOLD : 0 });
+    Object.assign(story, { age: 0, wipe: wipeTicks, firm: opts?.ending === true, hold: opts?.hold ?? (opts?.wipeTicks ? UI_FLOW.STORY_HOLD : 0) });
     scene = 'story';
     setChrome('story');
     overlay.showStory(lines, { ...opts, wipeTicks });
@@ -2551,7 +2551,7 @@ export function createApp(
       noteKind('act2Enter');
       if (isBare(runKit) && !runExempt) noteKind('bareAct2');
       bgm('act2a');
-      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2], hang: 'executor' });
+      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2], hang: 'executor', hold: UI_FLOW.ACT2_HOLD });
       return;
     }
     if (s.mode === 'bonus' && wasMode === 'tokoton') {
@@ -2616,7 +2616,7 @@ export function createApp(
         const how = got && byClear(SCORE_WEAPONS.find((w) => w.id === got) ?? {}) ? SCREENS.gameover.clearWeaponToast : SCREENS.gameover.scoreWeaponGotToast;
         if (got) overlay.toast(how(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
-      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS, stamps: [SCREENS.stamps.ending], hang: 'broken', ending: true });
+      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS, stamps: [SCREENS.stamps.ending], hang: 'broken', ending: true, hold: UI_FLOW.ENDING_HOLD });
       return;
     }
     if (s.over === 'gameover') {

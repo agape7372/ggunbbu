@@ -722,7 +722,7 @@ export const SCORE = {
 // ── 2막 페이즈 테이블 [튜닝 — checkpoints.test 가드] ────────────
 // ⚠ 그 테스트는 표의 산술 자기정합성(30/40/148/168/180/228/230)만 지킨다. 원작 대조가 아니다.
 export const ACT2 = {
-  INTERLUDE_TICKS: 180,
+  INTERLUDE_TICKS: 75,                     // 배너가 걷힌 뒤 빈 하늘. 180이면 국면마다 3.4초를 허공에 베며 서 있었다(12-27). 넘는 비율 · 잃는 목숨은 그대로다(봇 다섯 × 16판)
   CATHEDRAL_FLOORS: 6,                     // × MAT_HP.cathedral 5 = 30
   TOWER_OFFICE_FLOORS: 108,                // 로비 +10 = 40 → 사무층 108×1 = 148 → 펜트하우스 +20 = 168 (HP는 MAT_HP)
   BOLT_COUNT: 12,                          // +12 = 180
@@ -1222,6 +1222,8 @@ export const UI_FLOW = {
   STORY_HOLD: 84,
   /** 그 앞이라도 손을 이만큼 뗐다 누르면 일부러 넘기는 것이다 */
   STORY_REST: 24,
+  /** 2막 도입 글(여섯 줄)은 조금 더 */
+  ACT2_HOLD: 150,
   /** 엔딩은 이만큼 지나야 넘긴다 — 글 문단이 다 선 뒤 */
   ENDING_HOLD: 190,
   /** 멈춤에서 돌아와 판이 다시 흐르기까지 — 떨어지던 건물의 자리를 눈으로 찾을 틈. 키를 누르면 바로 흐른다 */

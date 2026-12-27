@@ -186,6 +186,8 @@ export interface StoryOpts {
   hang?: StoryArt;
   /** 엔딩 — 문단이 하나씩 서고, 연타로 못 넘긴다 */
   ending?: boolean;
+  /** 연타를 막는 틱(기본 UI_FLOW.STORY_HOLD) */
+  hold?: number;
 }
 
 export interface PauseView {
