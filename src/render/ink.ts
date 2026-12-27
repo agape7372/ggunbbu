@@ -46,6 +46,35 @@ export function inkDrop(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   ctx.fill();
 }
 
+/**
+ * 나는 흙덩이 — 귀가 여섯인 거친 먹 덩이가 돌며 나는 뒤로 부스러기 셋이 흩어진다. 매끈한 방울이면 물감 방울로 읽힌다.
+ * ang = 나는 쪽, rot = 덩이가 돈 각, spd = 빠를수록 부스러기가 멀리 처진다. 색은 부르는 쪽 fillStyle 하나
+ */
+export function inkClod(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ang: number, rot: number, spd: number, seed: number): void {
+  if (r < 0.4) return;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = rot + ((i + 0.55 * (hs(seed, i) - 0.5)) / 6) * TAU;
+    const d = r * (0.72 + 0.5 * hs(seed, i + 8)) * (i % 3 === 0 ? 1.12 : 0.92);
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  const [bx, by] = [-Math.cos(ang), -Math.sin(ang)];
+  const gap = Math.min(2.2, 0.7 + spd * 0.004);
+  for (let i = 0; i < 3; i++) {
+    const rr = r * (0.3 - 0.07 * i) * (0.8 + 0.4 * hs(seed, i + 20));
+    const back = r * (1.25 + i * gap);
+    const side = r * (hs(seed, i + 24) - 0.5) * 1.3;
+    const [gx, gy] = [x + bx * back - by * side, y + by * back + bx * side];
+    ctx.moveTo(gx + rr, gy);
+    ctx.lineTo(gx - rr * 0.3, gy + rr);
+    ctx.lineTo(gx - rr * 0.8, gy - rr * 0.7);
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
 /** 땅에 번진 먹 — 납작한 자국 + 양옆 곁방울. k = 1(막 떨어짐) → 0(다 오그라듦) */
 export function inkSplat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, k: number, seed: number): void {
   if (k <= 0.03) return;

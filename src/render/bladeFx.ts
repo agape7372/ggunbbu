@@ -21,9 +21,9 @@ import type { GameState, JuiceEvent, WeaponId } from '../core/types';
 import { PALETTE, RECORD_LITE, SEAL_INK, TICK, VIEW, WEAPON_FX, WEAPON_INK, WEAPON_LITE } from '../config';
 import { comboMilestone } from '../audio/consume';
 import { comboReachK } from '../core/perks';
-import { brushArc, brushLine, brushPath, hotCore, hs, inkDrop, inkDust, inkSplat, popScale, PRESS, spatter, type Tone } from './ink';
+import { brushArc, brushLine, brushPath, hotCore, hs, inkClod, inkDrop, inkDust, inkSplat, popScale, PRESS, spatter, type Tone } from './ink';
 import { greatArcPoint, greatLook, playerBlade, type GreatLook } from './sprites';
-import { TOOL_RECIPES, drawWeaponBit, resetWeaponFx, toolPiece, weaponReact } from './weaponFx';
+import { TOOL_RECIPES, drawWeaponBit, resetWeaponFx, toolPiece, upCenter, weaponReact } from './weaponFx';
 import { phoenix } from './legend5/phoenix';
 import { tide } from './legend5/tide';
 import { volt } from './legend5/volt';
@@ -343,6 +343,20 @@ export function drops(x: number, y: number, n: number, a0: number, a1: number, s
   }
 }
 
+/** 'drop'의 a 값 — 매끈한 방울 대신 거친 흙덩이로 그린다(삽 · 굴착 드릴) */
+const CLOD = 1;
+
+/** 흙덩이 — 첫 하나만 크고 나머지는 잔 덩이. a0 → a1 부채로 튀어 포물선을 그리고 땅에 닿으면 먹으로 번진다. c = 막 퍼낸 흙 색 */
+export function clods(x: number, y: number, n: number, a0: number, a1: number, s0: number, s1: number, r: number, c: string, g = 1000): void {
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1)) + sgn() * 0.12;
+    put('drop', x + sgn() * 4, y + sgn() * 3, {
+      ...vel(a, s0 + n01() * (s1 - s0)), g, life: 0.9, size: r * (i === (n >> 1) ? 1.35 : 0.5 + n01() * 0.45),
+      a: CLOD, rot: n01() * Math.PI * 2, spin: sgn() * 9, c1: INK, c2: c,
+    });
+  }
+}
+
 // ── 전설 붓 — 먹 색 자체가 시그니처 색 ───────────────────────
 // 전설 여덟은 먹 붓 화법(누름 · 마른 붓 · 튐 · 번짐)을 그대로 쓰고 먹 색만 그 무기 시그니처 색으로 긋는다
 // (2026-11-21 사용자 「먹색 자체를 바꾸는 거」 — 검은 먹 획 속에 색을 심지 않는다 · 색 면 도형으로 바꾸지 않는다).
@@ -494,7 +508,7 @@ function bricks(x: number, y: number, n: number, size: number, c: string, spd = 
   for (let i = 0; i < n; i++) {
     put('pix', x + sgn() * 10, y + sgn() * 4, {
       ...vel(-Math.PI / 2 + sgn() * 1.25, spd * (0.45 + n01() * 0.7)), g: 1100,
-      life: 0.62 + n01() * 0.25, size: size * (0.8 + n01() * 0.4), v: 0.55, rot: n01() * TAU, spin: sgn() * 8, c1: i % 3 === 2 ? INK : c, bounce: 1,
+      life: 0.62 + n01() * 0.25, size: size * (0.8 + n01() * 0.4), v: 0.55, rot: n01() * TAU, spin: sgn() * 8, c1: i % 3 === 2 ? INK : c, bounce: 1, a: 6,
     });
   }
 }
@@ -515,7 +529,7 @@ export function shards(x: number, y: number, n: number, spread: number, c: strin
   for (let i = 0; i < n; i++) {
     put('leaf', x + sgn() * spread, y + sgn() * spread * 0.4, {
       ...vel(-Math.PI / 2 + sgn() * 1.4, spd * (0.45 + n01() * 0.7)), g: 700, drag: 0.8,
-      life: 0.5 + n01() * 0.25, size: 3.6 + n01() * 3.4, rot: n01() * TAU, spin: sgn() * 10, c1: i % 3 === 2 ? INK : c, st: 3,
+      life: 0.5 + n01() * 0.25, size: 3.6 + n01() * 3.4, rot: n01() * TAU, spin: sgn() * 10, c1: i % 3 === 2 ? INK : c, st: 3, a: 1,
     });
   }
 }
@@ -570,9 +584,9 @@ const upward = (ang: number): number => (Math.sin(ang) < 0 ? (ang - Math.PI / 2)
 export interface Recipe {
   /** 붓 잔상 굵기 · 마름 */
   trail: { w: number; dry: number };
-  /** 타격 · 층 깨기 · 완파 — (x, y) = 친 자리, k = 콤보 단, c = 포인트 색 */
-  hit(x: number, y: number, k: number, c: string): void;
-  floor(x: number, y: number, k: number, c: string): void;
+  /** 타격 · 층 깨기 · 완파 — (x, y) = 친 자리, k = 콤보 단, c = 포인트 색, a = 이번 박에 칼이 올라간 쪽(일반 대검의 곁 획이 본 획을 따라 선다) */
+  hit(x: number, y: number, k: number, c: string, a?: number): void;
+  floor(x: number, y: number, k: number, c: string, a?: number): void;
   destroy(x: number, y: number, k: number, c: string): void;
   /** 헛스윙 — 칼끝 자리에서 */
   whiff?(x: number, y: number, c: string): void;
@@ -591,12 +605,18 @@ export interface Recipe {
   waza?: WazaArt;
 }
 
-/** 톱질 왕복 — 짧은 가로 획이 번갈아 밀고 당긴다(n번), 맞은 벽에 위로 조금씩 올라가며. 뒤 획일수록 늦게 마른다 */
-function sawStrokes(x: number, y: number, n: number, len: number, c: string): void {
+/** 곁 획의 기본 쪽 — 박자를 모를 때(필살 · 특대 튐) */
+const UP = -Math.PI / 2 + 0.6;
+/** (x, y)에서 a 쪽으로 d, 그 왼쪽으로 off */
+const upAt = (x: number, y: number, a: number, d: number, off = 0): [number, number] =>
+  [x + Math.cos(a) * d + Math.sin(a) * off, y + Math.sin(a) * d - Math.cos(a) * off];
+
+/** 톱질 왕복 — 짧은 획이 본 획을 끼고 양옆에서 번갈아 밀고 당긴다(n번), 조금씩 위로. 뒤 획일수록 늦게 마른다 */
+function sawStrokes(x: number, y: number, n: number, len: number, c: string, a: number): void {
   for (let i = 0; i < n; i++) {
-    const dir = i % 2 ? -1 : 1;
-    const yy = y - 4 - i * 5;
-    line(x - (dir * len) / 2, yy, x + (dir * len) / 2, yy - 2, 4.6 - i * 0.5, i === 0 ? c : '', { pr: 2, dry: 0.6, life: 0.22 + i * 0.05, gr: 0.2 });
+    const ends = [upAt(x, y, a, 4 + i * 9, i % 2 ? -8 : 8), upAt(x, y, a, 4 + i * 9 + len, i % 2 ? -8 : 8)];
+    if (i % 2) ends.reverse();
+    line(...ends[0], ...ends[1], 4.4 - i * 0.5, i === 0 ? c : '', { pr: 2, dry: 0.6, life: 0.22 + i * 0.05, gr: 0.2 });
   }
 }
 
@@ -650,12 +670,12 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   // 톱날 — 갈래가 많은 거친 붓, 친 자리엔 톱질 왕복과 녹빛 톱밥
   saw: {
     trail: { w: 10, dry: 1 },
-    hit(x, y, k, c) {
-      sawStrokes(x, y, 2, 32 * k, c);
+    hit(x, y, k, c, a = UP) {
+      sawStrokes(x, y, 2, 32 * k, c, a);
       dust(x, y + 8, 10, c, 0.45, 40);
     },
-    floor(x, y, k, c) {
-      sawStrokes(x, y, 3, 44 * k, c);
+    floor(x, y, k, c, a = UP) {
+      sawStrokes(x, y, 3, 44 * k, c, a);
       dust(x - 10, y + 10, 15, c, 0.55, 50);
       dust(x + 12, y + 4, 11, INK, 0.45, 40, 7);
     },
@@ -706,8 +726,8 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
     hit(x, y, k) {
       spat(x - 4, y - 6, 4.5 * k, -Math.PI / 2 - 0.5, INK, '', 0.16, 4);
     },
-    floor(x, y, k, c) {
-      stroke(x, y + 2, -0.42, 70 * k, 11, c, { stripes: 1, pr: 2, life: 0.32 }); // 본 획과 엇갈려 출입 금지 X
+    floor(x, y, k, c, a = UP) {
+      stroke(x, y - 26, -Math.PI - a, 70 * k, 11, c, { stripes: 1, pr: 2, life: 0.32 }); // 본 획과 엇갈려 출입 금지 X
       spat(x, y - 8, 6 * k, -Math.PI / 2, INK, '', 0.18, 6);
     },
     rise: true,
@@ -736,12 +756,12 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   // 철골 — 꺾인 획(잔상은 bentTrail), 밑면에 줄지어 찍히는 리벳, 둔한 마른 획
   beam: {
     trail: { w: 10, dry: 0.25 },
-    hit(x, y, k, c) {
-      rivets(x - 14 * k, y - 5, 3, 9 * k, 0, c);
+    hit(x, y, k, c, a = UP) {
+      rivets(...upAt(x, y, a, 0, 9), 4, 9 * k, a, c);
     },
-    floor(x, y, k, c) {
-      rivets(x - 30, y - 5, 5, 12, 0, c, 0.5);
-      line(x - 40 * k, y + 12, x + 40 * k, y + 13, 8, '', { pr: 2, dry: 0.75, life: 0.3 });
+    floor(x, y, k, c, a = UP) {
+      rivets(...upAt(x, y, a, 0, 12), 6, 12, a, c, 0.5);
+      line(...upAt(x, y, a, -6, -13), ...upAt(x, y, a, 64 * k, -13), 7, '', { pr: 2, dry: 0.75, life: 0.3 });
     },
     rise: true,
     destroy(x, y, _k, c) {
@@ -819,12 +839,12 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   // 철근 — 가는 갈래 붓. 다발이 지나간 자리에 나란한 가는 획 여럿 + 녹 가루
   strand: {
     trail: { w: 8, dry: 0.75 },
-    hit(x, y, k, c) {
-      strands(x, y - 2, -0.35 + sgn() * 0.1, 40 * k, 3, 4.5, 2.2, c);
+    hit(x, y, k, c, a = UP) {
+      strands(...upAt(x, y, a, 16 * k), a + sgn() * 0.06, 44 * k, 4, 6, 2.2, c);
       dust(x, y + 4, 8, c, 0.4, 30, 7);
     },
-    floor(x, y, k, c) {
-      strands(x, y - 4, -0.3, 64 * k, 4, 5, 2.6, c, 0.34);
+    floor(x, y, k, c, a = UP) {
+      strands(...upAt(x, y, a, 30 * k), a, 72 * k, 4, 8, 2.6, c, 0.34);
       dust(x - 8, y + 6, 14, c, 0.5, 40, 11);
     },
     rise: true,
@@ -855,14 +875,14 @@ export const RECIPES: Record<GreatLook['shape'], Recipe> = {
   // 유리 — 얇고 날 선 붓. 맞은 자리에 가는 한 획 + 날카로운 세모 파편이 흩어진다(빛 번짐 · 반짝이 없음)
   pane: {
     trail: { w: 6, dry: 0.1 },
-    hit(x, y, k, c) {
-      stroke(x, y - 2, -0.5 + sgn() * 0.3, 34 * k, 2.4, c, { life: 0.2, dry: 0.05 });
+    hit(x, y, k, c, a = UP) {
+      stroke(...upAt(x, y, a, 14 * k), a + sgn() * 0.5, 34 * k, 2.4, c, { life: 0.2, dry: 0.05 });
       shards(x, y, N(4, k), 8, c);
     },
-    floor(x, y, k, c) {
-      stroke(x, y - 4, -0.4, 58 * k, 3, c, { life: 0.26, dry: 0.05 });
+    floor(x, y, k, c, a = UP) {
+      stroke(...upAt(x, y, a, 26 * k), a - 0.4, 58 * k, 3, c, { life: 0.26, dry: 0.05 });
       shards(x, y, N(7, k), 18, c, 340);
-      zig(x - 30 * k, y + 2, 0.04, 60 * k, 2.2, 6, 4, '', 0.3, 0.1);
+      zig(...upAt(x, y, a, 8, 10), a + 0.3, 60 * k, 2.2, 6, 4, '', 0.3, 0.1);
     },
     rise: true,
     destroy(x, y, k, c) {
@@ -1466,21 +1486,21 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       }
       const y = GROUND - (e.y ?? s.player.y) - (r.own ? 24 : 0); // 전설은 맞은 층 안쪽에 — 층 밑변(맞은 자리)은 플레이어 머리와 겹친다
       if (swing) swish(r.trail.w * b.k, 0.26, col, b.turn, b.k);
-      const a = b.ang + sgn() * 0.08; // 내려베기 → 올려베기 → 가로
+      const a = b.ang + sgn() * 0.08; // 뒤로 · 앞으로 올려베기 → 곧게 치솟기
       const len = (44 + 8 * k) * b.k;
       hitSide = -hitSide;
       scaled(x, y, WEAPON_FX.SIZE, () => {
         if (!r.own) {
-          stroke(x + sgn() * 6, y, a, len, 4.5 * b.k, col, { life: 0.2, stripes, dry: r.trail.dry * 0.5 });
-          if (c >= 100) stroke(x + sgn() * 8, y + 8, a + 0.07, len * 0.75, 3, '', { life: 0.2, dry: 0.4 }); // 겹 베기
-          spat(x, y, 3.2 * k * b.k, -Math.PI / 2 + sgn() * 0.4, col, '', 0.12, 3); // 벤 순간 — 포인트 색 튐
+          stroke(x + sgn() * 6, upCenter(y, a, len), a, len, 4.5 * b.k, col, { life: 0.2, stripes, dry: r.trail.dry * 0.5 });
+          if (c >= 100) stroke(x + 9, upCenter(y, a, len) + 6, a + 0.07, len * 0.75, 3, '', { life: 0.2, dry: 0.4 }); // 겹 베기
+          spat(x, y - 13, 3.2 * k * b.k, -Math.PI / 2 + sgn() * 0.4, INK, col, 0.12, 3); // 벤 순간 — 포인트 색 튐(머리에 겹치면 얼굴이 물든 것처럼 보인다)
         }
-        r.hit(x, y, k * (r.own ? b.k : 1), col);
+        r.hit(x, y, k * (r.own ? b.k : 1), col, a);
       });
       // 기록 대검 규칙으로 두 번 깎은 베기 — 제 타격을 2틱 뒤 비켜 한 번 더(두 겹 · 글자나 표시 없이)
       if (e.cut2) {
         const [ox, oy] = [sgn() * 10, -8];
-        later(2 / 60, () => scaled(x, y, WEAPON_FX.SIZE, () => r.hit(x + ox, y + oy, 0.8 * k * (r.own ? b.k : 1), col)));
+        later(2 / 60, () => scaled(x, y, WEAPON_FX.SIZE, () => r.hit(x + ox, y + oy, 0.8 * k * (r.own ? b.k : 1), col, a)));
       }
       flare(r, g, c, x, y, footX, footY, col);
       return;
@@ -1499,8 +1519,8 @@ export function bladeReact(s: GameState, e: JuiceEvent): void {
       }
       hitSide = -hitSide;
       scaled(x, y, WEAPON_FX.SIZE, () => {
-        if (!r.own) stroke(x, y, 0.3, 96 + 10 * k, 8, col, { life: 0.26, stripes, dry: r.trail.dry * 0.5 }); // 한 사건 = 한 획
-        r.floor(x, y, k, col);
+        if (!r.own) stroke(x, upCenter(y, b.ang, 96 + 10 * k), b.ang, 96 + 10 * k, 8, col, { life: 0.26, stripes, dry: r.trail.dry * 0.5 }); // 한 사건 = 한 획
+        r.floor(x, y, k, col, b.ang);
       });
       flare(r, g, c, x, y, footX, footY, col);
       return;
@@ -2000,6 +2020,19 @@ function drawBit(ctx: CanvasRenderingContext2D, p: Bit, py: number): void {
         return;
       }
       const sp = Math.hypot(p.vx, p.vy);
+      if (p.a === CLOD) {
+        // 흙덩이 — 먹 덩이 속에 막 퍼낸 흙 색 붓 자국 하나. 나는 동안 가늘어져 먹으로 마른다(획 속 색과 같은 문법)
+        const dir = Math.atan2(p.vy, p.vx);
+        ctx.fillStyle = INK;
+        inkClod(ctx, p.x, py, p.size, dir, p.rot, sp, p.seed);
+        const w = p.size * 0.95 * (1 - u / 0.6);
+        if (w > 0.4) {
+          const [dx, dy] = [Math.cos(p.rot + 0.5) * p.size * 0.72, Math.sin(p.rot + 0.5) * p.size * 0.72];
+          ctx.fillStyle = p.c2;
+          brushLine(ctx, p.x - dx, py - dy, p.x + dx, py + dy, w, 0, 1, 0.4, p.seed, p.size * 0.2, PRESS.flick);
+        }
+        return;
+      }
       const r = p.g < 0 ? p.size * Math.sqrt(t) : p.size; // 불씨는 오르며 줄어든다
       inkDrop(ctx, p.x, py, r, Math.atan2(p.vy, p.vx), Math.min(10, sp * 0.018));
       return;
@@ -2028,6 +2061,22 @@ function drawBit(ctx: CanvasRenderingContext2D, p: Bit, py: number): void {
       ctx.closePath();
       ctx.fillStyle = p.c1;
       ctx.fill();
+      if (p.a === 1 && p.c1 !== INK) {
+        // 유리 — 세모를 반으로 접어 한 면은 먹(그늘). 한 색 세모는 색종이로 읽혔다
+        const at = (i: number): [number, number] => {
+          const a = (i / 3) * TAU + 0.4 * Math.sin(p.seed + i * 3.1);
+          const r = s * (0.55 + 0.5 * Math.abs(Math.sin(p.seed * 1.3 + i * 2.1)));
+          return [Math.cos(a) * r, Math.sin(a) * r];
+        };
+        const [v0, v1, v2] = [at(0), at(1), at(2)];
+        ctx.beginPath();
+        ctx.moveTo(...v0);
+        ctx.lineTo((v1[0] * 0.55 + v2[0] * 0.45), (v1[1] * 0.55 + v2[1] * 0.45));
+        ctx.lineTo(...v2);
+        ctx.closePath();
+        ctx.fillStyle = INK;
+        ctx.fill();
+      }
       ctx.restore();
       return;
     }
