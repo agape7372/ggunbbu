@@ -1612,6 +1612,7 @@ export function createApp(
     saveSave(save);
     playSfx('stamp');
     goPlay();
+    resumeHold = UI_FLOW.RESUME_HOLD; // 광고를 보고 온 손이다 — 멈춤에서 돌아올 때처럼 건물 자리를 볼 틈을 준다
   }
 
   const reduceMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
