@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeState } from '../src/core/sim';
 import type { FallingStack, GameState } from '../src/core/types';
-import { clearNote, NOTE_LEFT, NOTICE_CLEAR, noteRight, noticeTop, noticeY } from '../src/render/notice';
+import { clearNote, holdSide, NOTE_LEFT, NOTICE_CLEAR, noteRight, noticeSide, noticeTop, noticeY, SIDE_HOLD, type NoticeSpot } from '../src/render/notice';
 import { ACT2, PLAYER } from '../src/config';
 import { stepEntities } from '../src/core/act2';
 import { ROCK_H, ROCK_PIECES, rockTail } from '../src/render/sprites';
@@ -23,6 +23,15 @@ describe('큰 안내 글 높이', () => {
   it('남은 건물이 높으면 지붕 위, 지붕이 화면 밖이면 건물 밑이다', () => {
     expect(noticeY(at(60, 4), 0)).toBeGreaterThan(60 + 4 * 68);
     expect(noticeY(at(300, 5), 0)).toBeLessThan(300);
+  });
+  it('막아서 튕긴 건물의 지붕이 잠깐 화면 밖으로 솟아도 글은 있던 쪽에 남는다', () => {
+    const [low, high] = [at(60, 4), at(300, 4)];
+    expect([noticeSide(low, 0), noticeSide(high, 0)]).toEqual(['sky', 'under']);
+    const spot: NoticeSpot = { side: 'sky', off: 0 };
+    for (let i = 1; i < SIDE_HOLD; i++) holdSide(spot, 'under');
+    expect(noticeY(high, 0, holdSide(spot, 'sky'))).toBe(470); // 돌아왔다 — 세던 것도 처음부터
+    for (let i = 1; i < SIDE_HOLD; i++) expect(holdSide(spot, 'under')).toBe('sky');
+    expect(noticeY(high, 0, holdSide(spot, 'under'))).toBeLessThan(300);
   });
   it('완파 자막 판이 떠 있으면 그 밑으로 비킨다 — 높이 떠 있어도 화면에서 같은 자리, 둘째 글은 한 줄 더 밑', () => {
     expect(noticeTop(null, 0, 0)).toBe(-Infinity);
