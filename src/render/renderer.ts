@@ -14,7 +14,7 @@ import { noticeY } from './notice';
 import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  ROCK_H, ROCK_PIECES, drawGroundRocks, drawRockPiece, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { drawDeathMark } from './deathMark';
 import { maskColors, wornMask } from '../meta/mask';
@@ -319,6 +319,19 @@ function reactBody(e: JuiceEvent, tick: number): void {
   }
 }
 
+/** 돌이 깨졌다 — 조각 넷이 제자리에서 바깥으로. 벤 돌은 위로 튀고, 땅에 떨어진 돌은 낮게 흩어진다 */
+function shatterRock(x: number, cy: number, cut: boolean): void {
+  if (typeof document === 'undefined') return;
+  ROCK_PIECES.forEach((pts, i) => {
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+    const w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const dx = x0 + w / 2, dy = y0 + h / 2;
+    spawnPaintedPiece((c) => drawRockPiece(c, i), w, h, x + dx, cy + dy,
+      dx * 17, (cut ? -330 : -190) + dy * 9, dx * 0.5, false);
+  });
+}
+
 /**
  * 부서진 층(방금 그린 건물의 맨 아래층)을 그 층 그림째 부순다. 건물 층 수가 실제로 줄었을 때만 —
  * 화산탄 더미 탈출도 floorCollapse라서, 그때 떨어지던 건물을 대신 부수면 안 된다.
@@ -446,6 +459,7 @@ function react(s: GameState, e: JuiceEvent): void {
   if (e.kind !== 'wazaHit' && e.kind !== 'wazaBurst' && !byWaza) spawnFromEvent(s, e);
   // 작업 지시서 명물: 종은 안 깎여 금이 없다(깡) · 땅에 떨어지면 금 가며 깨진다 · 몸 층은 그 층 그림으로 조각난다
   if (e.kind === 'hit' && e.mat === 'bell') spawnBellClang(VIEW.LANE_X[0], VIEW.GROUND_Y - (e.y ?? s.player.y + PLAYER.H));
+  if (e.rockBreak) shatterRock(VIEW.LANE_X[e.lane ?? 0], VIEW.GROUND_Y - (e.y ?? 0) - ROCK_H / 2, e.kind === 'hit');
   if (e.kind === 'floorCollapse') {
     if (e.mat === 'bell') noteBellBreak();
     else if ((e.mat || e.last) && !shatterBody(s, e)) shatterFloor(s, e); // 재질 없는 붕괴 = 부서진 기와 · 화산탄 더미(층이 아니다)

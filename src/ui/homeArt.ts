@@ -115,4 +115,4 @@ export function paintStoryArt(cv: HTMLCanvasElement, art: StoryArt): void {
 
 /** 떨어지는 것 — [가로 · 세로 자리, 배율] */
 const BOLTS = [[0.24, 0.6, 1.2], [0.78, 0.7, 1.4], [0.5, 0.92, 2]] as const;
-const ROCKS = [[0.2, 0.36, 1.6], [0.7, 0.3, 1.3], [0.84, 0.62, 2.1], [0.16, 0.78, 2.3], [0.52, 0.9, 3.2]] as const;
+const ROCKS = [[0.2, 0.36, 0.85], [0.7, 0.3, 0.7], [0.84, 0.62, 1.1], [0.16, 0.78, 1.25], [0.52, 0.9, 1.7]] as const;

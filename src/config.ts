@@ -735,7 +735,7 @@ export const ACT2 = {
   ROCK_GAP_START: 120, ROCK_GAP_END: 60,
   ROCK_TIMEBOX_TICKS: 2400,                // 40s
   ROCK_STACK_MAX: 3,                       // 지면 적재 상한 (단일 레인)
-  ROCK_PILE_H: 40,                         // 더미 1단 판정 높이(px). ⚠렌더(drawGroundRocks)는 12/16px 소형 — Wave 3 아트 패스에서 정렬
+  ROCK_PILE_H: 40,                         // 더미 1단 판정 높이(px) = 그림 돌 하나(sprites drawGroundRocks)
   // 2막 전 대상(번개·화산탄·전기탄·보스·더미) 타격 리치. 1막 ATTACK_REACH(68, 층 1개)와
   // 별개 — 계획서 원명세 128 유지. 08-30 act2.ts 하드코딩에서 config로 승격(수치 무변경).
   REACH: 128,

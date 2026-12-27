@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { makeState } from '../src/core/sim';
 import type { FallingStack, GameState } from '../src/core/types';
 import { NOTICE_CLEAR, noticeY } from '../src/render/notice';
-import { rockTail } from '../src/render/sprites';
+import { ACT2, PLAYER } from '../src/config';
+import { stepEntities } from '../src/core/act2';
+import { ROCK_H, ROCK_PIECES, rockTail } from '../src/render/sprites';
 
 const at = (y: number, floors: number): GameState => {
   const s = makeState();
@@ -29,5 +31,25 @@ describe('화산탄 먹 꼬리', () => {
     expect(rockTail(-200)).toBeLessThan(rockTail(-400));
     expect(rockTail(-2000)).toBe(30);
     expect([rockTail(120), rockTail(0), rockTail(-40)]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('떨어지는 돌', () => {
+  const rock = (mode: GameState['mode'], y: number, vy: number): GameState => {
+    const s = Object.assign(makeState(), { mode });
+    s.entities.push({ kind: 'rock', lane: 0, y, vy, hp: 1 });
+    return s;
+  };
+  it('더미 한 단에 하나가 앉고, 머리만큼은 커서 목숨을 뺏는 것으로 보인다', () => {
+    expect(ROCK_H).toBeLessThanOrEqual(ACT2.ROCK_PILE_H);
+    expect(ROCK_H).toBeGreaterThan(PLAYER.H / 2);
+  });
+  it('조각 넷은 돌 안에서 나온다', () => {
+    for (const p of ROCK_PIECES) for (const [x, y] of p) expect(Math.abs(x) <= 22 && Math.abs(y) <= ROCK_H / 2).toBe(true);
+  });
+  it('더미가 안 쌓이는 1막에선 땅에서 깨지고, 2막에선 쌓인다', () => {
+    const land = (mode: GameState['mode']) => { const s = rock(mode, 1, -400); stepEntities(s); return s.events.find((e) => e.kind === 'land'); };
+    expect(land('act1')?.rockBreak).toBe(true);
+    expect(land('act2')?.rockBreak).toBeUndefined();
   });
 });

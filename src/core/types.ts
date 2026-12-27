@@ -398,6 +398,8 @@ export interface JuiceEvent {
   grind?: boolean;
   /** hit · floorCollapse: 두 번 깎은 베기(해일 · 점수 무기 규칙) — core가 히트스톱을 JUICE_SYS.CUT2_HITSTOP 더 주고, 소리는 한 겹 얹는다(히트 확인) */
   cut2?: boolean;
+  /** hit · land: 떨어지던 돌이 이 틱에 깨졌다(베었거나, 더미가 안 쌓이는 1막 땅에 떨어졌다) — 렌더가 돌 조각을 낸다 */
+  rockBreak?: boolean;
   /** stackDestroy: 받은 완파 점수(황금 destroyMul을 탄 값 · 자막이 그대로 쓴다) */
   pts?: number;
   /** supply: 상자에서 나온 것 */

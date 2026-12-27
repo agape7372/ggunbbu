@@ -32,8 +32,6 @@ const OUTLINE = '#0A0A14';
 // 렌더는 색 차이로만 경계를 흉내 내고 있었다(fillBase). 다만 캐릭터 잉크(#1A1A20)보다 **밝게** 잡는다
 // — 순수 검정으로 두르면 층 경계가 화면에서 제일 어두워져 졸라맨이 다시 묻힌다(PALETTE 명도 위계).
 const TILE_EDGE = '#4A4740';
-const ROCK_BASE = '#5A5A5F';
-const ROCK_CRACK = '#D9782E';
 
 // ── 저수준 헬퍼 ──────────────────────────────────────────────────
 function mkCanvas(w: number, h: number): { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } {
@@ -1403,25 +1401,6 @@ function buildBoltIcon(): HTMLCanvasElement {
   return cv;
 }
 
-function buildRockIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(24, 20);
-  block(c, 2, 6, 20, 12, ROCK_BASE);
-  block(c, 6, 2, 12, 6, ROCK_BASE);
-  c.strokeStyle = ROCK_CRACK;
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(8, 8);
-  c.lineTo(14, 12);
-  c.lineTo(10, 16);
-  c.stroke();
-  block(c, 7, 9, 3, 3, '#FFFFFF'); // 눈 (코믹 암석)
-  block(c, 14, 9, 3, 3, '#FFFFFF');
-  c.fillStyle = OUTLINE;
-  c.fillRect(8, 10, 1, 1);
-  c.fillRect(15, 10, 1, 1);
-  return cv;
-}
-
 function buildShotIcon(cancellable: boolean): HTMLCanvasElement {
   const { cv, c } = mkCanvas(16, 10);
   const col = cancellable ? '#29E0E6' : PALETTE.RED;
@@ -1548,13 +1527,67 @@ function drawBoltEntity(ctx: CanvasRenderingContext2D, e: Bolt, groundY: number)
   }
 }
 
-/** 화산탄 한 개(24×20) — (x, cy) = 돌 가운데. 공중 돌 · 더미 돌 · 격파 잔해가 모두 이 크기 하나다(loop6 가2: 더미를 2배로 늘려 닿는 틱에 튀던 것) */
-function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: number, flip = false): void {
+/** 돌 하나의 겉(가운데 0,0 · 44×38) — 거의 둥글어 돌아도 밑변이 제자리다 */
+const ROCK_RIM: ReadonlyArray<readonly [number, number]> = [
+  [-21, 3], [-18, -9], [-9, -12], [-5, -18], [7, -19], [12, -14], [19, -9], [22, 2], [18, 12], [9, 18], [-6, 19], [-15, 14],
+];
+/** 깨진 면 둘 */
+const ROCK_FACE: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[-9, -12], [-3, -3], [9, 3], [18, 12]],
+  [[-3, -3], [-8, 8], [-6, 19]],
+];
+/** 깨졌을 때 갈라지는 조각 넷 — 겉과 면의 점을 그대로 쓴다(다시 맞추면 그 돌이다) */
+export const ROCK_PIECES: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[-21, 3], [-18, -9], [-9, -12], [-3, -3], [-8, 8], [-15, 14]],
+  [[-9, -12], [-5, -18], [7, -19], [12, -14], [9, 3], [-3, -3]],
+  [[12, -14], [19, -9], [22, 2], [18, 12], [9, 3]],
+  [[-8, 8], [-3, -3], [9, 3], [18, 12], [9, 18], [-6, 19], [-15, 14]],
+];
+/** 돌의 높이(px) — 더미 한 단(ACT2.ROCK_PILE_H 40)에 하나가 꼭 앉는다 */
+export const ROCK_H = 38;
+/** 격파 잔해는 맞아도 안 다친다 — 다치는 돌과 달라 보이게 작게 */
+const ROCK_REMNANT = 0.55;
+
+function rockPath(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<readonly [number, number]>): void {
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+}
+
+/** 돌 조각 하나 — (0, 0)이 조각 칸의 왼쪽 위(renderer가 구워 날린다) */
+export function drawRockPiece(ctx: CanvasRenderingContext2D, i: number): void {
+  const pts = ROCK_PIECES[i];
+  ctx.translate(-Math.min(...pts.map((q) => q[0])), -Math.min(...pts.map((q) => q[1])));
+  ctx.lineJoin = 'round';
+  rockPath(ctx, pts);
+  ctx.closePath();
+  ctx.fillStyle = PALETTE.RUBBLE;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
+
+/** 떨어지는 돌 한 개 — (x, cy) = 가운데. 공중 돌과 더미 돌이 같은 크기라 닿는 틱에 튀지 않는다.
+ *  예전 24×20 그림은 머리보다 작아서, 목숨이 걸린 돌인 줄 모르고 맞았다(12-27 캡처) */
+function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: number, flip = false, k = 1): void {
   ctx.save();
   ctx.translate(x, cy);
   if (rot) ctx.rotate(rot);
-  if (flip) ctx.scale(-1, 1);
-  if (!drawAsset(ctx, entityAssetKey('rock'), 0, 0)) ctx.drawImage(entityCache!.get('rock')!, -12, -10, 24, 20);
+  ctx.scale(flip ? -k : k, k);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.fillStyle = PALETTE.RUBBLE;
+  rockPath(ctx, ROCK_RIM);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 2 / k;
+  ctx.stroke();
+  ctx.lineWidth = 1.2 / k;
+  for (const face of ROCK_FACE) {
+    rockPath(ctx, face);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -1567,22 +1600,24 @@ export const rockTail = (vy: number): number => (vy < -60 ? Math.min(30, -vy * 0
 function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
   // 떨어지는 획 셋 — 회색 돌은 연기 · 산 위에서 묻힌다(12-26 캡처). 전기탄 · 총알처럼 먹 꼬리로 오는 길과 빠르기를 읽힌다
   const len = rockTail(e.vy);
+  const k = e.remnant ? ROCK_REMNANT : 1;
   if (len > 0) {
-    const x = VIEW.LANE_X[e.lane], top = groundY - e.y - 21;
+    const x = VIEW.LANE_X[e.lane], top = groundY - e.y - ROCK_H * k - 4;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = PALETTE.INK;
-    for (const [dx, k, w] of [[-7, 0.6, 1.6], [0, 1, 2.4], [7, 0.75, 1.6]] as const) {
+    for (const [at, far, w] of [[-13, 0.7, 1.8], [0, 1.2, 2.6], [13, 0.9, 1.8]] as const) {
+      const dx = at * k, from = top + Math.abs(dx) * 0.5;
       ctx.lineWidth = w;
       ctx.beginPath();
-      ctx.moveTo(x + dx, top + Math.abs(dx) * 0.5);
-      ctx.lineTo(x + dx, top + Math.abs(dx) * 0.5 - len * k);
+      ctx.moveTo(x + dx, from);
+      ctx.lineTo(x + dx, from - len * far);
       ctx.stroke();
     }
     ctx.restore();
   }
-  // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다. 키우지 않는다
-  drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - 10, e.y * ROCK_SPIN);
+  // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다
+  drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - (ROCK_H * k) / 2, e.y * ROCK_SPIN, false, k);
 }
 
 function drawShotEntity(ctx: CanvasRenderingContext2D, shot: Shot, groundY: number): void {
@@ -1763,7 +1798,6 @@ export function initSprites(): void {
 
   entityCache = new Map();
   entityCache.set('bolt', buildBoltIcon());
-  entityCache.set('rock', buildRockIcon());
   entityCache.set('shotOk', buildShotIcon(true));
   entityCache.set('shotCancel', buildShotIcon(false));
   entityCache.set('rabbit', buildRabbitIcon());
@@ -2061,24 +2095,17 @@ export function drawEntity(ctx: CanvasRenderingContext2D, e: Entity, groundY: nu
   }
 }
 
-/** 더미 단마다 돌 둘의 자리 — [아래 dx, 아래 각, 위 dx, 위 각]. 첫 단 아래 돌은 레인 가운데 · 각 0(방금 떨어진 돌이 그대로 앉는다) */
-const PILE_SLOT: ReadonlyArray<readonly [number, number, number, number]> = [[0, 0, -4, 0.1], [4, -0.06, -3, 0.08], [-3, 0.05, 4, -0.09]];
+/** 더미 단마다 돌의 자리 — [dx, 각]. 첫 단은 레인 가운데 · 각 0(방금 떨어진 돌이 그대로 앉는다) */
+const PILE_SLOT: ReadonlyArray<readonly [number, number]> = [[0, 0], [5, -0.5], [-4, 0.7]];
 
-/**
- * 바닥에 쌓인 화산탄 더미. 한 단의 높이 = 판정 높이(ACT2.ROCK_PILE_H 40) — 그림과 판정이 같은 크기다.
- * 한 단 = 원래 크기(24×20) 돌 둘을 위아래로 얹은 것(loop6 가2). 예전엔 돌 하나를 2배(48×40)로 늘려 닿는 틱에 커지고 흐렸다.
- * n단 꼭대기 = groundY − n·40.
- */
+/** 바닥에 쌓인 돌 더미 — 한 단 = 돌 하나 = 판정 높이(ACT2.ROCK_PILE_H 40). n단 꼭대기 = groundY − n·40 */
 export function drawGroundRocks(ctx: CanvasRenderingContext2D, rocks: number, groundY: number): void {
   initSprites();
   const count = Math.min(rocks, ACT2.ROCK_STACK_MAX);
-  const cx = VIEW.LANE_X[0];
   const h = ACT2.ROCK_PILE_H;
   for (let i = 0; i < count; i++) {
-    const [dx0, a0, dx1, a1] = PILE_SLOT[i % PILE_SLOT.length];
-    const base = groundY - i * h;
-    drawRock(ctx, cx + dx0, base - h / 4, a0);
-    drawRock(ctx, cx + dx1, base - (h * 3) / 4, a1, true);
+    const [dx, a] = PILE_SLOT[i % PILE_SLOT.length];
+    drawRock(ctx, VIEW.LANE_X[0] + dx, groundY - i * h - ROCK_H / 2, a, i % 2 === 1);
   }
 }
 

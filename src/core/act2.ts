@@ -195,7 +195,7 @@ export function stepEntities(s: GameState): void {
           }
           // 1막(구역 위험물 기와)엔 더미가 안 쌓인다 — 더미가 건물 밑동 베기를 먹어 못 깨고 깔리기를 되풀이했다(7판 나1 반론)
           if (s.mode !== 'act1' && s.groundRocks < ACT2.ROCK_STACK_MAX) s.groundRocks += 1;
-          s.events.push({ kind: 'land', lane: e.lane });
+          s.events.push({ kind: 'land', lane: e.lane, ...(s.mode === 'act1' ? { y: 0, rockBreak: true } : {}) });
           remove.push(i);
         }
       }
@@ -259,7 +259,7 @@ export function tryHitAct2Targets(s: GameState): boolean {
       if (e.hp <= 0) s.entities.splice(i, 1);
       if (remnant) addCombo(s); // [정본] 격파 잔해 = 콤보만, 점수 없음
       else registerHit(s);
-      s.events.push({ kind: 'hit', lane: p.lane, y: e.y, combo: s.combo });
+      s.events.push({ kind: 'hit', lane: p.lane, y: e.y, combo: s.combo, ...(e.hp <= 0 && !remnant ? { rockBreak: true } : {}) });
       return true;
     }
   }
