@@ -959,6 +959,7 @@ button.hf-tab:active { scale: 0.95; }
 .p-quit.confirm span { display: block; }
 
 /* ── 설정 — 켬·끔 스위치 대신 도장을 찍고 뗀다(찍힘 = 켬) ── */
+.ov-meta[data-screen='settings'] { padding-inline: 27px; } /* 띠와 글이 종이 테두리에 붙어 있었다 — 미션 · 상점 · 도감과 같은 여백 */
 .set-body { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
 /* 구획 머리 — 상점 묶음 이름(.sh-grp)과 같은 붓 28 · -2도 */
 .set-h { margin: 16px 0 0; font: var(--t-sec); rotate: -2deg; transform-origin: 0 100%; }
