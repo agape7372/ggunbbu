@@ -937,8 +937,9 @@ export function createApp(
     const s = save.stats;
     const nextW = nextScoreWeapon(save.owned);
     const nextT = nextScoreWeapon(save.owned, 'tokoton');
+    const titles = titlesOf(save.achieves, save.rookie);
     return {
-      titles: titlesOf(save.achieves, save.rookie),
+      titles,
       titleTotal: titleTotal(save.achieves),
       rank: licenseTitle(save.license),
       big: [
@@ -948,7 +949,7 @@ export function createApp(
       ],
       recent: save.recent,
       rows: [
-        ['철거 자격', licenseTitle(save.license)],
+        ...(titles.length ? [['철거 자격', licenseTitle(save.license)]] as [string, string][] : []), // 칭호가 없으면 위 큰 글씨가 이미 자격이다
         // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
         ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '다 모음'],
         ['맨손 최고', fmt(save.bestBare)],
