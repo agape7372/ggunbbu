@@ -54,9 +54,7 @@ export function phaseCount(s: GameState): string {
   if (s.mode === 'bonus' && s.bonus) return `${s.bonus.destroyed}/${s.bonus.total} · ${Math.ceil(s.bonus.ticksLeft / 60)}초`;
   if (s.mode !== 'act2' || !s.act2c) return '';
   if (s.act2Phase === 'bolt') return `${s.act2c.bolts}/${ACT2.BOLT_COUNT}`;
-  if (s.act2Phase !== 'rock') return '';
-  const sec = Math.max(0, Math.ceil((ACT2.ROCK_TIMEBOX_TICKS - s.act2c.t) / 60));
-  return `${s.act2c.rocks}/${ACT2.ROCK_COUNT} · ${sec}초`;
+  return s.act2Phase === 'rock' ? `${s.act2c.rocks}/${ACT2.ROCK_COUNT}` : '';
 }
 
 export function mountHud(

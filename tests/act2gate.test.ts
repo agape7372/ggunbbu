@@ -62,3 +62,20 @@ describe('마천루', () => {
     expect(s.stack!.y).toBeLessThan(VIEW.GROUND_Y - 60);
   });
 });
+
+describe('화산탄', () => {
+  it('스물넷이 30초 안에 다 떨어진다 — 더 늘어지면 돌 하나 베고 멍하니 선다. 늦는 손도 목숨 하나로 버틴다', () => {
+    for (let seed = 0; seed < SEEDS; seed++) {
+      const s = makeState({ seed: seed + 1 });
+      enterAct2(s);
+      enterAct2Phase(s, 'rock');
+      s.lives = 3;
+      const hand = HANDS['12틱 늦는 손'](seed);
+      let t = 0;
+      while (s.act2Phase === 'rock' && !s.over && t < 60 * 60) { advance(s, hand(s)); s.events.length = 0; t += 1; }
+      expect(s.act2Phase).toBe('moon');
+      expect(t).toBeLessThan(60 * 30);
+      expect(s.lives).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

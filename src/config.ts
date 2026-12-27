@@ -732,8 +732,8 @@ export const ACT2 = {
   BOLT_FALL_V: 2000, BOLT_ZONE_V: 600,
   BOLT_ZONE_Y: 160,
   ROCK_COUNT: 24, ROCK_HP: 2,              // +48 = 228 ∈ [220,230]
-  ROCK_GAP_START: 120, ROCK_GAP_END: 60,
-  ROCK_TIMEBOX_TICKS: 2400,                // 40s
+  ROCK_GAP_START: 70, ROCK_GAP_END: 30,    // 갈수록 몰아친다(끝은 번개 후반과 같은 30f). 120 → 60은 돌 하나 베고 2초를 서 있었다(41초 · 12-27)
+  ROCK_TIMEBOX_TICKS: 2400,                // 40s — 다 떨어지면 먼저 끝난다(보통 26초). 안전장치라 화면엔 안 센다
   ROCK_STACK_MAX: 3,                       // 지면 적재 상한 (단일 레인)
   ROCK_PILE_H: 40,                         // 더미 1단 판정 높이(px) = 그림 돌 하나(sprites drawGroundRocks)
   // 2막 전 대상(번개·화산탄·전기탄·보스·더미) 타격 리치. 1막 ATTACK_REACH(68, 층 1개)와
