@@ -723,6 +723,11 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     drawFlip(ctx, true);
     ctx.restore();
   }
+  // 층 조각 · 먼지는 위로 터져 오른다. 건물 앞에 그대로 두면 다음에 벨 밑면을 가린다(재 보니 열 틱에 넷) — 터진 뒤엔 건물 뒤로 넘긴다
+  if (!finale) {
+    drawDebris(ctx, s, g);
+    drawBackEffects(ctx, 'behind');
+  }
   drawLandmarkBack(ctx, s, g, hitFlashAlpha(), (bodySqT / JUICE_SYS.STACK_SQ.TICKS) * (JUICE_SYS.STACK_SQ.HIT - 1)); // 명물 몸 · 장식 — 던진 것 뒤
   if (s.stack) {
     drawStackShadow(ctx, s.stack, g);
@@ -769,8 +774,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     // 사라진 건물 — 예비동작이 풀려 낙뢰가 꽂힐 때까지 그대로 서 있다(옅어지지 않는다 · 11-01)
     drawStack(ctx, prelude.ghost, g, s.gimmick);
   }
-  if (!finale) drawDebris(ctx, s, g);
-  if (!finale) drawBackEffects(ctx); // 층 조각·먼지 구름은 건물과 같은 층 — 졸라맨을 덮지 않게 플레이어보다 먼저
+  if (!finale) drawBackEffects(ctx, 'front'); // 갓 터진 조각 · 벽에 튄 먹 — 건물 앞, 졸라맨 뒤
   drawGuestActors(ctx); // 딸려 온 것 — 층 조각에 묻히지 않게 그 앞
   drawGroundRocks(ctx, s.groundRocks, g);
   for (const e of s.entities) {

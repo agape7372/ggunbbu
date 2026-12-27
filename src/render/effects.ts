@@ -992,7 +992,11 @@ export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0, part: FxPart
 }
 
 /** BACK만 — ctx에 이미 카메라가 들어 있어 cam을 더하지 않는다. 조각 위에 구름(LAYER 순서 그대로). */
-export function drawBackEffects(ctx: CanvasRenderingContext2D): void {
+/** 층 조각 · 먼지가 건물 앞에서 버티는 때(초) — 터지는 순간은 앞에서 보이고, 조각마다 다르게 하나둘 건물 뒤로 넘어간다 */
+const behind = (p: Particle): boolean => (p.style === 'frag' || p.style === 'puff') && p.maxLife - p.life > 0.08 + 0.15 * ((p.maxLife * 97 + p.ax * 0.7 + p.seed) % 1);
+
+/** where = 건물 뒤로 넘어간 것만('behind') · 건물 앞에 남은 것만('front') · 안 주면 전부 */
+export function drawBackEffects(ctx: CanvasRenderingContext2D, where?: 'behind' | 'front'): void {
   if (live <= 0) return;
   ctx.save();
   ctx.lineCap = 'round';
@@ -1000,7 +1004,7 @@ export function drawBackEffects(ctx: CanvasRenderingContext2D): void {
   for (const style of BACK) {
     for (let i = 0; i < POOL; i++) {
       const p = pool[i];
-      if (p.alive && p.style === style) drawParticle(ctx, p, p.y);
+      if (p.alive && p.style === style && (!where || behind(p) === (where === 'behind'))) drawParticle(ctx, p, p.y);
     }
   }
   ctx.restore();

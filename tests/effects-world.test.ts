@@ -120,13 +120,13 @@ describe('층 조각 — 땅 판정', () => {
     new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D;
   const fakeCanvas = (): HTMLCanvasElement => ({ width: 0, height: 0, getContext: noop }) as unknown as HTMLCanvasElement;
   /** 살아 있는 층 조각 수 = drawBackEffects가 부른 drawImage 수 */
-  const countFrags = (): number => {
+  const countFrags = (where?: 'behind' | 'front'): number => {
     let n = 0;
     const ctx = new Proxy({}, {
       get: (_t, k) => (k === 'drawImage' ? () => { n += 1; } : () => undefined),
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
-    drawBackEffects(ctx);
+    drawBackEffects(ctx, where);
     return n;
   };
   afterEach(() => vi.unstubAllGlobals());
@@ -138,5 +138,25 @@ describe('층 조각 — 땅 판정', () => {
     for (let i = 0; i < 15; i++) updateEffects(1 / 60); // 0.25초
     expect(born).toBeGreaterThan(0);
     expect(countFrags()).toBe(born);
+  });
+
+  it('터지는 순간엔 건물 앞, 곧 하나둘 건물 뒤로 넘어가 다음에 벨 밑면을 비운다', () => {
+    vi.stubGlobal('document', { createElement: fakeCanvas });
+    resetEffects();
+    spawnFloorShatter(fakeCanvas(), VIEW.LANE_X[0] - VIEW.LANE_W / 2, 200, VIEW.LANE_W, VIEW.FLOOR_H);
+    const born = countFrags('front');
+    expect(born).toBeGreaterThan(3);
+    expect(countFrags('behind')).toBe(0);
+    let left = born;
+    let steps = 0;
+    for (let i = 0; i < 15; i++) {
+      updateEffects(1 / 60);
+      const now = countFrags('front');
+      expect(now + countFrags('behind'), '두 겹을 합치면 전부').toBe(countFrags());
+      if (now < left) steps++;
+      left = now;
+    }
+    expect(left).toBe(0);
+    expect(steps, '한꺼번에 사라지지 않는다').toBeGreaterThan(2);
   });
 });
