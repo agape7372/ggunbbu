@@ -503,7 +503,7 @@ function rackCell(it: Item, st: CardState, sel: boolean, on: boolean, fresh: boo
 function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) => boolean, inv: ShopInv, big = false): string {
   if (on) return '<span class="seal ink sh-on"><b>장착 중</b></span>';
   if (st === 'owned') {
-    return `<button type="button" class="stroke s3 sh-act" data-equip-slot="${it.slot}" data-equip-id="${it.id}"><b>장착</b></button>`;
+    return `<button type="button" class="stroke s3 sh-act" data-equip-slot="${it.slot}" data-equip-id="${it.id}" aria-label="${escapeHtml(it.name)} 장착"><b>장착</b></button>`;
   }
   if (it.clear) return '<button type="button" class="stroke s3 sh-act" disabled><b>잠김</b><span>2막 끝에 있다</span></button>';
   if (it.rec) {
@@ -513,9 +513,9 @@ function actHtml(it: Item, st: CardState, on: boolean, takeMain: (ok: boolean) =
   const word = it.pay === 'dust' ? '먼지' : '궤도조각';
   if (st === 'ok') {
     if (takeMain(true)) {
-      return `<button type="button" class="seal sh-main${big ? ' big' : ''}" data-${it.pay}-id="${it.id}" aria-label="사기 ${word} ${fmt(it.cost)}"><b>사기</b><small>${fmt(it.cost)}</small></button>`;
+      return `<button type="button" class="seal sh-main${big ? ' big' : ''}" data-${it.pay}-id="${it.id}" aria-label="${escapeHtml(it.name)} 사기, ${word} ${fmt(it.cost)}"><b>사기</b><small>${fmt(it.cost)}</small></button>`;
     }
-    return `<button type="button" class="stroke s3 sh-act" data-${it.pay}-id="${it.id}" aria-label="사기 ${word} ${fmt(it.cost)}"><b>사기</b></button>`;
+    return `<button type="button" class="stroke s3 sh-act" data-${it.pay}-id="${it.id}" aria-label="${escapeHtml(it.name)} 사기, ${word} ${fmt(it.cost)}"><b>사기</b></button>`;
   }
   const left = `${big ? `${word} ` : ''}${fmt(it.cost - inv[it.pay])} 더`;
   return `<button type="button" class="stroke s3 sh-act" disabled><b>사기</b><span>${left}</span></button>`;
