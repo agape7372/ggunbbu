@@ -61,6 +61,7 @@
     /* 네이티브 스플래시의 표식이 그 자리에서 걷힌다 — 이음매가 안 보이게 */
     .bt-mark { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; animation: bt-off 160ms 120ms ease-in both; }
     @keyframes bt-off { to { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .bt-mark { display: none; } } /* 폰에서 애니메이션을 끄면 걷히지 않고 제목을 덮는다 */
     @media (display-mode: standalone), (display-mode: fullscreen) {
       html:root {
         height: 100dvh;

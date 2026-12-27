@@ -9,6 +9,8 @@ describe('시작 화면 첫 그림', () => {
     expect(imgs).toHaveLength(2);
     for (const f of imgs) expect(existsSync(new URL(`../public/${f}`, import.meta.url)), f).toBe(true);
     expect(html).toContain('data-boot-msg');
+    // 표식은 애니메이션으로 걷힌다 — 폰에서 애니메이션을 끈 사람에게도 제목을 덮고 남지 않는다
+    expect(html).toMatch(/prefers-reduced-motion: reduce\) \{ \.bt-mark \{ display: none; \} \}/);
   });
 
   it('낡은 웹뷰에서는 켜지 않고 업데이트하라고 알린다 — 그 글은 옛 엔진도 읽는 말로만 쓴다', () => {
