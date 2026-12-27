@@ -26,6 +26,8 @@ export interface HudApi {
   sync(s: GameState, op?: HudOp | null, best?: number): void;
   /** 판 도중 자막(콤보 이정표·기록 돌파·구역 도달) — CAPTION_MS 뒤 사라진다. 새 자막은 앞 것을 갈아치운다 */
   note(text: string): void;
+  /** 떠 있는 자막을 걷는다 — 큰 그림의 얼굴이 그 자리에 앉을 때. 아직 반도 안 떠 있었으면 그 글을 돌려준다(나중에 다시 띄우게) */
+  yieldNote(): string;
   /** 지금 떠 있는 자막의 위 · 아래(무대 px) — 판 위 큰 안내 글이 비킨다. 없으면 null */
   noteBand(): Band | null;
   /** 콤보 도장이 자막과 부딪치면 자막이 왼쪽으로 비켜 선다 */
@@ -142,6 +144,7 @@ export function mountHud(
   let orderTimer = 0;
   let orderSaid = 0; // 담당자 대꾸를 돌려 쓴다
   let noteTimer = 0;
+  let noteBorn = 0;
   let noteAlt = false;
   let noteEnd: number = VIEW.W; // 자막 글의 오른쪽 끝(무대 x)
   let noteAt: Band = [0, 0];
@@ -227,6 +230,13 @@ export function mountHud(
       noteAlt = !noteAlt;
       noteEl.classList.add(noteAlt ? 'in-a' : 'in-b');
       noteTimer = window.setTimeout(() => { noteEl.hidden = true; }, CAPTION_MS);
+      noteBorn = performance.now();
+    },
+    yieldNote(): string {
+      if (noteEl.hidden) return '';
+      window.clearTimeout(noteTimer);
+      noteEl.hidden = true;
+      return performance.now() - noteBorn < CAPTION_MS / 2 ? noteEl.textContent ?? '' : '';
     },
     noteBand: () => (noteEl.hidden ? null : noteAt),
     dodge(mark): void {
