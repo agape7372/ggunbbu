@@ -14,10 +14,12 @@ import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALET
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
 import { comboMarkBox, drawGame, drawFieldStill, setNoteBand, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
+import { flipFace } from '../render/flipFx';
 import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, dayTurn, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { achieveList } from './html';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, storyPass, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -179,6 +181,7 @@ export function createApp(
   let lastQuip = ''; // 직전에 보인 만담 — 반복 금지
   // daily missions filled mid-run wait here until the caption line is free (one caption at a time, achievements first)
   let missionQ: string[] = [];
+  let waitNotes: string[] = []; // 완파 그림의 얼굴이 지나간 뒤에 띄울 자막 — 새로 채운 도감 명물, 얼굴이 밀어낸 자막
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   let runNoted = false; // 이번 판 점수를 최근 열 판에 적었나 — 다시 저장할 땐 그 칸을 고친다
@@ -527,6 +530,9 @@ export function createApp(
     runLossWeld = false;
     runLossLast = false;
     missionQ = [];
+    waitNotes = [];
+    faceWait = 0;
+    facing = false;
     noteHold = 0;
     butterRoundNo = 0;
     opRun = null;
@@ -2215,6 +2221,8 @@ export function createApp(
 
   const OFFER_HOLD = 24; // 고른 쪽지가 날아가는 0.36초(style.css perk-took)보다 조금 길게
   let offerHold = 0;
+  let faceWait = 0; // 완파 뒤 그 그림이 걸리기까지 — 그림은 다음 그리기에 시작한다
+  let facing = false; // 그 그림의 얼굴이 자막 자리에 있다
   function noteMissions(s: GameState): void {
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2304,7 +2312,7 @@ export function createApp(
         const bit = 1 << SIGHT.ALL.indexOf(e.sight);
         if (!(save.sights & bit)) {
           save.sights |= bit;
-          hud.note(sightFound(e.sight));
+          waitNotes.push(sightFound(e.sight));
         }
       }
       if (e.kind === 'guest' && e.guest) {
@@ -2333,7 +2341,16 @@ export function createApp(
     // 집행기를 부순 뒤 3초도 비운다 — 보너스 100만에 무기 문턱을 넘어 「대검 들어옴」이 격파보다 크게 떴다. 그 말은 엔딩 뒤 쪽지가 한다
     if (s.perk?.offer) offerHold = OFFER_HOLD;
     else if (offerHold > 0) offerHold -= 1;
-    const quiet = offerHold > 0 || s.boss?.st === 'defeated';
+    // 기록 대검 완파는 그림의 얼굴(푸른 제비 …)이 자막 자리에 앉는다 — 「N층 철거!」처럼 그 틱만큼 늦춘다(12-27: 「도감 · 바람탑」이 푸른 제비 위에 적혔다)
+    if (s.events.some((e) => e.kind === 'stackDestroy')) faceWait = 3;
+    else if (faceWait > 0) faceWait -= 1;
+    const wasFacing = facing;
+    facing = flipFace();
+    if (facing && !wasFacing) {
+      const cut = hud.yieldNote();
+      if (cut) waitNotes.unshift(cut);
+    }
+    const quiet = offerHold > 0 || faceWait > 0 || s.boss?.st === 'defeated' || facing;
     const caps = quiet ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
@@ -2344,7 +2361,10 @@ export function createApp(
     // filled daily mission: same tick if the caption line is free, else after the shown caption has had its time
     if (shown) noteHold = Math.round(CAPTION_MS / 1000 / TICK);
     else if (noteHold > 0) noteHold -= 1;
-    else if (missionQ.length > 0 && !quiet) {
+    else if (waitNotes.length > 0 && !quiet) {
+      hud.note(waitNotes.shift()!);
+      noteHold = Math.round(CAPTION_MS / 1000 / TICK);
+    } else if (missionQ.length > 0 && !quiet) {
       hud.note(`미션 · ${defById(missionQ.shift()!)?.title ?? ''}`);
       playSfx('uiBlip');
       noteHold = Math.round(CAPTION_MS / 1000 / TICK);
@@ -2379,15 +2399,15 @@ export function createApp(
     return opRun ? opValue(opRun.id, { buildings: opRun.buildings, ticks: s.tick }) : 0;
   }
 
-  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제 */
-  function runNews(): string {
+  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제. 이미 채운 것은 「다음 목표」가 아니라 채웠다는 꼬리표를 단다 */
+  function runNews(): { tag?: string; text: string } | null {
     syncAchieves(save.achieves, factsOf(save, runBook));
     const hit = readyAchieves(save.achieves).filter((d) => !runReady0.has(d.id)).map((d) => d.title);
-    if (hit.length) return `실적 · ${hit.slice(0, 2).join(' · ')}${hit.length > 2 ? ` 외 ${hit.length - 2}개` : ''}`;
+    if (hit.length) return { tag: SCREENS.gameover.achieveTag, text: achieveList(hit) };
     const step = ROOKIE[save.rookie];
-    if (!step) return '';
-    const ready = rookieReady(save.rookie, factsOf(save, runBook));
-    return `${ready ? '신입 과제 받기' : `신입 과제 ${save.rookie + 1}/${ROOKIE.length}`} · ${step.title}`;
+    if (!step) return null;
+    if (rookieReady(save.rookie, factsOf(save, runBook))) return { tag: SCREENS.gameover.rookieTag, text: step.title };
+    return { text: `신입 과제 ${save.rookie + 1}/${ROOKIE.length} · ${step.title}` };
   }
 
   /** 홈에 돌아온 주인공의 한마디 — 잘한 것이 먼저, 아니면 진 까닭 */
@@ -2430,7 +2450,7 @@ export function createApp(
     if (best) deathStreak = 0;
     // 작전 판이면 다음 도장까지가 다음 목표다
     const opGoal = opRun ? SCREENS.ops.progress(opRun.id, opNow(s)) : '';
-    const news = opGoal ? '' : runNews();
+    const news = opGoal ? null : runNews();
     // 점수 무기 — 이번 판에 문턱을 넘었으면 그 소식이 먼저, 아니면 다음 문턱 7할을 넘긴 판에 남은 점수
     const got = runScoreGot[runScoreGot.length - 1];
     const toko = tokoRun(s);
@@ -2450,9 +2470,9 @@ export function createApp(
       vaultDust: runVaultDust,
       zone: toko ? overtimeClock(s.tick) : hudModeLabel(s.mode, s.chapter, s.act2Phase),
       zoneTag: toko ? SCREENS.tokoton.leftAt : undefined,
-      goal: opGoal || scoreGoal || news || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
+      goal: opGoal || scoreGoal || news?.text || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
       goalId: scoreGoal ? scoreId : opGoal || news || zoneGoal || !goalName ? undefined : goal?.id,
-      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : undefined,
+      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : opGoal || scoreGoal ? undefined : news?.tag,
       goalMissions: !scoreGoal && !!news,
       line,
       best,

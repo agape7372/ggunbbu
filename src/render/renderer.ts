@@ -964,18 +964,29 @@ function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number
     ctx.save();
     ctx.globalAlpha = a;
     if (skin) {
-      // 부서진 층 그림의 한 조각 — 굴러간 거리만큼 기운다
-      ctx.translate(d.x, top + d.h / 2);
-      ctx.rotate(Math.max(-0.35, Math.min(0.35, (d.x - skin.x0) * 0.01)));
-      ctx.drawImage(skin.tile, skin.sx, skin.sy, skin.sw, skin.sh, -d.w / 2, -d.h / 2, d.w, d.h);
+      // 부서진 층 그림의 한 조각 — 떨어지는 높이만큼 구르고 땅에서는 밑면으로 앉는다. 굴러간 거리만큼 기운다
+      const [r, q] = [skin.sx * 0.37 % 1, skin.sy * 0.53 % 1];
+      const [hw, hh] = [d.w / 2, d.h / 2];
+      ctx.translate(d.x, top + hh);
+      ctx.rotate(Math.max(-0.35, Math.min(0.35, (d.x - skin.x0) * 0.01)) + d.y * (r < 0.5 ? -1 : 1) * (0.006 + 0.01 * q));
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = PALETTE.INK;
+      ctx.beginPath(); // 귀가 떨어져 나간 덩어리 — 네모 상자 셋이 나란히 떨어지면 조각이 아니라 짐으로 보인다
+      ctx.moveTo(-hw, -hh + d.h * 0.4 * q);
+      ctx.lineTo(-hw + d.w * (0.15 + 0.35 * r), -hh);
+      ctx.lineTo(hw - d.w * 0.22 * q, -hh + d.h * 0.18 * r);
+      ctx.lineTo(hw, hh - d.h * (0.15 + 0.4 * r));
+      ctx.lineTo(hw - d.w * 0.2 * q, hh);
+      ctx.lineTo(-hw + d.w * 0.14 * r, hh);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.clip();
+      ctx.drawImage(skin.tile, skin.sx, skin.sy, skin.sw, skin.sh, -hw, -hh, d.w, d.h);
       // 잔해 명도로 눌러 둔다 — 졸라맨이 위에 서도 선이 묻히지 않게(PALETTE 명도 위계)
       ctx.globalAlpha = a * 0.35;
       ctx.fillStyle = PALETTE.RUBBLE;
-      ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-      ctx.globalAlpha = a;
-      ctx.strokeStyle = PALETTE.INK;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-d.w / 2, -d.h / 2, d.w, d.h);
+      ctx.fillRect(-hw, -hh, d.w, d.h);
       ctx.restore();
       continue;
     }

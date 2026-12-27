@@ -736,6 +736,9 @@ export const SCORE = {
 // ⚠ 그 테스트는 표의 산술 자기정합성(30/40/148/168/180/228/230)만 지킨다. 원작 대조가 아니다.
 export const ACT2 = {
   INTERLUDE_TICKS: 75,                     // 배너가 걷힌 뒤 빈 하늘. 180이면 국면마다 3.4초를 허공에 베며 서 있었다(12-27). 넘는 비율 · 잃는 목숨은 그대로다(봇 다섯 × 16판)
+  // 국면의 마지막 것이 부서진 뒤 배너까지(12-27). 0이면 대성당이 무너지는 틱에 종이가 덮어 완파가 한 장도 안 보인다.
+  // 건물은 가장 긴 완파(제비 대검 72틱, 자막은 38틱에 뜬다)까지, 번개 · 화산탄은 튀는 불꽃까지
+  SAVOR_TICKS: 80, SAVOR_HAZARD_TICKS: 45,
   CATHEDRAL_FLOORS: 6,                     // × MAT_HP.cathedral 5 = 30
   TOWER_OFFICE_FLOORS: 108,                // 로비 +10 = 40 → 사무층 108×1 = 148 → 펜트하우스 +20 = 168 (HP는 MAT_HP)
   BOLT_COUNT: 12,                          // +12 = 180
@@ -993,6 +996,8 @@ export const BAR_GHOST = {
 export const JUICE_SYS = {
   /** 두 번 깎은 베기(이벤트 cut2)에 더 얹는 히트스톱 프레임 — 규칙이 터진 걸 손이 안다(12-18 무기 루프) */
   CUT2_HITSTOP: 2,
+  /** 명물 · 대성당 · 마천루의 완파에 더 얹는 히트스톱 — 6 + 5 = 0.18초. 마지막 한 방만 길게(hit-stop-feedback 표는 9틱, 0.3초를 넘으면 끊겨 보인다) */
+  GREAT_HITSTOP: 5,
   /** 두 번 깎은 베기의 흔들림 · 킥 배율(갈림 GRIND의 반대쪽) */
   CUT2_SHAKE: 1.5,
   SHAKE_MAX_AMP: 18,

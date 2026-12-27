@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
 import { destroyStack } from '../src/core/combat';
+import { makeFloor, makeStack } from '../src/core/building';
 import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
-import { ACT1, SIGHT, WAZA_GAUGE } from '../src/config';
+import { ACT1, JUICE, JUICE_SYS, SIGHT, WAZA_GAUGE } from '../src/config';
 import { drawSight } from '../src/render/sightArt';
+import { drawTwin } from '../src/render/sightTwins';
 import { spawnSight } from '../src/core/spawner';
 
 /** 구역 ch의 끝 — 다음 경계를 막 넘은 점수 */
@@ -47,6 +49,23 @@ describe('구역 명물', () => {
       for (let i = 0; i < 5; i++) advance(s, EMPTY_INPUT);
       expect(ch < 3 ? s.chapter : s.mode).toBe(ch < 3 ? ch + 1 : 'act2');
     }
+  });
+
+  it('명물 · 대성당 · 마천루의 완파만 히트스톱이 길다. 0.3초는 안 넘는다', () => {
+    const stop = (o: { sight?: (typeof SIGHT.ALL)[number]; variant?: 'building' | 'cathedral' | 'skyscraper' }): number => {
+      const s = makeState();
+      s.stack = makeStack({ variant: o.variant ?? 'building', theme: 'europe', floors: [makeFloor('weak')], vy: 0, y: 40 });
+      if (o.sight) s.stack.sight = o.sight;
+      s.stack.floors[0].segs[0].hp = 1;
+      let max = 0;
+      for (let i = 0; i < 40 && s.stack; i++) { advance(s, { ...EMPTY_INPUT, attack: i % 12 === 0 }); max = Math.max(max, s.hitstop); }
+      expect(s.stack).toBeNull();
+      return max;
+    };
+    const plain = stop({});
+    expect(plain).toBe(JUICE.stackDestroy.hitstop);
+    for (const o of [{ sight: 'mill' }, { variant: 'cathedral' }, { variant: 'skyscraper' }] as const) expect(stop(o)).toBe(plain + JUICE_SYS.GREAT_HITSTOP);
+    expect((plain + JUICE_SYS.GREAT_HITSTOP) / 60).toBeLessThan(0.3);
   });
 
   it('명물 뒤 틈엔 덤 건물도 위험물도 안 나온다 — 시간차 필살이 전환을 미뤄도', () => {
@@ -109,9 +128,9 @@ describe('구역 명물', () => {
   });
 });
 
-describe('타워크레인 명물 그림', () => {
+describe('명물 꼭대기 그림', () => {
   /** 그린 선의 가장 높은 자리(작을수록 높다) */
-  function topOf(sight: 'crane'): number {
+  function topOf(sight: 'crane' | 'wind' | 'wheel'): number {
     const s = atBound(3);
     spawnSight(s);
     s.stack!.sight = sight;
@@ -122,9 +141,14 @@ describe('타워크레인 명물 그림', () => {
       set: (t, k, v) => { t[k as string] = v; return true; },
     }) as unknown as CanvasRenderingContext2D;
     drawSight(ctx, s.stack!, 0);
+    drawTwin(ctx, s.stack!, 0);
     return top + s.stack!.floors.reduce((n, f) => n + f.h, 0);
   }
   it('지붕 위로 팔과 꼭지가 선다 — 트러스 띠만으로는 이름값을 못 했다', () => {
     expect(topOf('crane')).toBeLessThan(-60);
+  });
+  it('강턱 시장 명물 둘도 지붕선 위로 제 꼭대기를 올린다 — 이 둘만 평평하게 잘려 보였다', () => {
+    expect(topOf('wind')).toBeLessThan(-60);
+    expect(topOf('wheel')).toBeLessThan(-30);
   });
 });

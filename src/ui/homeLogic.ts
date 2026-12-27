@@ -111,8 +111,8 @@ export function zoneBuilding(chapter: number, face: number): JobBuilding {
 export type StoryArt = JobBuilding | 'executor' | 'broken' | 'bolt' | 'rock';
 /** 2막 국면 배너 그림 — 그 국면이 던지는 것(core/act2 startPhase의 건물과 같은 층) */
 export const PHASE_ART: Readonly<Record<Act2Phase, StoryArt>> = {
-  cathedral: { variant: 'cathedral', theme: 'europe', floors: ['cathedral', 'cathedral', 'cathedral', 'cathedral'] },
-  tower: { variant: 'skyscraper', theme: 'modern', floors: ['lobby', 'office', 'office', 'office', 'office', 'penthouse'] },
+  cathedral: { variant: 'cathedral', theme: 'europe', floors: ['cathedral', 'cathedral', 'cathedral', 'cathedral'], face: 1 },
+  tower: { variant: 'skyscraper', theme: 'modern', floors: ['lobby', 'office', 'office', 'office', 'office', 'penthouse'], face: 1 },
   bolt: 'bolt',
   rock: 'rock',
   moon: 'executor',

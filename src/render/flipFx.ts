@@ -185,6 +185,9 @@ export const flipBackActive = (): boolean => plays.some((p) => SHEETS[p.key].bac
 /** 방금 건 그림이 자막을 기다리게 하는 틱 */
 export const flipSay = (): number => plays.reduce((n, p) => (p.t === 0 ? Math.max(n, SHEETS[p.key].say ?? 0) : n), 0);
 
+/** 그림의 얼굴이 아직 자막 자리에 있나 — 붓글씨 자막(「도감 · 바람탑」, 기록 돌파, 미션)도 이동안은 기다린다 */
+export const flipFace = (): boolean => plays.some((p) => p.t * 60 < (SHEETS[p.key].say ?? 0));
+
 export function flipActive(key: string): boolean {
   return plays.some((p) => p.key === key);
 }

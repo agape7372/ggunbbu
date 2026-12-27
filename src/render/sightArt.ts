@@ -100,6 +100,108 @@ export function drawBellRoof(ctx: CanvasRenderingContext2D, top: number): void {
   ctx.restore();
 }
 
+const STONE = { base: '#B4B5B6', light: '#C6C7C6', dark: '#8F9193' } as const; // floorLooks 대성당 벽 색
+
+/** 대성당 꼭대기 — 양옆 첨탑 둘과 가운데 박공 */
+export function drawSpires(ctx: CanvasRenderingContext2D, top: number): void {
+  const poly = (pts: readonly (readonly [number, number])[], fill: string): void => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 2;
+  poly([[CX - 74, top], [CX, top - 50], [CX + 74, top]], STONE.base);
+  ctx.lineWidth = 1.4;
+  poly([[CX - 52, top], [CX, top - 35], [CX + 52, top]], STONE.light);
+  ctx.beginPath();
+  ctx.arc(CX, top - 13, 8, 0, TAU);
+  ctx.fillStyle = STONE.dark;
+  ctx.fill();
+  ctx.stroke();
+  for (const s of [-1, 1]) {
+    const x = CX + s * (HALF - 32);
+    ctx.lineWidth = 2;
+    poly([[x - 26, top], [x - 26, top - 34], [x + 26, top - 34], [x + 26, top]], STONE.base);
+    poly([[x - 30, top - 34], [x, top - 118], [x + 30, top - 34]], ROOF);
+    ctx.lineWidth = 1.4;
+    for (const d of [-10, 10]) { // 종루 창
+      ctx.beginPath();
+      ctx.moveTo(x + d - 6, top);
+      ctx.lineTo(x + d - 6, top - 18);
+      ctx.quadraticCurveTo(x + d - 5, top - 25, x + d, top - 28);
+      ctx.quadraticCurveTo(x + d + 5, top - 25, x + d + 6, top - 18);
+      ctx.lineTo(x + d + 6, top);
+      ctx.fillStyle = STONE.dark;
+      ctx.fill();
+      ctx.stroke();
+    }
+    for (const f of [0.3, 0.6]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 30 * (1 - f), top - 34 - 84 * f);
+      ctx.lineTo(x + 30 * (1 - f), top - 34 - 84 * f);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(x, top - 121, 4, 0, TAU);
+    ctx.fillStyle = BRONZE.base;
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 마천루 꼭대기 — 옥상 난간과 안테나 */
+export function drawMast(ctx: CanvasRenderingContext2D, top: number): void {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 2;
+  const box = (x: number, y: number, w: number, h: number, fill: string): void => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+  };
+  box(CX - 86, top - 16, 172, 16, '#989A9D');
+  box(CX - 40, top - 34, 80, 18, '#B4B5B6');
+  ctx.beginPath(); // 안테나 뼈대
+  ctx.moveTo(CX - 13, top - 34);
+  ctx.lineTo(CX - 2, top - 118);
+  ctx.lineTo(CX + 2, top - 118);
+  ctx.lineTo(CX + 13, top - 34);
+  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let k = 0; k < 5; k++) {
+    const [a, b] = [13 - 2.2 * k, 13 - 2.2 * (k + 1)];
+    const y = top - 34 - 16.8 * k;
+    ctx.moveTo(CX - a, y);
+    ctx.lineTo(CX + b, y - 16.8);
+    ctx.moveTo(CX + a, y);
+    ctx.lineTo(CX - b, y - 16.8);
+  }
+  for (const x of [-70, -58, 58, 70]) {
+    ctx.moveTo(CX + x, top - 16);
+    ctx.lineTo(CX + x, top - 30);
+  }
+  ctx.moveTo(CX - 74, top - 30);
+  ctx.lineTo(CX - 54, top - 30);
+  ctx.moveTo(CX + 54, top - 30);
+  ctx.lineTo(CX + 74, top - 30);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(CX, top - 122, 4, 0, TAU);
+  ctx.fillStyle = PALETTE.RED;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** 바람탑 시장 차양 — 몸 밑동에 매달린 줄무늬 천(가장자리 물결) */
 export function drawAwning(ctx: CanvasRenderingContext2D, base: number): void {
   const n = 9;

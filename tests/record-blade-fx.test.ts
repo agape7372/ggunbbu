@@ -7,7 +7,7 @@ vi.mock('../src/render/flipFx', async (load) => ({ ...(await load<object>()), fl
 import { bladeReact, leanSide, pool, resetBladeFx, updateBladeFx, weaponAlong, weaponBloom } from '../src/render/bladeFx';
 import { makeState } from '../src/core/sim';
 import type { GameState, JuiceEvent, WeaponId } from '../src/core/types';
-import { goalHtml } from '../src/ui/html';
+import { achieveList, goalHtml } from '../src/ui/html';
 
 const RECORD: WeaponId[] = ['chain', 'safe', 'swallow', 'mixer', 'lasttrain'];
 const alive = (): number => pool.filter((p) => p.alive).length;
@@ -54,4 +54,9 @@ describe('필살 넘김 그림', () => {
 
 it('목표 줄의 가운뎃점은 앞말에 붙고 글은 그대로 이스케이프된다', () => {
   expect(goalHtml('신입 과제 받기 · 무기 <한> 자루')).toBe('신입 과제 받기&nbsp;· 무기 &lt;한&gt; 자루');
+});
+
+it('실적 이름은 이름 안에서 줄이 끊기지 않고, 셋부터는 수만 적는다', () => {
+  expect(goalHtml(achieveList(['금고 10개', '꽉 찬 금고']))).toBe('금고\u00a010개&nbsp;· 꽉\u00a0찬\u00a0금고');
+  expect(achieveList(['가', '나', '다', '라'])).toBe('가 · 나 외 2개');
 });

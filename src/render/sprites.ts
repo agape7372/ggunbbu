@@ -15,10 +15,10 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookIndex, lookTile, wasRoof, wasSnowy, wasUpper } from './floorLooks';
+import { lookIndex, lookTile, wasCrowned, wasRoof, wasSnowy, wasUpper } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSnowCap } from './weather';
-import { drawSight } from './sightArt';
+import { drawMast, drawSight, drawSpires } from './sightArt';
 import { drawTwin } from './sightTwins';
 import { playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
@@ -1873,6 +1873,9 @@ export function playerBlade(pose: PlayerPose, animTick: number): Seg | null {
   return b && [b[0], b[1] + bob, b[2], b[3] + bob];
 }
 
+/** 제 지붕을 얹은 명물 — 꼭대기 층에 눈을 얹으면 처마 밑에 눈이 낀다(12-27) */
+const ROOFED: ReadonlySet<string> = new Set(['bell', 'mill', 'pagoda', 'drum', 'light']);
+
 /** groundY = 캔버스상 지면 y. floors[0]=최하층이 stack.y(물리, 지면0·위+)에서 시작해 위로 쌓임.
  *  단일 레인이라 층은 세그먼트 1개 — 일반 variant는 건물 폭(LANE_W=270) 중앙 정렬,
  *  butterbar는 좁은 폭(BUTTER_W=90)으로 같은 자리에 그린다. */
@@ -1898,7 +1901,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const floorTopY = bottomY - cumH - floor.h;
     const key = imageKeyOf(floor.mat, stack.theme, index, stack.floors.length, gimmick, floor);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor, stack.theme, key);
-    if (wasSnowy(floor)) drawSnowCap(ctx, baseX, floorTopY, totalW);
+    if (wasSnowy(floor) && !ROOFED.has(stack.sight ?? '')) drawSnowCap(ctx, baseX, floorTopY, totalW);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);
@@ -1914,6 +1917,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     drawSight(ctx, stack, bottomY);
     drawTwin(ctx, stack, bottomY);
   }
+  if (wasCrowned(stack.floors[stack.floors.length - 1])) (stack.variant === 'cathedral' ? drawSpires : drawMast)(ctx, bottomY - cumH);
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }
