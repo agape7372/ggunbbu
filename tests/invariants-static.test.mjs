@@ -612,7 +612,9 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     expect(u).toMatch(/if \(s\.perk\?\.offer\) offerHold = OFFER_HOLD;/);
     const hold = Number(u.match(/OFFER_HOLD = (\d+)/)?.[1]) * (1000 / 60);
     expect(hold).toBeGreaterThanOrEqual(Number(readFileSync('src/style.css', 'utf8').match(/perk-took (\d+)ms/)?.[1]));
-    expect(u).toMatch(/const quiet = offerHold > 0 \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
+    // 기록 대검 완파 그림의 얼굴이 자막 자리에 있는 동안(facing)도 비운다 — 「도감 · 바람탑」이 푸른 제비 위에 적혔다
+    expect(u).toMatch(/const quiet = offerHold > 0 \|\| faceWait > 0 \|\| s\.boss\?\.st === 'defeated' \|\| facing;\s*const caps = quiet \? \[\] : runCaps\.observe/);
+    expect(u).toMatch(/if \(facing && !wasFacing\) \{\s*const cut = hud\.yieldNote\(\);/);
   });
   it('고른 쪽지가 날아가는 시간은 hud.ts와 style.css가 같고, 날아가는 동안 손을 막지 않는다', () => {
     const ms = readFileSync('src/ui/hud.ts', 'utf8').match(/const TAKEN_MS = (\d+);/)?.[1];
