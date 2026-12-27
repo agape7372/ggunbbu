@@ -80,6 +80,36 @@ function getPlugin(): PurchasesPlugin | null {
   return typeof p?.purchaseProduct === 'function' && typeof p.getProducts === 'function' ? (p as PurchasesPlugin) : null;
 }
 
+/** 결제 창 말고는 이만큼 답이 없으면 놓아준다 — 연결 두 번(11초)보다 길게 */
+const CALL_WAIT_MS = 20_000;
+
+/**
+ * 한 번에 하나씩만 부른다. 플러그인은 부를 때마다 결제 연결을 새로 열며 앞 연결을 끊는다(NativePurchasesPlugin.initBillingClient) —
+ * 겹치면 앞엣것의 답이 영영 안 와서, 앱을 끌 때까지 모든 결제가 「못 했어요」로 끝난다(인터넷 없이 켰다가 돌아올 때 준비와 복구가 겹쳤다. 12-27).
+ */
+function oneByOne(): (p: PurchasesPlugin) => PurchasesPlugin {
+  let last: Promise<unknown> = Promise.resolve();
+  const turn = <T>(run: () => Promise<T>, limit = CALL_WAIT_MS): Promise<T> => {
+    const mine = last.then(() => {
+      if (!limit) return run();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('billing timeout')), limit); });
+      return Promise.race([run(), late]).finally(() => clearTimeout(timer));
+    });
+    last = mine.catch(() => undefined);
+    return mine;
+  };
+  return (p) => ({
+    configure: (o) => turn(() => p.configure(o)),
+    isBillingSupported: () => turn(() => p.isBillingSupported()),
+    getProducts: (o) => turn(() => p.getProducts(o)),
+    purchaseProduct: (o) => turn(() => p.purchaseProduct(o), 0), // 창은 사람이 닫는다
+    getPurchases: (o) => turn(() => p.getPurchases(o)),
+    consumePurchase: (o) => turn(() => p.consumePurchase(o)),
+    acknowledgePurchase: (o) => turn(() => p.acknowledgePurchase(o)),
+  });
+}
+
 // 플러그인(Android)은 취소 · 이미 보유를 reject(message, code)의 code로 알린다. 대기만 code 없이 message "Purchase is pending"
 const codeOf = (e: unknown): string => String((e as { code?: unknown } | null)?.code ?? '');
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String((e as { message?: unknown } | null)?.message ?? e));
@@ -175,6 +205,8 @@ export function createIapPort(): IapPort {
   let ready = false;
   let busy = false;
   let initing: Promise<void> | null = null;
+  const line = oneByOne();
+  const plugin = (): PurchasesPlugin | null => { const p = getPlugin(); return p && line(p); };
   let sweeping: Promise<unknown> | null = null; // 앱으로 돌아올 때마다 저절로 도는 복구 — 사람이 누른 것은 이걸 기다린다
 
   /** 저절로 돌던 복구가 끝날 때까지(길어도 SWEEP_WAIT_MS). 안 기다리면 되는 결제가 「못 했어요」로 끝난다 */
@@ -239,7 +271,7 @@ export function createIapPort(): IapPort {
     init(): Promise<void> {
       // 결제 · 복구 중이면 끼어들지 않는다 — 다음 복귀 · 상점 열기가 다시 부른다. busy는 쥐지 않는다: 준비가 늦어도 복구 · 결제를 막지 않게
       initing ??= (async () => {
-        const p = getPlugin();
+        const p = plugin();
         if (!p || busy) return;
         try {
           await p.configure({ autoFinishTransactions: false });
@@ -266,7 +298,7 @@ export function createIapPort(): IapPort {
     async purchase(id: SkuId, onPaid: OnPaid, ledger?: Ledger): Promise<IapResult> {
       if (sweeping) await afterSweep();
       if (busy) return 'fail';
-      const p = getPlugin();
+      const p = plugin();
       if (!p) {
         if (!isDevUnlocked()) return 'fail';
         onPaid({ id, token: `test-${Date.now()}` }); // 시험판 — 결제 없이 지급 흐름만 돈다
@@ -290,7 +322,7 @@ export function createIapPort(): IapPort {
     },
 
     async restore(onPaid: OnPaid, ledger?: Ledger): Promise<number | null> {
-      const p = getPlugin();
+      const p = plugin();
       if (!p) return 0;
       if (sweeping) await afterSweep();
       if (busy) return null;

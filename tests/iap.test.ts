@@ -226,6 +226,56 @@ describe('iap', () => {
 });
 
 // 2026-11-18 어뷰징 점검 — 지급이 디스크에 남은 뒤에만 소비 · 승인. 환불이면 거둔다
+describe('결제 연결은 하나뿐이다 — 플러그인은 부를 때마다 앞 연결을 끊는다', () => {
+  /** 진짜 플러그인처럼: 부르는 도중 다른 부름이 오면 앞엣것은 답이 영영 안 온다 */
+  function oneLine(supported: () => boolean) {
+    const { plugin } = fakePlugin(new Error('x'), [{ productIdentifier: 'orbit_s', purchaseToken: 't1', purchaseState: '1' }]);
+    let conn = 0;
+    const cut = <T>(out: () => T) => async (): Promise<T> => {
+      const mine = ++conn;
+      await new Promise((r) => { setTimeout(r, 5); });
+      return mine === conn ? out() : new Promise<never>(() => undefined);
+    };
+    const real = {
+      ...plugin,
+      isBillingSupported: cut(() => ({ isBillingSupported: supported() })),
+      getProducts: cut(() => ({ products: [{ identifier: 'orbit_s', priceString: '₩900' }] })),
+      getPurchases: cut(() => ({ purchases: [{ productIdentifier: 'orbit_s', purchaseToken: 't1', purchaseState: '1' }] })),
+      purchaseProduct: cut(() => ({ productIdentifier: 'orbit_s', purchaseToken: 't2', purchaseState: '1' })),
+      consumePurchase: cut(() => undefined),
+    };
+    vi.stubGlobal('window', { Capacitor: { Plugins: { NativePurchases: real } } });
+  }
+
+  it('인터넷 없이 켰다가 돌아올 때 준비와 복구가 같이 불려도 둘 다 끝나고, 바로 산 것도 된다', async () => {
+    let online = false;
+    oneLine(() => online);
+    const iap = createIapPort();
+    await iap.init();
+    expect(iap.available()).toBe(false);
+    online = true;
+    const got: string[] = [];
+    const paid = (p: Paid): boolean => { got.push(p.token); return true; };
+    const [, n] = await Promise.all([iap.init(), iap.restore(paid)]);
+    expect([n, iap.available()]).toEqual([1, true]);
+    expect(await iap.purchase('orbit_s', paid)).toBe('ok');
+    expect(got).toEqual(['t1', 't2']);
+  }, 2000);
+
+  it('답이 안 오는 부름은 놓아주고 다음 부름으로 간다', async () => {
+    vi.useFakeTimers();
+    try {
+      const { plugin } = fakePlugin(new Error('x'));
+      plugin.getPurchases.mockReturnValueOnce(new Promise<never>(() => undefined));
+      const iap = createIapPort();
+      const first = iap.restore(() => true);
+      await vi.advanceTimersByTimeAsync(20_001);
+      expect(await first).toBeNull();
+      expect(await iap.restore(() => true)).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('iap 지급 확정 · 환불', () => {
   /** 메모리 표식 저장소 — IndexedDB 대신 */
   function fakeMarks(ok = true) {
