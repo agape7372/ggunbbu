@@ -229,7 +229,7 @@ function bakeFrag(tile: HTMLCanvasElement, tw: number, th: number, pts: readonly
   c.restore();
   c.lineJoin = 'round';
   c.strokeStyle = PALETTE.INK;
-  c.lineWidth = 1.6;
+  c.lineWidth = 1.15; // 건물 선(1px)과 같은 굵기 — 굵으면 조각이 졸라맨 · 다음 건물보다 먼저 보인다
   c.stroke();
   return { cv, ax: cx - minX + pad, ay: cy - minY + pad, w, h };
 }

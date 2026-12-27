@@ -594,6 +594,9 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
       expect(at('drawPlayer(ctx, s.player.pose')).toBeLessThan(at(`${f}(ctx, cam, part)`));
     }
   });
+  it('게임 캔버스는 그림을 부드럽게 줄인다 — 끄면 기운 조각의 선이 톱니 · 점선이 된다', () => {
+    expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/ctx\.imageSmoothingEnabled = true;/);
+  });
   it('쪽지를 고르는 동안 판 위 글씨 · 자막이 쪽지 뒤에 깔려 얼지 않는다', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/function drawPopups[^]*?if \(s\.perk\?\.offer\) \{ popups\.length = 0; return; \}/);

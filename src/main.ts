@@ -28,7 +28,7 @@ const ctx = canvas.getContext('2d')!;
 // Wave 3 실PNG 투입 시 appReadyTimeout 10s를 잠식하고, 상류 throw에 신호가 유실돼 롤백 루프).
 notifyAppReady();
 
-// dpr ≤ dprCap(처음 2) 클램프 + 픽셀아트 설정. dprCap은 적응형 해상도가 내리기만 한다.
+// dpr ≤ dprCap(처음 2) 클램프. dprCap은 적응형 해상도가 내리기만 한다.
 let dprCap: number = VIEW.DPR_LADDER[0];
 let curDpr = 1;
 let canvasCleared = false; // 크기를 다시 잡으면 비트맵이 지워진다 — 다음 프레임은 틱이 없어도 그린다
@@ -37,7 +37,8 @@ function setupCanvas(): void {
   canvas.width = fullW() * curDpr;
   canvas.height = VIEW.H * curDpr;
   ctx.setTransform(curDpr, 0, 0, curDpr, sideW() * curDpr, 0); // 논리 좌표 0은 그대로 가운데 360의 왼쪽 끝이다
-  ctx.imageSmoothingEnabled = false;
+  // 도트가 아니라 선 그림이다 — 꺼 두면 기운 조각의 테가 톱니가 되고 속 선이 점선으로 끊긴다(12-27). 도트가 필요한 것은 저마다 끈다(maskArt)
+  ctx.imageSmoothingEnabled = true;
   canvasCleared = true;
 }
 
