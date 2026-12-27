@@ -11,7 +11,7 @@ const SAFE = IDS.filter((id) => PERK[id].side === 'safe');
 const GREED = IDS.filter((id) => PERK[id].side === 'greed');
 
 type AddKey = 'reach' | 'lift' | 'guardMax' | 'floors' | 'vaultHp' | 'guardHit' | 'restHit' | 'airHit' | 'groundLift' | 'bolt' | 'boltGauge';
-type MulKey = 'waza' | 'guardRegen' | 'dust' | 'vault';
+type MulKey = 'waza' | 'guardRegen' | 'guardLift' | 'dust' | 'vault';
 
 function add(s: Pick<GameState, 'perk'>, k: AddKey): number {
   let n = 0;
@@ -47,7 +47,9 @@ export const extraFloors = (s: GameState): number => add(s, 'floors');
 /** 금고 층 확률 배율 · 더하는 HP(spawner) */
 export const vaultRateMul = (s: GameState): number => mul(s, 'vault');
 export const vaultHpAdd = (s: GameState): number => add(s, 'vaultHp');
-/** 받아치기 — 가드로 받을 때 맨 아래층 대미지(combat guardStrike) */
+/** 가드로 받은 건물이 튕겨 오르는 배율 — 무기 × 두꺼운 장갑 */
+export const bounceMul = (s: GameState): number => (WEAPON[s.weapon].guardLift ?? 1) * mul(s, 'guardLift');
+/** 받아치기 · 두꺼운 장갑 — 가드로 받을 때 맨 아래층 대미지(combat guardStrike) */
 export const guardHit = (s: GameState): number => add(s, 'guardHit');
 /** 숨 고르기 · 외줄 작업 — 이번 베기의 대미지. 없으면 1(combat hitDamage) */
 export const perkHit = (s: GameState): number =>

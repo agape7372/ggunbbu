@@ -158,7 +158,7 @@ export function advance(s: GameState, input: InputFrame): void {
   // ── 방어 게이지 회복 (가드를 놓고 있을 때만) ──
   if (s.guardRegenCd > 0) s.guardRegenCd -= 1;
   else {
-    const max = guardMax(s); // 현장 조건 「속전속결」이 낮춘다 · 「두꺼운 장갑」이 회복을 곱한다
+    const max = guardMax(s); // 현장 조건 「속전속결」이 낮춘다 · 「받아치기」가 회복을 곱한다
     if (s.guardGauge < max) s.guardGauge = Math.min(max, s.guardGauge + GUARD_GAUGE.REGEN_PER_S * TICK * guardRegenMul(s));
   }
 

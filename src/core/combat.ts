@@ -15,7 +15,7 @@ import { arcadeRule, damageStack } from './building';
 import { DEBRIS, GIMMICK, GUARD_GAUGE, HAT, MAT_LIFT, STAGE, WAZA_GAUGE, PLAYER, SCORE, SIGHT, STACK, WEAPON, WELD, WELD_DAY } from '../config';
 import { VIEW } from '../config';
 import { rand } from './rng';
-import { guardHit, liftOf, perkHit, reachOf, wazaMul } from './perks';
+import { bounceMul, guardHit, liftOf, perkHit, reachOf, wazaMul } from './perks';
 
 export function addScore(s: GameState, n: number): void {
   s.score = Math.min(s.score + n, SCORE.CAP);
@@ -275,7 +275,7 @@ export function tryGuardBounce(
   const prev = prevStackY ?? stack.y;
   if (guardActive === 'ground') {
     if (stack.y <= STACK.GUARD_ZONE_GROUND) {
-      stack.vy = STACK.GUARD_GROUND_V * (s.gimmick === 'ice' ? GIMMICK.ICE_BOUNCE_GROUND : 1) * (WEAPON[s.weapon].guardLift ?? 1);
+      stack.vy = STACK.GUARD_GROUND_V * (s.gimmick === 'ice' ? GIMMICK.ICE_BOUNCE_GROUND : 1) * bounceMul(s);
       stack.resting = false;
       s.guardGauge = Math.max(0, s.guardGauge - GUARD_GAUGE.BOUNCE_COST_GROUND);
       s.guardRegenCd = GUARD_GAUGE.REGEN_DELAY_TICKS;
@@ -289,7 +289,7 @@ export function tryGuardBounce(
     const plane = footY + PLAYER.H;
     const crossed = prev >= plane - STACK.GUARD_ZONE_AIR && stack.y <= plane + STACK.GUARD_ZONE_AIR;
     if (crossed || Math.abs(stack.y - plane) <= STACK.GUARD_ZONE_AIR) {
-      stack.vy = STACK.GUARD_AIR_V * (s.gimmick === 'ice' ? GIMMICK.ICE_BOUNCE_AIR : 1) * (WEAPON[s.weapon].guardLift ?? 1);
+      stack.vy = STACK.GUARD_AIR_V * (s.gimmick === 'ice' ? GIMMICK.ICE_BOUNCE_AIR : 1) * bounceMul(s);
       stack.resting = false;
       // ★원작 이식(2026-08-30 사용자 확정): 공중가드 바운스는 플레이어를 아래로 튕긴다.
       // 원작 vy=8.0px/f 아래로(FUN_00405490 포즈10) — 초속 대비 비율로 옮긴다(config). 위로 상승 중이었어도 하향 덮어쓰기.

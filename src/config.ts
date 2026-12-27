@@ -529,6 +529,8 @@ export interface PerkSpec {
   // 손이 달라지는 조건(12판) — 숫자를 키우는 대신 언제 무엇을 누르나를 바꾼다
   /** 가드로 받을 때 맨 아래층에 주는 대미지 */
   guardHit?: number;
+  /** 가드로 받은 건물이 튕겨 오르는 속도에 곱한다(무기 guardLift와도 곱한다) */
+  guardLift?: number;
   /** PERK_RUN.REST틱 쉬고 벤 대미지 · 공중에서 벤 대미지(무기 두 배와 겹치면 큰 쪽) */
   restHit?: number;
   airHit?: number;
@@ -540,7 +542,7 @@ export interface PerkSpec {
 }
 export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   reach: { side: 'safe', name: '긴 자루', gain: '사거리 +10', reach: 10 },
-  glove: { side: 'safe', name: '두꺼운 장갑', gain: '가드 회복 ×1.4', guardRegen: 1.4 },
+  glove: { side: 'safe', name: '두꺼운 장갑', gain: '더 높이 튕기고 1대', guardLift: 1.25, guardHit: 1 }, // 가드 회복 ×1.4는 봇 셋 모두 점수가 그대로였다(12-27). 이 값은 느린 손 1.33배 · 보통 1.02배 · 빠른 손 1.00배
   coffee: { side: 'safe', name: '진한 커피', gain: '필살 게이지 ×1.3', waza: 1.3 },
   hat: { side: 'safe', name: '새 안전모', gain: '안전모 +1', hat: true },
   breath: { side: 'safe', name: '숨 고르기', gain: '1초 쉬고 베면 ×3', restHit: 3 },

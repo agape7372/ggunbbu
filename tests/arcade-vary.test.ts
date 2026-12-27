@@ -370,7 +370,23 @@ describe('현장 조건 — 효과', () => {
     expect(s.guardGauge).toBe(GUARD_GAUGE.MAX - 25);
   });
 
-  it('두꺼운 장갑 = 가드 회복 ×1.4', () => {
+  it('두꺼운 장갑 = 가드로 받은 건물이 1.25배로 튕기고 맨 아래층이 1 깎인다(받아치기 가드 회복은 ×0.7)', () => {
+    const block = (id: PerkId | null, weapon: GameState['weapon'] = 'sword') => {
+      const s = makeState({ seed: 5 });
+      s.weapon = weapon;
+      if (id) take(s, id);
+      s.stack = makeStack({ variant: 'building', theme: 'europe', floors: [makeFloor('hard'), makeFloor('hard')], y: 60, vy: -120 });
+      const hp = s.stack.floors[0].segs[0].hp;
+      for (let i = 0; i < 40; i++) {
+        advance(s, { ...EMPTY_INPUT, guard: true });
+        if (s.events.some((e) => e.kind === 'guardBounce')) return { vy: s.stack!.vy, cut: hp - s.stack!.floors[0].segs[0].hp };
+        s.events.length = 0;
+      }
+      throw new Error('가드가 안 닿았다');
+    };
+    expect(block('glove').vy / block(null).vy).toBeCloseTo(1.25, 1);
+    expect(block('glove', 'brick').vy / block(null, 'brick').vy).toBeCloseTo(1.25, 1); // 벽돌의 튕김과 곱한다
+    expect([block(null).cut, block('glove').cut]).toEqual([0, 1]);
     const regen = (id: PerkId | null) => {
       const s = makeState();
       if (id) take(s, id);
@@ -379,7 +395,7 @@ describe('현장 조건 — 효과', () => {
       advance(s, EMPTY_INPUT);
       return s.guardGauge;
     };
-    expect(regen('glove')).toBeCloseTo(regen(null) * 1.4, 9);
+    expect(regen('counter')).toBeCloseTo(regen(null) * 0.7, 9);
     expect(regen(null)).toBeCloseTo(GUARD_GAUGE.REGEN_PER_S * TICK, 9);
   });
 
