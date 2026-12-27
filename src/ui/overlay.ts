@@ -47,6 +47,7 @@ import { fmt, frameSvg, glyph, installInkVars, reduceMotion, replay, swordSvg } 
 import { CUT, cutFrom, type CutDir } from './cut';
 import { paintHero } from './heroArt';
 import { paintAccount, type AccountView } from './accountUi';
+import { CONTACT_HTML, CONTACT_MAIL } from './contact';
 
 export type OverlayScreen =
   | 'none'
@@ -265,6 +266,8 @@ export interface OverlayHandlers {
   onResetData(): void;
   /** 계정 줄 · 창의 단추(ui/accountView.ts) */
   onAccount(act: string): void;
+  /** 설정 「문의」 — 판 번호 · 기기 · 주문 번호를 적은 메일 주소 */
+  contactHref(): string;
   /** 설정 「수습 교육」 — 교육판을 다시 한다 */
   onTraining(): void;
 }
@@ -523,6 +526,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           <h3 class="set-h">정보</h3>
           <div class="set-links">
             <button type="button" class="set-link" data-act="privacy">개인정보 처리방침</button>
+            <button type="button" class="set-link" data-act="contact">문의</button>
             <button type="button" class="set-link" data-act="credits">글꼴 저작권</button>
             <button type="button" class="set-link danger" data-act="reset" data-el="reset-row">기록 지우기</button>
           </div>
@@ -1162,6 +1166,13 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       case 'howto': showHowto(false); break;
       case 'training': h.onTraining(); break;
       case 'privacy': openDoc('개인정보 처리방침', './privacy.html'); break;
+      case 'contact':
+        openModal({ meta: '설정', title: '문의', html: CONTACT_HTML, actions: [{ act: 'contact-mail', label: '메일 쓰기', kind: 'cta' }, { act: 'contact-copy', label: '주소 복사' }] });
+        break;
+      case 'contact-mail': location.href = h.contactHref(); break;
+      case 'contact-copy':
+        (navigator.clipboard?.writeText(CONTACT_MAIL) ?? Promise.reject()).then(() => api.toast('주소를 복사했어요.'), () => api.toast(CONTACT_MAIL));
+        break;
       case 'credits': showCredits(); break;
       case 'doc-ofl-dokdo': openDoc('동해독도', './fonts/OFL-EastSeaDokdo.txt'); break;
       case 'doc-ofl-gowun': openDoc('고운바탕', './fonts/OFL-GowunBatang.txt'); break;

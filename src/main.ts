@@ -15,6 +15,7 @@ import { notifyAppReady, onLifecycle, isNative } from './platform/native';
 import { initOta, updateNow } from './platform/ota';
 import { mountBoot } from './ui/boot';
 import { BEACON_FROM } from './platform/beacon';
+import { watchErrors } from './platform/oops';
 import { unlockAllSave } from './ui/debugMenu';
 
 // 시험판은 열 때마다 상점 전부 · 재화를 채운다 — 메인 화면이 바뀌어 로고 7연타(전해금) 자리가 없어졌다(11-21 사용자
@@ -27,6 +28,7 @@ const ctx = canvas.getContext('2d')!;
 // 네이티브 셸: OTA 롤백 방지 신호 — ★모듈 최상단에서 즉시(08-30 검증: preloadAssets 뒤에 두면
 // Wave 3 실PNG 투입 시 appReadyTimeout 10s를 잠식하고, 상류 throw에 신호가 유실돼 롤백 루프).
 notifyAppReady();
+watchErrors();
 
 // dpr ≤ dprCap(처음 2) 클램프. dprCap은 적응형 해상도가 내리기만 한다.
 let dprCap: number = VIEW.DPR_LADDER[0];
@@ -107,7 +109,8 @@ function frame(now: number): void {
   acc += Math.min(dtMs / 1000, 0.25);
   last = now;
   let ticked = false;
-  while (acc >= TICK) { app.update(TICK); acc -= TICK; ticked = true; }
+  // 뺀 다음 돈다 — 한 틱이 넘어져도 밀린 틱이 쌓여 나중에 몰아 돌지 않는다
+  while (acc >= TICK) { acc -= TICK; app.update(TICK); ticked = true; }
   // 판이 도는 동안 프레임이 계속 늦으면 캔버스 배율을 한 단계 낮춘다(상점 같은 DOM 화면의 느림은 안 센다).
   if (curDpr > VIEW.DPR_LADDER[VIEW.DPR_LADDER.length - 1]) {
     const lower = adaptiveDpr.sample(dtMs, curDpr, stageEl.classList.contains('playing'));

@@ -1171,6 +1171,7 @@ span.bn { font-family: var(--black); font-weight: 400; font-size: 0.78em; } /* s
 button.m-x:active { scale: 0.93; }
 .m-body { min-height: 0; overflow-y: auto; padding: 14px 14px; font: 500 16px/1.5 var(--sans); display: flex; flex-direction: column; gap: 12px; touch-action: pan-y; }
 .m-body b { font-weight: 700; }
+.m-copy { -webkit-user-select: text; user-select: text; }
 .m-body .muted { font-size: 14.5px; color: var(--ink2); }
 /* 기록 대검 칼 걸이 — 들어온 칼을 크게 세워 하나씩 올린다(테 · 그림자 없이) */
 .m-rack { display: flex; justify-content: center; gap: 6px; padding-top: 2px; }

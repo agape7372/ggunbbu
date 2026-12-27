@@ -98,6 +98,8 @@ import {
 } from '../meta/season';
 import { createAdsPort, type AdKind } from '../platform/ads';
 import { beacon } from '../platform/beacon';
+import { contactHref } from './contact';
+import { lastError } from '../platform/oops';
 import { isNative, minimizeApp, onBackButton, onLifecycle } from '../platform/native';
 import { createIapPort, voidedOf, type Ledger, type Paid } from '../platform/iap';
 import { DEV_TOOLS, isDevUnlocked } from '../platform/devUnlock';
@@ -1880,6 +1882,7 @@ export function createApp(
     onHowtoDone: (start) => { save.howtoSeen = true; saveSave(save); if (start) confirmTitle(); else homeNudge(); },
     onResetData: resetData,
     onAccount: (act) => acc.act(act),
+    contactHref: () => contactHref({ native: isNative(), ua: navigator.userAgent, orders: save.paid.flatMap((l) => l.order ?? []).reverse(), error: lastError() }),
     onTraining: () => { playSfx('uiOk'); startTrainingRun(); },
   });
 
