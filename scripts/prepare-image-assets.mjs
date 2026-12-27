@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const sharp = optionalPackage('sharp', '--sharp-module');
 const input = process.argv[2];
-const only = cliOption('--only', '').split(',').filter(Boolean); // 예: --only player,ent-bolt
+const only = cliOption('--only', '').split(',').filter(Boolean); // 예: --only player,ent-boltCue
 const jobs = readProjectJson(input && !input.startsWith('--') ? input : 'assets/ref/image-production-jobs.json')
   .filter(job => only.length === 0 || only.includes(job.id));
 // 캐릭터·엔티티·층 시트는 논리 크기(매니페스트 w/h)의 2배 픽셀로 내보낸다 — DPR 2 폰에서 1:1로 찍힌다.

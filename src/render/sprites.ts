@@ -1382,25 +1382,6 @@ function drawLiveBody(ctx: CanvasRenderingContext2D, b: Body, x: number, footY: 
 // ══════════════════════════════════════════════════════════════
 // 엔티티 (bolt/rock/shot/rabbit/cannon)
 // ══════════════════════════════════════════════════════════════
-function buildBoltIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(12, 40);
-  c.fillStyle = '#29E0E6';
-  c.beginPath();
-  c.moveTo(7, 0);
-  c.lineTo(2, 18);
-  c.lineTo(6, 18);
-  c.lineTo(1, 40);
-  c.lineTo(10, 16);
-  c.lineTo(6, 16);
-  c.lineTo(11, 0);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = 1;
-  c.stroke();
-  return cv;
-}
-
 function buildShotIcon(cancellable: boolean): HTMLCanvasElement {
   const { cv, c } = mkCanvas(16, 10);
   const col = cancellable ? '#29E0E6' : PALETTE.RED;
@@ -1487,44 +1468,38 @@ function drawBoltCue(ctx: CanvasRenderingContext2D, x: number, cueTicks: number)
   ctx.restore();
 }
 
-/** 낙하 중 번개 — 잉크로 굵게 그은 지그재그 꼬리(머리는 PNG). 가는 회색 헤어라인이 배경 지붕선에 묻혔다. */
-/** 번개 꼬리의 꺾임 — 정해진 순서(매 프레임 같은 모양)라 떨지 않는다. 마디 길이·좌우 폭이 불규칙해야 번개로 읽힌다. */
+/** 번개의 꺾임 — [위로, 옆으로]. 정해진 순서(매 프레임 같은 모양)라 떨지 않는다. 마디 길이 · 폭이 불규칙해야 번개로 읽힌다. */
 const BOLT_ZIG: ReadonlyArray<readonly [number, number]> = [
-  [14, 7], [20, -6], [12, 8], [22, -5], [15, 6], [18, -8], [13, 5], [21, -6], [16, 7], [19, -5], [14, 6], [17, -7],
+  [24, 13], [15, -18], [30, 16], [14, -13], [27, 13], [15, -15], [25, 11], [14, -10], [22, 8], [18, -5],
 ];
-function drawBoltTrail(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'miter';
-  // 머리에서 꼬리로 갈수록 가늘어진다(굵은 잉크 선 + 아이보리 밑줄)
-  for (const [grow, color] of [[3, PALETTE.WHITE], [0, PALETTE.INK]] as const) {
-    let px = x, py = y;
-    BOLT_ZIG.forEach(([dy, dx], i) => {
-      const nx = x + dx, ny = py - dy;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(1.4, 4 - i * 0.22) + grow;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(nx, ny);
-      ctx.stroke();
-      px = nx; py = ny;
-    });
-  }
-  ctx.restore();
-}
+/** 마디마다의 굵기(px) — 끝점은 뾰족하고, 바로 위가 가장 굵고, 꼬리로 갈수록 가늘다 */
+const boltWidth = (i: number): number => (i === 0 ? 0 : Math.max(1.2, 11 - i * 1.05));
 
+/** 떨어지는 번개 — 판정 점(e.y)이 뾰족한 끝이다. 옆으로 민 두 줄을 이어 한 획으로 채운다.
+ *  예전엔 가는 회색 머리 그림에 굵은 꼬리를 붙여, 정작 베어야 할 끝이 가장 흐렸다(12-27 캡처) */
 function drawBoltEntity(ctx: CanvasRenderingContext2D, e: Bolt, groundY: number): void {
   const x = VIEW.LANE_X[e.lane];
   if (e.cueTicks > 0) {
     drawBoltCue(ctx, x, e.cueTicks);
     return;
   }
-  const y = groundY - e.y;
-  drawBoltTrail(ctx, x, y);
-  drawAssetHalo(ctx, entityAssetKey('bolt'), x, y);
-  if (!drawAsset(ctx, entityAssetKey('bolt'), x, y)) {
-    ctx.drawImage(entityCache!.get('bolt')!, x - 6, y - 20);
+  const spine: Array<readonly [number, number]> = [[x, groundY - e.y]];
+  for (const [up, side] of BOLT_ZIG) {
+    const [px, py] = spine[spine.length - 1];
+    spine.push([px + side, py - up]);
   }
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  spine.forEach(([px, py], i) => (i ? ctx.lineTo(px - boltWidth(i) / 2, py) : ctx.moveTo(px, py)));
+  for (let i = spine.length - 1; i > 0; i--) ctx.lineTo(spine[i][0] + boltWidth(i) / 2, spine[i][1]);
+  ctx.closePath();
+  ctx.strokeStyle = PALETTE.WHITE;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fill();
+  ctx.restore();
 }
 
 /** 돌 하나의 겉(가운데 0,0 · 44×38) — 거의 둥글어 돌아도 밑변이 제자리다 */
@@ -1797,7 +1772,6 @@ export function initSprites(): void {
   // 졸라맨 프레임은 처음 그릴 때 그 배율로 굽는다(pickPlayerFrame)
 
   entityCache = new Map();
-  entityCache.set('bolt', buildBoltIcon());
   entityCache.set('shotOk', buildShotIcon(true));
   entityCache.set('shotCancel', buildShotIcon(false));
   entityCache.set('rabbit', buildRabbitIcon());
