@@ -623,6 +623,14 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     expect(u).toMatch(/if \(homeT > UI_FLOW\.DRAW_REST\) return homeT % 2 === 1;/); // 홈은 한 장 걸러
     expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/app\.draw\(canvasCleared\); canvasCleared = false;/);
   });
+  it('마지막 목숨을 잃고 결과 종이가 뜰 때까지 점수판과 키가 남는다 — 한순간에 걷어 화면이 비고 꺼진 목숨도 안 보였다', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/stage\.classList\.toggle\('last', name === 'gameover'\);/);
+    expect(u).toMatch(/gameoverDelay -= 1;\s*if \(gameoverDelay === 0\) endLast\(\);/); // 결과 종이가 뜨는 틱에 걷는다
+    expect(u).toMatch(/\(scene === 'gameover' && gameoverDelay > 0\)\) hud\.sync\(/); // 꺼진 목숨을 점수판에 긋는다
+    expect(u).toMatch(/setPinned\(s\.player\.pose === 'pinned' && !s\.over\);/);
+    expect(readFileSync('src/style.css', 'utf8')).toMatch(/#stage\.last > #touch-layer,\s*#stage\.last > #hud-layer \{ visibility: visible; \}/);
+  });
   it('죽는 순간에 누른 뒤로 가기는 결과를 건너뛰지 않는다 — 멈추려던 손이 결과와 이어 하기를 못 보고 홈으로 나갔다', () => {
     expect(stripCode(readFileSync('src/ui/scenes.ts', 'utf8'))).toMatch(/case 'gameover':\s*if \(gameoverDelay > 0 \|\| overlayTicks > 0\) return;/);
   });

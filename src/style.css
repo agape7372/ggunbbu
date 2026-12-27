@@ -217,6 +217,9 @@ img { display: block; -webkit-user-drag: none; }
 #stage.playing > #touch-layer::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--fr-x, 0px)); pointer-events: auto; touch-action: none; }
 #stage.playing > #hud-layer,
 #stage.paused > #hud-layer { visibility: visible; }
+/* 마지막 목숨을 잃고 결과 종이가 내려올 때까지 0.5초 — 점수판과 키가 그 자리에 있다. 한순간에 걷으면 화면이 비고 꺼진 목숨도 못 본다 */
+#stage.last > #touch-layer,
+#stage.last > #hud-layer { visibility: visible; }
 
 /* ── 먹 부품 ─────────────────────────────────────────────── */
 
