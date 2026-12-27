@@ -146,6 +146,23 @@ describe('번개 가드 불가 [정본]', () => {
 });
 
 describe('페이즈 전환', () => {
+  it('대성당 · 마천루 · 번개 · 화산탄은 마지막 것이 부서진 뒤 SAVOR_TICKS 동안 판에 남는다', () => {
+    const after = { cathedral: 'tower', tower: 'bolt', bolt: 'rock', rock: 'moon' } as const;
+    for (const phase of ['cathedral', 'tower', 'bolt', 'rock'] as const) {
+      const s = makeState();
+      enterAct2Phase(s, phase);
+      s.stackSpawnCd = 0;
+      Object.assign(s.act2c!, { spawned: true, bolts: ACT2.BOLT_COUNT, rocks: ACT2.ROCK_COUNT }); // 막 다 부순 틱
+      for (let i = 0; i < ACT2.SAVOR_TICKS; i++) {
+        advance(s, EMPTY_INPUT);
+        expect(s.act2Phase, `${phase} ${i}틱`).toBe(phase);
+      }
+      advance(s, EMPTY_INPUT);
+      expect(s.act2Phase).toBe(after[phase]);
+      expect(s.act2c!.out).toBeUndefined(); // 다음 국면은 처음부터 센다
+    }
+  });
+
   it('화산탄 타임박스 종료 시 잔여 낙하물을 지우고 보스로 넘어간다', () => {
     const s = makeState();
     enterAct2Phase(s, 'rock');

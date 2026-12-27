@@ -283,6 +283,22 @@ const SHEET_FILL: Record<string, Paint> = {
     for (const x of [87, 181.5]) for (const d of [-5, 5]) { c.lineWidth = 1.4; line(c, x + d, 36, x + d, 46); c.lineWidth = THIN; }
   },
   'europe:roof': (c) => dormers(c, [57, 125.5, 196.5]),
+  cathedral: (c) => { // 장미창의 색유리와 양옆 뾰족창
+    const [cx, cy] = [134.5, 35.3];
+    const tints = ['#a9b7bd', '#bda9a4', '#b9b596'];
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(a);
+      c.beginPath(); c.moveTo(-2.4, -8.9); c.lineTo(-4.4, -18.6); c.arc(0, -18.6, 4.4, Math.PI, 0); c.lineTo(2.4, -8.9); c.closePath();
+      c.fillStyle = tints[k % 3]; c.fill(); c.stroke();
+      c.restore();
+    }
+    ring(c, cx, cy, 8.7, LIGHT);
+    ring(c, cx, cy, 3.6, tints[1]);
+    for (const x of [52, 80, 189, 217]) { arch(c, x, 60, 17, 34, 2, tints[x === 52 || x === 217 ? 0 : 2]); line(c, x, 26, x, 60); line(c, x - 8.5, 44, x + 8.5, 44); }
+  },
   'asia:roof': (c) => { // 둥근 지붕의 골
     c.beginPath(); c.moveTo(68, 48); c.bezierCurveTo(69, 15, 120, 15, 121, 48); c.closePath(); c.fillStyle = SHADE; c.fill();
     for (const d of [-1, 0, 1]) { c.beginPath(); c.moveTo(94.5, 23.5); c.quadraticCurveTo(94.5 + d * 14, 28, 94.5 + d * 14, 48); c.stroke(); }
@@ -440,6 +456,18 @@ const LOOKS: Record<string, readonly Paint[]> = {
       box(c, 0, 7, W, 54, '#969899');
       for (let k = 0; k < 7; k++) { const x = 9 + k * 42; box(c, x - 6, 7, 12, 54, '#c6c7c6'); box(c, x - 9, 7, 18, 5, '#b4b5b6'); box(c, x - 9, 56, 18, 5, '#b4b5b6'); line(c, x, 12, x, 56); }
       for (let k = 0; k < 6; k++) { const x = 30 + k * 42; line(c, x, 38, x, 61); line(c, x - 7, 36, x - 7, 39, x + 7, 39, x + 7, 36); for (const dx of [-7, 0, 7]) box(c, x + dx - 1.4, 29, 2.8, 8, '#e9e6dc'); }
+    },
+    (c) => { // 겹겹이 들어간 정문 셋과 기둥
+      churchWall(c);
+      for (const [x, w, h] of [[56, 48, 42], [135, 66, 53], [214, 48, 42]] as const) {
+        arch(c, x, 68, w, h, 4, '#c6c7c6');
+        arch(c, x, 68, w - 10, h - 6, 3, '#9fa1a3');
+        arch(c, x, 68, w - 20, h - 12, 2, '#a08a70');
+        line(c, x, 68 - h + 10, x, 68);
+        line(c, x - w / 2 + 10, 40, x + w / 2 - 10, 40);
+        for (const d of [-3.5, 3.5]) ring(c, x + d, 54, 1.3, PALETTE.INK);
+      }
+      for (const x of [16, 95, 175, 254]) { box(c, x - 6, 14, 12, 54, '#c6c7c6'); line(c, x - 6, 14, x, 5, x + 6, 14); box(c, x - 8, 60, 16, 8, '#9fa1a3'); }
     },
   ],
   lobby: [
@@ -1126,6 +1154,9 @@ export const wasRoof = (f: Floor): boolean => tops.has(f);
 const snowy = new WeakSet<Floor>();
 /** 눈 오는 날 내려온 건물의 지붕층인가 */
 export const wasSnowy = (f: Floor): boolean => snowy.has(f);
+/** 2막 건물의 꼭대기 층 — 위에 첨탑이나 안테나가 선다. 홈의 일감 그림은 종이 높이가 층까지라 안 세운다 */
+const crowned = new WeakSet<Floor>();
+export const wasCrowned = (f: Floor | undefined): boolean => !!f && crowned.has(f);
 /** 가운데에 시계 · 날개 · 북 · 등이 걸리는 명물 층 — 벽 가운데를 비운다(sightArt · sightTwins가 거는 자리와 같다) */
 const hung = new WeakSet<Floor>();
 const HANGS: Record<string, number> = { bell: 3, mill: 3, wheel: 3, light: 3, drum: 2 };
@@ -1161,6 +1192,14 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook, s
   }
   const every = HANGS[stack.sight ?? ''];
   if (every) stack.floors.forEach((f, i) => { if ((stack.floors.length - 1 - i) % every === 1) hung.add(f); });
+  // 석조 대성당 — 정문 위로 장미창, 꼭대기는 종루. 섞어 뽑으면 성당이 아니라 층마다 다른 창고로 보인다
+  if (stack.variant === 'cathedral') {
+    const mid = [0, 4, 1, r.value < 0.5 ? 3 : 5];
+    stack.floors.forEach((f, i) => looks.set(f, i === 0 ? 6 : i === stack.floors.length - 1 ? 2 : mid[(i - 1) % mid.length]));
+    if (last) crowned.add(top);
+    return;
+  }
+  if (stack.variant === 'skyscraper' && last) crowned.add(top);
   let below: number | undefined;
   let prev: Floor | undefined;
   for (const f of stack.floors) {

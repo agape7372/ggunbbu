@@ -470,7 +470,7 @@ export interface GameState {
   boss: BossState | null;
   bonus: BonusState | null;
   /** 2막 페이즈 진행 카운터 (act2.ts 전용) */
-  act2c: { spawned: boolean; bolts: number; rocks: number; cd: number; t: number } | null;
+  act2c: { spawned: boolean; bolts: number; rocks: number; cd: number; t: number; /** 국면이 끝난 뒤 흐른 틱 */ out?: number } | null;
   combo: number;
   /**
    * 이번 판 최고 콤보. 결과화면·저장 기록이 읽는 값이다.

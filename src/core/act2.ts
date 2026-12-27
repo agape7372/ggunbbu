@@ -60,6 +60,12 @@ function nextPhase(s: GameState): void {
   }
 }
 
+/** 마지막 것이 부서지는 그림을 다 보여 주고 다음 국면 배너로 넘긴다 */
+function savored(c: { out?: number }): boolean {
+  c.out = (c.out ?? 0) + 1;
+  return c.out > ACT2.SAVOR_TICKS;
+}
+
 export function stepAct2(s: GameState): void {
   const c = s.act2c!;
   c.t += 1;
@@ -71,7 +77,7 @@ export function stepAct2(s: GameState): void {
         const floors = Array.from({ length: ACT2.CATHEDRAL_FLOORS }, () => makeFloor('cathedral'));
         s.stack = makeStack({ variant: 'cathedral', theme: 'europe', floors, specialImmune: true });
         c.spawned = true;
-      } else if (!s.stack) {
+      } else if (!s.stack && savored(c)) {
         nextPhase(s);
       }
       break;
@@ -93,20 +99,20 @@ export function stepAct2(s: GameState): void {
         if (bottom === 'penthouse' && s.checkpoint < 148) s.checkpoint = 148;
       } else {
         s.checkpoint = 168;
-        nextPhase(s);
+        if (savored(c)) nextPhase(s);
       }
       break;
     }
     case 'bolt': {
       stepBoltSpawner(s, c);
-      if (c.bolts >= ACT2.BOLT_COUNT && !s.entities.some((e) => e.kind === 'bolt')) nextPhase(s);
+      if (c.bolts >= ACT2.BOLT_COUNT && !s.entities.some((e) => e.kind === 'bolt') && savored(c)) nextPhase(s);
       break;
     }
     case 'rock': {
       stepRockSpawner(s, c);
       const timeUp = c.t >= ACT2.ROCK_TIMEBOX_TICKS;
       const allDone = c.rocks >= ACT2.ROCK_COUNT && !s.entities.some((e) => e.kind === 'rock' && !e.remnant);
-      if (timeUp || allDone) {
+      if (timeUp || (allDone && savored(c))) {
         s.groundRocks = 0;
         s.entities = s.entities.filter((e) => e.kind !== 'rock' && e.kind !== 'bolt');
         nextPhase(s);

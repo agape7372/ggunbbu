@@ -15,10 +15,10 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookIndex, lookTile, wasRoof, wasSnowy, wasUpper } from './floorLooks';
+import { lookIndex, lookTile, wasCrowned, wasRoof, wasSnowy, wasUpper } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSnowCap } from './weather';
-import { drawSight } from './sightArt';
+import { drawMast, drawSight, drawSpires } from './sightArt';
 import { drawTwin } from './sightTwins';
 import { playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
@@ -1914,6 +1914,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     drawSight(ctx, stack, bottomY);
     drawTwin(ctx, stack, bottomY);
   }
+  if (wasCrowned(stack.floors[stack.floors.length - 1])) (stack.variant === 'cathedral' ? drawSpires : drawMast)(ctx, bottomY - cumH);
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }
