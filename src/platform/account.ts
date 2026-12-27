@@ -5,7 +5,7 @@
 // 복귀: gunbbu://auth/callback?code=… (shell AndroidManifest intent-filter) → appUrlOpen(켜져 있을 때) · getLaunchUrl(꺼졌다 켜질 때).
 import { accountGate, cloudOf, decide, hashOf, joinSaves, pullSave, readRemote, type Base, type CloudSave, type Remote } from '../meta/cloud';
 import type { SaveData } from '../storage';
-import { isNative, nativePlugin } from './native';
+import { hush, isNative, nativePlugin } from './native';
 
 export type Provider = 'google' | 'kakao';
 export const PROVIDERS: readonly Provider[] = ['google', 'kakao'];
@@ -209,7 +209,7 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
       opened = accountGate({ native: true, build, now: Date.now(), env: true, from: env.from });
       if (!opened) return;
       const arrive = (url?: string): Promise<void> => back(url).then(sync);
-      void app?.addListener?.('appUrlOpen', ((e: { url?: string }) => void arrive(e.url)) as unknown as never)?.catch(() => undefined);
+      hush(app?.addListener?.('appUrlOpen', ((e: { url?: string }) => void arrive(e.url)) as unknown as never));
       const launch = await app?.getLaunchUrl?.().catch(() => undefined) as { url?: string } | undefined;
       host.changed();
       await arrive(launch?.url);

@@ -47,7 +47,7 @@ function phone(srv: ReturnType<typeof server>, f: (s: SaveData) => void = () => 
       vi.stubGlobal('fetch', srv.fetchFake);
       vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, Plugins: { App: {
         getInfo: async () => ({ build }), getLaunchUrl: async () => (p.launch ? { url: p.launch } : undefined),
-        addListener: async (_: string, h: typeof p.open) => { p.open = h; },
+        addListener: (_: string, h: typeof p.open) => { p.open = h; return { remove: async () => undefined }; }, // 진짜 다리처럼 약속이 아니라 손잡이를 준다
       } } } });
     },
     async boot() {

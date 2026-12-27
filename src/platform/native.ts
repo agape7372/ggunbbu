@@ -36,6 +36,9 @@ function plugin(name: string): Record<string, (...a: unknown[]) => Promise<unkno
  */
 export const nativePlugin = plugin;
 
+/** 네이티브 다리가 돌려준 것의 실패를 삼킨다. addListener는 약속이 아니라 손잡이({ remove })를 바로 준다 — 거기에 .catch를 붙이면 그 자리에서 넘어진다 */
+export const hush = (back: unknown): void => void Promise.resolve(back).catch(() => undefined);
+
 /**
  * 부팅 즉시 1회 호출 — CapacitorUpdater가 이 신호를 못 받으면 OTA 번들을
  * 부팅 실패로 판단해 롤백한다(levain 실측). 웹·플러그인 부재에선 무해 no-op.
@@ -52,7 +55,7 @@ let barsInk = false;
 export function inkBars(topInset: number): void {
   if (barsInk || topInset <= 0) return;
   barsInk = true;
-  void plugin('SystemBars')?.setStyle?.({ style: 'LIGHT' }).catch(() => undefined);
+  hush(plugin('SystemBars')?.setStyle?.({ style: 'LIGHT' }));
 }
 
 /** 진동 한 번(세그먼트). at = 패턴 시작부터 몇 ms 뒤에 쏘는가, ms = 얼마나 울리는가. */
@@ -123,8 +126,7 @@ export function onLifecycle(cb: (fg: boolean) => void): void {
   const app = plugin('App');
   if (app?.addListener) {
     try {
-      void app.addListener('appStateChange', ((st: { isActive: boolean }) => emit(st.isActive)) as unknown as never)
-        .catch(() => undefined);
+      hush(app.addListener('appStateChange', ((st: { isActive: boolean }) => emit(st.isActive)) as unknown as never));
     } catch { /* 동기 throw도 삼킨다 — 라이프사이클 구독 실패가 부팅을 못 막게 */ }
   }
 }
@@ -137,7 +139,7 @@ export function onBackButton(cb: () => void): void {
   const app = plugin('App');
   if (!app?.addListener) return;
   try {
-    void app.addListener('backButton', cb as unknown as never).catch(() => undefined);
+    hush(app.addListener('backButton', cb as unknown as never));
   } catch { /* 구독 실패가 부팅을 못 막게 */ }
 }
 
