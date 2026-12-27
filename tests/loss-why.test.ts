@@ -13,7 +13,7 @@ import { humanBot } from './stageBot';
 /** 원인 전체 — 빠지면 satisfies 가 타입 오류를 낸다 */
 const ALL = { crush: 1, pinTime: 1, pinZ: 1, pile: 1, bolt: 1, rock: 1, shot: 1, boss: 1, landmark: 1 } satisfies Record<LossWhy, 1>;
 const WHYS = Object.keys(ALL) as LossWhy[];
-/** 줄이 없는 원인 — 집행기 판(shot · boss)은 boss 규칙이 먼저 받고, 명물은 지시서 판(반려 사유가 따로)이다 */
+/** `why:` 규칙이 없는 원인 — 집행기 판(shot · boss)은 `boss:` 규칙이 먼저 받고, 명물은 지시서 판(반려 사유가 따로)이다 */
 const NO_LINE: readonly LossWhy[] = ['shot', 'boss', 'landmark'];
 
 /** 결정적 엉성한 손 — 무작위로 누르고, 깔리면 가끔 공격 · 가끔 그냥 둔다(시간 초과 · Z 실패 · 진입이 다 나오게) */
@@ -110,7 +110,7 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     const ids = QUIP_RULES.map((r) => r.id);
     const first = ids.findIndex((id) => id.startsWith('why:'));
     const last = ids.length - 1 - [...ids].reverse().findIndex((id) => id.startsWith('why:'));
-    expect(ids.slice(0, first)).toEqual(['boss', 'zero', 'vault', 'weld', 'lastFloor']);
+    expect(ids.slice(0, first)).toEqual(['boss:shot', 'boss:boss', 'boss:bolt', 'boss', 'zero', 'vault', 'weld', 'lastFloor']);
     expect(ids.slice(last + 1)).toEqual(['hat', 'tokoton', 'act2', 'deep']);
   });
 
@@ -122,11 +122,17 @@ describe('사고 경위서 — 비고 줄이 원인 규칙을 고른다', () => 
     }
   });
 
-  it('집행기 · 0점 · 연속 사망 사다리는 원인보다 이긴다', () => {
-    const boss = QUIP_RULES.find((r) => r.id === 'boss')!.lines;
+  it('집행기 앞에서 지면 무엇에 졌는지와 어떻게 넘는지를 말한다. 조언을 다 본 사람의 쉬는 판은 농담', () => {
+    const at = (id: string) => QUIP_RULES.find((r) => r.id === id)!.lines;
+    for (const why of ['shot', 'boss', 'bolt'] as const) {
+      expect(at(`boss:${why}`)).toContain(pickQuip({ ...base, boss: true, mode: 'act2', why }, ''));
+      expect(at('boss')).toContain(pickQuip({ ...base, boss: true, mode: 'act2', why, banter: true }, ''));
+      for (const l of at(`boss:${why}`)) expect(l.length, l).toBeLessThanOrEqual(21);
+    }
+  });
+
+  it('0점 · 연속 사망 사다리는 원인보다 이긴다', () => {
     const zero = QUIP_RULES.find((r) => r.id === 'zero')!.lines;
-    expect(boss).toContain(pickQuip({ ...base, boss: true, mode: 'act2', why: 'boss' }, ''));
-    expect(boss).toContain(pickQuip({ ...base, boss: true, mode: 'act2', why: 'shot' }, ''));
     expect(zero).toContain(pickQuip({ ...base, score: 0, why: 'crush' }, ''));
     expect(pickQuip({ ...base, streak: QUIP_STREAK_FROM, why: 'crush' }, '')).toBe(QUIP_LADDER[0]);
   });

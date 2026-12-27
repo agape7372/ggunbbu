@@ -336,8 +336,8 @@ export interface QuipCtx {
   banter?: boolean;
 }
 
-/** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
- *  명물(landmark)은 지시서 판이라 반려 사유가 따로 있다 — 그 셋은 줄이 없다 */
+/** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판은 BOSS_LINES가 먼저 받고,
+ *  명물(landmark)은 지시서 판이라 반려 사유가 따로 있다 */
 const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   // 지는 판은 거의 다 깔림이라(봇 75판에서 전부) 여기만 줄이 많다
   crush: [
@@ -354,6 +354,13 @@ const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   pile: ['돌더미에 착지했습니다. 뛰지 마세요', '돌이 쌓이면 점프 착지에 깔립니다'],
   bolt: ['번개는 가드로 못 막습니다. 베세요', '번개를 맞았습니다. 내려오면 베세요'],
   rock: ['돌에 맞았습니다. 가드로 받으세요', '돌은 가드로 받으면 안 다칩니다'], // 1막 기와(7판 나1)도 같은 줄 — 1막엔 더미가 안 쌓인다
+};
+
+/** 집행기 앞에서 진 판의 경위서 — 여기까지 와서 무엇에 졌는지 모르면 다음에도 같은 데서 진다(12-27: 농담 셋뿐이었다) */
+const BOSS_LINES: Partial<Record<LossWhy, readonly string[]>> = {
+  shot: ['가위표 탄은 못 벱니다. 뛰어넘으세요', '고리 탄은 베면 사라집니다', '대포가 보이면 높이 뛰어오르세요'],
+  boss: ['집게가 덮칠 때 가드하면 주저앉습니다', '집게는 막고, 주저앉으면 베세요'],
+  bolt: WHY_LINES.bolt,
 };
 
 /** 이 판수부터 한 판 걸러 만담 — 원인이 늘 붙어서 조언만 나오면 만담이 영영 안 보인다 */
@@ -373,7 +380,13 @@ export const QUIP_LADDER: readonly string[] = [
   '오늘은 여기까지',
 ];
 
+/** 원인마다 규칙 하나 */
+const whyRules = (table: Partial<Record<LossWhy, readonly string[]>>, boss: boolean): QuipRule[] => Object.entries(table).map(([why, lines]) => ({
+  id: `${boss ? 'boss' : 'why'}:${why}`, when: (c: QuipCtx) => !c.banter && (!boss || c.boss) && c.why === why, lines: lines!,
+}));
+
 export const QUIP_RULES: readonly QuipRule[] = [
+  ...whyRules(BOSS_LINES, true),
   {
     id: 'boss',
     when: (c) => c.boss,
@@ -420,7 +433,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '한 대면 끝날 층이었습니다. 바로 베세요',
     ],
   },
-  ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => !c.banter && c.why === why, lines: lines! })),
+  ...whyRules(WHY_LINES, false),
   {
     id: 'hat',
     when: (c) => c.hatBroke,
