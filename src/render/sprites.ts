@@ -1560,7 +1560,7 @@ export const rockTail = (vy: number): number => (vy < -60 ? Math.min(30, -vy * 0
 
 function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
   // 떨어지는 획 셋 — 회색 돌은 연기 · 산 위에서 묻힌다(12-26 캡처). 전기탄 · 총알처럼 먹 꼬리로 오는 길과 빠르기를 읽힌다
-  const len = rockTail(e.vy);
+  const len = e.remnant ? 0 : rockTail(e.vy);
   const k = e.remnant ? ROCK_REMNANT : 1;
   if (len > 0) {
     const x = VIEW.LANE_X[e.lane], top = groundY - e.y - ROCK_H * k - 4;
@@ -1676,7 +1676,7 @@ export function cannonPose(age: number, fireTicks: number, fired: boolean): { op
   return { open: Math.min(rise, 1 - f * f), kick: fired && fireTicks <= 0 && v < 1 ? P.KICK * (1 - v) ** 3 : 0 };
 }
 
-/** 대포 하나 — (x, my) = 포구 테 아랫변(= 판정 높이 MUZZLE_Y). 몸은 위로 선다: 포구 테 · 포신 · 목 · 포탑 · 매단 고리 한 획.
+/** 대포 하나 — (x, my) = 포구 테 아랫변(= 판정 높이 MUZZLE_Y). 몸은 위로 선다: 포구 테 · 포신 · 목 · 포탑 · 하늘에서 내린 줄.
  *  open 앞 절반은 폭이 펴지고 뒤 절반은 포신이 자란다 — 포구는 늘 제자리, 포탑이 그 위로 솟는다 */
 function drawCannonInk(ctx: CanvasRenderingContext2D, x: number, my: number, open: number, kick: number): void {
   const k = Math.min(1, open * 2);
@@ -1692,7 +1692,7 @@ function drawCannonInk(ctx: CanvasRenderingContext2D, x: number, my: number, ope
   ctx.fillStyle = CANNON_IRON;
   ctx.beginPath();
   ctx.moveTo(0, top);
-  ctx.lineTo(0, top - 5);
+  ctx.lineTo(0, -VIEW.H); // 하늘에서 내린 줄 — 집행기가 낮게 떠 있으면 대포만 허공에 떴다
   ctx.stroke();
   for (const part of [[-11, top, 22, 11, 4], [-6, -7 - bl, 12, 4, 0], [-3.5, -3 - bl, 7, bl, 0], [-5, -3, 10, 3, 0]] as const) {
     ctx.beginPath();
