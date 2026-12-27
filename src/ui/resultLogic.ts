@@ -5,6 +5,7 @@
 import type { KeyFace, KeyFaces, TouchAction } from '../input/touch';
 import { SCREENS } from '../content';
 import { STAGE_MODE } from '../content/stages';
+import { UI_FLOW } from '../config';
 
 export type ResultAct = 'revive' | 'continue' | 'retry' | 'next' | 'list' | 'home' | 'back';
 
@@ -14,6 +15,12 @@ export type ResultCtx =
   | { kind: 'ending' }
   /** next = 다음 지시서가 있고 열렸다 */
   | { kind: 'stageend'; next: boolean };
+
+/** 이야기 판을 눌러 넘길 수 있나. age = 판이 뜬 뒤 틱 · rest = 바로 앞 누름 뒤 틱 · hold = 연타를 막는 틱(0 = 바로) */
+export function storyPass(age: number, rest: number, hold: number, wipe: number, firm = false): boolean {
+  if (age < wipe) return false;
+  return age >= hold || (!firm && rest >= UI_FLOW.STORY_REST);
+}
 
 export type ResultKeys = Record<TouchAction, ResultAct | null>;
 

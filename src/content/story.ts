@@ -43,8 +43,6 @@ export const ACT2_INTRO: readonly string[] = [
 
 /** 클리어 후 전체 내레이션. 엔딩 오버레이. */
 export const ENDING_LINES: readonly string[] = [
-  '작전성공',
-  '',
   '집행이 멈췄다.',
   '지구는 절반쯤 무너져 있다.',
   `베어 낸 쪽은 전부 ${HERO}의 일이다.`,

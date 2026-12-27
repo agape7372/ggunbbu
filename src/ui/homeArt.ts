@@ -101,8 +101,8 @@ export function paintStoryArt(cv: HTMLCanvasElement, art: StoryArt): void {
     draw();
     ctx.restore();
   };
-  if (art === 'executor') {
-    const boss = { ...initBoss(), y: 0 };
+  if (art === 'executor' || art === 'broken') { // broken = 엔딩, 갈라진 집행기
+    const boss = { ...initBoss(), y: 0, ...(art === 'broken' ? { st: 'defeated' as const, stTick: 90, tier: 2 as const, hp: 0 } : {}) };
     put(cssW / 270, cssW / 2, Math.max(cssH * 0.45, cssH - 170), () => drawBoss(ctx, boss, 0));
     return;
   }

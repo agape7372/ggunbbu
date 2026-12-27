@@ -18,7 +18,7 @@ import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
 import { PHASE_ART, butterTier, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
-import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
+import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, storyPass, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
 import type { TouchInput } from '../input/touch';
@@ -211,7 +211,8 @@ export function createApp(
   let denyGuardWas = false;
   let teachDue = false; // 깔린 채 목숨을 잃었다 — 가르침은 깔림이 풀린 첫 틱(가운데 키가 다시 「가드」 얼굴)에
   let trainingSay = ''; // 튜토리얼 담당자가 마지막으로 한 대사 — 바뀌면 무전 소리
-  let storyLock = 0; // 이야기 판에 들어선 직후 연타로 넘어가지 않게 잠그는 틱
+  const story = { age: 0, hold: 0, wipe: 0, firm: false }; // 이야기 판 잠금(storyPass) — 싸우던 연타가 글을 넘기지 않게
+  let sincePress = 999; // 바로 앞 누름 뒤 틱
   // 「한 판 더」는 방금 그 모드로 — 구역 작전·야근에서 죽었는데 아케이드로 튕기지 않게
   let lastRun: () => void = () => startArcade();
   let runLabel = '아케이드';
@@ -1618,9 +1619,9 @@ export function createApp(
   function showOverlay(lines: readonly string[], ticks: number, after?: () => void, opts?: StoryOpts): void {
     overlayTicks = ticks;
     pendingAfterOverlay = after ?? null;
-    // 와이프가 도는 동안은 연타가 이야기를 건너뛰지 않게 잠근다. 동작 줄이기 설정이면 와이프 없이 바로 컷.
+    // 동작 줄이기 설정이면 와이프 없이 바로 컷. 판 도중에 뜬 이야기(와이프가 있는 것)만 연타를 막는다 — 새 판의 도입 글은 바로 넘긴다
     const wipeTicks = reduceMotion() ? 0 : opts?.wipeTicks ?? 0;
-    storyLock = wipeTicks;
+    Object.assign(story, { age: 0, wipe: wipeTicks, firm: opts?.ending === true, hold: opts?.ending ? UI_FLOW.ENDING_HOLD : opts?.wipeTicks ? UI_FLOW.STORY_HOLD : 0 });
     scene = 'story';
     setChrome('story');
     overlay.showStory(lines, { ...opts, wipeTicks });
@@ -1628,7 +1629,11 @@ export function createApp(
 
   function skipStory(fromUser = false): void {
     if (scene !== 'story') return;
-    if (fromUser && storyLock > 0) return;
+    if (fromUser) {
+      const rest = sincePress;
+      sincePress = 0;
+      if (!storyPass(story.age, rest, story.hold, story.wipe, story.firm)) return;
+    }
     if (fromUser) playSfx('uiBlip');
     const after = pendingAfterOverlay;
     pendingAfterOverlay = null;
@@ -2005,6 +2010,7 @@ export function createApp(
     const f = input.sample();
     const dk = domKey;
     domKey = null;
+    sincePress = scene !== 'story' && (f.attack || f.jump || f.special) ? 0 : sincePress + 1; // 이야기 판의 누름은 skipStory가 센다
     syncFaces(); // 창이 떠 있어도 키 얼굴은 맞춘다(창 막 아래로 비친다)
     if (scene !== 'story') setAmbience(outsideSound()); // 이야기 화면은 나던 소리를 이어 간다
     duckBgm('menu', scene === 'pause' || overlay.getScreen() === 'settings');
@@ -2046,7 +2052,7 @@ export function createApp(
       }
       case 'story': {
         if (sideways?.matches) break; // 가로 판에 덮인 동안 컷도 선다 — 세로로 돌리면 남은 컷부터
-        if (storyLock > 0) storyLock -= 1;
+        story.age += 1;
         overlayTicks -= 1;
         if (overlayTicks <= 0) skipStory();
         else if (f.attack) skipStory(true);
@@ -2610,7 +2616,7 @@ export function createApp(
         const how = got && byClear(SCORE_WEAPONS.find((w) => w.id === got) ?? {}) ? SCREENS.gameover.clearWeaponToast : SCREENS.gameover.scoreWeaponGotToast;
         if (got) overlay.toast(how(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
-      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS });
+      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS, stamps: [SCREENS.stamps.ending], hang: 'broken', ending: true });
       return;
     }
     if (s.over === 'gameover') {

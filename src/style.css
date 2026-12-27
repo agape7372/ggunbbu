@@ -923,6 +923,9 @@ button.hf-tab:active { scale: 0.95; }
   animation: band var(--wipe, 0.5s) linear both;
 }
 .ov-story.has-wipe .story-body { animation: rise 0.3s ease-out var(--wipe, 0s) both; }
+/* 엔딩 — 갈라진 집행기 위에 도장이 찍히고, 문단이 하나씩 선다. 「누르면 넘김」은 정말 넘어갈 때 나온다(UI_FLOW.ENDING_HOLD) */
+.ov-story.is-end .story-lines > * { animation: rise 0.4s ease-out calc(var(--wipe, 0s) + 0.6s + var(--p, 0) * 0.65s) both; }
+.ov-story.is-end .tap-hint { animation: rise 0.3s ease-out 3.2s both; }
 .ov-story .story-stamps .seal { animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--wipe, 0s) + 0.15s) both; }
 
 /* ── 일시정지 — 판 위에 떨어진 작은 컷 ───────────────── */
@@ -1249,6 +1252,8 @@ button.m-x:active { scale: 0.93; }
   overflow: hidden;
 }
 .cut-piece { position: absolute; inset: 0; background: var(--paper); will-change: transform; }
+/* 베인 화면은 복제라 등장 애니메이션이 처음부터 다시 돈다 — 글과 그림이 사라진 빈 종이가 베이고 먹 획이 또 지나갔다(12-27). 다 끝난 자리에서 멈춘다 */
+.cut-piece .ov-screen, .cut-piece .ov-screen *, .cut-piece .ov-screen::before, .cut-piece .ov-screen *::before, .cut-piece .ov-screen *::after { animation-delay: -60s !important; animation-play-state: paused !important; }
 .cut-piece > canvas { position: absolute; top: 0; left: calc(var(--ov-x, 0px) - var(--cv-x, 0px)); width: calc(360px + 2 * var(--cv-x, 0px)); height: 780px; }
 .cut-piece.a { clip-path: polygon(0 0, 100% 0, 100% var(--y1), 0 var(--y0)); transform-origin: 50% 50%; animation: fallA 0.58s cubic-bezier(0.55, 0, 1, 0.55) 0.06s forwards; }
 .cut-piece.b { clip-path: polygon(0 var(--y0), 100% var(--y1), 100% 100%, 0 100%); transform-origin: 50% 50%; animation: fallB 0.6s cubic-bezier(0.55, 0, 1, 0.55) 0.14s forwards; }

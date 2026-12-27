@@ -112,6 +112,7 @@ export const SCREENS = {
   stamps: {
     best: '신기록',
     act2: '2막',
+    ending: '작전성공',
     zone: (n: number) => `${n}구역`,
   },
 

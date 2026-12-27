@@ -184,6 +184,8 @@ export interface StoryOpts {
   stamps?: readonly string[];
   /** 위에서 내려오는 그림 */
   hang?: StoryArt;
+  /** 엔딩 — 문단이 하나씩 서고, 연타로 못 넘긴다 */
+  ending?: boolean;
 }
 
 export interface PauseView {
@@ -1368,6 +1370,9 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         scr.style.setProperty('--wipe', `${Math.round(wipe * TICK * 1000)}ms`);
         scr.classList.toggle('has-hang', opts.hang !== undefined);
         scr.classList.toggle('low', lines.length > 5); // 긴 2막 도입 글에 자리를 준다
+        scr.classList.toggle('is-end', opts.ending === true);
+        let para = 0;
+        for (const el of $('story').children as HTMLCollectionOf<HTMLElement>) { el.style.setProperty('--p', String(para)); if (el.classList.contains('ov-gap')) para += 1; }
       });
       if (opts.hang) paintStoryArt($('story-hang') as HTMLCanvasElement, opts.hang); // 화면이 선 뒤라야 크기가 잡힌다
     },

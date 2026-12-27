@@ -2,7 +2,7 @@
 // 원칙: 옅은 키는 안 눌리고 켜진 키는 눌린다 — 얼굴(resultFaces)과 판정(gateStep)이 같은 값(gate.shut)을 읽는다
 import { describe, it, expect } from 'vitest';
 import {
-  KEY_QUIET_MS, REVIVE_HOLD_MS, REVIVE_QUIET_MS, gateStep, newGate, resultActs, resultFaces, reviveKey, resumeStep,
+  KEY_QUIET_MS, REVIVE_HOLD_MS, REVIVE_QUIET_MS, gateStep, newGate, resultActs, resultFaces, reviveKey, resumeStep, storyPass,
   type ResultCtx, type ResultGate,
 } from '../src/ui/resultLogic';
 import { UI_FLOW } from '../src/config';
@@ -259,5 +259,25 @@ describe('멈춤에서 돌아오기', () => {
     expect(held / 60).toBeLessThanOrEqual(1);
     for (const k of ['jump', 'attack', 'special', 'guard'] as const) expect(resumeStep(40, tap(k))).toBe(0);
     expect(resumeStep(0, none)).toBe(0);
+  });
+});
+
+describe('이야기 판 넘기기 — 싸우던 연타가 구역 글과 엔딩을 넘기지 않는다', () => {
+  const { STORY_HOLD: hold, STORY_REST: rest, WIPE_TICKS: wipe, ENDING_HOLD: ending } = UI_FLOW;
+  it('초당 여덟 번 연타(7틱 간격)는 STORY_HOLD까지 막힌다', () => {
+    for (let age = wipe; age < hold; age += 7) expect(storyPass(age, 7, hold, wipe)).toBe(false);
+    expect(storyPass(hold, 7, hold, wipe)).toBe(true);
+    expect(hold / 60).toBeGreaterThanOrEqual(1);
+    expect(hold / 60).toBeLessThanOrEqual(1.5);
+  });
+  it('손을 뗐다 누르면 와이프 뒤 바로 넘어간다', () => {
+    expect(storyPass(wipe - 1, 999, hold, wipe)).toBe(false);
+    expect(storyPass(wipe, rest, hold, wipe)).toBe(true);
+  });
+  it('새 판의 도입 글(hold 0)은 연타로도 바로 넘긴다', () => expect(storyPass(0, 3, 0, 0)).toBe(true));
+  it('엔딩은 글이 다 설 때까지 못 넘기고, 4초 안에 풀린다', () => {
+    expect(storyPass(ending - 1, 999, ending, UI_FLOW.WIPE_BOSS_TICKS, true)).toBe(false);
+    expect(storyPass(ending, 999, ending, UI_FLOW.WIPE_BOSS_TICKS, true)).toBe(true);
+    expect(ending / 60).toBeLessThan(4);
   });
 });
