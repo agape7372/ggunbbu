@@ -90,7 +90,9 @@ function takePerk(s: GameState, id: PerkId, side: 0 | 1): void {
   const r = s.perk!;
   r.picked.push(id);
   r.offer = null;
-  s.player.holdTick = 0; // 고른 누름이 착암기 반복으로 이어지지 않게(새로 눌러야 다시 돈다)
+  // 고른 누름이 착암기 반복으로 이어지지 않게(새로 눌러야 다시 돈다). 쪽지가 뜨기 직전에 누른 것도 비운다 — 고르자마자 저절로 휘둘렀다
+  const p = s.player;
+  p.holdTick = p.bufAttack = p.bufJump = p.bufGuard = p.bufSpecial = 0;
   if (PERK[id].hat) s.hat = true;
   s.guardGauge = Math.min(s.guardGauge, guardMax(s));
   s.events.push({ kind: 'perkPick', n: side });

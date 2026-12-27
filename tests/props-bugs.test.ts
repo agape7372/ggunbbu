@@ -74,11 +74,11 @@ import { makeFloor, makeStack } from '../src/core/building';
 import { startStage, stageSeed, stageScript } from '../src/core/stage';
 import { STAGES } from '../src/core/stages';
 import { tryHitStack } from '../src/core/combat';
-import { reachOf } from '../src/core/perks';
+import { reachOf, vaultHpAdd } from '../src/core/perks';
 import { rngNext, rngSkip } from '../src/core/rng';
 import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type FallingStack, type GameState, type InputFrame, type JuiceEvent, type StageDiff, type WazaId, type WeaponId } from '../src/core/types';
-import { MAT_HP, PLAYER, SPECIAL, STACK, STAGE, TICK, TOKOTON, VIEW, WAZA_GAUGE, WEAPON } from '../src/config';
+import { MAT_HP, PLAYER, SPECIAL, STACK, STAGE, TICK, TOKOTON, VAULT, VIEW, WAZA_GAUGE, WEAPON, WELD } from '../src/config';
 import { stageBar, stageSteps, workTotal } from '../src/ui/stageLogic';
 import { STAGE_MODE } from '../src/content/stages';
 import { claimAttend, claimWage, coffeeReady, WAGE_STEPS } from '../src/meta/progress';
@@ -895,7 +895,8 @@ describe('하나씩 일반화', () => {
         (b, s) => {
           if (!s.stack || s.stack === b.stack || s.lm) return; // 명물 몸(구층탑 HP 14 등)은 보스 체력이라 등급 HP가 아니다
           for (const [i, f] of s.stack.floors.entries()) {
-            if (f.mat !== 'bell' && f.segs[0].maxHp !== MAT_HP[f.mat]) return `${i}층 등급 ${f.mat}(HP ${MAT_HP[f.mat]})인데 최대 HP ${f.segs[0].maxHp}`;
+            const want = f.weld ? WELD.HP : f.vault ? MAT_HP.hard + VAULT.HP_ADD + vaultHpAdd(s) : MAT_HP[f.mat]; // 용접한 층 · 금고 층은 제 그림과 제 체력이 있다
+            if (f.mat !== 'bell' && f.segs[0].maxHp !== want) return `${i}층 등급 ${f.mat}(HP ${want})인데 최대 HP ${f.segs[0].maxHp}`;
           }
         },
       ]);

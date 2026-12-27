@@ -123,7 +123,7 @@ const isOwned = (e: unknown): boolean => codeOf(e) === 'ITEM_ALREADY_OWNED';
 const isConsumable = (id: SkuId): boolean => !skuById(id)?.once;
 
 // ── 지급 표식(2026-11-18 어뷰징 점검) ──────────────────────────────
-// 지급을 적은 localStorage는 WebView가 모았다가 5초 ~ 1분 뒤에야 디스크에 내린다. 그 사이 앱이 죽으면
+// 지급을 적은 localStorage는 모았다가 디스크에 내린다(앱의 WebView 1초 · 웹 5초 ~ 1분, 12-27에 재 봄). 그 사이 앱이 죽으면
 // 이미 소비된 결제(Play 목록에서 사라짐)의 지급이 저장에 없다. 그래서 소비 전에 IndexedDB(strict = 디스크까지)에
 // 표식을 남기고, restore가 「표식은 있는데 저장에 토큰이 없는」 결제를 다시 준다. 냥수제비 src/platform/iap.ts 이식.
 export interface Mark { token: string; id: SkuId; at: number; order?: string }
