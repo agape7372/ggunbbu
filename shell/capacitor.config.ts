@@ -13,6 +13,8 @@ const config: CapacitorConfig = {
   // 시험판 껍데기 전용: CAP_SERVER_URL을 주고 sync하면 앱이 그 주소를 띄운다(껐다 켜면 새 판). 출시 빌드엔 주지 않는다.
   ...(process.env.CAP_SERVER_URL ? { server: { url: process.env.CAP_SERVER_URL } } : {}),
   plugins: {
+    // 상태 표시줄 글자 = 먹색. 기본값은 어두운 모드에서 흰 글자라 한지 바탕에 안 보인다(이 AAB 전까지는 웹의 inkBars가 맡는다)
+    SystemBars: { style: 'LIGHT' },
     // OTA — 자동 모드 금지. 확인·다운로드·적용 시점을 웹측 ota 포트가 직접 쥔다
     // (세션 중 화면 교체 금지·오프라인 우선). 정본: docs/RELEASE.md OTA 절.
     CapacitorUpdater: {

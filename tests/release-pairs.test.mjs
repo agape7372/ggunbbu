@@ -38,6 +38,24 @@ describe('출시 짝값', () => {
     expect(read('shell/android/gradle.properties'), '한글 경로에서 굽는 데 필요하다').toContain('android.overridePathCheck=true');
   });
 
+  it('계정 — 돌아오는 주소가 앱에 있고, 켜는 값 셋은 다 있거나 다 없다', () => {
+    const [, scheme, host] = /REDIRECT = '(\w+):\/\/(\w+)\//.exec(read('src/platform/account.ts'));
+    expect(read('shell/android/app/src/main/AndroidManifest.xml'), '로그인하고 앱으로 못 돌아온다(네이티브라 OTA로 못 고친다)').toContain(`android:scheme="${scheme}" android:host="${host}"`);
+    const env = read('.env.production');
+    const on = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON', 'VITE_ACCOUNT_FROM'].filter((k) => new RegExp(`^${k}=\\S`, 'm').test(env));
+    expect([0, 3], '하나라도 빠지면 계정 줄이 조용히 사라진다(docs/RELEASE.md §9)').toContain(on.length);
+    if (on.length) expect(read('public/privacy.html'), '처리방침에 계정이 없는데 켰다').toContain('Supabase');
+  });
+
+  it('구글 자동 백업에서 받은 판을 뺀다 — 25MB를 넘으면 기록까지 통째로 안 담긴다', () => {
+    const outs = (f) => [...read(`shell/android/app/src/main/res/xml/${f}`).matchAll(/<exclude domain="(\w+)" path="([^"]+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+    const want = ['file:versions', 'sharedpref:CapWebViewSettings.xml'];
+    expect(outs('backup_rules.xml')).toEqual(want);
+    expect(outs('data_extraction_rules.xml')).toEqual([...want, ...want]);
+    const m = read('shell/android/app/src/main/AndroidManifest.xml');
+    for (const a of ['fullBackupContent="@xml/backup_rules"', 'dataExtractionRules="@xml/data_extraction_rules"']) expect(m).toContain(a);
+  });
+
   it('출시 굽기 가드 셋이 조건문으로 살아 있다', () => {
     const code = read('shell/android/app/build.gradle').replace(/^\s*\/\/.*$/gm, '');
     for (const k of ['allowTestAds', 'allowServerUrl', 'allowDevWeb']) {

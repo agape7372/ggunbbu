@@ -81,8 +81,17 @@ curl -s https://gunbbu-ota.vercel.app/manifest.json      # version 확인
 - 스크립트가 바꾼 `src/version.ts` · `ota/manifest.json` · `ota/history.json`을 커밋한다.
 - 새 워크트리에서는 `ota/`를 `vercel link --project gunbbu-ota`로 먼저 잇는다. 안 이으면 `ota`라는 새 프로젝트가 생긴다(12-02 실제로 생김).
 - `ota/bundles/*.zip`은 커밋하지 않는다. 앞서 낸 폴더의 최근 zip을 옮겨 오지 않고 배포하면 그 주소가 404가 된다.
-- 앱은 백그라운드에서 돌아올 때 새 묶음으로 바뀐다. 완전 종료 뒤 재시작만으로는 안 바뀐다.
+- 앱은 켤 때 시작 화면에서 새 묶음을 받아 바로 바뀐다. 늦게 받은 것은 홈에서 뒤로 갔다 돌아올 때 바뀐다. 판 · 결제 · 광고 중에는 미룬다.
 - **되돌리기 = 옛 코드를 더 높은 버전으로 다시 발행한다.** 번호가 라이브 매니페스트(위 `curl`)보다 높은지는 스크립트가 안 본다. 직접 견준다. 앱은 지금보다 높은 버전만 받으므로, 매니페스트를 옛 판으로 돌려도 이미 받은 폰은 그대로다. 저장에 새 상품 · 새 기록 칸이 생긴 뒤라면 옛 코드가 저장하는 순간 그 칸이 버려질 수 있다.
 - 매니페스트 서명 키 = `D:\keys\gunbbu\ota-sign.pem`. 잃으면 둘째 키를 `OTA_KEY=<경로>`로 준다. 둘 다 잃으면 새 키 + 새 AAB다.
 - 놀이 횟수 보기: `vercel metrics vercel.request.count --scope jirings-projects -p gunbbu-ota --since 7d -f "startswith(request_path, '/e/')" --group-by request_path`.
 - 환불 회수(`ota/api/refund.ts`)는 꺼져 있다. 켜려면 Vercel 변수 `PLAY_SA_JSON` + 앱 빌드 변수 `VITE_REFUND_URL` + 처리방침 한 줄.
+
+## 9. 계정(지금은 닫혀 있다)
+
+코드는 다 있고(`src/platform/account.ts` · `db/account.sql`), `.env.production`에 값 셋이 있어야 설정에 줄이 선다. 순서:
+
+1. 돌아오는 주소(`gunbbu://auth`)는 AAB에 든다. 이 줄이 든 AAB(versionCode 3부터)를 먼저 올려야 나머지를 OTA로 켤 수 있다.
+2. 건뿌만 쓰는 Supabase 프로젝트를 만들고 `db/account.sql`을 돌린다. Auth에서 Google · Kakao(이메일 없는 계정 허용) · manual linking을 켜고 Redirect URL에 `gunbbu://auth/callback`을 넣는다.
+3. 처리방침에 계정 · 저장 보관(Supabase, 국외 이전)과 지우는 길을 적어 시행하고, Play 데이터 보안 답과 스토어 글 「계정도 로그인도 없습니다」를 고친다.
+4. `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON`(공개 키) · `VITE_ACCOUNT_FROM`(시행일)을 적고 OTA를 낸다.

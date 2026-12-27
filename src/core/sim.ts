@@ -4,7 +4,7 @@
 
 import type { GameState, InputFrame, LossWhy } from './types';
 import { holdSpawn } from './camera';
-import { makePlayer, stepPlayer, collectBuffers, guardActive, attackActive, carryUnderStack } from './player';
+import { makePlayer, stepPlayer, collectBuffers, guardActive, guardCatches, attackActive, carryUnderStack } from './player';
 import { arcadeRule, sightOver, stackPhysics, stepStack, damageStack, floorMidY } from './building';
 import { tryHitStack, tryGuardBounce, destroyStack, breakCombo, cutCombo, addGauge, addScore, registerHit, wonAlready, nextCombo, dropBottom, guardStrike } from './combat';
 import { spawnAct1Building, spawnButterbar, chapterOf, spawnHazard, spawnSight } from './spawner';
@@ -62,6 +62,7 @@ export function makeState(opts?: { seed?: number; mode?: GameState['mode'] }): G
     chainN: 0,
     hitAt: -1e9,
     counterAt: -1e9,
+    lostAt: -1e9,
     tokotonCycle: 0,
     stage: null,
     lm: null,
@@ -157,7 +158,7 @@ export function advance(s: GameState, input: InputFrame): void {
   // ── 방어 게이지 회복 (가드를 놓고 있을 때만) ──
   if (s.guardRegenCd > 0) s.guardRegenCd -= 1;
   else {
-    const max = guardMax(s); // 현장 조건 「속전속결」이 낮춘다 · 「두꺼운 장갑」이 회복을 곱한다
+    const max = guardMax(s); // 현장 조건 「속전속결」이 낮춘다 · 「받아치기」가 회복을 곱한다
     if (s.guardGauge < max) s.guardGauge = Math.min(max, s.guardGauge + GUARD_GAUGE.REGEN_PER_S * TICK * guardRegenMul(s));
   }
 
@@ -176,7 +177,7 @@ export function advance(s: GameState, input: InputFrame): void {
     const grounded = stepStack(stack, g, vterm, TICK);
     if (s.training) hoverStack(s, stack); // 교육판 멈춤 높이 — 밑면 붙어 내려가기 앞
     // 접지 전에 가드 스윕 판정 기회를 준다 (공중가드가 접지 직전 프레임을 잡도록)
-    if (grounded && !tryGuardBounce(s, guardActive(s.player), s.player.y, prevStackY)) {
+    if (grounded && !tryGuardBounce(s, guardCatches(s), s.player.y, prevStackY)) {
       onStackGrounded(s);
     }
   }
@@ -224,9 +225,11 @@ export function advance(s: GameState, input: InputFrame): void {
     for (let i = evStart; i < s.events.length; i++) {
       if (s.events[i].kind === 'stackDestroy') onBuildingDown(s);
     }
-    // early first offer: arcade only (s.perk), once per run (seen empty), deferred past a running waza like the zone offer
+    // early first offer: arcade only (s.perk), once per run (seen empty), deferred past a running waza like the zone offer.
+    // 완파를 볼 틈(LEAD)이 지난 빈 하늘에서만 — 위험물이 떠 있으면 그 다음 틈으로 미룬다
     if (s.perk && s.perk.seen.length === 0 && s.mode === 'act1' && s.gimmick === 'none'
-      && s.drops >= PERK_RUN.FIRST && !s.wazaRun && !s.over) openOffer(s);
+      && s.drops >= PERK_RUN.FIRST && !s.wazaRun && !s.over
+      && !s.stack && s.stackSpawnCd <= PERK_RUN.LEAD && !liveHazard(s)) openOffer(s);
   }
   // ── 굴착 드릴 다시 채우기 (완파 수) ── 상자 셈과 따로 · 모든 모드 · 버터바는 건물이 아니다(완파 점수 pts가 없다)
   const every = WEAPON[s.weapon].pinSaveEvery;
@@ -247,7 +250,7 @@ export function advance(s: GameState, input: InputFrame): void {
   for (let i = evStart; i < s.events.length; i++) {
     const e = s.events[i];
     const spec = JUICE[e.kind];
-    const stop = spec ? spec.hitstop + (e.cut2 ? JUICE_SYS.CUT2_HITSTOP : 0) : 0;
+    const stop = spec ? spec.hitstop + (e.cut2 ? JUICE_SYS.CUT2_HITSTOP : 0) + (e.great ? JUICE_SYS.GREAT_HITSTOP : 0) : 0;
     if (stop > s.hitstop) s.hitstop = stop;
   }
 
@@ -365,7 +368,9 @@ function wazaHit(s: GameState, r: NonNullable<GameState['wazaRun']>, lift: boole
   const res = damageStack(st, s.player.lane, st.y - 1, st.y + 1, 1);
   if (res === 'miss') return;
   if (lift && !st.specialImmune) { // 면역 건물(명물 · 2막)은 안 띄운다 — 구층탑이 화면 위로 떠 1분 넘게 손이 안 닿았다
-    st.vy = Math.max(st.vy, STACK.GUARD_GROUND_V);
+    // 1막은 다 오른 밑면이 화면 안에 남을 만큼만 — 세 타를 가드 반동 그대로 이으면 건물이 화면 위로 사라져 빈 하늘을 2~3초 봤다
+    const fit = Math.sqrt(2 * stackPhysics(s).g * Math.max(0, STACK.WAZA_LIFT_TOP - st.y));
+    st.vy = Math.max(st.vy, s.mode === 'act1' ? Math.max(STACK.HIT_LIFT_V, Math.min(STACK.GUARD_GROUND_V, fit)) : STACK.GUARD_GROUND_V);
     st.resting = false;
   }
   if (res === 'collapse') {
@@ -446,14 +451,15 @@ function applyImmuneChip(s: GameState): void {
   const stack = s.stack;
   const p = s.player;
   if (!stack) return;
+  const up = s.mode === 'act2' && s.act2Phase === 'tower' ? STACK.TOWER_SPECIAL_V : STACK.PIN_ESCAPE_V;
   const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, SPECIAL.IMMUNE_DMG);
   if (res === 'collapse') {
     s.events.push({ kind: 'floorCollapse', mat: 'cathedral', y: stack.y, ...(stack.floors.length === 0 ? { last: true } : {}) });
     addScore(s, SCORE.FLOOR_BONUS);
     if (stack.floors.length === 0) destroyStack(s);
-    else stack.vy = Math.max(stack.vy, STACK.PIN_ESCAPE_V);
+    else stack.vy = Math.max(stack.vy, up);
   } else {
-    stack.vy = Math.max(stack.vy, STACK.PIN_ESCAPE_V);
+    stack.vy = Math.max(stack.vy, up);
   }
   stack.resting = false;
 }
@@ -608,6 +614,7 @@ function loseLife(s: GameState, why: LossWhy): void {
   if (s.over) return; // 같은 틱에 먼저 끝났다(combat.ts hurtPlayer와 같은 꼴)
   if (s.mode === 'training') return; // 수습 교육판은 목숨이 안 준다 — 깔림 · 피격 연출(hurt)은 호출부가 그대로 낸다
   s.lives -= 1;
+  s.lostAt = s.tick;
   s.events.push({ kind: 'lifeLost', n: s.lives, why });
   if (s.lives <= 0) {
     s.player.pose = 'dead';

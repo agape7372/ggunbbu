@@ -57,7 +57,7 @@ describe('변종 확률표', () => {
   });
 
   it('뽑힌 빈도가 표를 따른다(구역 끝, 3000채)', () => {
-    const ends = [0.249, 0.499, 0.749, 1];
+    const ends = [...ACT1.CHAPTER_BOUNDS.map((b) => b - 0.001), 1];
     ends.forEach((pc, ch) => {
       const s = makeState({ seed: 100 + ch });
       const n = { fast: 0, hasty: 0, joined: 0 };
@@ -265,15 +265,20 @@ describe('현장 조건 — 제안 · 고르기', () => {
     return [];
   }
 
-  it('아케이드 첫 쪽지 = FIRST채째 완파 틱에 한 번 — 구역 쪽지 · 상한 셋은 그대로', () => {
+  it('아케이드 첫 쪽지 = FIRST채째 완파를 볼 틈이 지난 빈 하늘에서 한 번 — 구역 쪽지 · 상한 셋은 그대로', () => {
     const s = arcade(7);
     s.lives = 99;
     s.drops = PERK_RUN.FIRST - 2;
     expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false); // FIRST − 1채째엔 없다
-    const ev = downOne(s);
+    expect(downOne(s).some((e) => e.kind === 'perkOffer')).toBe(false); // 완파 틱엔 안 덮는다 — 완파 그림이 먼저다
     expect(s.drops).toBe(PERK_RUN.FIRST);
-    expect(ev.filter((e) => e.kind === 'perkOffer')).toHaveLength(1);
-    expect(s.stack).toBeNull(); // 완파 틱이라 떨어지는 건물이 없다
+    let wait = 0;
+    let n = 0;
+    while (!s.perk!.offer && wait < 120) { advance(s, EMPTY_INPUT); wait += 1; n += s.events.filter((e) => e.kind === 'perkOffer').length; }
+    expect(n).toBe(1);
+    expect(wait).toBeGreaterThanOrEqual(STACK.RESPAWN_TICKS - PERK_RUN.LEAD); // 완파를 볼 틈
+    expect(s.stack).toBeNull(); // 떨어지는 건물이 없다
+    expect(s.player.y).toBe(0); // 뛰어오른 채 멈추지 않는다
     pick(s, JUMP);
     expect(s.perk!.picked).toHaveLength(1);
     // 더 부숴도 다시 안 나온다
@@ -365,7 +370,23 @@ describe('현장 조건 — 효과', () => {
     expect(s.guardGauge).toBe(GUARD_GAUGE.MAX - 25);
   });
 
-  it('두꺼운 장갑 = 가드 회복 ×1.4', () => {
+  it('두꺼운 장갑 = 가드로 받은 건물이 1.25배로 튕기고 맨 아래층이 1 깎인다(받아치기 가드 회복은 ×0.7)', () => {
+    const block = (id: PerkId | null, weapon: GameState['weapon'] = 'sword') => {
+      const s = makeState({ seed: 5 });
+      s.weapon = weapon;
+      if (id) take(s, id);
+      s.stack = makeStack({ variant: 'building', theme: 'europe', floors: [makeFloor('hard'), makeFloor('hard')], y: 60, vy: -120 });
+      const hp = s.stack.floors[0].segs[0].hp;
+      for (let i = 0; i < 40; i++) {
+        advance(s, { ...EMPTY_INPUT, guard: true });
+        if (s.events.some((e) => e.kind === 'guardBounce')) return { vy: s.stack!.vy, cut: hp - s.stack!.floors[0].segs[0].hp };
+        s.events.length = 0;
+      }
+      throw new Error('가드가 안 닿았다');
+    };
+    expect(block('glove').vy / block(null).vy).toBeCloseTo(1.25, 1);
+    expect(block('glove', 'brick').vy / block(null, 'brick').vy).toBeCloseTo(1.25, 1); // 벽돌의 튕김과 곱한다
+    expect([block(null).cut, block('glove').cut]).toEqual([0, 1]);
     const regen = (id: PerkId | null) => {
       const s = makeState();
       if (id) take(s, id);
@@ -374,7 +395,7 @@ describe('현장 조건 — 효과', () => {
       advance(s, EMPTY_INPUT);
       return s.guardGauge;
     };
-    expect(regen('glove')).toBeCloseTo(regen(null) * 1.4, 9);
+    expect(regen('counter')).toBeCloseTo(regen(null) * 0.7, 9);
     expect(regen(null)).toBeCloseTo(GUARD_GAUGE.REGEN_PER_S * TICK, 9);
   });
 

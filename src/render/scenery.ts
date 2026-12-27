@@ -4,6 +4,7 @@
 // 두 단은 배경 캐시에 한 번 구워지고(assets.drawBackdropCached), 살아 있는 것만 매 프레임 그린다.
 
 import { PALETTE, VIEW } from '../config';
+import { fullW, leftX, rightX, sideW } from './side';
 
 type C = CanvasRenderingContext2D;
 export type SceneTheme = 'europe' | 'asia' | 'eastasia' | 'modern';
@@ -214,7 +215,11 @@ function drawLamps(c: C, theme: SceneTheme, tick: number): void {
   c.globalCompositeOperation = 'multiply';
   c.fillStyle = LAMP;
   lampsOf(theme).forEach(([x, up], i, all) => {
-    if (tick < (LAMPS_OUT_TICKS * (i + 1)) / all.length) c.fillRect(x, VIEW.GROUND_Y - up, 4, 6);
+    if (tick >= (LAMPS_OUT_TICKS * (i + 1)) / all.length) return;
+    c.fillRect(x, VIEW.GROUND_Y - up, 4, 6);
+    // 옆에 뒤집어 이은 집(assets mirrorOut)의 창 — 가운데 집과 같이 켜지고 같이 꺼진다
+    if (x < sideW()) c.fillRect(-x - 4, VIEW.GROUND_Y - up, 4, 6);
+    if (x + 4 > VIEW.W - sideW()) c.fillRect(2 * VIEW.W - x - 4, VIEW.GROUND_Y - up, 4, 6);
   });
   c.globalCompositeOperation = 'source-over';
 }
@@ -235,7 +240,7 @@ function drawNightSky(c: C, tick: number, p: number): void {
   c.beginPath();
   const r = seeded(5);
   for (let i = 0; i < 18; i++) {
-    const x = 8 + r() * (VIEW.W - 16);
+    const x = leftX() + 8 + r() * (fullW() - 16);
     const y = VIEW.FIELD_TOP + 16 + r() * 230;
     const d = 1.2 + r() * 1.8;
     c.moveTo(x - d, y); c.lineTo(x + d, y);
@@ -271,7 +276,7 @@ function drawFlock(c: C, tick: number): void {
   if (t > 1) return;
   const dir = lap % 2 === 0 ? 1 : -1;
   const baseY = 128 + ((lap * 53) % 130);
-  const headX = dir > 0 ? -10 + (VIEW.W + 70) * t : VIEW.W + 10 - (VIEW.W + 70) * t;
+  const headX = dir > 0 ? leftX() - 10 + (fullW() + 70) * t : rightX() + 10 - (fullW() + 70) * t;
   // 이번에 지나가는 떼가 놀란 뒤 흐른 초 — 앞 새는 앞으로, 뒤 새는 뒤로, 모두 위로 빨라진다
   const fled = scareAt >= lap * FLOCK_PERIOD && scareAt <= tick ? (tick - scareAt) / 60 : 0;
   const run = 150 * fled * fled;
@@ -317,7 +322,7 @@ function drawLeaves(c: C, tick: number): void {
   for (let i = 0; i < 6; i++) {
     const span = 700 + i * 90;
     const a = ((tick + i * 233) % span) / span;
-    const x = ((i * 67 + 30) % VIEW.W) + 46 * a - 23 + Math.sin(a * 9 + i) * 7;
+    const x = leftX() + ((i * 67 + 30) % fullW()) + 46 * a - 23 + Math.sin(a * 9 + i) * 7;
     const y = VIEW.FIELD_TOP + 20 + a * 430;
     const tilt = Math.sin(a * 14 + i * 2) * 2.2;
     c.moveTo(x - 2.4, y - tilt);

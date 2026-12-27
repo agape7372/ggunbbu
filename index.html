@@ -42,23 +42,26 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
+      overflow: hidden;
       background: #F4F1E8;
       color: #1A1A20;
-      font-family: system-ui, sans-serif;
     }
-    #boot-splash .boot-mark {
-      width: 112px;
-      height: 112px;
-    }
-    #boot-splash .boot-msg {
-      min-height: 1.4em;
-      font-size: 13px;
-    }
+    /* 시작 화면(12-26) — 부르는 만큼(--p 0~1) 붓 한 획이 그어지며 속에 「건뿌」가 드러난다: 획 위에 덮은 종이가 오른쪽으로 밀려난다.
+       --k = 논리 1px. 스플래시에선 화면에서 재고, main이 무대 안(overlay boot)으로 옮기면 1px이다(src/ui/boot.ts) */
+    .bt { --k: min(calc(100vw / 360), calc(100vh / 780)); --p: 0; position: absolute; inset: 0; overflow: hidden; }
+    .bt p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; }
+    .bt-ink { position: absolute; left: 50%; top: 41%; width: min(76%, calc(var(--k) * 440)); aspect-ratio: 960 / 420; translate: -50% -50%; overflow: hidden; }
+    .bt-ink img { position: absolute; left: 0; top: 0; height: 100%; }
+    .bt-ink img + img { left: -13%; transform: translateX(calc(92% * var(--p))); }
+    .bt.done .bt-ink img + img { display: none; }
+    .bt .bt-tag { top: calc(41% + var(--k) * 132); font: 400 calc(var(--k) * 30)/1 'East Sea Dokdo', serif; rotate: -3deg; visibility: hidden; }
+    .bt.done .bt-tag { visibility: visible; }
+    .bt .bt-msg { top: calc(50% + var(--k) * 268); font: 700 calc(var(--k) * 15)/1.3 'Gunbbu Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #55535A; }
+    .bt.done .bt-msg { font-size: calc(var(--k) * 18); color: #1A1A20; }
+    /* 네이티브 스플래시의 표식이 그 자리에서 걷힌다 — 이음매가 안 보이게 */
+    .bt-mark { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; animation: bt-off 160ms 120ms ease-in both; }
+    @keyframes bt-off { to { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .bt-mark { display: none; } } /* 폰에서 애니메이션을 끄면 걷히지 않고 제목을 덮는다 */
     @media (display-mode: standalone), (display-mode: fullscreen) {
       html:root {
         height: 100dvh;
@@ -68,8 +71,11 @@
 </head>
 <body>
   <div id="boot-splash">
-    <img class="boot-mark" src="./icons/icon-192.png" width="112" height="112" alt="건뿌" />
-    <p class="boot-msg" data-boot-msg></p>
+    <div class="bt">
+      <div class="bt-ink"><img src="./img/boot/stroke.webp" alt="건뿌" /><img src="./img/boot/paper.webp" alt="" /></div>
+      <p class="bt-msg" data-boot-msg role="status">불러오는 중</p>
+      <img class="bt-mark" src="./icons/icon-192.png" alt="" />
+    </div>
     <noscript>앱을 열 수 없어요. 브라우저 설정을 확인해 주세요.</noscript>
   </div>
   <!-- 「먹 한 획」 공용 그림: 거친 붓 가장자리 필터 둘 + 작은 글리프 셋 (src/ui/ink.ts 머리말) -->
@@ -93,17 +99,28 @@
       <div id="overlay-layer" class="ui-layer"></div>
     </div>
   </div>
+  <script>
+    // 낡은 웹뷰 · 브라우저(Chrome 104 아래)에서는 창이 화면 밖으로 밀리고 앱이 「불러오는 중」에 선다 — 켜지 않고 고치는 길을 알린다.
+    // 옛 엔진이 읽을 수 있는 말만 쓴다(이 스크립트가 못 읽히면 알릴 길이 없다).
+    window.oldWeb = !(window.structuredClone && window.CSS && CSS.supports && CSS.supports('translate', '1px'));
+    if (window.oldWeb) {
+      document.getElementById('boot-splash').innerHTML = '<div style="position:absolute;left:24px;right:24px;top:34%;text-align:center;font:400 16px/1.7 sans-serif;word-break:keep-all">'
+        + '<b style="font-size:20px">화면을 그리는 앱이 오래됐어요</b><br>'
+        + (window.Capacitor ? 'Play 스토어에서 Chrome과 Android System WebView를 업데이트한 뒤 다시 켜 주세요. 기록은 그대로예요.' : '브라우저를 업데이트한 뒤 다시 열어 주세요.')
+        + (window.Capacitor ? '<br><a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="display:inline-block;margin-top:20px;padding:12px 24px;background:#1A1A20;color:#F4F1E8;text-decoration:none">업데이트하러 가기</a>' : '')
+        + '</div>';
+    }
+  </script>
   <script type="module">
     const splash = document.getElementById('boot-splash');
     const pingFit = () => window.dispatchEvent(new Event('resize'));
     window.visualViewport?.addEventListener('resize', pingFit);
     window.addEventListener('orientationchange', pingFit);
-    import('/src/main.ts').then(
+    if (!window.oldWeb) import('/src/main.ts').then(
       () => { splash?.remove(); },
       () => {
-        if (!splash) return;
-        splash.classList.add('is-error');
-        const el = splash.querySelector('[data-boot-msg]');
+        // 장면은 무대 안으로 옮겨 갔을 수 있다 — 어디 있든 그 글에 적는다
+        const el = document.querySelector('[data-boot-msg]');
         if (el) el.textContent = '불러오지 못했어요. 다시 켜 주세요.';
       },
     );

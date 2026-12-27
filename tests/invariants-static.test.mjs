@@ -584,3 +584,75 @@ describe('루트 지침 → 가드', () => {
     expect(weaponIdBranches("if (s.weapon === 'sword') {}\nswitch (s.weapon) {}\n// s.weapon === 'x'\nif (w.weapon === other) {}")).toHaveLength(2);
   });
 });
+
+describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
+  it('렌더러는 묵은 이펙트를 졸라맨보다 먼저, 갓 난 이펙트를 나중에 그린다', () => {
+    const src = stripCode(read(join(ROOT, 'src/render/renderer.ts')));
+    const at = (t) => { const i = src.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
+    for (const f of ['drawEffects', 'drawBladeFx']) {
+      expect(at(`${f}(ctx, cam, 'old')`)).toBeLessThan(at('drawPlayer(ctx, s.player.pose'));
+      expect(at('drawPlayer(ctx, s.player.pose')).toBeLessThan(at(`${f}(ctx, cam, part)`));
+    }
+  });
+  it('날아오는 것은 집행기 앞에 그린다 — 뒤로 그리면 드론 탄이 몸통에 가렸다가 맞는 순간 나타난다', () => {
+    const src = stripCode(read(join(ROOT, 'src/render/renderer.ts')));
+    const boss = src.indexOf('drawBoss(ctx, s.boss, g)');
+    expect(src.lastIndexOf('drawEntity(ctx, e, g)', boss)).toBeGreaterThan(src.indexOf("e.kind === 'cannon'")); // 앞에는 포탑만
+    expect(src.indexOf('drawEntity(ctx, e, g)', boss)).toBeGreaterThan(boss);
+  });
+  it('게임 캔버스는 그림을 부드럽게 줄인다 — 끄면 기운 조각의 선이 톱니 · 점선이 된다', () => {
+    expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/ctx\.imageSmoothingEnabled = true;/);
+  });
+  it('쪽지를 고르는 동안 판 위 글씨 · 자막이 쪽지 뒤에 깔려 얼지 않는다', () => {
+    const r = readFileSync('src/render/renderer.ts', 'utf8');
+    expect(r).toMatch(/function drawPopups[^]*?if \(s\.perk\?\.offer\) \{ popups\.length = 0; return; \}/);
+    const u = readFileSync('src/ui/scenes.ts', 'utf8');
+    expect(readFileSync('src/ui/hud.ts', 'utf8')).toMatch(/offerEl\.hidden = !o;\s*if \(o\) noteEl\.hidden = true;/);
+    // 고른 쪽지가 날아가는 동안(style.css perk-took)도 비운다 — 「미션 · 기와능선에 닿기」가 날아가는 쪽지 밑에서 떴다
+    expect(u).toMatch(/if \(s\.perk\?\.offer\) offerHold = OFFER_HOLD;/);
+    const hold = Number(u.match(/OFFER_HOLD = (\d+)/)?.[1]) * (1000 / 60);
+    expect(hold).toBeGreaterThanOrEqual(Number(readFileSync('src/style.css', 'utf8').match(/perk-took (\d+)ms/)?.[1]));
+    // 기록 대검 완파 그림의 얼굴이 자막 자리에 있는 동안(facing)도 비운다 — 「도감 · 바람탑」이 푸른 제비 위에 적혔다
+    expect(u).toMatch(/const quiet = offerHold > 0 \|\| faceWait > 0 \|\| s\.boss\?\.st === 'defeated' \|\| facing;\s*const caps = quiet \? \[\] : runCaps\.observe/);
+    expect(u).toMatch(/if \(facing && !wasFacing\) \{\s*const cut = hud\.yieldNote\(\);/);
+  });
+  it('고른 쪽지가 날아가는 시간은 hud.ts와 style.css가 같고, 날아가는 동안 손을 막지 않는다', () => {
+    const ms = readFileSync('src/ui/hud.ts', 'utf8').match(/const TAKEN_MS = (\d+);/)?.[1];
+    const css = readFileSync('src/style.css', 'utf8');
+    expect(css).toContain(`animation: perk-took ${ms}ms both`);
+    expect(css).toMatch(/\.hud-taken \.hud-perk \{ pointer-events: none; \}/);
+  });
+  it('안 보이거나 얼어 있는 판은 그리지 않는다 — 멈춤 · 메뉴 · 결과에서 같은 그림을 초당 60번 그려 폰이 뜨거워졌다. 크기를 다시 잡으면 쉬는 중에도 그린다', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/function draw\(force = false\): void \{\s*if \(resting\(\) && !force\) return;/);
+    expect(u).toMatch(/const still = done \|\| scene === 'pause' \|\| \(scene === 'title' && METAS\.has\(overlay\.getScreen\(\)\)\);/);
+    expect(u).toMatch(/if \(homeT > UI_FLOW\.DRAW_REST\) return homeT % 2 === 1;/); // 홈은 한 장 걸러
+    expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/app\.draw\(canvasCleared\); canvasCleared = false;/);
+  });
+  it('마지막 목숨을 잃고 결과 종이가 뜰 때까지 점수판과 키가 남는다 — 한순간에 걷어 화면이 비고 꺼진 목숨도 안 보였다', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/stage\.classList\.toggle\('last', name === 'gameover'\);/);
+    expect(u).toMatch(/gameoverDelay -= 1;\s*if \(gameoverDelay === 0\) endLast\(\);/); // 결과 종이가 뜨는 틱에 걷는다
+    expect(u).toMatch(/\(scene === 'gameover' && gameoverDelay > 0\)\) hud\.sync\(/); // 꺼진 목숨을 점수판에 긋는다
+    expect(u).toMatch(/setPinned\(s\.player\.pose === 'pinned' && !s\.over\);/);
+    expect(readFileSync('src/style.css', 'utf8')).toMatch(/#stage\.last > #touch-layer,\s*#stage\.last > #hud-layer \{ visibility: visible; \}/);
+  });
+  it('죽는 순간에 누른 뒤로 가기는 결과를 건너뛰지 않는다 — 멈추려던 손이 결과와 이어 하기를 못 보고 홈으로 나갔다', () => {
+    expect(stripCode(readFileSync('src/ui/scenes.ts', 'utf8'))).toMatch(/case 'gameover':\s*if \(gameoverDelay > 0 \|\| overlayTicks > 0\) return;/);
+  });
+  it('판이 가려지면 멈춘다 — 앱이 뒤로 갈 때만이 아니라 알림창이 덮을 때(창 초점만 잃는다)와 눕혔을 때도', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/window\.addEventListener\('blur', enterPause\);/);
+    expect(u).toMatch(/onLifecycle\(\(fg\) => \{[^]*?enterPause\(\);\s*suspendAudio\(\);/);
+    expect(u).toMatch(/sideways\?\.addEventListener\?\.\('change', \(e\) => \{ if \(e\.matches\) enterPause\(\); \}\);/);
+  });
+  it('튜토리얼에선 필살 이름과 완파 자막을 담당자 말풍선 아래로 내린다 — 처음 쓴 필살이 「지개벽」으로 읽혔다', () => {
+    const r = stripCode(readFileSync('src/render/renderer.ts', 'utf8'));
+    expect(r).toMatch(/drawWazaTitle\(ctx, s\.mode === 'training' \? 54 : 0\)/);
+    expect(r).toMatch(/s\.mode === 'training' \? 74 : 0, flipSay\(\)/);
+  });
+  it('집행기 격파는 자막 판이 말한다 — 먹 글씨는 먹 튐과 몸통에 묻히고, 엔딩 도장과 같은 말을 두 번 했다', () => {
+    const r = readFileSync('src/render/renderer.ts', 'utf8');
+    expect(r).toMatch(/case 'bossDefeat':\s*fx\.startImpact[^]*?fx\.startCaption\(s\.boss \? BOSS_CAPTION/);
+  });
+});

@@ -1,8 +1,9 @@
 // 층 그림 갈래(12판) — 같은 층은 깨질 때까지 같은 그림이고, 딸려 온 것이 붙은 벽은 비워 둔다.
 import { describe, expect, it } from 'vitest';
 import { makeFloor, makeStack } from '../src/core/building';
+import { SIGHT } from '../src/config';
 import { FLOOR_ROWS, SPECIAL_ROWS } from '../src/render/floorSheets';
-import { dressStack, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
+import { dressStack, FILL_KEYS, lookIndex, LOOK_KEYS, wasCrowned } from '../src/render/floorLooks';
 import { floorLook } from '../src/render/sprites';
 
 const stackOf = (n: number) => makeStack({ variant: 'building', theme: 'europe', floors: Array.from({ length: n }, () => makeFloor('weak')) });
@@ -14,6 +15,54 @@ describe('층 그림 갈래', () => {
       if (row === undefined) expect(SPECIAL_ROWS).toContain(name); // 특별작전 층은 구역이 없다
       else expect(FLOOR_ROWS).toContain(row);
     }
+  });
+
+  it('시트의 빈 창을 채우는 그림은 시트에 있는 줄에만 얹고, 네 구역 약재 층(동아시아는 창살이 시트에 있다)과 현관을 빠뜨리지 않는다', () => {
+    for (const key of FILL_KEYS) {
+      const [name, row] = key.replace('+', '').split(':');
+      expect(row === undefined ? SPECIAL_ROWS : FLOOR_ROWS).toContain(row ?? name);
+      if (key.endsWith('+')) expect(FILL_KEYS).toContain(key.slice(0, -1)); // 딸려 온 것이 붙은 벽의 짝
+    }
+    for (const t of ['europe', 'asia', 'modern']) for (const row of ['weak', 'entrance']) expect(FILL_KEYS).toContain(`${t}:${row}`);
+  });
+
+  it('명물의 시계 · 날개 · 북 · 등이 걸리는 층은 벽 가운데가 빈 시트 그림이다', () => {
+    for (const [ch, sight, every] of [[0, 'bell', 3], [0, 'mill', 3], [1, 'wheel', 3], [2, 'drum', 2], [3, 'light', 3]] as const) {
+      const theme = (['europe', 'asia', 'eastasia', 'modern'] as const)[ch];
+      let free = 0;
+      for (let seed = 1; seed < 20; seed++) {
+        const st = makeStack({ variant: 'building', theme, floors: SIGHT.FLOORS[ch].map((m) => makeFloor(m)), vy: 0 });
+        st.sight = sight;
+        dressStack(st, seed * 7919);
+        const last = st.floors.length - 1;
+        st.floors.forEach((f, i) => {
+          const n = lookIndex(`${theme}:${f.mat}`, f);
+          if ((last - i) % every === 1) expect(n, `${sight} ${i}층`).toBe(0);
+          else free += n > 0 ? 1 : 0;
+        });
+      }
+      expect(free, `${sight}의 나머지 층은 그대로 섞인다`).toBeGreaterThan(20);
+    }
+  });
+
+  it('석조 대성당은 정문 위에 장미창이 오고 꼭대기가 종루다. 첨탑과 안테나는 꼭대기 층에만 서고, 밑에서 깎아도 남는다', () => {
+    const face = (seed: number) => {
+      const st = makeStack({ variant: 'cathedral', theme: 'europe', floors: Array.from({ length: 6 }, () => makeFloor('cathedral')), vy: 0 });
+      dressStack(st, seed, { door: 0, roof: 0 });
+      return st;
+    };
+    for (let seed = 1; seed < 12; seed++) {
+      const st = face(seed * 7919);
+      const looks = st.floors.map((f) => lookIndex('cathedral', f));
+      expect([looks[0], looks[1], looks[5]]).toEqual([6, 0, 2]);
+      expect(new Set(looks).size, '여섯 층이 다 다르다').toBe(6);
+      expect(st.floors.map(wasCrowned)).toEqual([false, false, false, false, false, true]);
+      st.floors.splice(0, 5);
+      expect(wasCrowned(st.floors[0])).toBe(true);
+    }
+    const home = makeStack({ variant: 'cathedral', theme: 'europe', floors: Array.from({ length: 4 }, () => makeFloor('cathedral')), vy: 0 });
+    dressStack(home, 7); // 홈의 그림은 종이가 층 높이까지라 첨탑이 잘린다
+    expect(home.floors.some(wasCrowned)).toBe(false);
   });
 
   it('다시 입혀도 · 아래층이 깨져도 남은 층은 하나 남을 때까지 제 그림을 지킨다', () => {

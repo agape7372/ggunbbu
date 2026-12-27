@@ -191,7 +191,7 @@ export function guestArt(id: GuestId): string {
   return snap(`g|${id}`, ART_H, (ctx) => drawGuestFit(ctx, id, ART_W, ART_H));
 }
 
-const SIGHT_ROOF: Partial<Record<SightId, number>> = { bell: 48, pagoda: 48, mill: 48, drum: 48, light: 96 };
+const SIGHT_ROOF: Partial<Record<SightId, number>> = { bell: 48, pagoda: 48, mill: 48, drum: 48, light: 96, wind: 98, wheel: 42 };
 /** 구역 명물 — 판에 내려오는 것의 꼭대기 세 층. 지붕이 있는 것은 그 높이만큼 자리를 더 둔다 */
 export function sightArt(id: SightId): string {
   return snap(`s|${id}`, ART_H, (ctx) => {

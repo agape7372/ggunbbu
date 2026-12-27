@@ -1,9 +1,10 @@
 // 2막 원경 — 단계마다 하늘이 다르다: 대성당 = 연기, 마천루 = 허리에 걸린 운무, 궤도 낙뢰 = 먹구름 천장, 화산탄 = 화산.
 // 문법은 scenery.ts 와 같다: 한 색으로 평평한 면을 종이에 곱한다(번짐 · 그라데이션 · 번쩍 없음). 렌더 전용, 시뮬은 단계와 틱만 읽는다.
 
-import { VIEW } from '../config';
+import { CAMERA, VIEW } from '../config';
 import type { Act2Phase } from '../core/types';
 import { SCENE_WASH } from './scenery';
+import { fullW, leftX, rightX, sideW } from './side';
 
 type C = CanvasRenderingContext2D;
 const W = VIEW.W;
@@ -29,12 +30,12 @@ export function puff(c: C, x: number, y: number, rx: number, ry: number): void {
   c.ellipse(x, y, rx, ry, 0, 0, TAU);
 }
 
-/** 먹구름 천장 — 필드 위 끝에 붙어 옆으로 천천히 흐른다. 아랫변은 크기가 제각각인 둥근 배 */
+/** 먹구름 천장 — 필드 위 끝에 붙어(카메라가 오르면 배경째 내려앉으니 그만큼 위로 더) 옆으로 천천히 흐른다. 아랫변은 크기가 제각각인 둥근 배 */
 export function ceiling(c: C, tick: number, bottom: number, speed: number, step: number, salt: number): void {
   const shift = tick * speed;
-  c.rect(-40, VIEW.FIELD_TOP - 60, W + 80, bottom - VIEW.FIELD_TOP + 60);
-  const first = Math.floor((-60 - shift) / step);
-  for (let i = first; i * step + shift < W + 60; i++) {
+  c.rect(leftX() - 40, VIEW.FIELD_TOP - CAMERA.BG_MAX, fullW() + 80, bottom - VIEW.FIELD_TOP + CAMERA.BG_MAX);
+  const first = Math.floor((leftX() - 60 - shift) / step);
+  for (let i = first; i * step + shift < rightX() + 60; i++) {
     const r = step * (0.52 + 0.34 * hash(i * 3 + salt));
     puff(c, i * step + shift, bottom - r * 0.25, r, r * (0.62 + 0.3 * hash(i * 5 + salt)));
   }
@@ -44,9 +45,9 @@ export function ceiling(c: C, tick: number, bottom: number, speed: number, step:
 const MIST = [[-46, 0, 78, 7], [18, -9, 60, 8], [58, 3, 84, 6], [-8, 9, 52, 5]] as const;
 
 export function mistBand(c: C, tick: number, y: number, speed: number, k: number, gap: number, salt: number): void {
-  const n = Math.ceil((W + 320) / gap);
+  const n = Math.ceil((fullW() + 320) / gap);
   for (let i = 0; i < n; i++) {
-    const x = mod(i * gap + tick * speed + salt, n * gap) - 160;
+    const x = mod(i * gap + tick * speed + salt, n * gap) - 160 + leftX();
     const cy = y + 26 * hash(i + salt);
     for (const [dx, dy, rx, ry] of MIST) puff(c, x + dx * k, cy + dy * k, rx * k, ry * k);
   }
@@ -98,12 +99,22 @@ function ash(c: C, tick: number): void {
   for (let i = 0; i < 9; i++) {
     const span = 620 + i * 47;
     const a = mod(tick + i * 211, span) / span;
-    const x = mod(i * 83 - 60 * a, W);
+    const x = leftX() + mod(i * 83 - 60 * a, fullW());
     const y = VIEW.FIELD_TOP + a * (G - VIEW.FIELD_TOP);
     c.moveTo(x - 1.4, y);
     c.lineTo(x + 1.4, y + 0.8);
   }
   c.stroke();
+}
+
+function hills(c: C): void {
+  c.moveTo(-20, G);
+  c.lineTo(-20, G - 120);
+  c.quadraticCurveTo(60, G - 214, 128, G - 128);
+  c.quadraticCurveTo(186, G - 176, 236, G - 112);
+  c.quadraticCurveTo(310, G - 190, W + 20, G - 104);
+  c.lineTo(W + 20, G);
+  c.closePath();
 }
 
 /** 배경 PNG 바로 위, 땅 · 건물보다 뒤. 집행기(moon)는 제 배경이 있어 안 그린다 */
@@ -112,13 +123,15 @@ export function drawRuinScene(c: C, phase: Act2Phase | null, tick: number): void
   c.save();
   c.globalCompositeOperation = 'multiply';
   wash(c, WASH.hill, () => {
-    c.moveTo(-20, G);
-    c.lineTo(-20, G - 120);
-    c.quadraticCurveTo(60, G - 214, 128, G - 128);
-    c.quadraticCurveTo(186, G - 176, 236, G - 112);
-    c.quadraticCurveTo(310, G - 190, W + 20, G - 104);
-    c.lineTo(W + 20, G);
-    c.closePath();
+    hills(c);
+    if (!sideW()) return;
+    for (const seam of [-20, W + 20]) { // 넓은 화면 — 같은 언덕을 뒤집어 잇는다(배경 그림과 같은 자리)
+      c.save();
+      c.translate(2 * seam, 0);
+      c.scale(-1, 1);
+      hills(c);
+      c.restore();
+    }
   });
   switch (phase) {
     case 'cathedral':

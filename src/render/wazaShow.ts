@@ -8,6 +8,7 @@
 
 import type { FallingStack, GameState, JuiceEvent, WazaId, WeaponId } from '../core/types';
 import { JUICE, PALETTE, PLAYER, SEAL_INK, VIEW, WAZA_RUN } from '../config';
+import { fullW, leftX, rightX } from './side';
 import { WAZA_COPY } from '../content';
 import { brushArc, brushLine, brushPath, enso, hotCore, inkBlot, inkDrop, inkDust, PRESS, spatter, type Tone } from './ink';
 import { drawPlayer, drawStack, stackTile, greatLook, liveBlade, setLiveBody } from './sprites';
@@ -536,8 +537,8 @@ function burstBeat(sh: Show): void {
       // 반전 넷 뒤 — 벤 자리에서 줄을 따라 양 끝으로
       const y = cutOf(sh)!.y;
       at(B + 4, () => {
-        weaponAlong(w, [sh.x, y, VIEW.W + 24, y], 1.2, 0.3);
-        weaponAlong(w, [sh.x, y, -24, y], 1.2, 0.3);
+        weaponAlong(w, [sh.x, y, rightX() + 24, y], 1.2, 0.3);
+        weaponAlong(w, [sh.x, y, leftX() - 24, y], 1.2, 0.3);
       });
       return;
     }
@@ -931,8 +932,8 @@ function ageba(ctx: CanvasRenderingContext2D, sh: Show, top: number): void {
 function mukjul(ctx: CanvasRenderingContext2D, sh: Show, s: GameState, top: number): void {
   const f = sh.f;
   const y = cutOf(sh)!.y;
-  const xa = -24;
-  const xb = VIEW.W + 24;
+  const xa = leftX() - 24;
+  const xb = rightX() + 24;
   const px = VIEW.LANE_X[s.player.lane];
   const foot = VIEW.GROUND_Y - s.player.y;
   if (f < P) {
@@ -967,7 +968,7 @@ function mukjul(ctx: CanvasRenderingContext2D, sh: Show, s: GameState, top: numb
     const low = flashK() > 0 ? VIEW.H + 48 : Math.max(foot - PLAYER.H - 56, y + 34);
     if (t < FLASH) {
       ctx.fillStyle = NIGHT;
-      ctx.fillRect(-48, top - 48, VIEW.W + 96, low - top + 48);
+      ctx.fillRect(leftX() - 48, top - 48, fullW() + 96, low - top + 48);
       titleNight.push([VIEW.FIELD_TOP - 48, low + VIEW.FIELD_TOP - top]);
     }
     // 첫 피 — 휘두른 다음 틱에 물보라가 친다(검은 화면 위 붉은 덩어리). 화면이 돌아오면 먹 연기가 피어오르고, 틈에서 작은 피줄기가
@@ -1043,7 +1044,7 @@ function dalGeo(sh: Show, night = true): { hit: number[]; h1: number; open: numb
   const open = B < 0 ? 0 : eat(f, B + 4, 16);
   const h5 = hit[WAZA_RUN.dalmuri.hits.length - 1];
   const cover = B >= 0 || !night ? -2.2 : h5 !== undefined ? -2.2 * grow(f, h5, 10) : -2.2 + 2.2 * grow(f, h1 + 9, 5);
-  return { hit, h1, open, D: (VIEW.W / 2 + 60) * open, cover, k: B < 0 ? 1 : 1 - eat(f, B + 8, 14) };
+  return { hit, h1, open, D: (fullW() / 2 + 60) * open, cover, k: B < 0 ? 1 : 1 - eat(f, B + 8, 14) };
 }
 
 /** (x, y)(월드)가 지금 밤 면인가 — 밤의 구 안 · 달 바깥 남색(달을 가린 원판 포함). 갈라져 벌어진 틈과 달 위는 아니다 */
@@ -1089,8 +1090,8 @@ function dalNight(ctx: CanvasRenderingContext2D, sh: Show, top: number, night = 
   // 밤 — 첫 칼부터 화면 전체. 터지고 네 틱 뒤 세로선을 따라 반으로 갈라져 양옆으로 벌어진다
   if (night && open < 1) {
     ctx.fillStyle = NIGHT;
-    ctx.fillRect(-48, top - 48, x - D + 48, VIEW.H + 96);
-    ctx.fillRect(x + D, top - 48, VIEW.W + 48 - x - D, VIEW.H + 96);
+    ctx.fillRect(leftX() - 48, top - 48, x - D - leftX() + 48, VIEW.H + 96);
+    ctx.fillRect(x + D, top - 48, rightX() + 48 - x - D, VIEW.H + 96);
     if (x - D > TITLE_X) titleNight.push([-1e4, 1e4]);
   }
   // 달 — 가림 원판(밤)이 왼쪽에서 와 덮었다가(첫 칼 9틱 뒤) 마지막 칼에 왼쪽으로 물러나 초승달 → 보름달. 터지면 반쪽씩 밤을 타고 벌어지며 오그라든다
@@ -1268,14 +1269,15 @@ function seal(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
 
 // ── 이름 — 화면 왼쪽 여백에 세로 붓글씨, 크게 찍혀 들어와 자리 잡는다 + 인주 낙관(판 · 테 없음) ─────
 
-export function drawWazaTitle(ctx: CanvasRenderingContext2D): void {
+/** down = 아래로 내리는 만큼 — 튜토리얼에선 담당자 말풍선이 첫 글자를 덮는다(완파 자막과 같은 까닭) */
+export function drawWazaTitle(ctx: CanvasRenderingContext2D, down = 0): void {
   const sh = show;
   if (!sh) return;
   const name = WAZA_COPY[sh.id].name;
   const px = 40;
   const step = px * 1.02;
   const x = TITLE_X;
-  const y0 = VIEW.FIELD_TOP + 64;
+  const y0 = VIEW.FIELD_TOP + 64 + down;
   const H = name.length * step;
   const last = Math.min(sh.end, P + 64);
   const gone = eat(sh.f, last - 8, 8); // 위에서부터 걷힌다 — 옅어지지 않는다

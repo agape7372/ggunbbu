@@ -2,6 +2,7 @@
 
 import { BONUS, OPERATION, QUIP_STREAK_FROM, TOUR, WELD_DAY } from '../config';
 import { opNeed, opShort, type OpId } from '../meta/ops';
+import { isOpen } from './open';
 import { BOSS_NAME } from './world';
 import type { LossWhy, Mode } from '../core/types';
 
@@ -44,7 +45,14 @@ export const SCREENS = {
   },
 
   /** 현장 조건 쪽지 밑 한 줄 — 왼쪽 쪽지 밑 줄어드는 선이 무엇인지 */
-  perkPick: '하나 고르기 · 두면 왼쪽',
+  perkPick: ['하나 고르기 · 두면 왼쪽', '하나 고르기 · 두면 오른쪽'], // 점프 키가 왼쪽 · 오른쪽(왼손 조작)
+
+  /** 닫은 일감 알림 — 해 본 사람에게 한 번(meta/closed.ts) */
+  closed: {
+    meta: '현장 알림',
+    title: '손보는 중',
+    lines: (names: string) => [`${names}: 문을 닫고 손보는 중이다.`, '기록과 받은 것은 그대로 있다.'],
+  },
 
   tabs: {
     missions: '미션',
@@ -56,8 +64,8 @@ export const SCREENS = {
     success: '작전성공',
     petals: '민들레 홀씨가 흩날린다…',
     score: (n: number) => `점수 ${n.toLocaleString('ko-KR')}`,
-    tokotonUnlock: '야근이 열렸다. 하늘은 아직 던진다.',
-    fullComboNote: '풀콤보. 「기계가 더 못 셉니다.」 야근이 열렸다.',
+    tokotonUnlock: isOpen('tokoton') ? '야근이 열렸다. 하늘은 아직 던진다.' : '집행기는 멈췄다. 하늘은 아직 던진다.',
+    fullComboNote: `풀콤보. 「기계가 더 못 셉니다.」${isOpen('tokoton') ? ' 야근이 열렸다.' : ''}`,
   },
 
   gameover: {
@@ -75,6 +83,8 @@ export const SCREENS = {
     /** 다음 목표 한 줄 — 가장 싼 미보유 먼지 구매품 */
     nextGoal: (name: string, short: number) => (short > 0 ? `${name}까지 먼지 ${short}` : `${name} 살 먼지가 모였다`),
     nextTag: '다음 목표',
+    achieveTag: '실적 달성',
+    rookieTag: '과제 완료',
     /** 다음 구역 문턱 가까이에서 끝난 판(12판) — 점수 밑 「최고 기록까지 n」과 같은 꼴. 길면 목표 칸이 두 줄로 접힌다 */
     zoneGoal: (name: string, left: number) => `${name}까지 ${left.toLocaleString('ko-KR')}점`,
     /** 점수 무기 — 아케이드 최고 기록이 문턱을 넘은 판 · 다음 문턱 7할을 넘긴 판(남은 점수는 최고 기록 기준) */
@@ -85,6 +95,9 @@ export const SCREENS = {
     /** 홈 창 — 이미 넘긴 최고 기록으로 들어온 점수 무기(불러올 때 소급) */
     scoreWeaponRetro: (best: string) => `아케이드 최고 기록 ${best}점을 넘겨 들어왔다.`,
     scoreWeaponRetroToko: (best: string) => `야근 최고 기록 ${best}점을 넘겨 들어왔다.`,
+    /** 야근이 닫힌 동안 막차 대검이 오는 길(economy.byClear) */
+    clearWeaponRetro: '집행기를 부수고 얻었다.',
+    clearWeaponToast: (name: string) => `집행기를 부수고 ${name} 얻음`,
     scoreWeaponWhere: '상점에서 바로 장착할 수 있다.',
     /** 결과 카드 목표 줄(라벨 「새 대검」 · 신기록 도장이 곁에 있다) */
     scoreWeaponGot: (name: string) => `${name} 들어옴`,
@@ -108,6 +121,7 @@ export const SCREENS = {
   stamps: {
     best: '신기록',
     act2: '2막',
+    ending: '작전성공',
     zone: (n: number) => `${n}구역`,
   },
 
@@ -278,7 +292,7 @@ export const SCREENS = {
         say2: '한 번 더 옵니다.\n이번엔 직접 맞춰 보세요.',
         wait2: '닿기 직전에 [가드]를 꾹 누르세요.',
         done1: '좋습니다. 한 번 더 해 봅니다.',
-        done: '좋습니다.\n[가드]는 꾹 눌러야 먹힙니다.',
+        done: '좋습니다.\n[가드]는 누르고 있는 동안만 막습니다.',
       },
       escape: { say: '이번엔 일부러 깔려 봅니다.\n깔리면 [가드]가 [탈출]로 바뀝니다.', asks: ['[탈출]을 누르세요.'], done: '빠져나왔습니다.\n실전에서는 목숨이 하나 줄어듭니다.' },
       special: { say: '벨수록 마름모 게이지가 찹니다.\n지금은 가득 채워 드렸습니다.', asks: ['[필살]을 누르세요.'], done: '좋습니다.\n게이지가 차면 또 쓰세요.' },
@@ -332,8 +346,8 @@ export interface QuipCtx {
   banter?: boolean;
 }
 
-/** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판(shot · boss)은 boss 규칙이 먼저 받고,
- *  명물(landmark)은 지시서 판이라 반려 사유가 따로 있다 — 그 셋은 줄이 없다 */
+/** 사고 경위서 — 원인마다 무슨 일이 있었나 + 다음엔 무엇을 하나. 집행기 판은 BOSS_LINES가 먼저 받고,
+ *  명물(landmark)은 지시서 판이라 반려 사유가 따로 있다 */
 const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   // 지는 판은 거의 다 깔림이라(봇 75판에서 전부) 여기만 줄이 많다
   crush: [
@@ -350,6 +364,13 @@ const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   pile: ['돌더미에 착지했습니다. 뛰지 마세요', '돌이 쌓이면 점프 착지에 깔립니다'],
   bolt: ['번개는 가드로 못 막습니다. 베세요', '번개를 맞았습니다. 내려오면 베세요'],
   rock: ['돌에 맞았습니다. 가드로 받으세요', '돌은 가드로 받으면 안 다칩니다'], // 1막 기와(7판 나1)도 같은 줄 — 1막엔 더미가 안 쌓인다
+};
+
+/** 집행기 앞에서 진 판의 경위서 — 여기까지 와서 무엇에 졌는지 모르면 다음에도 같은 데서 진다(12-27: 농담 셋뿐이었다) */
+const BOSS_LINES: Partial<Record<LossWhy, readonly string[]>> = {
+  shot: ['가위표 탄은 못 벱니다. 뛰어넘으세요', '고리 탄은 베면 사라집니다', '대포가 보이면 높이 뛰어오르세요'],
+  boss: ['집행기가 덮칠 때 가드하면 주저앉습니다', '덮칠 땐 막고, 주저앉으면 베세요'],
+  bolt: WHY_LINES.bolt,
 };
 
 /** 이 판수부터 한 판 걸러 만담 — 원인이 늘 붙어서 조언만 나오면 만담이 영영 안 보인다 */
@@ -369,14 +390,20 @@ export const QUIP_LADDER: readonly string[] = [
   '오늘은 여기까지',
 ];
 
+/** 원인마다 규칙 하나 */
+const whyRules = (table: Partial<Record<LossWhy, readonly string[]>>, boss: boolean): QuipRule[] => Object.entries(table).map(([why, lines]) => ({
+  id: `${boss ? 'boss' : 'why'}:${why}`, when: (c: QuipCtx) => !c.banter && (!boss || c.boss) && c.why === why, lines: lines!,
+}));
+
 export const QUIP_RULES: readonly QuipRule[] = [
+  ...whyRules(BOSS_LINES, true),
   {
     id: 'boss',
     when: (c) => c.boss,
     lines: [
       `${BOSS_NAME}가 퇴근을 허락하지 않았습니다`,
       `${BOSS_NAME} 앞에서 서류가 반려됐습니다`,
-      '집게가 한 번 더 집었습니다',
+      `${BOSS_NAME}가 한 번 더 집었습니다`,
     ],
   },
   {
@@ -416,7 +443,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
       '한 대면 끝날 층이었습니다. 바로 베세요',
     ],
   },
-  ...Object.entries(WHY_LINES).map(([why, lines]) => ({ id: `why:${why}`, when: (c: QuipCtx) => !c.banter && c.why === why, lines: lines! })),
+  ...whyRules(WHY_LINES, false),
   {
     id: 'hat',
     when: (c) => c.hatBroke,
@@ -434,7 +461,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
   {
     id: 'act2',
     when: (c) => c.mode === 'act2',
-    lines: ['하늘에서 집게가 내려왔습니다', '최종 국면은 신입을 안 봐줍니다', '서류에 없던 구간입니다'],
+    lines: ['하늘에서 중장비가 내려왔습니다', '최종 국면은 신입을 안 봐줍니다', '서류에 없던 구간입니다'],
   },
   {
     id: 'deep',

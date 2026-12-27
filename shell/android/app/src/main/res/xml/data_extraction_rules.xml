@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구글 자동 백업 · 새 폰으로 옮기기(안드로이드 12부터). 까닭은 backup_rules.xml -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="versions" />
+        <exclude domain="sharedpref" path="CapWebViewSettings.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="versions" />
+        <exclude domain="sharedpref" path="CapWebViewSettings.xml" />
+    </device-transfer>
+</data-extraction-rules>

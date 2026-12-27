@@ -738,7 +738,8 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
 
   // ── 11-20 전설 넷의 제 소리 ──
   // 번개 — 아주 짧은 쩍(높은 갈라짐) + 빠르게 떠는 지직 + 늦게 오는 낮은 울림(흑철보다 낮고 길다)
-  hitThunder: (ctx, dest, t, rate) => {
+  hitThunder: (ctx, out, t, rate) => {
+    const dest = trim(ctx, out, 0.5); // 다른 전설보다 10dB 크다 — 베기마다 나는 소리라 귀가 지친다(12-26 렌더 측정)
     playNoise(ctx, dest, t, 0.025, 0.34, { filterType: 'highpass', freqStart: 2600 });
     playZap(ctx, dest, t + 0.004, rate, 260, 110, 520, 0.08, 0.14);
     playOsc(ctx, dest, t + 0.03, 'sine', 92, 0.34, 0.3, rate, { freqEnd: 38, attack: 0.02 });
@@ -918,8 +919,8 @@ export const SFX_PRESETS: Record<SfxName, SfxPreset> = {
     playNoise(ctx, dest, t, 0.06, 0.22, { filterType: 'lowpass', freqStart: 700, freqEnd: 200 });
   },
 
-  windIn: (ctx, dest, t, rate, dur = 0.8) => whistle(ctx, dest, t, rate, dur, 1),
-  windOut: (ctx, dest, t, rate, dur = 0.8) => whistle(ctx, dest, t, rate, dur, -1),
+  windIn: (ctx, dest, t, rate, dur = 0.8) => whistle(ctx, trim(ctx, dest, 0.55), t, rate, dur, 1), // 줄이지 않으면 모든 소리 가운데 가장 크다
+  windOut: (ctx, dest, t, rate, dur = 0.8) => whistle(ctx, trim(ctx, dest, 0.55), t, rate, dur, -1),
 
   // 구층탑 풍경 — 높고 작은 방울 셋이 어긋나 운다
   chime: (ctx, dest, t, rate) => {

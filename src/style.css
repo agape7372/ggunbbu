@@ -160,14 +160,14 @@ img { display: block; -webkit-user-drag: none; }
   background: var(--fr-field, transparent);
   pointer-events: none;
 }
-/* 기둥 양 끝 마감 — 스카이라인이 뚝 끊기지 않게 16px 안에서 종이색으로 스민다. 캔버스 위 · HUD 아래. --fr-x 0이면 폭 0. 건물 자리(x 45~315)는 안 닿는다 */
+/* 캔버스보다 더 넓은 화면(--ov-x > --fr-x)의 양 끝 마감 — 스카이라인이 뚝 끊기지 않게 16px 안에서 종이색으로 스민다. 캔버스 위 · HUD 아래 */
 #stage::after {
-  --edge: min(16px, calc(var(--fr-x, 0px) * 100));
+  --edge: min(16px, calc((var(--ov-x, 0px) - var(--fr-x, 0px)) * 100));
   content: '';
   position: absolute;
   z-index: 1;
-  left: 0;
-  right: 0;
+  left: calc(-1 * var(--cv-x, 0px));
+  right: calc(-1 * var(--cv-x, 0px));
   top: 50px;
   height: calc(var(--field-h, 610px) - 50px);
   background:
@@ -176,9 +176,13 @@ img { display: block; -webkit-user-drag: none; }
   pointer-events: none;
 }
 
+/* 그림만 틀 폭까지 넓다(--cv-x = render/side.ts). 판 자리 0~360은 그대로 무대 안 */
 #game {
+  position: absolute;
   display: block;
-  width: 100%;
+  top: 0;
+  left: calc(-1 * var(--cv-x, 0px));
+  width: calc(100% + 2 * var(--cv-x, 0px));
   height: 100%;
   image-rendering: auto;
 }
@@ -209,8 +213,13 @@ img { display: block; -webkit-user-drag: none; }
 
 #stage.playing > #touch-layer,
 #stage.keys > #touch-layer { visibility: visible; } /* 메뉴 키 = 홈뿐(overlay show). 결과는 제 단추 .rp-acts */
+/* 판에선 키 사이 빈 바탕도 눌림을 받는다 — 가장 가까운 키가 눌린다(layout.ts nearestKey). 넓은 화면 옆 띠까지 */
+#stage.playing > #touch-layer::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--fr-x, 0px)); pointer-events: auto; touch-action: none; }
 #stage.playing > #hud-layer,
 #stage.paused > #hud-layer { visibility: visible; }
+/* 마지막 목숨을 잃고 결과 종이가 내려올 때까지 0.5초 — 점수판과 키가 그 자리에 있다. 한순간에 걷으면 화면이 비고 꺼진 목숨도 못 본다 */
+#stage.last > #touch-layer,
+#stage.last > #hud-layer { visibility: visible; }
 
 /* ── 먹 부품 ─────────────────────────────────────────────── */
 
@@ -528,7 +537,7 @@ img { display: block; -webkit-user-drag: none; }
 
 /* ── HUD ────────────────────────────────────────────────────
    「B 현장」(11-11): 위 50 한지 띠 한 줄 + 띠 바로 밑 가로 진행 게이지 한 줄. 층은 틀 폭(360 + 2·--fr-x)으로 편다 — 띠는 틀 전체,
-   띠 안 칸은 틀 가장자리에 붙는다. 캔버스(필드)는 가운데 360 그대로라 판 위 글줄은 --fr-x만큼 안으로 들인다.
+   띠 안 칸은 틀 가장자리에 붙는다. 판 자리(0~360)는 가운데 그대로라 판 위 글줄은 --fr-x만큼 안으로 들인다.
    띠 안엔 붓글씨가 없다: 숫자(층 · 점수 · 시계)는 --black, 이름은 본문 13.5 이상. 주홍은 띠에 쓰지 않는다.
    가드·필살 게이지는 조작 키 안에 있다. 콤보는 판 위 도장(renderer) */
 #hud-layer { left: calc(-1 * var(--fr-x, 0px)); right: calc(-1 * var(--fr-x, 0px)); }
@@ -620,6 +629,7 @@ img { display: block; -webkit-user-drag: none; }
 .boss-bar.chasing .fill { transition: none; }
 .boss-bar svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; filter: url(#rough2); } /* 테가 채움 · 칸 금 위 — 거친 테 안쪽에 한지 실금이 안 비친다 */
 .boss-bar svg path { fill: none; stroke: var(--ink); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.boss-bar svg .gap { stroke: var(--paper); stroke-width: 4; } /* 고르지 않은 칸 금(아케이드) — 한지 틈 위에 먹 실선. 고른 금은 아래 .notched */
 /* 칸 금 = 한지 틈 속 먹 실선 — 찬 칸에선 틈으로, 빈 칸에선 실선으로 보인다 */
 .boss-bar.notched::after {
   content: '';
@@ -660,15 +670,18 @@ img { display: block; -webkit-user-drag: none; }
   text-shadow: var(--halo);
   text-wrap: balance;
 }
-.hud-note { top: 204px; rotate: -6deg; }
+.hud-note { top: 204px; rotate: -6deg; transition: left 0.12s, right 0.12s; } /* 콤보 도장을 만나면 왼쪽으로 비켜 선다(hud.ts dodge) */
 #hud-layer:has(.hud-guide:not([hidden])) .hud-note { top: 236px; } /* 튜토리얼 — 완파 자막은 담당자 말풍선 밑에 */
 .hud-note.in-a { animation: kwang 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hud-note.in-b { animation: kwang2 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hud-cap { top: 250px; font-size: 32px; rotate: 3deg; }
 .hud-teach { top: 430px; font-size: 32px; rotate: -3deg; }
-.hud-pin { top: 452px; font-size: 44px; rotate: -4deg; }
-.hud-teach small,
-.hud-pin small { display: block; margin-top: 6px; font: 700 15px/1.4 var(--body); }
+/* 깔림 — 잔해 위에 뜨는 글이라 한지 쪽지에 얹는다(.hud-perk와 같은 문법). 키 이름은 먹 칩 */
+.hud-pin { top: 344px; left: calc(var(--fr-x, 0px) + 40px); right: calc(var(--fr-x, 0px) + 40px); padding: 10px 14px 12px; background: var(--paper); border: 3px solid var(--ink); text-align: left; text-shadow: none; rotate: -1.5deg; animation: g-in 140ms ease-out both; }
+.hud-pin b { display: block; font: 400 34px/1 var(--brush); }
+.hud-pin p { display: flex; align-items: center; gap: 8px; margin-top: 7px; font: 700 15px/1.25 var(--sans); white-space: nowrap; }
+.hud-pin i { padding: 1px 6px; background: var(--ink); color: var(--paper); font-style: normal; }
+.hud-teach small { display: block; margin-top: 6px; font: 700 15px/1.4 var(--body); }
 
 /* 튜토리얼 담당자 무전(11-20 2판, src/ui/hudGuide.ts) — 위 띠 밑 한지 말풍선 + 곧은 먹 테 3px(.hud-perk와 같은 문법). 말풍선엔 주홍 없음.
    머리 = 무전기(먹 한 색) + 붓 「담당자」 · 대사(두 줄 안) · 행동 유도 한 줄(먹 금 위 · 먹 세모). 키 이름은 먹 칩. 밑단은 화면 y 200 안(약 5층 꼭대기 212).
@@ -710,20 +723,42 @@ img { display: block; -webkit-user-drag: none; }
 /* 현장 조건 쪽지(11-19) — 구역 사이 판 위 한지 쪽지 둘(왼쪽 = 점프 · 오른쪽 = 공격). 곧은 먹 사각 · 붓 이름 + 읽는 글 고딕.
    주홍 없음 — 둘 다 고를 수 있다(누를 것 하나가 아니다). 치르는 것은 옅은 먹 금 밑 연먹 */
 .hud-offer { position: absolute; left: calc(var(--fr-x, 0px) + 16px); right: calc(var(--fr-x, 0px) + 16px); top: 170px; display: flex; gap: 12px; }
+.hud-offer:not(.hud-taken) .hud-perk { animation: perk-in 150ms ease-out both; }
+.hud-offer:not(.hud-taken) .hud-perk + .hud-perk { animation-delay: 70ms; } /* 하나씩 놓인다 */
+.hud-offer .hud-pick { animation: perk-in 120ms 160ms ease-out both; }
+@keyframes perk-in { from { scale: 1.12; translate: 0 16px; visibility: hidden; } to { scale: 1; translate: 0 0; visibility: visible; } }
 .hud-perk { flex: 1 1 0; min-width: 0; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); text-align: center; pointer-events: auto; }
-.hud-pick { position: absolute; left: 0; right: 0; top: calc(100% + 18px); text-align: center; font: 700 16px/1.25 var(--sans); color: var(--ink); }
+.hud-pick { position: absolute; left: 0; right: 0; top: calc(100% + 18px); text-align: center; font: 700 16px/1.25 var(--sans); color: var(--ink); text-shadow: var(--halo); }
 .hud-perk b { font: 400 30px/1 var(--brush); white-space: nowrap; }
 .hud-perk span { font: 700 16px/1.25 var(--sans); white-space: nowrap; }
 .hud-perk .cost { padding-top: 6px; border-top: 2px solid var(--ink3); color: var(--ink2); }
 .hud-perk:active { scale: 0.96; }
-/* 9판 — 가만두면 왼쪽(점프) 쪽지로 정해진다. 남은 시간을 그 쪽지 밑 곧은 먹 선으로(--left 1 → 0, hud.ts). 깜빡이지 않고 줄기만 한다 */
+/* 9판 — 가만두면 점프 쪽지로 정해진다. 남은 시간을 그 쪽지 밑 곧은 먹 선으로(--left 1 → 0, hud.ts). 깜빡이지 않고 줄기만 한다 */
 .hud-perk[data-k="jump"] { position: relative; }
 .hud-perk[data-k="jump"]::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: -12px; height: 3px; background: var(--ink); transform-origin: left center; transform: scaleX(var(--left, 1)); }
+
+/* 골랐다 — 고른 쪽지는 먹으로 뒤집혀 한 번 눌렸다가 졸라맨에게 날아가고, 안 고른 쪽지는 접힌다(hud.ts showTaken) */
+.hud-taken { animation: none; pointer-events: none; }
+.hud-taken[hidden] { display: none; }
+.hud-taken .hud-perk { pointer-events: none; }
+.hud-taken .took { z-index: 1; background: var(--ink); color: var(--paper); animation: perk-took 360ms both; }
+.hud-taken .took .cost { border-color: var(--ink2); color: var(--ink3); }
+.hud-taken .left { animation: perk-left 130ms ease-in both; }
+@keyframes perk-took {
+  0% { scale: 1.1; }
+  20% { scale: 0.97; }
+  32%, 48% { scale: 1; translate: 0 0; rotate: 0deg; animation-timing-function: ease-in; }
+  76% { scale: 0.36; translate: calc(var(--dx) * 0.55) calc(var(--dy) * 0.4); rotate: 14deg; animation-timing-function: linear; } /* 먼저 작아진다 — 바로 뛰어오른 졸라맨을 덮지 않게 */
+  100% { scale: 0.05; translate: var(--dx) var(--dy); rotate: 30deg; }
+}
+@keyframes perk-left { to { scale: 1 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-taken .left { visibility: hidden; } }
 
 /* ── 메뉴 화면 공통 ─────────────────────────────────────── */
 .ov-screen {
   position: absolute;
   inset: 0;
+  isolation: isolate; /* 먹 틀(30)은 제 화면 안에서만 맨 위 — 없으면 버튼 배치 · 도트판 · 창 위로 비쳐 키와 저장 단추를 가린다 */
   overflow: hidden;
   background: var(--paper);
 }
@@ -762,11 +797,7 @@ img { display: block; -webkit-user-drag: none; }
 .ov-nav .nav-stamp { background: var(--ink); color: var(--paper); }
 button.nav-top { cursor: pointer; min-height: 44px; min-width: 44px; background-clip: content-box; -webkit-tap-highlight-color: transparent; }
 
-/* ── 표지(부팅) ─────────────────────────────────────────── */
-.ov-boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 28px; }
-.boot-mark { width: 128px; height: 128px; }
-.boot-tag { font: 400 34px/1.15 var(--brush); text-align: center; rotate: -3deg; text-wrap: balance; }
-.boot-hint { font: 700 15px/1 var(--body); color: var(--ink2); animation: breathe2 1.8s ease-in-out infinite; }
+/* 시작 화면 장면(.bt)은 index.html에 있다 — 묶음이 오기 전에 그려야 해서 */
 
 /* ── 홈 = 현장 화면(「B 현장」 11-11) ─────────────────────────
    투명한 화면 — 밑의 판 캔버스(하늘 · 원경)와 조작 키 넷이 그대로 보인다. 키 = 메뉴 키(touch.ts setFaces, 고르기는 키로).
@@ -898,6 +929,7 @@ button.hf-tab:active { scale: 0.95; }
 .has-hang .story-body { position: absolute; top: 48%; }
 .has-hang.low .story-hang { height: 27%; }
 .has-hang.low .story-body { top: 30%; }
+.wide .story-hang { left: max(26px, calc(50% - 170px)); width: min(340px, calc(100% - 52px)); }
 .story-body { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
 .story-stamps { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .story-stamps .seal { min-width: 98px; height: 98px; padding: 0 16px; font-size: 36px; white-space: nowrap; rotate: -6deg; }
@@ -919,6 +951,9 @@ button.hf-tab:active { scale: 0.95; }
   animation: band var(--wipe, 0.5s) linear both;
 }
 .ov-story.has-wipe .story-body { animation: rise 0.3s ease-out var(--wipe, 0s) both; }
+/* 엔딩 — 갈라진 집행기 위에 도장이 찍히고, 문단이 하나씩 선다. 「누르면 넘김」은 정말 넘어갈 때 나온다(UI_FLOW.ENDING_HOLD) */
+.ov-story.is-end .story-lines > * { animation: rise 0.4s ease-out calc(var(--wipe, 0s) + 0.6s + var(--p, 0) * 0.65s) both; }
+.ov-story.is-end .tap-hint { animation: rise 0.3s ease-out 3.2s both; }
 .ov-story .story-stamps .seal { animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--wipe, 0s) + 0.15s) both; }
 
 /* ── 일시정지 — 판 위에 떨어진 작은 컷 ───────────────── */
@@ -951,6 +986,7 @@ button.hf-tab:active { scale: 0.95; }
 .p-quit.confirm span { display: block; }
 
 /* ── 설정 — 켬·끔 스위치 대신 도장을 찍고 뗀다(찍힘 = 켬) ── */
+.ov-meta[data-screen='settings'] { padding-inline: 27px; } /* 띠와 글이 종이 테두리에 붙어 있었다 — 미션 · 상점 · 도감과 같은 여백 */
 .set-body { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
 /* 구획 머리 — 상점 묶음 이름(.sh-grp)과 같은 붓 28 · -2도 */
 .set-h { margin: 16px 0 0; font: var(--t-sec); rotate: -2deg; transform-origin: 0 100%; }
@@ -1089,7 +1125,7 @@ button.set-link:active:not(:disabled) { scale: 0.97; } /* 폭 줄이라 덜 줄�
 .rp-acts { position: absolute; left: calc(var(--fr-x, 0px) + 14px); top: calc(var(--field-h, 610px) + 14px); width: 332px; display: flex; flex-direction: column; gap: 10px; }
 .rk-main { width: 100%; height: 72px; gap: 4px; padding-top: 2px; }
 .rk-main b { font: 400 32px/0.9 var(--brush); }
-.rk-main small { font-size: 13.5px; line-height: 1; }
+.rk-main small { margin: -1px 0 6px; font-size: 13.5px; line-height: 1; } /* 밑으로 처지면 안쪽 흰 테에 글자가 닿는다 */
 .ov-field .rk-main { color: var(--paper); }
 .ov-field .rk-main.shut { background: var(--ink3); color: var(--ink); }
 .rk-main.shut::after { border-color: var(--paper); opacity: 0.6; }
@@ -1164,6 +1200,7 @@ span.bn { font-family: var(--black); font-weight: 400; font-size: 0.78em; } /* s
 button.m-x:active { scale: 0.93; }
 .m-body { min-height: 0; overflow-y: auto; padding: 14px 14px; font: 500 16px/1.5 var(--sans); display: flex; flex-direction: column; gap: 12px; touch-action: pan-y; }
 .m-body b { font-weight: 700; }
+.m-copy { -webkit-user-select: text; user-select: text; }
 .m-body .muted { font-size: 14.5px; color: var(--ink2); }
 /* 기록 대검 칼 걸이 — 들어온 칼을 크게 세워 하나씩 올린다(테 · 그림자 없이) */
 .m-rack { display: flex; justify-content: center; gap: 6px; padding-top: 2px; }
@@ -1245,7 +1282,9 @@ button.m-x:active { scale: 0.93; }
   overflow: hidden;
 }
 .cut-piece { position: absolute; inset: 0; background: var(--paper); will-change: transform; }
-.cut-piece > canvas { position: absolute; top: 0; left: var(--ov-x, 0px); width: 360px; height: 780px; }
+/* 베인 화면은 복제라 등장 애니메이션이 처음부터 다시 돈다 — 글과 그림이 사라진 빈 종이가 베이고 먹 획이 또 지나갔다(12-27). 다 끝난 자리에서 멈춘다 */
+.cut-piece .ov-screen, .cut-piece .ov-screen *, .cut-piece .ov-screen::before, .cut-piece .ov-screen *::before, .cut-piece .ov-screen *::after { animation-delay: -60s !important; animation-play-state: paused !important; }
+.cut-piece > canvas { position: absolute; top: 0; left: calc(var(--ov-x, 0px) - var(--cv-x, 0px)); width: calc(360px + 2 * var(--cv-x, 0px)); height: 780px; }
 .cut-piece.a { clip-path: polygon(0 0, 100% 0, 100% var(--y1), 0 var(--y0)); transform-origin: 50% 50%; animation: fallA 0.58s cubic-bezier(0.55, 0, 1, 0.55) 0.06s forwards; }
 .cut-piece.b { clip-path: polygon(0 var(--y0), 100% var(--y1), 100% 100%, 0 100%); transform-origin: 50% 50%; animation: fallB 0.6s cubic-bezier(0.55, 0, 1, 0.55) 0.14s forwards; }
 .cut-edge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }

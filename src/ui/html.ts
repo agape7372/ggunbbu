@@ -20,3 +20,7 @@ export function infoHtml(lines: readonly string[]): string {
 
 /** 결과 카드 목표 줄 — 줄이 접힐 때 가운뎃점이 새 줄 머리에 서지 않게 앞말에 붙인다 */
 export const goalHtml = (s: string): string => escapeHtml(s).replaceAll(' · ', '&nbsp;· ');
+
+/** 결과 카드 실적 이름들 — 둘까지 적고 나머지는 수만. 이름 안에서는 줄이 안 끊긴다(「금고」와 「10개」가 두 줄로 갈렸다, 12-27) */
+export const achieveList = (names: readonly string[]): string =>
+  names.slice(0, 2).map((n) => n.replaceAll(' ', '\u00a0')).join(' · ') + (names.length > 2 ? ` 외 ${names.length - 2}개` : '');

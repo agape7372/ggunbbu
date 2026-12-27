@@ -11,7 +11,8 @@
 import type { FallingStack, GameState, ItemId, JuiceEvent, WeaponId } from '../core/types';
 import { DEBRIS, JUICE, JUICE_SYS, PALETTE, RECORD_LITE, SLASH_INK, TICK, VIEW, WEAPON_INK, WEAPON_LITE } from '../config';
 import { drawAsset } from './assets';
-import { bladeReact, resetBladeFx, tierK, updateBladeFx } from './bladeFx';
+import { stretchX } from './side';
+import { bladeReact, inPart, resetBladeFx, tierK, updateBladeFx, type FxPart } from './bladeFx';
 import { stackScale } from './feel';
 import { PRESS, brushLine, enso, hotCore, inkBlot, inkDrop, inkDust, inkSplat, popScale, spatter } from './ink';
 import { inkFlick, setSwordInk } from './weaponFx';
@@ -171,7 +172,9 @@ function fill(
 
 // ── 층 조각 — 층 그림을 칸으로 잘라 조각마다 따로 구워 둔다(매 프레임 클립하지 않게). 죽으면 캔버스를 돌려받는다. ──
 const FRAG_SS = 2;
-const FRAG_CANVAS_MAX = 48;
+const FRAG_CANVAS_MAX = 72; // 모자라면 작은 세모로 갈음한다. 48이면 층 조각 다섯에 하나가 세모였다(12-27)
+/** 떨어지는 조각이 땅에서 이만큼(px) 안이면 0.4초 안에 닿는다 */
+const FRAG_LAND = 420;
 const fragFree: HTMLCanvasElement[] = [];
 let fragMade = 0;
 
@@ -229,7 +232,7 @@ function bakeFrag(tile: HTMLCanvasElement, tw: number, th: number, pts: readonly
   c.restore();
   c.lineJoin = 'round';
   c.strokeStyle = PALETTE.INK;
-  c.lineWidth = 1.6;
+  c.lineWidth = 1.15; // 건물 선(1px)과 같은 굵기 — 굵으면 조각이 졸라맨 · 다음 건물보다 먼저 보인다
   c.stroke();
   return { cv, ax: cx - minX + pad, ay: cy - minY + pad, w, h };
 }
@@ -357,15 +360,30 @@ function spat(x: number, y: number, R: number, ang: number, life: number, core =
  * 건물 파괴는 11-01 (5)에 옛 판(0c8ae64)으로 되돌렸다(사용자 「건물파괴 스타일은 옛날이 낫고」): 먼지 구름 · 먹 터짐 · 눕는 엔소 · 재질 조각.
  * 옛 판의 노랑(#FFD200)만 그 무기 포인트 색으로 바꿨다. 옛 판의 타격 별(흰 속 든 열 갈래 별)은 11-03에 뺐다(사용자: 꽃 같은 모양은 넣지 말라).
  */
-/** 만화 먼지 구름 — 잉크 외곽선을 두른 납작한 구름. 가운데서 바깥으로 밀려나며 부풀었다가 마지막에 확 줄어 사라진다. */
+/** 구름 크기의 차례 — 큰 덩이 사이에 작은 것이 낀다. 다 같은 크기로 한 줄에 서면 땅 위에 뜬 날씨 구름으로 보인다(12-27) */
+const PUFF_SIZES = [1.3, 0.6, 0.95, 0.72] as const;
+/** 땅에서 이만큼(px) 안에서 터진 먼지는 땅을 기며 밀려난다 */
+const PUFF_GROUND = 90;
+
+/**
+ * 만화 먼지 구름 — 잉크 외곽선을 두른 납작한 구름. 가운데서 바깥으로 밀려나며 부풀었다가 마지막에 줄어 사라진다.
+ * 땅 가까이서 터지면 큰 덩이는 땅에 붙어 구르고(h = 1 · 끝으로 갈수록 멀리), 작은 덩이는 그 위로 튀어 오른다. 공중에서 터지면 밑으로 쏟아진다.
+ */
 function puffs(x: number, y: number, n: number, spreadX: number, size: number, out: number, life = 0.6): void {
+  const ground = VIEW.GROUND_Y - y < PUFF_GROUND;
   for (let i = 0; i < n; i++) {
-    const ox = n === 1 ? signed() * spreadX : (i / (n - 1) * 2 - 1) * spreadX + signed() * spreadX * 0.15;
-    const dir = ox < 0 ? -1 : 1;
-    fill('puff', x + ox, y + signed() * 4,
-      dir * out * (0.5 + n01() * 0.7), -(10 + n01() * 30), -30,
-      life * (0.85 + n01() * 0.5), size * (0.8 + n01() * 0.4), PUFF_FILL,
-      { drag: 2.6, seed: n01() * 1000 });
+    const u = n === 1 ? signed() : (i / (n - 1)) * 2 - 1;
+    const k = PUFF_SIZES[(i + (n > 4 && i >= n / 2 ? 1 : 0)) % PUFF_SIZES.length] * (0.88 + n01() * 0.24);
+    const side = (u < 0 ? -1 : 1) * out * (0.35 + 0.75 * Math.abs(u) + n01() * 0.35);
+    const [px, r, extra] = [x + (u + signed() * 0.15) * spreadX, size * k, { drag: 2.6, seed: n01() * 1000 }];
+    if (!ground) { // 밑면에서 쏟아지는 꼴 — 가운데가 처지고, 조각을 따라 내려앉으며 일찍 사라진다
+      const sag = 1 - u * u;
+      fill('puff', px, y + sag * spreadX * 0.5 + signed() * 10, side, 40 + sag * 90 + n01() * 60, 150, life * (0.55 + n01() * 0.3), r, PUFF_FILL, extra).h = 0;
+    } else if (k > 0.8) {
+      fill('puff', px, VIEW.GROUND_Y, side, 0, 0, life * (0.85 + n01() * 0.5), r, PUFF_FILL, extra).h = 1;
+    } else {
+      fill('puff', px, y - n01() * 26, side, -(30 + n01() * 60), -30, life * (0.5 + n01() * 0.25), r, PUFF_FILL, extra).h = 0;
+    }
   }
 }
 
@@ -705,7 +723,9 @@ export function updateEffects(dt: number): void {
   for (let i = 0; i < POOL; i++) {
     const p = pool[i];
     if (!p.alive) continue;
-    p.life -= step;
+    // 곧 땅에 닿을 층 조각은 닿을 때까지 줄지 않는다 — 떨어지다 말고 공중에서 오그라들어 사라지면 종잇조각으로 보인다(12-27)
+    if (p.style === 'frag' && p.bounce === 1 && p.vy > 0 && p.life - step < p.maxLife * 0.3 && ground - p.y < FRAG_LAND) p.life = p.maxLife * 0.3;
+    else p.life -= step;
     if (p.life <= 0) {
       p.alive = false;
       live -= 1;
@@ -797,8 +817,12 @@ export function spawnFromEvent(s: GameState, e: JuiceEvent): void {
     if (e.lane === undefined) dust(x, y - 2, JUICE_SYS.LAND_DUST);
     return;
   }
+  if (e.kind === 'shotFire') { // 총구에서 아래로 튀는 먹 몇 방울
+    drops(stretchX(e.x ?? x, 0, 40), y, JUICE.shotFire.particles, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9, 90, 220, 2.2, 0.25);
+    return;
+  }
   if (e.kind === 'boltStrike') {
-    boltStrikeBurst(x, VIEW.GROUND_Y, JUICE.boltStrike.particles);
+    boltStrikeBurst(e.x === undefined ? x : stretchX(e.x, 0, 40), VIEW.GROUND_Y, JUICE.boltStrike.particles);
     return;
   }
   if (e.kind === 'stackDestroy') {
@@ -971,8 +995,8 @@ export function tickEffects(slow = 1): void {
 }
 
 /** shake transform이 적용된 ctx에 그린다. cam = 렌더 카메라(월드 좌표 → 화면). 월드(플레이어 다음) ~ HUD 전. */
-export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0): void {
-  if (crates.length) {
+export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0, part: FxPart = 'all'): void {
+  if (crates.length && part !== 'old') {
     ctx.save();
     ctx.translate(0, cam);
     drawCrates(ctx);
@@ -985,14 +1009,17 @@ export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0): void {
   for (let layer = 0; layer < 3; layer++) {
     for (let i = 0; i < POOL; i++) {
       const p = pool[i];
-      if (p.alive && !BACK.has(p.style) && LAYER[p.style] === layer) drawParticle(ctx, p, p.y + cam);
+      if (p.alive && !BACK.has(p.style) && LAYER[p.style] === layer && inPart(p.maxLife - p.life, part)) drawParticle(ctx, p, p.y + cam);
     }
   }
   ctx.restore();
 }
 
-/** BACK만 — ctx에 이미 카메라가 들어 있어 cam을 더하지 않는다. 조각 위에 구름(LAYER 순서 그대로). */
-export function drawBackEffects(ctx: CanvasRenderingContext2D): void {
+/** 층 조각 · 먼지가 건물 앞에서 버티는 때(초) — 터지는 순간은 앞에서 보이고, 조각마다 다르게 하나둘 건물 뒤로 넘어간다 */
+const behind = (p: Particle): boolean => (p.style === 'frag' || p.style === 'puff') && p.maxLife - p.life > 0.08 + 0.15 * ((p.maxLife * 97 + p.ax * 0.7 + p.seed) % 1);
+
+/** BACK만 — ctx에 이미 카메라가 들어 있어 cam을 더하지 않는다. 조각 위에 구름(LAYER 순서 그대로). where = 건물 뒤로 넘어간 것만('behind') · 건물 앞에 남은 것만('front') · 안 주면 전부 */
+export function drawBackEffects(ctx: CanvasRenderingContext2D, where?: 'behind' | 'front'): void {
   if (live <= 0) return;
   ctx.save();
   ctx.lineCap = 'round';
@@ -1000,7 +1027,7 @@ export function drawBackEffects(ctx: CanvasRenderingContext2D): void {
   for (const style of BACK) {
     for (let i = 0; i < POOL; i++) {
       const p = pool[i];
-      if (p.alive && p.style === style) drawParticle(ctx, p, p.y);
+      if (p.alive && p.style === style && (!where || behind(p) === (where === 'behind'))) drawParticle(ctx, p, p.y);
     }
   }
   ctx.restore();
@@ -1127,23 +1154,25 @@ const PUFF_LOBES: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 /**
- * 만화 먼지 구름 — 원 넷을 한 경로에 겹쳐 외곽선을 먼저 긋고 면을 위에 칠한다(겹친 안쪽 선은 면이 덮어 바깥 테두리만 남는다).
- * u = 0 → 1(수명 진행). 처음 5분의 1에 부풀고, 마지막 4할에 확 줄어 사라진다 — 옅어지지 않는다.
+ * 만화 먼지 구름 — 원 여럿을 한 경로에 겹쳐 외곽선을 먼저 긋고 면을 위에 칠한다(겹친 안쪽 선은 면이 덮어 바깥 테두리만 남는다).
+ * u = 0 → 1(수명 진행). 처음 5분의 1에 부풀고 끝에 줄어 사라진다 — 옅어지지 않는다. h = 1(땅에 붙은 구름)은 오그라들지 않고 덩이마다 납작하게 땅으로 가라앉는다.
  */
 function drawPuff(ctx: CanvasRenderingContext2D, p: Particle, py: number, u: number): void {
-  const grow = u < 0.2 ? 0.45 + 0.55 * Math.sin((u / 0.2) * Math.PI / 2) : 1;
-  const shrink = u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.4) : 1;
-  const r = p.size * grow * shrink;
+  const r = p.size * (u < 0.2 ? 0.45 + 0.55 * Math.sin((u / 0.2) * Math.PI / 2) : 1) * (!p.h && u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.4) : 1);
   if (r < 0.8) return;
   ctx.beginPath();
   for (let k = 0; k < PUFF_LOBES.length; k++) {
     const [lx, ly, lr] = PUFF_LOBES[k];
     const j = Math.sin(p.seed + k * 2.3) * 0.12; // 덩이마다 조금씩 다르게
-    const bx = p.x + lx * r;
-    const by = py + (ly + j * 0.5) * r;
+    const from = 0.42 + 1.2 * j;
+    const sink = p.h && u > from ? Math.max(0, 1 - (u - from) / (1 - from)) : 1;
     const br = r * (lr + j);
-    ctx.moveTo(bx + br, by);
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    if (br * sink < 0.6) continue;
+    const bx = p.x + lx * r;
+    const by = p.h ? py - (0.78 - ly - j * 0.5) * r * sink : py + (ly + j * 0.5) * r;
+    const rx = br * (0.6 + 0.4 * sink);
+    ctx.moveTo(bx + rx, by);
+    ctx.ellipse(bx, by, rx, br * sink, 0, 0, Math.PI * 2);
   }
   ctx.lineWidth = 2.4;
   ctx.strokeStyle = PALETTE.INK;

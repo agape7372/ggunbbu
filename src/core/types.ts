@@ -167,6 +167,8 @@ export interface PlayerState {
   /** 현재 pose 진행 틱 (0=시작). guard 선딜/attack 프레임/스턴 카운트에 사용 */
   poseTick: number;
   invulnTicks: number;
+  /** 지금 땅 가드가 공중 가드로 쥔 채 내려온 것인가 — 땅에서 새로 누른 가드만 선딜 중에도 받는다(player.ts guardCatches) */
+  guardLanded?: boolean;
   /** 공격 입력 버퍼 남은 틱 */
   bufAttack: number;
   bufJump: number;
@@ -370,7 +372,7 @@ export type ItemId = 'gloves' | 'coffee' | 'hat' | 'dust';
 export type JuiceKind =
   | 'hit' | 'floorCollapse' | 'stackDestroy' | 'butterCollapse'
   | 'special' | 'hurt' | 'guardBounce' | 'guardAirBounce' | 'bossHit' | 'bossDefeat'
-  | 'boltCue' | 'boltStrike' | 'gaugeFull' | 'comboBreak'
+  | 'boltCue' | 'boltStrike' | 'shotFire' | 'gaugeFull' | 'comboBreak'
   | 'chapterUnlock' | 'bonusEnter' | 'bonusPerfect' | 'phaseClear'
   | 'jump' | 'land' | 'headBonk' | 'guardDenied' | 'lifeLost' | 'slash'
   | 'supply' | 'hatBreak' | 'hatGet' | 'pinEscape' | 'pinSave' | 'pinReady'
@@ -382,6 +384,8 @@ export interface JuiceEvent {
   lane?: Lane;
   /** 발생 고도 (렌더 좌표 계산용) */
   y?: number;
+  /** 발생한 가로 자리(px) — 레인 밖에서 난 일만(shotFire의 총구 · 옆에 떨어진 대포탄 boltStrike) */
+  x?: number;
   mat?: Material;
   combo?: number;
   /** 부가 수치 (완파 층수 등) */
@@ -396,6 +400,10 @@ export interface JuiceEvent {
   grind?: boolean;
   /** hit · floorCollapse: 두 번 깎은 베기(해일 · 점수 무기 규칙) — core가 히트스톱을 JUICE_SYS.CUT2_HITSTOP 더 주고, 소리는 한 겹 얹는다(히트 확인) */
   cut2?: boolean;
+  /** hit · land: 떨어지던 돌이 이 틱에 깨졌다(베었거나, 더미가 안 쌓이는 1막 땅에 떨어졌다) — 렌더가 돌 조각을 낸다 */
+  rockBreak?: boolean;
+  /** stackDestroy: 구역 명물 · 2막 대성당 · 마천루를 쓰러뜨렸다 — 멈춤이 길다(JUICE_SYS.GREAT_HITSTOP) */
+  great?: boolean;
   /** stackDestroy: 받은 완파 점수(황금 destroyMul을 탄 값 · 자막이 그대로 쓴다) */
   pts?: number;
   /** supply: 상자에서 나온 것 */
@@ -464,7 +472,7 @@ export interface GameState {
   boss: BossState | null;
   bonus: BonusState | null;
   /** 2막 페이즈 진행 카운터 (act2.ts 전용) */
-  act2c: { spawned: boolean; bolts: number; rocks: number; cd: number; t: number } | null;
+  act2c: { spawned: boolean; bolts: number; rocks: number; cd: number; t: number; /** 국면이 끝난 뒤 흐른 틱 */ out?: number } | null;
   combo: number;
   /**
    * 이번 판 최고 콤보. 결과화면·저장 기록이 읽는 값이다.
@@ -520,6 +528,8 @@ export interface GameState {
   hitAt: number;
   /** 가드로 건물을 튕긴 틱(쇠사슬 대검 counterTicks가 잰다 · 맞히면 −1e9로 되돌림) */
   counterAt: number;
+  /** 마지막으로 목숨을 잃은 틱(아케이드 숨 고르기 · building breath) */
+  lostAt: number;
   /** 토코톤 버터바 사이클 진입 인덱스 — 히트스톱이 경계 틱을 삼켜도 소실 없게 (08-30 검증) */
   tokotonCycle: number;
   /** 작업 지시서 진행 (mode 'stage'일 때만) */

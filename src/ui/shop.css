@@ -113,6 +113,10 @@
 .sh-fx .on { color: var(--paper); background: var(--ink); border: 1px solid var(--ink); }
 .sh-fx .off { color: var(--ink2); background: var(--paper); border: 1px dashed var(--ink3); }
 
+/* 목록 아래에서 고르고 끌려 올라왔을 때만 — 보던 줄로 되돌린다. 누르는 칸은 높이 48 */
+.sh-back { position: relative; margin-top: 8px; }
+.sh-back::after { content: ''; position: absolute; inset: -14px -10px; }
+
 /* 할 일(사기 · 장착)은 칼 그림 오른쪽 아래 — 글 기둥 밑에 한 줄을 따로 쓰면 칼꽂이가 첫 화면 밖으로 밀렸다(11-28) */
 .sh-hact { position: absolute; right: 20px; bottom: 0; z-index: 1; }
 .sh-hact .sh-act { height: 56px; padding: 0 22px 3px 20px; align-items: flex-start; }

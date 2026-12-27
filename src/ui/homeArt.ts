@@ -101,9 +101,11 @@ export function paintStoryArt(cv: HTMLCanvasElement, art: StoryArt): void {
     draw();
     ctx.restore();
   };
-  if (art === 'executor') {
-    const boss = { ...initBoss(), y: 0 };
-    put(cssW / 270, cssW / 2, Math.max(cssH * 0.45, cssH - 170), () => drawBoss(ctx, boss, 0));
+  if (art === 'executor' || art === 'broken') { // broken = 엔딩, 두 쪽으로 갈라져 땅에 누운 집행기
+    const boss = { ...initBoss(), y: 0, ...(art === 'broken' ? { y: 60, st: 'defeated' as const, stTick: 150, tier: 2 as const, hp: 0 } : {}) };
+    // 굴뚝이 종이 테두리 선을 넘지 않는 높이. 팔까지 폭 320(온전) · 440(갈라짐)이 다 들어간다
+    const k = cssW / (art === 'broken' ? 450 : 340);
+    put(k, cssW / 2, art === 'broken' ? cssH - 8 : 30 + 78 * k + (cssH > 220 ? 40 : 0), () => drawBoss(ctx, boss, 0));
     return;
   }
   for (const [x, y, k] of art === 'bolt' ? BOLTS : ROCKS) {
@@ -115,4 +117,4 @@ export function paintStoryArt(cv: HTMLCanvasElement, art: StoryArt): void {
 
 /** 떨어지는 것 — [가로 · 세로 자리, 배율] */
 const BOLTS = [[0.24, 0.6, 1.2], [0.78, 0.7, 1.4], [0.5, 0.92, 2]] as const;
-const ROCKS = [[0.2, 0.36, 1.6], [0.7, 0.3, 1.3], [0.84, 0.62, 2.1], [0.16, 0.78, 2.3], [0.52, 0.9, 3.2]] as const;
+const ROCKS = [[0.2, 0.36, 0.85], [0.7, 0.3, 0.7], [0.84, 0.62, 1.1], [0.16, 0.78, 1.25], [0.52, 0.9, 1.7]] as const;

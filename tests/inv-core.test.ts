@@ -216,7 +216,7 @@ describe('반례 재현', () => {
 // ── 증명 — 유한 영역 전수 ────────────────────────────────────────
 const MATERIALS = ['weak', 'mid', 'hard', 'butter', 'cathedral', 'lobby', 'office', 'penthouse', 'bell'];
 const KINDS: JuiceKind[] = ['hit', 'floorCollapse', 'stackDestroy', 'butterCollapse', 'special', 'hurt', 'guardBounce', 'guardAirBounce', 'bossHit', 'bossDefeat',
-  'boltCue', 'boltStrike', 'gaugeFull', 'comboBreak', 'chapterUnlock', 'bonusEnter', 'bonusPerfect', 'phaseClear', 'jump', 'land', 'headBonk', 'guardDenied',
+  'boltCue', 'boltStrike', 'shotFire', 'gaugeFull', 'comboBreak', 'chapterUnlock', 'bonusEnter', 'bonusPerfect', 'phaseClear', 'jump', 'land', 'headBonk', 'guardDenied',
   'lifeLost', 'slash', 'supply', 'hatBreak', 'hatGet', 'pinEscape', 'pinSave', 'pinReady', 'wazaSwing', 'wazaHit', 'wazaBurst', 'perkOffer', 'perkPick', 'vault', 'guest', 'weld', 'sight'];
 const PERK_IDS = Object.keys(PERK) as PerkId[];
 // 고를 수 있는 쪽지 조합 — 7개 중 최대 PERK_RUN.MAX개
@@ -380,7 +380,7 @@ describe('증명 — 유한 영역 전수', () => {
     }
     if (!(TRAINING.HOVER_LOW > PLAYER.H && TRAINING.HOVER_LOW <= Math.min(...WEAPONS.map((w) => WEAPON[w].reach)))) misc.push('HOVER_LOW');
     if (!(TRAINING.HOVER_HIGH > Math.max(...WEAPONS.map((w) => WEAPON[w].reach)) && TRAINING.HOVER_HIGH < PLAYER.JUMP_V0 * PLAYER.JUMP_V0 / (2 * PLAYER.GRAVITY))) misc.push('HOVER_HIGH');
-    for (const g of ['glass', 'ice', 'night', 'orbit'] as const) if (chapterOf(GIMMICK.START_P[g]) !== ['glass', 'ice', 'night', 'orbit'].indexOf(g)) misc.push(['START_P', g]);
+    for (const g of ['glass', 'ice', 'night', 'orbit'] as const) if (ACT1.OPS_ZONE_P.filter((b) => GIMMICK.START_P[g] >= b).length !== ['glass', 'ice', 'night', 'orbit'].indexOf(g)) misc.push(['START_P', g]);
     for (const [g, o] of Object.entries(OPERATION)) if (!(o.grade.B < o.grade.A && o.grade.A < o.grade.S)) misc.push(['등급', g]);
     if (!STAGE.DIFF.every((d, i) => d.hat === (i !== 2))) misc.push('외주만 안전모 없음');
     if (TOKOTON.P_MAX < 1 || !Number.isSafeInteger(SCORE.CAP)) misc.push('P_MAX · CAP');

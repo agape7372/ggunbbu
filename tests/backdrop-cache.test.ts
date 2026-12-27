@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { backdropPaper, drawBackdropCached, preloadAssets } from '../src/render/assets';
 import { drawChapterBackdrop } from '../src/render/background';
-import { ACT1, VIEW } from '../src/config';
+import { SHAKE_PAD } from '../src/render/side';
+import { ACT1, CAMERA, VIEW } from '../src/config';
 
 let canvases = 0;
 beforeEach(() => {
@@ -45,7 +46,8 @@ it('같은 배경은 한 번만 굽고 프레임마다 한 장만 복사한다',
   expect(canvases).toBe(baked);        // 다시 안 구웠다
   expect(draws).toHaveLength(6);       // 프레임마다 복사 한 번
   const [, dx, dy, dw, dh] = draws[0];
-  expect([dx, dy, dw, dh]).toEqual([0, VIEW.FIELD_TOP, VIEW.W, FIELD_H]);
+  // 칸(0 ~ 360) 둘레로 흔들림 여유 · 카메라가 오르면 드러나는 하늘까지 한 장에 구워 있다
+  expect([dx, dy, dw, dh]).toEqual([-SHAKE_PAD, VIEW.FIELD_TOP - CAMERA.BG_MAX, VIEW.W + SHAKE_PAD * 2, FIELD_H + CAMERA.BG_MAX]);
 });
 
 it('테마가 바뀌면 그때만 다시 굽는다', async () => {

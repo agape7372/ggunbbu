@@ -3,6 +3,7 @@
 // 좌표 = 층 안(왼쪽 위 0,0 · 폭 270 · 높이 68). 매달린 것은 낙하 속도에 끌려 뒤늦게 따라온다(lift: +1 = 떨어지며 위로 떠오름).
 
 import { PALETTE, VIEW, WEAPON_INK } from '../config';
+import { leftX, rightX } from './side';
 import type { FallingStack, GuestId } from '../core/types';
 import { spawnPaintedPiece } from './effects';
 import { brushFont } from './screenfx';
@@ -657,20 +658,20 @@ function stepActor(a: Actor): boolean {
     a.vy = Math.max(-2.6, a.vy - 0.05);
     a.x += a.vx + Math.sin(a.t * 0.06) * 0.7;
     a.y += a.vy;
-    return a.y > -400 && a.x > -60 && a.x < VIEW.W + 60;
+    return a.y > -400 && a.x > leftX() - 60 && a.x < rightX() + 60;
   }
   if (a.kind === 'roll') { // 바퀴 · 수박 — 두어 번 튀고 굴러 나간다(가운데가 (x, y), 반지름 12)
     a.vy += 0.42;
     a.x += a.vx;
     a.y += a.vy;
     if (a.y >= VIEW.GROUND_Y - 12) { a.y = VIEW.GROUND_Y - 12; a.vy = a.vy > 2 ? a.vy * -0.45 : 0; }
-    return a.x > -20 && a.x < VIEW.W + 20;
+    return a.x > leftX() - 20 && a.x < rightX() + 20;
   }
   if (a.kind === 'bird') {
     a.vy = Math.max(-5, a.vy - 0.09);
     a.x += a.vx;
     a.y += a.vy + Math.cos(a.t * 0.9) * 0.8;
-    return a.x > -40 && a.x < VIEW.W + 40 && a.t < 260;
+    return a.x > leftX() - 40 && a.x < rightX() + 40 && a.t < 260;
   }
   if (!a.down) {
     a.vy += 0.42;
@@ -681,7 +682,7 @@ function stepActor(a: Actor): boolean {
   }
   a.down += 1;
   if (a.down > CAT.CROUCH) a.x += a.dir * Math.min(CAT.RUN, (a.down - CAT.CROUCH) * 0.7);
-  return a.x > -40 && a.x < VIEW.W + 40;
+  return a.x > leftX() - 40 && a.x < rightX() + 40;
 }
 
 function drawCatActor(c: C, a: Actor): void {

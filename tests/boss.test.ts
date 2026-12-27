@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { makeState, advance } from '../src/core/sim';
 import { enterAct2Phase } from '../src/core/act2';
 import { EMPTY_INPUT, type GameState } from '../src/core/types';
-import { BOSS, SPECIAL } from '../src/config';
-import { stepBoss, tryHitBoss, specialHitBoss } from '../src/core/boss';
+import { BOSS, SPECIAL, VIEW } from '../src/config';
+import { initBoss, stepBoss, tryHitBoss, specialHitBoss } from '../src/core/boss';
 
 function bossState(): GameState {
   const s = makeState({ seed: 777 });
@@ -13,11 +13,10 @@ function bossState(): GameState {
 }
 
 describe('집행기 보스', () => {
-  it('등장은 타격/점수 없이 진행되고 빈 집게가 저공 딜 창에 도착한다', () => {
+  it('등장은 타격/점수 없이 진행되고 빈손으로 저공 딜 창에 도착한다', () => {
     const s = bossState(); const b = s.boss!;
     for (let i = 0; i < BOSS.INTRO.TICKS; i++) {
       expect(tryHitBoss(s, -1000, 2000)).toBe(false);
-      specialHitBoss(s);
       stepBoss(s);
     }
     expect(b.hp).toBe(230);
@@ -36,7 +35,7 @@ describe('집행기 보스', () => {
     expect(tryHitBoss(s, 0, 76)).toBe(true);
     expect(b.hp).toBe(229);
     expect(s.events.filter(e => e.kind === 'bossHit')).toEqual([
-      { kind: 'bossHit', y: 108, n: 229 },
+      { kind: 'bossHit', y: 140 - BOSS.BODY_BOTTOM, n: 229 },
     ]);
   });
   it('진입 시 콤보 리셋 + HP 230', () => {
@@ -50,6 +49,7 @@ describe('집행기 보스', () => {
   it('누적 대미지 50/150에서 티어 전이 + 포효 무적', () => {
     const s = bossState();
     const b = s.boss!;
+    b.st = 'idle'; // 단계는 다 내려온 뒤에만 넘어간다
     b.dmg = 50;
     advance(s, EMPTY_INPUT);
     expect(b.tier).toBe(1);
@@ -210,11 +210,46 @@ describe('집행기 보스', () => {
     expect(picked(1).has('pbCharge')).toBe(true);
   });
 
+  it('등장하는 동안 쓴 필살도 헛되지 않다 — 체력은 바로 깎이고, 단계는 다 내려온 뒤에 넘어간다', () => {
+    const s = bossState(); const b = s.boss!;
+    stepBoss(s);
+    specialHitBoss(s, BOSS.TIER1_DMG);
+    expect(b.hp).toBe(BOSS.HP - BOSS.TIER1_DMG);
+    while (b.st === 'enter') { expect(b.tier).toBe(0); stepBoss(s); }
+    expect(b.st).toBe('idle');
+    stepBoss(s);
+    expect([b.st, b.tier]).toEqual(['roar', 1]);
+  });
+
   it('필살기 대미지는 SPECIAL.MOON_DMG 한 곳에서 나온다', () => {
     const s = bossState(); const b = s.boss!;
     b.st = 'idle'; b.hittable = true;
     specialHitBoss(s);
     expect(b.hp).toBe(BOSS.HP - SPECIAL.MOON_DMG);
     expect(b.dmg).toBe(SPECIAL.MOON_DMG);
+  });
+});
+
+describe('드론 총 · 대포', () => {
+  const fight = (pattern: 'rabbits' | 'cannons', ticks: number) => {
+    const s = makeState();
+    enterAct2Phase(s, 'moon');
+    s.boss = Object.assign(initBoss(), { st: 'attacking', pattern, stTick: 0, step: 0 });
+    s.lives = 99;
+    const out: { kind: string; x?: number; lane?: number }[] = [];
+    for (let i = 0; i < ticks; i++) { advance(s, EMPTY_INPUT); out.push(...s.events); s.events = []; }
+    return out;
+  };
+  it('쏘는 것은 총구에서 난다 — 쏜 틱에 졸라맨 발밑이 맞은 것처럼 튀지 않는다', () => {
+    const ev = fight('rabbits', 40);
+    const fire = ev.filter((e) => e.kind === 'shotFire');
+    expect(fire.length).toBeGreaterThan(0);
+    for (const e of fire) expect(Math.abs((e.x ?? VIEW.LANE_X[0]) - VIEW.LANE_X[0])).toBeGreaterThan(60);
+    expect(ev.some((e) => e.kind === 'boltStrike')).toBe(false);
+  });
+  it('옆에 떨어진 대포탄은 떨어진 자리에서 튄다', () => {
+    const hit = fight('cannons', 90).filter((e) => e.kind === 'boltStrike');
+    expect(hit.length).toBeGreaterThan(0);
+    expect(hit[0].x).toBe(BOSS.CANNON.X[0]);
   });
 });

@@ -8,10 +8,16 @@ import { EMPTY_INPUT, type GameState } from '../src/core/types';
 
 const GUARD = { ...EMPTY_INPUT, guard: true };
 
+/** 구역 ch 안 0.96 자리의 진행 */
+function nearEnd(ch: number): number {
+  const at = [0, ...ACT1.CHAPTER_BOUNDS, 1];
+  return at[ch] + (at[ch + 1] - at[ch]) * 0.96;
+}
+
 /** 아케이드 1막 · 구역 ch의 끝 무렵 · CALM 뒤 · 건물 없음 */
 function zone(ch: number, drops: number = ARCADE_VARY.CALM, seed = 7): GameState {
   const s = makeState({ seed });
-  const p = [0.24, 0.49, 0.74, 0.99][ch];
+  const p = nearEnd(ch);
   s.score = Math.ceil(ACT1.UNLOCK_SCORE * p);
   s.p = p;
   s.chapter = ch;
@@ -57,7 +63,7 @@ describe('위험물 확률표', () => {
         if (rocks(s) > 0) r += 1;
         if (bolts(s) > 0) b += 1;
       }
-      const at = (x: readonly [number, number]) => x[0] + (x[1] - x[0]) * 0.96; // p 0.24 · 0.49 · 0.74 · 0.99 ≈ 구역 안 0.96
+      const at = (x: readonly [number, number]) => x[0] + (x[1] - x[0]) * 0.96; // nearEnd의 자리
       expect(Math.abs(r / N - at(ARCADE_HAZARD.RATE[ch].rock))).toBeLessThan(0.03);
       expect(Math.abs(b / N - at(ARCADE_HAZARD.RATE[ch].bolt))).toBeLessThan(0.03);
     }

@@ -58,55 +58,6 @@
       "anchor": "foot",
       "frames": 11
     },
-    "boss": {
-      "src": "char/executor-atlas.png",
-      "w": 270,
-      "h": 88,
-      "anchor": "center",
-      "smooth": true
-    },
-    "ent-bolt": {
-      "src": "char/bolt.png",
-      "w": 12,
-      "h": 40,
-      "anchor": "center"
-    },
-    "ent-boltCue": {
-      "src": "char/bolt-cue.png",
-      "w": 12,
-      "h": 12,
-      "anchor": "center"
-    },
-    "ent-rock": {
-      "src": "char/rock.png",
-      "w": 24,
-      "h": 20,
-      "anchor": "center"
-    },
-    "ent-shotOk": {
-      "src": "char/shot-ok.png",
-      "w": 16,
-      "h": 10,
-      "anchor": "center"
-    },
-    "ent-shotNo": {
-      "src": "char/shot-no.png",
-      "w": 16,
-      "h": 10,
-      "anchor": "center"
-    },
-    "ent-rabbit": {
-      "src": "char/rabbit.png",
-      "w": 28,
-      "h": 20,
-      "anchor": "center"
-    },
-    "ent-cannon": {
-      "src": "char/cannon.png",
-      "w": 24,
-      "h": 28,
-      "anchor": "center"
-    },
     "floors-europe": {
       "src": "floors/europe.png",
       "w": 270,

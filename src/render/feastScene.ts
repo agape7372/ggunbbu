@@ -4,6 +4,7 @@
 import { VIEW } from '../config';
 import { SCENE_WASH } from './scenery';
 import { wash } from './ruinScene';
+import { fullW, leftX } from './side';
 
 type C = CanvasRenderingContext2D;
 const G = VIEW.GROUND_Y;
@@ -41,23 +42,25 @@ function drawTent(c: C, tent: Tent, paper: string): void {
   wash(c, FLAG[1], () => roof(ODD));
 }
 
-function drawRope(c: C, tick: number, [y0, y1, sag, n]: Rope, phase: number): void {
+function drawRope(c: C, tick: number, [y0, y1, sag, flags]: Rope, phase: number): void {
+  const n = Math.round((flags * fullW()) / VIEW.W); // 넓은 화면은 줄이 길어진 만큼 깃발을 더 단다
+  const x0 = leftX();
   const dip = sag + Math.sin(tick * 0.02 + phase) * 3;
   const at = (u: number): number => y0 + (y1 - y0) * u + dip * 4 * u * (1 - u);
-  const gap = VIEW.W / n;
+  const gap = fullW() / n;
   FLAG.forEach((color, k) => wash(c, color, () => {
     for (let i = k; i < n; i += FLAG.length) {
       const [a, b] = [(i + 0.16) * gap, (i + 0.84) * gap];
-      c.moveTo(a, at(a / VIEW.W));
-      c.lineTo(b, at(b / VIEW.W));
-      c.lineTo((a + b) / 2 + Math.sin(tick * 0.05 + i * 0.9 + phase) * 4, at((i + 0.5) / n) + 24);
+      c.moveTo(x0 + a, at(a / fullW()));
+      c.lineTo(x0 + b, at(b / fullW()));
+      c.lineTo(x0 + (a + b) / 2 + Math.sin(tick * 0.05 + i * 0.9 + phase) * 4, at((i + 0.5) / n) + 24);
       c.closePath();
     }
   }));
   c.strokeStyle = SCENE_WASH.bird;
   c.lineWidth = 1;
   c.beginPath();
-  for (let i = 0; i <= n; i++) c.lineTo(i * gap, at(i / n));
+  for (let i = 0; i <= n; i++) c.lineTo(x0 + i * gap, at(i / n));
   c.stroke();
 }
 

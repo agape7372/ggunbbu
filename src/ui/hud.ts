@@ -3,13 +3,18 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, OrderId, PerkId } from '../core/types';
-import { ACT2, BONUS, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
+import { ACT2, BONUS, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK, VIEW } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
 import { mountGuide, RADIO, type GuideView } from './hudGuide';
+import { pinTeller } from './runCaps';
+import { NOTE_LEFT, noteRight, type Band, type MarkBox } from '../render/notice';
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
+
+/** 고른 쪽지가 날아가는 시간(style.css took과 같다) */
+const TAKEN_MS = 360;
 
 /** 띠 가운데 둘째 줄 — head가 있으면 구역 이름 대신 첫 줄에 선다(지시서: 「1-1 회랑 3번지」 + 시계) */
 /** sub = 줄이 길어 띠 바로 아래로 내린다 */
@@ -21,6 +26,12 @@ export interface HudApi {
   sync(s: GameState, op?: HudOp | null, best?: number): void;
   /** 판 도중 자막(콤보 이정표·기록 돌파·구역 도달) — CAPTION_MS 뒤 사라진다. 새 자막은 앞 것을 갈아치운다 */
   note(text: string): void;
+  /** 떠 있는 자막을 걷는다 — 큰 그림의 얼굴이 그 자리에 앉을 때. 아직 반도 안 떠 있었으면 그 글을 돌려준다(나중에 다시 띄우게) */
+  yieldNote(): string;
+  /** 지금 떠 있는 자막의 위 · 아래(무대 px) — 판 위 큰 안내 글이 비킨다. 없으면 null */
+  noteBand(): Band | null;
+  /** 콤보 도장이 자막과 부딪치면 자막이 왼쪽으로 비켜 선다 */
+  dodge(mark: MarkBox | null): void;
   /** 가르치는 줄 — 평생 첫 목숨 손실 때 가드(이름 + 작은 한 줄). null = 끈다 */
   teach(label: string | null, sub?: string): void;
   /** 튜토리얼 담당자 무전 — 말풍선 · 누를 키 꼬리표 · 「지금!」(hudGuide.ts). null = 끈다 */
@@ -37,7 +48,17 @@ function perkNote(id: PerkId, k: 'jump' | 'attack'): string {
   return `<button type="button" class="hud-perk" data-k="${k}"><b>${p.name}</b><span>${p.gain}</span>${p.cost ? `<span class="cost">${p.cost}</span>` : ''}</button>`;
 }
 
-const pinHint = `${CAPTIONS.pinned}<small>탈출: 안전하게 · 공격: 아래층 베기(실패하면 목숨 −1)</small>`;
+/** 두 쪽지를 고르는 키와 같은 쪽에 놓는다 — 왼손 조작 · 옮긴 배치에선 점프 키가 오른쪽에 있다 */
+export function perkPairHtml(o: { a: PerkId; b: PerkId }, jumpRight: boolean): string {
+  const jump = perkNote(o.a, 'jump');
+  const attack = perkNote(o.b, 'attack');
+  return (jumpRight ? attack + jump : jump + attack) + `<p class="hud-pick">${SCREENS.perkPick[jumpRight ? 1 : 0]}</p>`;
+}
+
+/** 고르지 않은 칸 금 — 한지 틈 한 줄 위에 먹 실선 한 줄(막대 테와 같은 SVG 안, viewBox 0 0 100 12) */
+const cutPath = (cuts: readonly number[]): string => cuts.map((c) => `M${(c * 100).toFixed(1)} 1.5V10.5`).join('');
+
+const pinHint = `<b>${CAPTIONS.pinned}</b><p><i>탈출</i>그냥 빠져나온다</p><p><i>공격</i>아래층을 벤다 · 빗나가면 목숨 −1</p>`;
 
 /** 졸라맨 목숨 하나 — 잃으면 옅은 먹 위에 사선 한 획 */
 const life = (on: boolean): string =>
@@ -54,9 +75,7 @@ export function phaseCount(s: GameState): string {
   if (s.mode === 'bonus' && s.bonus) return `${s.bonus.destroyed}/${s.bonus.total} · ${Math.ceil(s.bonus.ticksLeft / 60)}초`;
   if (s.mode !== 'act2' || !s.act2c) return '';
   if (s.act2Phase === 'bolt') return `${s.act2c.bolts}/${ACT2.BOLT_COUNT}`;
-  if (s.act2Phase !== 'rock') return '';
-  const sec = Math.max(0, Math.ceil((ACT2.ROCK_TIMEBOX_TICKS - s.act2c.t) / 60));
-  return `${s.act2c.rocks}/${ACT2.ROCK_COUNT} · ${sec}초`;
+  return s.act2Phase === 'rock' ? `${s.act2c.rocks}/${ACT2.ROCK_COUNT}` : '';
 }
 
 export function mountHud(
@@ -85,7 +104,7 @@ export function mountHud(
       </div>
       <svg class="hud-line" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 Q150 -1 296 3.5 L306 6 L294 8.5 Q150 11 0 11 Z"/></svg>
       <div class="hud-boss" data-el="boss" role="img" hidden>
-        <div class="boss-bar" data-el="boss-bar"><i class="ghost"></i><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
+        <div class="boss-bar" data-el="boss-bar"><i class="ghost"></i><i class="fill"></i><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path class="gap" data-el="boss-gap"/><path data-el="boss-cut"/><path d="M0.4 1.3 L99.5 0.8 L99.7 11 L0.6 11.3 Z"/></svg></div>
         <span class="boss-mk" data-el="boss-label"></span>
         <b class="boss-end" data-el="boss-end" hidden></b>
       </div>
@@ -96,6 +115,7 @@ export function mountHud(
       <div class="hud-teach" data-el="teach" hidden></div>
       <div class="hud-pin" data-el="pin" hidden>${pinHint}</div>
       <div class="hud-offer" data-el="offer" hidden></div>
+      <div class="hud-offer hud-taken" data-el="taken" aria-hidden="true" hidden></div>
     </div>
   `;
 
@@ -111,20 +131,27 @@ export function mountHud(
   const bossWrap = el('boss');
   const bossLabel = el('boss-label');
   const bossBar = el('boss-bar');
+  const bossCuts = [el('boss-gap'), el('boss-cut')];
   const bossEnd = el('boss-end');
   const bonusEl = el('bonus');
   const capEl = el('cap');
   const pinEl = el('pin');
+  const tellPin = pinTeller();
   const opEl = el('op');
   const noteEl = el('note');
   const teachEl = el('teach');
   const offerEl = el('offer');
+  const takenEl = el('taken');
+  let takenTimer = 0;
   const orderEl = el('order');
   const orderText = orderEl.querySelector('span') as HTMLElement;
   let orderTimer = 0;
   let orderSaid = 0; // 담당자 대꾸를 돌려 쓴다
   let noteTimer = 0;
+  let noteBorn = 0;
   let noteAlt = false;
+  let noteEnd: number = VIEW.W; // 자막 글의 오른쪽 끝(무대 x)
+  let noteAt: Band = [0, 0];
   let teaching = false;
   let teachHtml = '';
   let guiding = false;
@@ -150,7 +177,23 @@ export function mountHud(
     handlers.onPerk(k);
   });
 
+  /** 고른 쪽지는 먹으로 뒤집혀 졸라맨에게 날아가고, 안 고른 쪽지는 접힌다 — 그냥 사라지면 무엇을 골랐는지, 저절로 골라진 건지 모른다 */
+  function showTaken(s: GameState, k: 'jump' | 'attack'): void {
+    window.clearTimeout(takenTimer);
+    takenEl.replaceChildren(...[...offerEl.querySelectorAll<HTMLElement>('.hud-perk')].map((note, i) => {
+      const slip = document.createElement('div');
+      slip.className = `hud-perk ${note.dataset.k === k ? 'took' : 'left'}`;
+      slip.innerHTML = note.innerHTML;
+      slip.style.setProperty('--dx', `${i ? -86 : 86}px`); // 쪽지 가운데(95 · 265)에서 졸라맨(180)까지
+      slip.style.setProperty('--dy', `${VIEW.GROUND_Y - Math.min(200, s.player.y) - PLAYER.H / 2 - 236}px`);
+      return slip;
+    }));
+    takenEl.hidden = false;
+    takenTimer = window.setTimeout(() => { takenEl.hidden = true; }, TAKEN_MS);
+  }
+
   let lastOffer = '';
+  let lastPair: { a: PerkId; b: PerkId } | null = null;
   let lastLeft = '';
   let lastScore = -1;
   let lastLives = -1;
@@ -180,11 +223,33 @@ export function mountHud(
     note(text: string): void {
       window.clearTimeout(noteTimer);
       noteEl.textContent = text;
+      noteEl.style.left = noteEl.style.right = '';
+      noteEl.classList.remove('in-a', 'in-b'); // 튀어 들어오는 움직임이 붙기 전에 폭을 잰다
       noteEl.hidden = false;
+      const range = document.createRange();
+      range.selectNodeContents(noteEl);
+      const k = noteEl.offsetWidth ? noteEl.getBoundingClientRect().width / noteEl.offsetWidth : 1; // 무대 배율
+      noteEnd = (VIEW.W + range.getBoundingClientRect().width / k) / 2;
+      noteAt = [noteEl.offsetTop, noteEl.offsetTop + noteEl.offsetHeight];
       noteAlt = !noteAlt;
-      noteEl.classList.toggle('in-a', noteAlt);
-      noteEl.classList.toggle('in-b', !noteAlt);
+      noteEl.classList.add(noteAlt ? 'in-a' : 'in-b');
       noteTimer = window.setTimeout(() => { noteEl.hidden = true; }, CAPTION_MS);
+      noteBorn = performance.now();
+    },
+    yieldNote(): string {
+      if (noteEl.hidden) return '';
+      window.clearTimeout(noteTimer);
+      noteEl.hidden = true;
+      return performance.now() - noteBorn < CAPTION_MS / 2 ? noteEl.textContent ?? '' : '';
+    },
+    noteBand: () => (noteEl.hidden ? null : noteAt),
+    dodge(mark): void {
+      if (noteEl.hidden) return;
+      const end = noteRight(noteAt, mark, noteEnd);
+      if (end === noteEnd) return;
+      noteEnd = end;
+      noteEl.style.left = `calc(var(--fr-x, 0px) + ${NOTE_LEFT}px)`;
+      noteEl.style.right = `calc(var(--fr-x, 0px) + ${VIEW.W - Math.round(end)}px)`;
     },
     teach(label: string | null, sub?: string): void {
       const html = label === null ? '' : `${label}${sub ? `<small>${sub}</small>` : ''}`;
@@ -295,7 +360,9 @@ export function mountHud(
           bossWrap.setAttribute('aria-label', `${bar.end} ${bar.label}`.trim());
           bossLabel.innerHTML = markHtml(bar.label);
           bossLabel.hidden = !bar.label.includes(' '); // 숫자 없는 보스 이름(「종탑」)은 띠 가운데가 이미 보인다
-          bossBar.classList.toggle('notched', bar.n > 1);
+          bossBar.classList.toggle('notched', bar.n > 1 && !bar.cuts);
+          const cuts = cutPath(bar.cuts ?? []);
+          for (const p of bossCuts) p.setAttribute('d', cuts);
           bossEnd.hidden = !bar.end;
           bossEnd.textContent = bar.end;
         }
@@ -338,14 +405,20 @@ export function mountHud(
         lastBonus = '';
       }
 
-      pinEl.hidden = s.player.pose !== 'pinned' || teaching || guiding; // 가르치는 동안은 가르치는 줄 하나만
+      pinEl.hidden = !tellPin(s) || teaching || guiding; // 가르치는 동안은 가르치는 줄 하나만
 
       const o = s.perk?.offer ?? null;
       const ok = o ? `${o.a}|${o.b}` : '';
       if (ok !== lastOffer) {
         lastOffer = ok;
+        const took = lastPair && !o ? s.perk?.picked.at(-1) : undefined;
+        if (lastPair && took && (took === lastPair.a || took === lastPair.b)) showTaken(s, took === lastPair.a ? 'jump' : 'attack');
+        else takenEl.hidden = true;
+        lastPair = o;
         offerEl.hidden = !o;
-        offerEl.innerHTML = o ? perkNote(o.a, 'jump') + perkNote(o.b, 'attack') + `<p class="hud-pick">${SCREENS.perkPick}</p>` : '';
+        if (o) noteEl.hidden = true; // 떠 있던 자막이 두 쪽지 틈으로 비친다
+        const keyX = (id: string): number => document.getElementById(id)?.getBoundingClientRect().left ?? 0;
+        offerEl.innerHTML = o ? perkPairHtml(o, keyX('btn-jump') > keyX('btn-attack')) : '';
       }
       // 안 고르면 왼쪽이 된다(PERK_RUN.AUTO) — 그 남은 몫을 왼쪽 쪽지 밑 먹 선 길이로(9판). 0.01 단위로만 고친다
       const left = o ? Math.max(0, 1 - o.t / PERK_RUN.AUTO).toFixed(2) : '';

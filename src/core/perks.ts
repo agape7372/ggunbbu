@@ -11,7 +11,7 @@ const SAFE = IDS.filter((id) => PERK[id].side === 'safe');
 const GREED = IDS.filter((id) => PERK[id].side === 'greed');
 
 type AddKey = 'reach' | 'lift' | 'guardMax' | 'floors' | 'vaultHp' | 'guardHit' | 'restHit' | 'airHit' | 'groundLift' | 'bolt' | 'boltGauge';
-type MulKey = 'waza' | 'guardRegen' | 'dust' | 'vault';
+type MulKey = 'waza' | 'guardRegen' | 'guardLift' | 'dust' | 'vault';
 
 function add(s: Pick<GameState, 'perk'>, k: AddKey): number {
   let n = 0;
@@ -47,7 +47,9 @@ export const extraFloors = (s: GameState): number => add(s, 'floors');
 /** 금고 층 확률 배율 · 더하는 HP(spawner) */
 export const vaultRateMul = (s: GameState): number => mul(s, 'vault');
 export const vaultHpAdd = (s: GameState): number => add(s, 'vaultHp');
-/** 받아치기 — 가드로 받을 때 맨 아래층 대미지(combat guardStrike) */
+/** 가드로 받은 건물이 튕겨 오르는 배율 — 무기 × 두꺼운 장갑 */
+export const bounceMul = (s: GameState): number => (WEAPON[s.weapon].guardLift ?? 1) * mul(s, 'guardLift');
+/** 받아치기 · 두꺼운 장갑 — 가드로 받을 때 맨 아래층 대미지(combat guardStrike) */
 export const guardHit = (s: GameState): number => add(s, 'guardHit');
 /** 숨 고르기 · 외줄 작업 — 이번 베기의 대미지. 없으면 1(combat hitDamage) */
 export const perkHit = (s: GameState): number =>
@@ -69,6 +71,9 @@ export function openOffer(s: GameState): void {
   const b = greed[Math.floor(rand(s) * greed.length)];
   r.seen.push(a, b);
   r.offer = { a, b, t: 0, calm: 0 };
+  // 판이 서는 동안 휘두르다 만 자세로 굳지 않게 — 땅에 있으면 바로 선다
+  const p = s.player;
+  if (p.y <= 0 && (p.pose === 'attack' || p.pose === 'guardG')) { p.pose = 'idle'; p.poseTick = 0; }
   s.events.push({ kind: 'perkOffer' });
 }
 
@@ -87,7 +92,9 @@ function takePerk(s: GameState, id: PerkId, side: 0 | 1): void {
   const r = s.perk!;
   r.picked.push(id);
   r.offer = null;
-  s.player.holdTick = 0; // 고른 누름이 착암기 반복으로 이어지지 않게(새로 눌러야 다시 돈다)
+  // 고른 누름이 착암기 반복으로 이어지지 않게(새로 눌러야 다시 돈다). 쪽지가 뜨기 직전에 누른 것도 비운다 — 고르자마자 저절로 휘둘렀다
+  const p = s.player;
+  p.holdTick = p.bufAttack = p.bufJump = p.bufGuard = p.bufSpecial = 0;
   if (PERK[id].hat) s.hat = true;
   s.guardGauge = Math.min(s.guardGauge, guardMax(s));
   s.events.push({ kind: 'perkPick', n: side });

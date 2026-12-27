@@ -108,9 +108,22 @@ function applyLevels(immediate = false): void {
 
 // ─── 초기화 / 언락 ──────────────────────────────────────────
 
-/** 첫 사용자 제스처 핸들러 안에서 호출: AudioContext 생성 + resume + 무음 1샘플(iOS 관용구). */
+/**
+ * 첫 사용자 제스처 핸들러 안에서 호출. 소리를 못 여는 기기(오디오 장치가 없거나 이미 다 쓰는 중)는 소리 없이 논다 —
+ * 여기서 던지면 시작 화면의 첫 누름이 죽어 게임에 못 들어간다. 다음 누름에 다시 해 본다.
+ */
 export function initAudio(): void {
   if (ctx) return;
+  try {
+    openAudio();
+  } catch {
+    ctx = null;
+    mix = null;
+  }
+}
+
+/** AudioContext 생성 + resume + 무음 1샘플(iOS 관용구) */
+function openAudio(): void {
   const AC =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -145,6 +158,7 @@ export function armAudioUnlock(): void {
   unlockArmed = true;
   const go = (): void => {
     initAudio();
+    if (!ctx) return; // 못 열었다 — 다음 누름에 다시
     window.removeEventListener('pointerdown', go, true);
     window.removeEventListener('touchstart', go, true);
     window.removeEventListener('keydown', go, true);

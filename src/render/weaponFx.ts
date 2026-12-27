@@ -3,16 +3,16 @@
 // bladeFx 그리기가 모르는 Kind는 drawWeaponBit로 넘어온다. 좌표 계약도 같다(월드 좌표, 그릴 때 cam — BL-09).
 // 연장은 「먹 한 획」: 무기가 한 일이 붓 획으로 남는다. 포인트 색(WEAPON_INK)은 벤 순간의 획 속에만,
 // 알파로 지우지 않고 꼬리부터 깎는다. 맞은 자리 먹 튐 · 방울은 effects(공통 사건) 몫이라 여기서 다시 그리지 않는다(오함마 발묵만 예외).
-// 연타 한 줄(지난 타격에서 0.6초 안)은 1·2·3타로 돌며 획이 내려베기 → 올려베기 → 가로로 바뀌고 3타째가 조금 크다.
+// 연타 한 줄(지난 타격에서 0.6초 안)은 1·2·3타로 돌며 획이 뒤로 · 앞으로 · 곧게 올라가고(눕는 획 · 내려치는 획은 없다 — DECISIONS 13) 3타째가 조금 크다.
 // 조각 Kind는 bladeFx 목록의 이름을 빌려 뜻만 바꿔 쓴다 — hook = 붓 획 · disc = 먹 튐 · chunk = 나는 먹 · nail = 불티 분수 · arc = 끊긴 붓 고리 ·
 // tap = 잘게 떠는 획(착암기) · ring = 고리(파이프 단면 · 코어 드릴 구멍) · pix = 네모 토막(마스크 도트 · 빠진 원기둥 · 벽돌 조각 · a 4면 다이아 드릴 마름모). 연장 열둘은 저마다 다른 조각 묶음으로 터진다.
 
 import type { GameState, JuiceEvent, WeaponId } from '../core/types';
 import { JUICE_SYS, PALETTE, TICK, VIEW, WEAPON_FX, WEAPON_INK } from '../config';
 import {
-  N, bent, drops, keepBits, later, line, n01, pool, put, samplePath, scaled, sgn, sweep, tierK, vel, type Bit, type WazaArt,
+  N, bent, clods, drops, keepBits, later, line, n01, pool, put, samplePath, scaled, sgn, sweep, tierK, vel, type Bit, type WazaArt,
 } from './bladeFx';
-import { PRESS, brushArc, brushLine, enso, hotCore, hs, inkDrop, inkSplat, popScale, spatter } from './ink';
+import { PRESS, brushArc, brushLine, brushPath, enso, hotCore, hs, inkDrop, inkSplat, popScale, spatter } from './ink';
 
 const GROUND = VIEW.GROUND_Y;
 const TAU = Math.PI * 2;
@@ -24,10 +24,14 @@ const GRAY = PALETTE.RUBBLE;  // 허공 · 끊긴 콤보 · 깔림 먼지
 /** 연타 줄의 한 박 — 몇 번째 타격 · 자국 각(라디안, 0 = 앞, −는 위) · 크기 배율 · 대검 잔상 기울기 */
 export interface Beat { n: 1 | 2 | 3; ang: number; k: number; turn: number }
 const BEATS: readonly Beat[] = [
-  { n: 1, ang: 0.34, k: 1, turn: 0 },       // 내려베기
-  { n: 2, ang: -0.46, k: 1, turn: -0.28 },  // 올려베기
-  { n: 3, ang: 0.02, k: 1.25, turn: 0.12 }, // 가로 — 줄 끝이라 조금 크게
+  { n: 1, ang: -Math.PI / 2 - 0.72, k: 1, turn: 0 },    // 뒤로 올려베기(칼이 머리 위를 지나 뒤로 넘어간다)
+  { n: 2, ang: -Math.PI / 2 + 0.66, k: 1, turn: -0.28 }, // 앞으로 올려베기
+  { n: 3, ang: -Math.PI / 2 + 0.1, k: 1.25, turn: 0.12 }, // 곧게 치솟기 — 줄 끝이라 조금 크게
 ];
+/** 완파 획 — 같은 틱 층 깨기 획과 엇갈려 X가 되게, 이번 박의 반대쪽으로 올려 긋는다 */
+const crossAng = (): number => -Math.PI / 2 + (BEATS[beatI].ang < -Math.PI / 2 ? 0.8 : -0.8);
+/** 올려 긋는 획의 가운데 높이 — 획 아래쪽이 머리 · 몸을 덮지 않게 길이의 4할만큼 건물 쪽으로 올린다 */
+export const upCenter = (y: number, ang: number, len: number): number => y - Math.abs(Math.sin(ang)) * len * 0.4;
 /** 지난 타격에서 이 틱 안에 다시 치면 같은 줄 — 0.6초 */
 const BEAT_GAP = Math.round(0.6 / TICK);
 let beatAt = -Infinity;
@@ -44,12 +48,13 @@ function nextBeat(tick: number): Beat {
 
 // ── 먹 뿌리개 ────────────────────────────────────────────────
 
-/** 붓 획 모양 — 베기(칼끝처럼 빠진다) · 감기(±1, 끝이 그쪽으로 갈고리처럼 감긴다) · 홈(고른 마른 획) · 튕김(댄 데가 굵다) */
+/** 붓 획 모양 — 베기(칼끝처럼 빠진다) · 감기(±1, 끝이 그쪽으로 갈고리처럼 감긴다) · 홈(고른 마른 획) · 튕김(댄 데가 굵다) · 관(처음부터 끝까지 고르다) */
 const CUT = 0;
 const GOUGE = 2;
 const FLICK = 3;
-/** 감기 획의 몸 누름 — 들어가며 굵어지고 끝까지 굵다(끝은 감긴 호가 튕김으로 받는다) */
-const BODY = (s: number): number => Math.min(1, 0.35 + s / 0.12);
+const TUBE = 4;
+/** 감기 획의 누름 — 들어가며 굵어져 몸 내내 굵고, 갈고리(뒤 4할)에서 뾰족하게 빠진다 */
+const CLAW = (s: number): number => Math.min(1, 0.35 + s / 0.12) * (s < 0.6 ? 1 : Math.pow((1 - s) / 0.4, 0.8));
 /** 불티 줄기가 떨어지는 무게(px/s²) */
 const SPARK_G = 900;
 
@@ -222,7 +227,7 @@ export const TOOL_RECIPES: Partial<Record<WeaponId, { aura?(b: readonly [number,
       along: walk((x, y, a, _o, up) => {
         const d = lean(up, a, -0.45);
         stroke(...fwd(x, y, d, 22), d, 34, 6, FLICK, 0.42, WEAPON_INK.shovel);
-        clods(...fwd(x, y, d, 30), 1, 200, 330, 3.6);
+        dig(...fwd(x, y, d, 30), 1, 200, 330, 3.6);
       }),
       bloom: burst((x, y, ang) => {
         stroke(...fwd(x, y, ang, 45), ang, 100, 11, FLICK, 0.44, WEAPON_INK.shovel);
@@ -292,11 +297,11 @@ export const TOOL_RECIPES: Partial<Record<WeaponId, { aura?(b: readonly [number,
     waza: {
       along: walk((x, y, _a, o) => {
         spiral(...fwd(x, y, o, 10), 34, 6, 3.8, 0.44, WEAPON_INK.auger, o);
-        drops(...fwd(x, y, o, 34), 1, o - 0.4, o + 0.4, 140, 220, 3, WEAPON_INK.auger, 900);
+        clods(...fwd(x, y, o, 34), 1, o - 0.4, o + 0.4, 140, 220, 3, WEAPON_INK.auger, 900);
       }),
       bloom: burst((x, y, ang) => {
         spiral(x, y, 90, 16, 7, 0.48, WEAPON_INK.auger, ang);
-        drops(...fwd(x, y, ang, 90), 5, ang - 0.9, ang + 0.9, 220, 360, 4, WEAPON_INK.auger, 900);
+        clods(...fwd(x, y, ang, 90), 5, ang - 0.9, ang + 0.9, 220, 360, 4, WEAPON_INK.auger, 900);
       }),
     },
   },
@@ -305,11 +310,11 @@ export const TOOL_RECIPES: Partial<Record<WeaponId, { aura?(b: readonly [number,
     waza: {
       along: walk((x, y, a, o) => {
         const d = lean(o, a, 0.25);
-        pipeLine(...fwd(x, y, d, 26), d, 30, 4.5, 6, 0.44);
+        pipeLine(...fwd(x, y, d, 26), d, 30, 4, 4.2, 0.44);
       }),
       bloom: burst((x, y, ang) => {
-        pipeLine(...fwd(x, y, ang + 0.3, 60), ang + 0.3, 120, 9, 11, 0.46); // 엇갈린 관 둘 — 나란히 세 갈래는 삼지창 아이콘으로 읽혔다
-        pipeLine(...fwd(x, y, ang - 0.75, 40), ang - 0.75, 80, 6, 8, 0.42);
+        pipeLine(...fwd(x, y, ang + 0.3, 60), ang + 0.3, 120, 7.5, 7.8, 0.46); // 엇갈린 관 둘 — 나란히 세 갈래는 삼지창 아이콘으로 읽혔다
+        pipeLine(...fwd(x, y, ang - 0.75, 40), ang - 0.75, 80, 5.4, 5.6, 0.42);
       }),
     },
   },
@@ -320,14 +325,14 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   sword: {
     hit(x, y, b, k) {
       const a = b.ang + sgn() * 0.08;
-      stroke(x + sgn() * 6, y, a, 72 * b.k, 6 * b.k, CUT, 0.28, swordInk);
-      if (k >= 1.5) stroke(x + sgn() * 4, y + 4, a - 0.8, 36, 3, CUT, 0.22); // 100콤보부터 겹베기 — 가는 둘째 획
+      stroke(x + sgn() * 6, upCenter(y, a, 72 * b.k), a, 72 * b.k, 6 * b.k, CUT, 0.28, swordInk);
+      if (k >= 1.5) stroke(x + sgn() * 4, upCenter(y, a, 60), a + (b.n === 1 ? 0.7 : -0.7), 40, 3, CUT, 0.22); // 100콤보부터 겹베기 — 가는 둘째 획
     },
     floor(x, y, b) {
-      stroke(x, y, b.ang + sgn() * 0.06, 104 * b.k, 9, CUT, 0.34, swordInk);
+      stroke(x, upCenter(y, b.ang, 104 * b.k), b.ang + sgn() * 0.06, 104 * b.k, 9, CUT, 0.34, swordInk);
     },
     destroy(x, y) {
-      stroke(x, y, -0.55 + sgn() * 0.08, 170, 12, CUT, 0.42, swordInk); // 같은 틱 층 깨기 획과 엇갈려 X로 — 한 덩이로 뭉치지 않게
+      stroke(x, y - 34, crossAng() + sgn() * 0.08, 170, 12, CUT, 0.42, swordInk);
     },
     whiff(footX, footY) {
       stroke(footX + 32, footY - 30, -0.95 + sgn() * 0.15, 30, 3, CUT, 0.16, GRAY, GRAY); // 허공 — 옅은 회색 획 하나
@@ -359,16 +364,17 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   crowbar: {
     hit(x, y, b, k) {
       const a = b.ang + sgn() * 0.08;
-      stroke(x + sgn() * 6, y, a, 64 * b.k, 6 * b.k, n01() < 0.5 ? 1 : -1, 0.3, WEAPON_INK.crowbar);
-      flecks(x, y, jn(N(2, k)) + (b.n === 3 ? 1 : 0), -Math.PI / 2 + b.ang, 0.9, 300, 2, 10);
-      if (k >= 1.5) stroke(x + sgn() * 4, y + 4, a - 0.8, 34, 3, CUT, 0.22);
+      stroke(x + sgn() * 6, upCenter(y, a, 64 * b.k), a, 64 * b.k, 6 * b.k, b.n === 1 ? -1 : 1, 0.3, WEAPON_INK.crowbar);
+      flecks(x, y, jn(N(2, k)) + (b.n === 3 ? 1 : 0), b.ang, 0.9, 300, 2, 10);
+      if (k >= 1.5) stroke(x + sgn() * 4, upCenter(y, a, 56), a + (b.n === 1 ? 0.7 : -0.7), 38, 3, CUT, 0.22);
     },
     floor(x, y, b, k) {
-      stroke(x - 6, y, b.ang + sgn() * 0.06, 90 * b.k, 8.5, 1, 0.34, WEAPON_INK.crowbar);
+      stroke(x, upCenter(y, b.ang, 90 * b.k), b.ang + sgn() * 0.06, 90 * b.k, 8.5, b.n === 1 ? -1 : 1, 0.34, WEAPON_INK.crowbar);
       flecks(x, y, jn(N(5, k)), -Math.PI / 2, 1, 360, 2, 12);
     },
     destroy(x, y, k) {
-      stroke(x - 10, y, -0.55 + sgn() * 0.08, 120, 11, 1, 0.42, WEAPON_INK.crowbar); // 층 깨기 획과 엇갈린다
+      const a = crossAng();
+      stroke(x, y - 26, a + sgn() * 0.08, 124, 11, a < -Math.PI / 2 ? -1 : 1, 0.42, WEAPON_INK.crowbar);
       flecks(x, y, N(6, k), -Math.PI / 2, 1.2, 420, 2, 13);
     },
     whiff(footX, footY) {
@@ -379,17 +385,17 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   // 밑면엔 긁힌 홈(마른 가로 획)이 남았다 깎이고, 쇳가루가 떨어진다. 원판 그림은 없다(손에 든 원판이 돈다)
   grinder: {
     hit(x, y, b, k) {
-      stroke(x + 12, y + 1, sgn() * 0.04, 38 * b.k, 5, GOUGE, 0.42, WEAPON_INK.grinder);
-      sparks(x, y + 3, 2.5 + b.ang * 0.5 + sgn() * 0.06, jn(N(10, k)) + (b.n === 3 ? 3 : 0), 0.16, 480);
+      stroke(x, upCenter(y, b.ang, 44 * b.k), b.ang + sgn() * 0.06, 44 * b.k, 5, GOUGE, 0.34, WEAPON_INK.grinder);
+      sparks(x, y + 3, 2.5 + b.turn + sgn() * 0.06, jn(N(10, k)) + (b.n === 3 ? 3 : 0), 0.16, 480);
       flecks(x, y + 3, 2, 2.3, 0.5, 120, 1, 1.5);
     },
     floor(x, y, b, k) {
-      stroke(x + 16, y + 1, sgn() * 0.03, 62, 6.5, GOUGE, 0.5, WEAPON_INK.grinder);
-      sparks(x, y + 3, 2.5 + b.ang * 0.5, N(16, k), 0.22, 500);
+      stroke(x, upCenter(y, b.ang, 70), b.ang + sgn() * 0.05, 70, 6.5, GOUGE, 0.42, WEAPON_INK.grinder);
+      sparks(x, y + 3, 2.5 + b.turn, N(16, k), 0.22, 500);
       flecks(x, y + 3, 4, 2.3, 0.6, 150, 1, 1.7);
     },
     destroy(x, y, k) {
-      stroke(x + 6, y, 0.06, 104, 8, GOUGE, 0.56, WEAPON_INK.grinder);
+      stroke(x, y - 30, crossAng(), 116, 8, GOUGE, 0.5, WEAPON_INK.grinder);
       sparks(x, y + 3, 2.45, N(22, k), 0.28, 560);
       flecks(x, y + 3, 6, 2.3, 0.7, 170, 1, 1.8);
     },
@@ -400,34 +406,35 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   // 삽 — 퍼 올린다: 맞은 자리에서 뒤 위로 떠 올리는 튕김 획 하나(황토 속) + 흙 덩이 서너 개가 포물선으로 날아 땅에 떨어져 번진다
   shovel: {
     hit(x, y, b, k) {
-      stroke(x - 4, y + 4, -Math.PI / 2 - 0.55 + b.ang * 0.3, 46 * b.k, 6.5 * b.k, FLICK, 0.32, WEAPON_INK.shovel);
-      clods(x, y, jn(N(3, k)) + (b.n === 3 ? 1 : 0), 260, 400, 3.6);
+      stroke(x - 4, y + 4, -Math.PI / 2 - 0.55 + b.turn * 0.6, 46 * b.k, 6.5 * b.k, FLICK, 0.32, WEAPON_INK.shovel);
+      dig(x, y, jn(N(3, k)) + (b.n === 3 ? 1 : 0), 260, 400, 3.6);
     },
     floor(x, y, b, k) {
-      stroke(x - 6, y + 4, -Math.PI / 2 - 0.6 + b.ang * 0.3, 72, 9, FLICK, 0.38, WEAPON_INK.shovel);
-      clods(x, y, jn(N(4, k)), 300, 470, 4.4);
+      stroke(x - 6, y + 4, -Math.PI / 2 - 0.6 + b.turn * 0.6, 72, 9, FLICK, 0.38, WEAPON_INK.shovel);
+      dig(x, y, jn(N(4, k)), 300, 470, 4.4);
     },
     destroy(x, y, k) {
       stroke(x - 10, y + 6, -Math.PI / 2 - 0.7, 124, 12, FLICK, 0.44, WEAPON_INK.shovel);
-      clods(x, y, N(6, k), 340, 540, 5);
+      dig(x, y, N(6, k), 340, 540, 5);
     },
     whiff(footX, footY) {
       stroke(footX + 26, footY - 34, -2.2 + sgn() * 0.15, 28, 3, FLICK, 0.18, GRAY, GRAY); // 허공을 뜬 삽 — 옅은 회색 획 하나
     },
   },
-  // 곡괭이 — 찍는다: 밑면에 박힌 쐐기 자국(꺾인 한 획, 청회 속) + 깨져 도는 돌 조각
+  // 곡괭이 — 찍는다: 부리처럼 휘어 올라 한 점에 박히는 획(청회 속) + 그 끝에서 갈라지는 금 둘 + 깨져 도는 돌 조각
+  // (꺾인 「^」 자국은 머리를 덮고 화살표 아이콘으로 읽혔다)
   pickaxe: {
     hit(x, y, b, k) {
-      wedge(x + sgn() * 4, y, 12 * b.k, 5.5 * b.k, 0.32, WEAPON_INK.pickaxe);
-      flecks(x, y, 2 + (k >= 1.5 ? 1 : 0), -Math.PI / 2, 0.9, 320, 2, 9);
+      beak(x, y, 40 * b.k, 7 * b.k, 0.3);
+      flecks(x + 12, y - 24, 2 + (k >= 1.5 ? 1 : 0), -Math.PI / 2, 0.9, 320, 2, 9);
     },
     floor(x, y, _b, k) {
-      wedge(x, y, 18, 7.5, 0.38, WEAPON_INK.pickaxe);
-      flecks(x, y, jn(N(3, k)), -Math.PI / 2, 1.1, 380, 2, 11);
+      beak(x, y, 58, 9.5, 0.36);
+      flecks(x + 16, y - 34, jn(N(3, k)), -Math.PI / 2, 1.1, 380, 2, 11);
     },
     destroy(x, y, k) {
-      wedge(x, y, 28, 10.5, 0.44, WEAPON_INK.pickaxe);
-      flecks(x, y, N(5, k), -Math.PI / 2, 1.2, 440, 2, 13);
+      beak(x, y, 92, 13, 0.44);
+      flecks(x + 24, y - 52, N(5, k), -Math.PI / 2, 1.2, 440, 2, 13);
     },
     whiff(footX, footY) {
       wedge(footX + 30, footY - 44, 7, 2.8, 0.18, GRAY, GRAY);
@@ -436,14 +443,14 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   // 착암기 — 잘게 떤다: 짧은 세로 획 여럿이 차례로 박힌다(다다다, 청록 속). 층이 깨지면 금이 층 몸을 따라 아래로 간다
   jackhammer: {
     hit(x, y, b, k) {
-      taps(x, y, jn(N(6, k)) + (b.n === 3 ? 2 : 0), 0.26, 22 * b.k, 4.6);
+      taps(x, y - 6, jn(N(7, k)) + (b.n === 3 ? 2 : 0), 0.26, 30 * b.k, 4);
     },
     floor(x, y, _b, k) {
-      taps(x, y, jn(N(8, k)), 0.3, 26, 5.2);
+      taps(x, y - 8, jn(N(9, k)), 0.3, 38, 5);
       crackDown(x + sgn() * 3, y, 46, 3.2, 0.36);
     },
     destroy(x, y, k) {
-      taps(x, y, N(10, k), 0.34, 30, 6);
+      taps(x, y - 12, N(11, k), 0.36, 50, 6.4);
       crackDown(x, y, 76, 4.4, 0.42);
     },
     whiff(footX, footY) {
@@ -480,16 +487,16 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   // 전동 드릴 — 파고든다: 맞은 자리에서 위로 파고든 짧은 한 획(풀빛 속) + 둘레로 튀는 곱슬 부스러기 몇 가닥. 누르면 빨라지는 무기라 수명이 짧다
   drill: {
     hit(x, y, b) {
-      stroke(x + sgn() * 3, y - 6, -Math.PI / 2 + sgn() * 0.12, 26 * b.k, 4 * b.k, CUT, 0.2, WEAPON_INK.drill);
-      curls(x, y, 3 + (b.n === 3 ? 1 : 0), 4, 0.2);
+      bore(x + sgn() * 3, y + 6, 58 * b.k, 4.6 * b.k, 0.22);
+      curls(x, y - 16, 4 + (b.n === 3 ? 1 : 0), 7, 0.26);
     },
-    floor(x, y, b) {
-      stroke(x, y - 10, -Math.PI / 2 + sgn() * 0.08, 40 * b.k, 5.5, CUT, 0.26, WEAPON_INK.drill);
-      curls(x, y, 5, 5, 0.24);
+    floor(x, y) {
+      bore(x, y + 8, 80, 6.4, 0.28);
+      curls(x, y - 22, 6, 8.5, 0.3);
     },
     destroy(x, y) {
-      stroke(x, y - 16, -Math.PI / 2, 64, 7.5, CUT, 0.32, WEAPON_INK.drill);
-      curls(x, y, 8, 6, 0.3);
+      bore(x, y + 10, 112, 8.5, 0.36);
+      curls(x, y - 36, 8, 10, 0.36);
     },
     whiff(footX, footY) {
       curls(footX + 22, footY - 50, 2, 3, 0.16, GRAY);
@@ -519,15 +526,15 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   auger: {
     hit(x, y, b, k) {
       spiral(x, y + 4, 40 * b.k, 9 * b.k, 4.5 * b.k, 0.36);
-      drops(x, y, jn(N(2, k)), -Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9, 160, 260, 3, WEAPON_INK.auger, 900);
+      clods(x, y, jn(N(2, k)), -Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9, 160, 260, 3, WEAPON_INK.auger, 900);
     },
     floor(x, y, _b, k) {
       spiral(x, y + 6, 62, 13, 6, 0.42);
-      drops(x, y, jn(N(4, k)), -Math.PI / 2 - 1, -Math.PI / 2 + 1, 200, 320, 3.6, WEAPON_INK.auger, 900);
+      clods(x, y, jn(N(4, k)), -Math.PI / 2 - 1, -Math.PI / 2 + 1, 200, 320, 3.6, WEAPON_INK.auger, 900);
     },
     destroy(x, y, k) {
       spiral(x, y + 10, 96, 18, 8, 0.5);
-      drops(x, y, N(6, k), -Math.PI / 2 - 1.1, -Math.PI / 2 + 1.1, 240, 380, 4.2, WEAPON_INK.auger, 900);
+      clods(x, y, N(6, k), -Math.PI / 2 - 1.1, -Math.PI / 2 + 1.1, 240, 380, 4.2, WEAPON_INK.auger, 900);
     },
     whiff(footX, footY) {
       spiral(footX + 26, footY - 40, 18, 5, 2.4, 0.18, GRAY);
@@ -536,13 +543,13 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   // 비계 파이프 — 길게 친다: 길고 곧은 한 획(은회 속) + 그 끝에 관 단면 빈 원 하나
   pipe: {
     hit(x, y, b) {
-      pipeLine(x + sgn() * 4, y, b.ang * 0.35 + sgn() * 0.05, 70 * b.k, 5.5 * b.k, 7 * b.k, 0.34);
+      pipeLine(x + sgn() * 4, upCenter(y, b.ang, 70 * b.k), b.ang + sgn() * 0.05, 70 * b.k, 4.4 * b.k, 4.6 * b.k, 0.34);
     },
     floor(x, y, b) {
-      pipeLine(x, y, b.ang * 0.35 + sgn() * 0.04, 100 * b.k, 7.5, 9, 0.4);
+      pipeLine(x, upCenter(y, b.ang, 100 * b.k), b.ang + sgn() * 0.04, 100 * b.k, 6, 6.2, 0.4);
     },
     destroy(x, y) {
-      pipeLine(x, y, -0.3 + sgn() * 0.06, 150, 10.5, 12, 0.46); // 같은 틱 층 깨기 획과 엇갈린다
+      pipeLine(x, y - 32, crossAng() + sgn() * 0.06, 150, 8, 8.4, 0.46);
     },
     whiff(footX, footY) {
       stroke(footX + 30, footY - 44, -1.35 + sgn() * 0.1, 42, 2.8, CUT, 0.18, GRAY, GRAY);
@@ -550,9 +557,26 @@ const TOOLS: Partial<Record<WeaponId, Tool>> = {
   },
 };
 
-/** 흙 덩이 — 뒤 위로 포물선을 그리며 날아 땅에 떨어져 번진다(처음엔 황토, 마르면 먹) */
-function clods(x: number, y: number, n: number, s0: number, s1: number, r: number): void {
-  drops(x, y, n, -Math.PI / 2 - 1.0, -Math.PI / 2 - 0.25, s0, s1, r, WEAPON_INK.shovel, 1000);
+/** 퍼 올린 흙 — 뒤 위로 포물선을 그리며 날아 땅에 떨어져 번진다(처음엔 황토, 마르면 먹) */
+function dig(x: number, y: number, n: number, s0: number, s1: number, r: number): void {
+  clods(x, y, n, -Math.PI / 2 - 1.0, -Math.PI / 2 - 0.25, s0, s1, r, WEAPON_INK.shovel);
+}
+
+/** 곡괭이 부리 — 왼 아래에서 휘어 올라 오른 위 한 점에 박히는 획. 박힌 끝에서 마른 금 둘이 양옆 위로 갈라진다 */
+function beak(x: number, y: number, len: number, w: number, life: number): void {
+  const [tx, ty] = [x + len * 0.34, y - len * 0.66];
+  const pts: number[] = [];
+  for (let i = 0; i <= 6; i++) { // 휜 정도 = 가운데 조절점 하나(왼 위로 부푼다)
+    const f = i / 6;
+    const [p0, p1, p2] = [(1 - f) * (1 - f), 2 * f * (1 - f), f * f];
+    pts.push(p0 * (x - len * 0.4) + p1 * (x - len * 0.34) + p2 * tx, p0 * (y + len * 0.22) + p1 * (y - len * 0.42) + p2 * ty);
+  }
+  bent(pts, w, WEAPON_INK.pickaxe, { life, dry: 0.5, pr: 0, gr: 0.12 });
+  const [cx, cy] = [pts[10], pts[11]]; // 마른 끝은 가늘어 안 보인다 — 금은 획이 보이는 데서 이어진다
+  later(0.03, () => {
+    crackAt(cx, cy, -Math.PI / 2 - 0.7 + sgn() * 0.2, len * 0.55, 2.6, life * 0.9);
+    crackAt(cx, cy, -0.45 + sgn() * 0.2, len * 0.48, 2.2, life * 0.8);
+  });
 }
 
 /** 쐐기 자국 — 친 자리를 꼭짓점으로 밑면에 박힌 꺾인 한 획(왼 아래 → 꼭짓점 → 오른 아래) */
@@ -575,6 +599,11 @@ function crackDown(x: number, y: number, len: number, w: number, life: number): 
   const pts: number[] = [x, top];
   for (let i = 1; i <= 4; i++) pts.push(x + (i === 4 ? 0 : (i % 2 ? 1 : -1) * (3 + n01() * 3)), top + (len * i) / 4);
   bent(pts, w, '', { life, dry: 0.5, pr: 2, gr: 0.2 });
+}
+
+/** 뚫은 자국 — 밑에서 곧게 파고든 획(풀빛 속). 몸 · 드릴에 묻히지 않게 드릴 끝보다 위까지 올라간다 */
+function bore(x: number, y: number, len: number, w: number, life: number): void {
+  stroke(x, y - len * 0.5, -Math.PI / 2 + sgn() * 0.1, len, w, CUT, life, WEAPON_INK.drill);
 }
 
 /** 곱슬 부스러기 — 짧게 말린 붓 고리 토막이 돌며 튄다(첫 가닥만 속 색). dir · spread = 튀는 쪽(기본 위로 넓게) */
@@ -612,10 +641,10 @@ function ring(x: number, y: number, r0: number, w: number, grow: number, flat: n
   put('ring', x, y, { life, size: r0, v: w, a: grow, sw: flat, rot: n01() * TAU, c1, c2: core });
 }
 
-/** 관 한 획 — 길고 곧은 획 + 그 끝(앞쪽)에 빈 원 단면 */
+/** 관 한 획 — 굵기가 고른 곧은 획 + 그 끝에 바로 물린 빈 원 단면(떨어져 있으면 풍선으로 읽혔다) */
 function pipeLine(x: number, y: number, ang: number, len: number, w: number, r: number, life: number): void {
-  stroke(x, y, ang, len, w, CUT, life, WEAPON_INK.pipe);
-  const d = len / 2 + r;
+  stroke(x, y, ang, len, w, TUBE, life, WEAPON_INK.pipe);
+  const d = len * 0.47 + r * 0.55;
   ring(x + Math.cos(ang) * d, y + Math.sin(ang) * d, r, Math.max(2.2, w * 0.45), 0.12, 1, life, WEAPON_INK.pipe);
 }
 
@@ -786,7 +815,7 @@ export function weaponReact(s: GameState, e: JuiceEvent): Beat {
     case 'pinSave':
       spiral(footX, footY, 96, 12, 7, 0.5);
       spiral(footX + 4, footY - 20, 80, 8, 3.5, 0.44, INK);
-      drops(footX, footY - 90, 5, -Math.PI / 2 - 1.1, -Math.PI / 2 + 1.1, 220, 360, 3.8, WEAPON_INK.auger, 900);
+      clods(footX, footY - 90, 5, -Math.PI / 2 - 1.1, -Math.PI / 2 + 1.1, 220, 360, 3.8, WEAPON_INK.auger, 900);
       return b;
     case 'stackDestroy':
       pixels(x, footY - 70, 8, 380); // 대검도 — 마지막 층이 있던 머리 위
@@ -877,6 +906,10 @@ export function drawWeaponBit(ctx: CanvasRenderingContext2D, p: Bit, py: number)
         ctx.closePath();
       } else ctx.rect(-s / 2, -h / 2, s, h);
       ctx.fill();
+      if (p.a === 6 && p.c1 !== INK) { // 벽돌 — 아래 4할은 그늘진 옆면(먹)
+        ctx.fillStyle = INK;
+        ctx.fillRect(-s / 2, h * 0.1, s, h * 0.4);
+      }
       ctx.strokeStyle = INK; // 흰 도트도 아이보리 위에서 보이게
       ctx.lineWidth = 0.8;
       ctx.stroke();
@@ -895,30 +928,30 @@ export function drawWeaponBit(ctx: CanvasRenderingContext2D, p: Bit, py: number)
       const y0 = py - (dy * L) / 2;
       const core = u < 0.35 && p.c2 !== p.c1;
       if (mode === 1 || mode === -1) {
-        // 감기 — 곧은 몸(앞 72%) 끝에서 mode 쪽으로 작은 호가 감겨 튕겨 나간다. 몸 굵기 그대로 호로 이어진다
-        const B = 0.72;
-        const xm = x0 + dx * L * 0.78;
-        const ym = y0 + dy * L * 0.78;
+        // 감기 — 곧은 몸 끝이 mode 쪽으로 감겨 빠지는 한 붓. 몸과 갈고리를 따로 그리면 이음매가 끊겨 보인다
         const r = L * 0.2;
         const nx = Math.cos(p.rot + (mode * Math.PI) / 2);
         const ny = Math.sin(p.rot + (mode * Math.PI) / 2);
-        const b0 = s0 / B;
-        const b1 = Math.min(1, s1 / B);
+        const [xm, ym] = [x0 + dx * L * 0.78, y0 + dy * L * 0.78];
+        const pts = [x0, y0, xm, ym];
+        for (let i = 1; i <= 8; i++) {
+          const th = p.rot - (mode * Math.PI) / 2 + mode * 2.4 * (i / 8);
+          pts.push(xm + nx * r + Math.cos(th) * r, ym + ny * r + Math.sin(th) * r);
+        }
         ctx.fillStyle = p.c1;
-        if (b0 < 1) brushLine(ctx, x0, y0, xm, ym, p.v, b0, b1, 0.3, p.seed, 0, BODY);
-        if (s1 > B) brushArc(ctx, xm + nx * r, ym + ny * r, r, p.rot - (mode * Math.PI) / 2, mode * 2.4, p.v, Math.max(0, (s0 - B) / (1 - B)), (s1 - B) / (1 - B), 0.45, p.seed, 1, PRESS.flick);
-        if (core && b0 < 0.6) {
+        brushPath(ctx, pts, p.v, s0, s1, 0.4, p.seed, CLAW);
+        if (core) {
           ctx.fillStyle = p.c2;
-          brushLine(ctx, x0, y0, xm, ym, p.v * 0.42, Math.max(b0, 0.12), b1 * 0.9, 0, p.seed, 0, BODY);
-          hotCore(ctx, u / 0.35, (k) => brushLine(ctx, x0, y0, xm, ym, p.v * 0.42 * k, Math.max(b0, 0.12), b1 * 0.9, 0, p.seed, 0, BODY));
+          brushPath(ctx, pts, p.v * 0.42, Math.max(s0, 0.08), s1 * 0.8, 0, p.seed, CLAW);
+          hotCore(ctx, u / 0.35, (k) => brushPath(ctx, pts, p.v * 0.42 * k, Math.max(s0, 0.08), s1 * 0.8, 0, p.seed, CLAW));
         }
         return;
       }
       const x1 = p.x + (dx * L) / 2;
       const y1 = py + (dy * L) / 2;
-      const pr = mode === GOUGE ? PRESS.line : mode === FLICK ? PRESS.flick : PRESS.cut;
-      const dry = mode === GOUGE ? 0.85 : mode === FLICK ? 0.6 : 0.42; // 곧은 획도 꼬리는 붓털로 갈라진다
-      const bend = mode === GOUGE ? 0 : (hs(p.seed, 1) - 0.5) * L * 0.16;
+      const pr = mode === GOUGE || mode === TUBE ? PRESS.line : mode === FLICK ? PRESS.flick : PRESS.cut;
+      const dry = mode === GOUGE ? 0.85 : mode === TUBE ? 0.12 : mode === FLICK ? 0.6 : 0.42; // 곧은 획도 꼬리는 붓털로 갈라진다
+      const bend = mode === GOUGE || mode === TUBE ? 0 : (hs(p.seed, 1) - 0.5) * L * 0.16;
       ctx.fillStyle = p.c1;
       brushLine(ctx, x0, y0, x1, y1, p.v, s0, s1, dry, p.seed, bend, pr);
       if (core) {
@@ -1008,10 +1041,10 @@ export function drawWeaponBit(ctx: CanvasRenderingContext2D, p: Bit, py: number)
         const y0 = py + p.size * 0.25;
         const tilt = (hs(p.seed, i + 60) - 0.5) * 0.3 * L;
         ctx.fillStyle = p.c1;
-        brushLine(ctx, p.x + ox, y0, p.x + ox + tilt, y0 - L, p.v * (0.4 + 0.6 * f), 0, 1, 0.3, p.seed + i, 0, PRESS.flick);
+        brushLine(ctx, p.x + ox, y0, p.x + ox + tilt, y0 - L, p.v * (0.4 + 0.6 * f), 0, 1, 0.5, p.seed + i, 0, PRESS.line);
         if (age < span * 0.45 && p.c2 !== p.c1) {
           ctx.fillStyle = p.c2;
-          brushLine(ctx, p.x + ox, y0, p.x + ox + tilt * 0.8, y0 - L * 0.8, p.v * 0.42, 0, 1, 0, p.seed + i, 0, PRESS.flick);
+          brushLine(ctx, p.x + ox, y0, p.x + ox + tilt * 0.8, y0 - L * 0.8, p.v * 0.42, 0, 1, 0, p.seed + i, 0, PRESS.line);
         }
       }
       return;

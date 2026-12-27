@@ -169,6 +169,142 @@ const bareModern = (wipe: Wipe): void => { for (const x of [56, 180]) wipe(x, 17
 const butter = (draw: (c: C) => void): Paint => (c) => { c.scale(3, 1); draw(c); };
 const RIND = '#e0a800';
 
+// ── 시트의 빈 창 채우기(12-27) ───────────────────────────────────
+// 시트의 약재 층 창은 테두리 네모뿐이라 창살 · 덧창을 그린 갈래 옆에서 그리다 만 칸으로 보였다. 네모 자리(잰 값)에 창살과 턱을 넣는다.
+
+/** 1구역 여닫이창 둘 */
+function sashes(c: C): void {
+  for (const x of [50.5, 186.5]) {
+    box(c, x + 0.5, 17.5, 32, 33, LIGHT);
+    box(c, x + 3, 20, 27, 28);
+    line(c, x + 16.5, 20, x + 16.5, 48);
+    line(c, x + 3, 29, x + 30, 29);
+    box(c, x - 1.5, 12.5, 36, 3.6, SHADE);
+    box(c, x - 3, 50.5, 39, 3.4, SHADE);
+  }
+}
+
+/** 판자로 막은 창 둘 — 겉벽이 떨어진 층 */
+function boarded(c: C): void {
+  for (const [x, s] of [[50.5, 1], [186.5, -1]] as const) {
+    box(c, x + 0.5, 17.5, 32, 33, DARK);
+    for (const [y, tilt] of [[23, 5], [33, -3], [43, 2]] as const) {
+      const d = tilt * s;
+      c.beginPath();
+      c.moveTo(x - 4, y - 3.4 - d / 2); c.lineTo(x + 37, y - 3.4 + d / 2); c.lineTo(x + 37, y + 3.4 + d / 2); c.lineTo(x - 4, y + 3.4 - d / 2);
+      c.closePath();
+      c.fillStyle = '#cbbda3';
+      c.fill();
+      c.stroke();
+      c.fillStyle = PALETTE.INK;
+      for (const nx of [x - 1, x + 34]) c.fillRect(nx - 0.5, y + (nx - x - 16.5) * d / 41 - 0.5, 1.2, 1.2);
+    }
+  }
+}
+
+/** 1구역 반달 창의 창살. x = 가운데 */
+function fanlight(c: C, x: number): void {
+  arch(c, x, 50, 18, 31, 0, LIGHT);
+  line(c, x, 19, x, 50);
+  line(c, x - 9, 29, x + 9, 29);
+  line(c, x - 9, 39.5, x + 9, 39.5);
+}
+
+/** 2구역 흙벽의 쇠창살 구멍 둘 */
+function grilles(c: C): void {
+  for (const x of [68.5, 187]) {
+    box(c, x, 31, 13, 15, DARK);
+    bars(c, x, 31, 13, 15, 3.25);
+    box(c, x - 2, 46, 17, 2.6, SHADE);
+  }
+}
+
+/** 4구역 미닫이창 둘 */
+function sliders(c: C): void {
+  for (const x of [59, 182.5]) {
+    box(c, x, 20.5, 28, 28.5, LIGHT);
+    box(c, x + 2, 22.5, 13, 24.5);
+    box(c, x + 13, 22.5, 13, 24.5);
+    line(c, x + 17, 34, x + 22, 27);
+    line(c, x + 18.5, 37, x + 23.5, 30);
+    box(c, x - 2, 49, 32, 2.8, SHADE);
+  }
+}
+
+/** 2구역 흙벽 가운데의 세모 바람 구멍 — 딸려 온 것이 없을 때만 */
+function vents(c: C): void {
+  for (const [row, n] of [[0, 2], [1, 3], [2, 4]] as const) for (let k = 0; k < n; k++) {
+    const x = W / 2 + (k - (n - 1) / 2) * 12;
+    const y = 26 + row * 9;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3.6, y + 6.4); c.lineTo(x - 3.6, y + 6.4); c.closePath();
+    c.fillStyle = DARK; c.fill(); c.stroke();
+  }
+}
+
+/** 1구역 현관 양옆의 작은 창 */
+function sideLights(c: C): void {
+  for (const x of [26.5, 224]) {
+    box(c, x, 18.5, 20.5, 20.5, LIGHT);
+    line(c, x + 10.25, 18.5, x + 10.25, 39);
+    line(c, x, 28.75, x + 20.5, 28.75);
+  }
+}
+
+/** 1구역 지붕창 — xs = 창 왼쪽 */
+function dormers(c: C, xs: readonly number[]): void {
+  for (const x of xs) {
+    box(c, x, 32, 16, 21, LIGHT);
+    line(c, x + 8, 32, x + 8, 53);
+    line(c, x, 40, x + 16, 40);
+  }
+}
+
+/** 2구역 돌 회랑 — 아치 안쪽 그늘과 낮은 난간. xs = 아치 가운데 */
+function arcade(c: C, xs: readonly number[]): void {
+  for (const x of xs) {
+    arch(c, x, 66, 20, 40, 2, DARK);
+    rail(c, x - 10, 53, 20, 13, 4);
+  }
+}
+
+/** 갈래 0(시트 그림 그대로)에 얹는 것. 딸려 온 것이 붙은 벽도 창은 채운다 — 가운데 벽만 비워 둔다 */
+const SHEET_FILL: Record<string, Paint> = {
+  'europe:weak': sashes,
+  'europe:mid': (c) => { for (const x of [40.7, 102.8, 165, 227.8]) fanlight(c, x); },
+  'asia:weak': grilles,
+  'asia:weak+': (c) => { grilles(c); vents(c); }, // + = 딸려 온 것이 없는 벽
+  'asia:hard': (c) => arcade(c, [36, 75.5, 115, 153.5, 192, 231]),
+  'modern:weak': sliders,
+  'modern:mid': (c) => { for (const [x, y] of [[30, 16], [128, 38], [202, 16], [80, 60], [248, 60]] as const) { line(c, x, y, x + 6, y - 8); line(c, x + 4, y + 1, x + 10, y - 7); } }, // 비친 하늘
+  'europe:entrance': sideLights,
+  'asia:entrance': (c) => { for (const x of [42.5, 134.5, 226.5]) arch(c, x, 61.5, 30, 41, 2, DARK); }, // 열린 문 안의 그늘
+  'modern:entrance': (c) => { // 유리문 두 짝씩
+    for (const x of [60, 87, 154.5, 181.5]) { box(c, x + 3, 19, 21, 38, LIGHT); line(c, x + 8, 40, x + 17, 25); }
+    for (const x of [87, 181.5]) for (const d of [-5, 5]) { c.lineWidth = 1.4; line(c, x + d, 36, x + d, 46); c.lineWidth = THIN; }
+  },
+  'europe:roof': (c) => dormers(c, [57, 125.5, 196.5]),
+  cathedral: (c) => { // 장미창의 색유리와 양옆 뾰족창
+    const [cx, cy] = [134.5, 35.3];
+    const tints = ['#a9b7bd', '#bda9a4', '#b9b596'];
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(a);
+      c.beginPath(); c.moveTo(-2.4, -8.9); c.lineTo(-4.4, -18.6); c.arc(0, -18.6, 4.4, Math.PI, 0); c.lineTo(2.4, -8.9); c.closePath();
+      c.fillStyle = tints[k % 3]; c.fill(); c.stroke();
+      c.restore();
+    }
+    ring(c, cx, cy, 8.7, LIGHT);
+    ring(c, cx, cy, 3.6, tints[1]);
+    for (const x of [52, 80, 189, 217]) { arch(c, x, 60, 17, 34, 2, tints[x === 52 || x === 217 ? 0 : 2]); line(c, x, 26, x, 60); line(c, x - 8.5, 44, x + 8.5, 44); }
+  },
+  'asia:roof': (c) => { // 둥근 지붕의 골
+    c.beginPath(); c.moveTo(68, 48); c.bezierCurveTo(69, 15, 120, 15, 121, 48); c.closePath(); c.fillStyle = SHADE; c.fill();
+    for (const d of [-1, 0, 1]) { c.beginPath(); c.moveTo(94.5, 23.5); c.quadraticCurveTo(94.5 + d * 14, 28, 94.5 + d * 14, 48); c.stroke(); }
+  },
+};
+
 const LOOKS: Record<string, readonly Paint[]> = {
   butter: [
     butter((c) => { // 반쯤 벗긴 포장지
@@ -321,6 +457,18 @@ const LOOKS: Record<string, readonly Paint[]> = {
       for (let k = 0; k < 7; k++) { const x = 9 + k * 42; box(c, x - 6, 7, 12, 54, '#c6c7c6'); box(c, x - 9, 7, 18, 5, '#b4b5b6'); box(c, x - 9, 56, 18, 5, '#b4b5b6'); line(c, x, 12, x, 56); }
       for (let k = 0; k < 6; k++) { const x = 30 + k * 42; line(c, x, 38, x, 61); line(c, x - 7, 36, x - 7, 39, x + 7, 39, x + 7, 36); for (const dx of [-7, 0, 7]) box(c, x + dx - 1.4, 29, 2.8, 8, '#e9e6dc'); }
     },
+    (c) => { // 겹겹이 들어간 정문 셋과 기둥
+      churchWall(c);
+      for (const [x, w, h] of [[56, 48, 42], [135, 66, 53], [214, 48, 42]] as const) {
+        arch(c, x, 68, w, h, 4, '#c6c7c6');
+        arch(c, x, 68, w - 10, h - 6, 3, '#9fa1a3');
+        arch(c, x, 68, w - 20, h - 12, 2, '#a08a70');
+        line(c, x, 68 - h + 10, x, 68);
+        line(c, x - w / 2 + 10, 40, x + w / 2 - 10, 40);
+        for (const d of [-3.5, 3.5]) ring(c, x + d, 54, 1.3, PALETTE.INK);
+      }
+      for (const x of [16, 95, 175, 254]) { box(c, x - 6, 14, 12, 54, '#c6c7c6'); line(c, x - 6, 14, x, 5, x + 6, 14); box(c, x - 8, 60, 16, 8, '#9fa1a3'); }
+    },
   ],
   lobby: [
     (c) => { // 회전문 · 차양 · 양옆 통유리
@@ -472,6 +620,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       for (const x of [14, 128, 242]) { box(c, x, 8, 14, 52, SHADE); box(c, x - 2, 3, 18, 5, SHADE); box(c, x - 2, 60, 18, 5, SHADE); line(c, x + 5, 11, x + 5, 57); line(c, x + 9, 11, x + 9, 57); }
     },
     (c) => { // 겉벽이 떨어진 자리
+      boarded(c);
       bricks(c, 96, 12, [[1, 4], [0, 5], [0, 4], [1, 3]]);
       bricks(c, 6, 44, [[0, 2], [0, 3], [0, 3], [0, 4]]);
       bricks(c, 226, 8, [[1, 4], [0, 4], [1, 3]]);
@@ -488,6 +637,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
     (c, wipe) => { // 가운데 돌출창
+      for (const x of [40.7, 227.8]) fanlight(c, x);
       for (const x of [88, 150]) wipe(x, 10, 31, 44, 57, 30);
       box(c, 98, 12, 74, 42, SHADE);
       for (const [x, w] of [[102, 14], [119, 32], [154, 14]] as const) { box(c, x, 16, w, 32, LIGHT); line(c, x, 26, x + w, 26); line(c, x + w / 2, 26, x + w / 2, 48); }
@@ -508,6 +658,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
   ],
   'europe:roof': [
     (c, wipe) => { // 시계 다락
+      dormers(c, [57, 196.5]);
       wipe(108, 5.5, 54, 57, 97, 11); // 97~108 = 판 이음선이 없는 자리(선이 들면 늘어나 번진다)
       box(c, 113, 27, 44, 35, SHADE);
       line(c, 108, 27, 135, 7, 162, 27, 108, 27);
@@ -527,6 +678,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
     (c, wipe) => { // 화실 — 비스듬한 유리창
+      dormers(c, [57, 196.5]);
       wipe(119, 13, 32, 47, 97, 11);
       c.beginPath();
       c.moveTo(101, 12); c.lineTo(169, 12); c.lineTo(178, 58); c.lineTo(92, 58); c.closePath();
@@ -541,6 +693,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
   ],
   'europe:entrance': [
     (c, wipe) => { // 줄무늬 차양 가게
+      sideLights(c);
       wipe(70, 12, 126, 56, 54, 15);
       for (const x of [74, 151]) { box(c, x, 26, 46, 30, LIGHT); box(c, x, 56, 46, 9, SHADE); line(c, x + 23, 26, x + 23, 56); line(c, x + 6, 48, x + 16, 34); line(c, x + 10, 50, x + 19, 38); }
       box(c, 125, 26, 21, 40, SHADE); box(c, 128, 30, 15, 22, LIGHT); ring(c, 142.6, 57, 0.9, PALETTE.INK);
@@ -554,6 +707,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
     (c, wipe) => { // 마차가 드나들던 큰 대문
+      sideLights(c);
       wipe(70, 12, 126, 56, 54, 15);
       arch(c, 135, 67, 62, 53, 0, SHADE);
       arch(c, 135, 67, 52, 47, 0, LIGHT);
@@ -574,6 +728,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       box(c, 131, 30, 8, 11, LIGHT);
     },
     (c, wipe) => { // 양쪽에서 오르는 층계 위 문
+      sideLights(c);
       wipe(70, 12, 126, 56, 54, 15);
       box(c, 119, 12.5, 32, 3.5, SHADE);
       box(c, 122, 16, 26, 28, LIGHT);
@@ -626,6 +781,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
     (c) => { // 겉흙이 떨어진 자리
+      grilles(c);
       bricks(c, 98, 24, [[1, 5], [0, 5], [0, 6], [2, 5]]);
       bricks(c, 10, 46, [[0, 3], [0, 4], [0, 4]]);
       line(c, 153, 40, 162, 46, 160, 54, 170, 62);
@@ -656,6 +812,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       }
     },
     (c) => { // 하나 건너 쇠띠 두른 널문
+      arcade(c, [75.5, 153.5, 231]);
       for (const x of [36, 115, 192]) {
         box(c, x - 11, 26, 22, 40, DARK);
         bars(c, x - 11, 26, 22, 40, 5.5);
@@ -863,6 +1020,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       box(c, 0, 47, W, 3.4, SHADE);
     },
     (c) => { // 바깥 비상계단
+      sliders(c);
       line(c, 101, 0, 156, 56); line(c, 107, 0, 162, 56);
       for (let k = 0; k < 9; k++) line(c, 104 + k * 6, 3 + k * 6.1, 110 + k * 6, 3 + k * 6.1);
       line(c, 113, 0, 168, 44);
@@ -870,6 +1028,7 @@ const LOOKS: Record<string, readonly Paint[]> = {
       for (const x of [98, 168]) line(c, x, 60, x + 2, 67);
     },
     (c) => { // 벽을 타고 내린 배관
+      sliders(c);
       for (const x of [20, 135, 238]) {
         c.fillStyle = SHADE; c.fillRect(x, 0, 7, H);
         line(c, x, 0, x, H); line(c, x + 7, 0, x + 7, H);
@@ -995,6 +1154,12 @@ export const wasRoof = (f: Floor): boolean => tops.has(f);
 const snowy = new WeakSet<Floor>();
 /** 눈 오는 날 내려온 건물의 지붕층인가 */
 export const wasSnowy = (f: Floor): boolean => snowy.has(f);
+/** 2막 건물의 꼭대기 층 — 위에 첨탑이나 안테나가 선다. 홈의 일감 그림은 종이 높이가 층까지라 안 세운다 */
+const crowned = new WeakSet<Floor>();
+export const wasCrowned = (f: Floor | undefined): boolean => !!f && crowned.has(f);
+/** 가운데에 시계 · 날개 · 북 · 등이 걸리는 명물 층 — 벽 가운데를 비운다(sightArt · sightTwins가 거는 자리와 같다) */
+const hung = new WeakSet<Floor>();
+const HANGS: Record<string, number> = { bell: 3, mill: 3, wheel: 3, light: 3, drum: 2 };
 /** 입힌 건물의 현관 아닌 층. 안 입힌 건물(홈의 지시서 건물 · 명물 몸 · 상점 그림)의 층은 여기 안 든다 */
 export const wasUpper = (f: Floor): boolean => looks.has(f) && !feet.has(f);
 const baked = new Map<string, HTMLCanvasElement>();
@@ -1025,6 +1190,16 @@ export function dressStack(stack: FallingStack, seed: number, last?: LastLook, s
     if (snow) snowy.add(top);
     if (last) Object.assign(last, { door, roof });
   }
+  const every = HANGS[stack.sight ?? ''];
+  if (every) stack.floors.forEach((f, i) => { if ((stack.floors.length - 1 - i) % every === 1) hung.add(f); });
+  // 석조 대성당 — 정문 위로 장미창, 꼭대기는 종루. 섞어 뽑으면 성당이 아니라 층마다 다른 창고로 보인다
+  if (stack.variant === 'cathedral') {
+    const mid = [0, 4, 1, r.value < 0.5 ? 3 : 5];
+    stack.floors.forEach((f, i) => looks.set(f, i === 0 ? 6 : i === stack.floors.length - 1 ? 2 : mid[(i - 1) % mid.length]));
+    if (last) crowned.add(top);
+    return;
+  }
+  if (stack.variant === 'skyscraper' && last) crowned.add(top);
   let below: number | undefined;
   let prev: Floor | undefined;
   for (const f of stack.floors) {
@@ -1053,7 +1228,7 @@ const ICE_MATS: readonly Material[] = ['weak', 'mid', 'hard'];
 export function lookIndex(key: string, floor: Floor | undefined): number {
   const n = LOOKS[key]?.length ?? 0;
   const seed = floor && looks.get(floor);
-  if (!n || seed === undefined || floor!.guest) return 0;
+  if (!n || seed === undefined || floor!.guest || hung.has(floor!)) return 0;
   if (NO_SHEET.has(key)) return 1 + (seed % n);
   if (key === 'ice') return 1 + ICE_MATS.indexOf(floor!.mat) * 2 + (seed % 2);
   return seed % (n + 1);
@@ -1062,7 +1237,8 @@ export function lookIndex(key: string, floor: Floor | undefined): number {
 /** 시트 조각 위에 갈래를 그린 캔버스 */
 export function lookTile(key: string, floor: Floor | undefined, sheet: HTMLCanvasElement): HTMLCanvasElement {
   const n = lookIndex(key, floor);
-  return n ? bakeLook(key, n, sheet) : sheet;
+  if (!n && !floor?.guest && !(floor && hung.has(floor)) && SHEET_FILL[`${key}+`]) return bakeLook(`${key}+`, 0, sheet);
+  return n || SHEET_FILL[key] ? bakeLook(key, n, sheet) : sheet;
 }
 
 export function bakeLook(key: string, n: number, sheet: HTMLCanvasElement): HTMLCanvasElement {
@@ -1079,9 +1255,11 @@ export function bakeLook(key: string, n: number, sheet: HTMLCanvasElement): HTML
   c.drawImage(sheet, 0, 0, W, H);
   c.strokeStyle = PALETTE.INK;
   c.lineWidth = THIN;
-  LOOKS[key][n - 1](c, (x, y, w, h, from, fromW = w) => c.drawImage(sheet, from * k, y * k, fromW * k, h * k, x, y, w, h));
+  const paint = n ? LOOKS[key][n - 1] : SHEET_FILL[key];
+  paint(c, (x, y, w, h, from, fromW = w) => c.drawImage(sheet, from * k, y * k, fromW * k, h * k, x, y, w, h));
   baked.set(id, cv);
   return cv;
 }
 
+export const FILL_KEYS: readonly string[] = Object.keys(SHEET_FILL);
 export const LOOK_KEYS: readonly (readonly [key: string, count: number])[] = Object.entries(LOOKS).map(([k, v]) => [k, v.length]);

@@ -23,6 +23,17 @@ export function guardActive(p: PlayerState): 'ground' | 'air' | null {
   return null;
 }
 
+/**
+ * 맞는 틱의 가드 판정(건물이 땅에 닿음 · 기와 · 전기탄 · 집행기 돌진) — 땅에서 이미 누른 가드는 선딜 중이어도 받는다.
+ * 화면은 손보다 서너 틱 늦다: 눈에 맞춰 누른 가드가 선딜 4틱에 걸려 「눌렀는데 깔렸다」가 됐다(대역 봇 깔림의 7할).
+ * 공중 가드로 쥔 채 내려온 가드는 뺀다(착지 직후 가드 불가 [정본]).
+ * 지시서 · 오늘의 현장은 옛 판정이다 — 기한과 전임자가 봇 기록에 묶여 있다. 그 모드를 열 때 다시 재며 넓힌다.
+ */
+export function guardCatches(s: GameState): 'ground' | 'air' | null {
+  const p = s.player;
+  return s.mode !== 'stage' && p.pose === 'guardG' && !p.guardLanded ? 'ground' : guardActive(p);
+}
+
 /** 공격 활성 프레임인가 */
 export function attackActive(p: PlayerState): boolean {
   return p.pose === 'attack'
@@ -101,7 +112,9 @@ export function stepPlayer(s: GameState, input: InputFrame, dt: number): void {
         s.events.push({ kind: 'guardDenied' });
         break;
       }
-      if (!input.guard) {
+      // 톡 누른 땅 가드 — 손을 일찍 떼도 받는 틱까지는 버틴다(선딜 4틱보다 짧은 탭은 때를 맞춰도 늘 깔렸다). 다음 키를 누르면 바로 놓는다
+      const brace = p.pose === 'guardG' && p.poseTick < PLAYER.GUARD_TAP && p.bufAttack === 0 && p.bufJump === 0;
+      if (!input.guard && !brace) {
         p.pose = airborne ? 'jump' : 'idle';
         p.poseTick = 0;
       }
@@ -162,7 +175,7 @@ function land(s: GameState, p: PlayerState): void {
   s.events.push({ kind: 'land' });
   if (p.pose === 'jump') { p.pose = 'idle'; p.poseTick = 0; }
   // [정본 재현] 공중 가드 유지 중 착지 → 지면 가드로 전이, 선딜 4f 재적용
-  else if (p.pose === 'guardA') { p.pose = 'guardG'; p.poseTick = 0; }
+  else if (p.pose === 'guardA') { p.pose = 'guardG'; p.poseTick = 0; p.guardLanded = true; }
 }
 
 function startAttack(p: PlayerState, fromAir: boolean): void {
@@ -193,7 +206,8 @@ function startAttack(p: PlayerState, fromAir: boolean): void {
  * ★08-29 cling과 다른 점: cling은 **접촉하지 않았는데도** `p.vy <= stack.vy`만으로 밑면에 스냅해
  * 점프가 13px 홉으로 소멸했다. 여기서는 **실제로 겹칠 때만** 개입하고, 밑면 아래에 설 자리가
  * 없으면(headroom ≤ 0) 좌표를 건드리지 않는다(그 구간은 깔림 판정 영역이다).
- * 필살 중에는 무적·전파괴라 개입하지 않는다.
+ * 필살 중에도 본다(12-27). 「필살 = 그 틱에 다 부순다」던 때는 안 봐도 됐지만, 건물을 멈춰 두고 나중에
+ * 터뜨리는 필살(무음일섬 · 월하난무 · 십이연참)과 필살을 버티는 건물(명물 · 2막)에선 졸라맨이 건물을 뚫고 지붕 위까지 솟았다.
  *
  * ③ 붙어 내려가기는 건물이 움직인 뒤 carryUnderStack이 맡는다(10-28) — ②만으로는 5차 중력이 건물보다
  *   빨라 박고 7틱 만에 떨어져 나갔다.
@@ -207,7 +221,7 @@ function airHang(s: GameState, p: PlayerState): boolean {
 function contactWithStack(s: GameState, p: PlayerState): void {
   const st = s.stack;
   if (!st) return;
-  if (p.pose === 'special' || p.pose === 'pinned' || p.pose === 'dead') return;
+  if (p.pose === 'pinned' || p.pose === 'dead') return;
 
   // ★10-28 원작 대조 검수 · 사용자 결정: **공중 공격도 밑면에서 멈춘다.** 08-30에 넣은 「공중 공격 중엔
   // 막히지 않는다(원작 포즈4 = 뚫으며 부순다)」를 거둔다. 원작은 닿은 층을 그 자리에서 부수지만,
@@ -224,12 +238,12 @@ function contactWithStack(s: GameState, p: PlayerState): void {
   if (p.vy > 0) {
     p.y = Math.max(0, headroom);
     p.vy = 0;
-    if (!airHang(s, p)) s.events.push({ kind: 'headBonk' }); // 베며 오르는 중엔 베기가 반응이다
+    if (!airHang(s, p) && p.pose !== 'special') s.events.push({ kind: 'headBonk' }); // 베며 오르는 중엔 베기가, 필살 중엔 필살이 반응이다
     return;
   }
 
-  // ② 밑면이 내려와 덮음 — 같이 눌려 내려간다(스택보다 느리게 못 내려간다)
-  if (st.vy < 0 || st.resting) {
+  // ② 밑면이 내려와 덮음(필살이 멈춰 둔 건물이면 밑층이 바뀌며 몇 px 내려온 것) — 같이 눌려 내려간다(스택보다 느리게 못 내려간다)
+  if (st.vy < 0 || st.resting || s.wazaRun) {
     p.y = Math.max(0, headroom);
     if (st.vy < 0) p.vy = Math.min(p.vy, st.vy);
   }
@@ -280,4 +294,5 @@ function tryEnterGuard(s: GameState, airborne: boolean): void {
   }
   p.pose = airborne ? 'guardA' : 'guardG';
   p.poseTick = 0;
+  delete p.guardLanded;
 }

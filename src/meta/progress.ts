@@ -2,7 +2,8 @@
 // 날짜는 dateKey(KST 05:00 경계) 문자열로 비교한다. 앞으로만 간다 — 시계를 되돌려도 두 번 못 받는다.
 
 import { addItems, type Items, type KitId, type KitPick, KIT_IDS, kitDef } from './kit';
-import { ACHIEVES, hash32 } from './missions';
+import { isOpen } from '../content/open';
+import { ACHIEVES, hash32, shownAchieves } from './missions';
 import { SALARY_DAILY } from './catalog';
 import { LOOK_EARNED, WEAPON_IDS } from './loadout';
 import type { DailyState, MissionDef, MissionProgress, StatKey } from './types';
@@ -173,6 +174,7 @@ export interface FactSource {
   owned: readonly string[];
   license: number;
   unlockedChapters: number;
+  bestArcade: number;
 }
 
 /** book = 도감에서 모은 칸 — 도감 그리기와 같은 수를 호출측이 넘긴다 */
@@ -185,6 +187,7 @@ export function factsOf(s: FactSource, book: number): Facts {
     book,
     license: s.license,
     chapters: s.unlockedChapters,
+    best: s.bestArcade,
   };
 }
 
@@ -203,7 +206,10 @@ export const ROOKIE: readonly RookieStep[] = [
   { title: '필살 한 번', desc: '게이지가 차면 누른다.', done: (f) => f.specials >= 1, reward: { dust: 100 } },
   { title: '시작 장비 써 보기', desc: '판 시작 때 하나 골라 들고 간다.', done: (f) => f.kitRuns >= 1, reward: { orbit: 30 } },
   { title: '2구역 닿기', desc: '다음 구역에 닿는다.', done: (f) => f.chapters >= 1, reward: { dust: 200, items: { waza: 1 } } },
-  { title: '지시서 한 장', desc: '작업 지시서 한 장을 끝낸다.', done: (f) => f.stageClears >= 1, reward: { orbit: 40, items: { life: 1 } } },
+  // 이 칸은 자리를 지킨다 — 저장이 받은 칸 수라서 빼면 뒤 칸이 밀린다
+  isOpen('stage')
+    ? { title: '지시서 한 장', desc: '작업 지시서 한 장을 끝낸다.', done: (f) => f.stageClears >= 1, reward: { orbit: 40, items: { life: 1 } } }
+    : { title: '명물 하나 깨기', desc: '구역 끝에 내려오는 명물을 깬다.', done: (f) => f.bosses >= 1, reward: { orbit: 40, items: { life: 1 } } },
   { title: '3급 따기', desc: '철거 자격에 응시한다.', done: (f) => f.license >= 1, reward: { orbit: 60, owns: ['sprout'] } },
 ];
 
@@ -256,7 +262,7 @@ export interface AchieveLine {
 export function achieveLines(list: readonly MissionProgress[]): AchieveLine[] {
   const claimed = new Set(list.filter((p) => p.claimed).map((p) => p.id));
   const out = new Map<string, AchieveLine>();
-  for (const d of ACHIEVES) {
+  for (const d of shownAchieves(list)) {
     const key = d.line ?? d.id;
     const row = out.get(key) ?? { line: key, def: null, done: 0, total: 0 };
     row.total += 1;
@@ -293,7 +299,11 @@ export function titlesOf(list: readonly MissionProgress[], rookie: number): stri
   return out;
 }
 
-export const TITLE_TOTAL = TITLES.length + 1;
+/** 모을 수 있는 칭호 수 — 닫힌 일감의 칭호는 이미 가졌을 때만 센다 */
+export function titleTotal(list: readonly MissionProgress[]): number {
+  const shown = new Set(shownAchieves(list).map((d) => d.id));
+  return TITLES.filter((t) => shown.has(t.id)).length + 1;
+}
 
 // ── 저장 검증 ──────────────────────────────────────────────────
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : 0);

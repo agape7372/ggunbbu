@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const sharp = optionalPackage('sharp', '--sharp-module');
 const input = process.argv[2];
-const only = cliOption('--only', '').split(',').filter(Boolean); // 예: --only player,ent-rock
+const only = cliOption('--only', '').split(',').filter(Boolean); // 예: --only player,ent-boltCue
 const jobs = readProjectJson(input && !input.startsWith('--') ? input : 'assets/ref/image-production-jobs.json')
   .filter(job => only.length === 0 || only.includes(job.id));
 // 캐릭터·엔티티·층 시트는 논리 크기(매니페스트 w/h)의 2배 픽셀로 내보낸다 — DPR 2 폰에서 1:1로 찍힌다.
@@ -20,8 +20,6 @@ const PLAYER_CELL = { w: 72, h: 76, idleH: 55 };
 // 원본 4x3 격자에서 칼끝·발끝이 옆 칸 경계를 넘는 포즈의 가로 구간(원본 px). 격자대로 자르면 조각이 옆 포즈에 붙는다.
 const PLAYER_SRC_X = { 2: [627, 925], 3: [925, 1254], 4: [0, 340], 5: [340, 627] };
 const PLAYER_LIFT = [0, 13, 0, 0, 0, 0, 13, 4, 0, 0, 0]; // 점프·가드브레이크·공중가드는 발이 뜬다(논리 px)
-// 집행기 아틀라스는 그려지는 크기(본체 250x44)의 2배 근처만 남긴다. executor.ts가 원본 1536 좌표에 이 비율을 곱해 읽는다.
-const ATLAS_SCALE = 0.35;
 const inkBounds = (data, w, h) => {
   let x0=w,y0=h,x1=-1,y1=-1;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>80){
@@ -42,8 +40,7 @@ for(const job of jobs){
     mkdirSync(path.dirname(backup),{recursive:true});
     if(!existsSync(backup))copyFileSync(output,backup);
   }
-  if(kind==='atlas')await sharp(source).resize(Math.round(width*ATLAS_SCALE),Math.round(height*ATLAS_SCALE),{kernel:'lanczos3'}).png({compressionLevel:9}).toFile(output);
-  else if(kind==='sprite'||kind==='player'){
+  if(kind==='sprite'||kind==='player'){
     const {data,info}=await sharp(source).ensureAlpha().raw().toBuffer({resolveWithObject:true});
     // 문서에 지정한 아이보리 매트를 투명화하고 원본 알파는 보존한다.
     for(let p=0;p<data.length;p+=4){

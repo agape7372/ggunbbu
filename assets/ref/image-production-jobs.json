@@ -205,14 +205,5 @@
       }
     ],
     "originalSource": "C:\\Users\\agape\\.codex\\generated_images\\01a072a0-33a0-76c3-a102-b44e555f5d20\\exec-46fc8094-cce4-493f-a0fc-f41c973b3dc6.png"
-  },
-  {
-    "id": "boss",
-    "source": "assets/ref/generated/boss.png",
-    "output": "public/img/char/executor-atlas.png",
-    "width": 1536,
-    "height": 1024,
-    "kind": "atlas",
-    "originalSource": "C:/Users/agape/.codex/generated_images/01a072a0-33a0-76c3-a102-b44e555f5d20/exec-b084dfaa-33c0-4e52-9f1f-3bbfbbadcd1b.png"
   }
 ]

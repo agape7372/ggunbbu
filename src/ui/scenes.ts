@@ -13,11 +13,14 @@ import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD, WELD_DAY } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
-import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
+import { comboMarkBox, drawGame, drawFieldStill, setNoteBand, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
+import { flipFace } from '../render/flipFx';
 import { todaySky } from '../render/weather';
+import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
-import { PHASE_ART, butterTier, homeFaces, jobAction, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
-import { gateStep, reviveKey, newGate, resultActs, resultFaces, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
+import { PHASE_ART, butterTier, dayTurn, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { achieveList } from './html';
+import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, storyPass, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
 import type { TouchInput } from '../input/touch';
@@ -27,6 +30,7 @@ import {
 } from '../audio/audio';
 import { consumeAudio } from '../audio/consume';
 import type { BgmTrack } from '../audio/sfx';
+import { bgmFor } from '../audio/track';
 import {
   STORY,
   SCREENS,
@@ -42,6 +46,7 @@ import {
   sightNote,
   ENDING_FULL_COMBO,
 } from '../content';
+import { isOpen } from '../content/open';
 import { introFor } from '../content/story';
 import { STAGE_MODE, fmtGap, fmtStageTime, setStageText, stageText } from '../content/stages';
 import { SIGHT_NAME } from '../content/juice';
@@ -60,17 +65,18 @@ import type { KitView } from './kitView';
 import { achieveDetail, attendBoard, type SeasonView, type TakeKind } from './missionView';
 import { goods, skuGoods } from './goodsArt';
 import { BUY_NOTES, armFuses, offerHtml, onFuseOut, partsHtml, type OfferRow, type PackView } from './packView';
+import { createAccountUi } from './accountUi';
 import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } from './rewardFx';
 import { pickShopWeapon, type ShopTab } from './shopView';
 import {
   mountOverlay, ensureOverlayLayer, homeFactsFromSave, titleViewFromSave,
-  type GameOverView, type HomeAfter, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView,
+  type GameOverView, type HomeAfter, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView, METAS,
 } from './overlay';
 import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootFeedback, type SettingsSinks } from './settings';
 import {
   grant, grantOrbit, MAX_REVIVES_PER_RUN, ORBIT_PER_AD, spendOrbit, orbitCost, exchangeDust, DUST_EXCHANGE,
   dustCost, spendDust, DUST_PER_BUILDING, DUST_PER_SPECIAL, DUST_PER_SUPPLY, MASK_DUST_COST,
-  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon, SCORE_WEAPONS,
+  nextDustGoal, adOrbitLeft, noteAdOrbit, exchangeLeft, licenseTitle, takeExam, scoreWeaponsDue, nextScoreWeapon, byClear, SCORE_WEAPONS,
 } from '../meta/economy';
 import { enforceOwnedLoadout, equip, SCORE_WEAPON_IDS } from '../meta/loadout';
 import {
@@ -79,14 +85,15 @@ import {
 import { betterGrade, isOpId, opGrade, opLimitTicks, opValue, type OpId } from '../meta/ops';
 import { TOUR_TICKS, tourGrade, tourLaps } from '../meta/tour';
 import { nextGrade, weldGrade } from '../meta/weldDay';
-import { buyKit, clampPick, isBare, kitDef, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
+import { buyKit, clampPick, isBare, kitDef, kitSheetAgain, kitSheetUseful, pickCount, spendKit, type KitId, type KitPick } from '../meta/kit';
 import {
   FIRST_GIFT, SALARY_DAYS, SKUS, dustOf, effPct, grantSku, liveTokens, orbitOf, revokeMissingOnce, revokePaid, skuById, soldOut, takeRegular, type SkuId,
 } from '../meta/catalog';
+import { closedPlayed } from '../meta/closed';
 import { OFFER_RUNS, armOffers, leftText, noteOfferBought, offerClock, offerToPop, shownOffers, type LiveOffer } from '../meta/offers';
 import { noteRecent, recentRank } from '../meta/recentRuns';
 import {
-  ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, TITLE_TOTAL, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
+  ATTEND, FREE_COFFEE, ROOKIE, ROOKIE_TITLE, TITLES, titleTotal, attendReady, claimAttend, claimSalary, claimWage, coffeeReady, demoSite, factsOf, giveReward,
   readyAchieves, rewardText, rookieReady, salaryAdFree, salaryReady, syncAchieves, titlesOf, wageReady, type Reward,
 } from '../meta/progress';
 import {
@@ -94,6 +101,8 @@ import {
 } from '../meta/season';
 import { createAdsPort, type AdKind } from '../platform/ads';
 import { beacon } from '../platform/beacon';
+import { contactHref } from './contact';
+import { lastError } from '../platform/oops';
 import { isNative, minimizeApp, onBackButton, onLifecycle } from '../platform/native';
 import { createIapPort, voidedOf, type Ledger, type Paid } from '../platform/iap';
 import { DEV_TOOLS, isDevUnlocked } from '../platform/devUnlock';
@@ -110,15 +119,16 @@ type Chrome = 'boot' | 'title' | 'playing' | 'paused' | 'story' | 'gameover' | '
 
 const CHROME: readonly Chrome[] = ['boot', 'title', 'playing', 'paused', 'story', 'gameover', 'ending'];
 type TitleNote = TitleView['note'];
-/** 1막 구역별 곡 — 순서는 ACT1.CHAPTER_THEMES와 같다 */
-const ACT1_BGM: readonly BgmTrack[] = ['act1', 'market', 'ridge', 'coast'];
 /** 이벤트 화면 「다음 현장」에 매다는 날 수 */
 const NEXT_DAYS = 4;
 
 export interface App {
   update(dt: number): void;
-  draw(): void;
+  /** force = 캔버스가 지워졌다(크기를 다시 잡음) — 쉬는 중이어도 그린다 */
+  draw(force?: boolean): void;
   getState(): GameState | null;
+  /** 판 · 결과 · 결제 · 광고 중 — 앱을 새 판으로 갈아 끼우면 안 되는 때(main holdOta) */
+  busy(): boolean;
 }
 
 export function createApp(
@@ -171,6 +181,7 @@ export function createApp(
   let lastQuip = ''; // 직전에 보인 만담 — 반복 금지
   // daily missions filled mid-run wait here until the caption line is free (one caption at a time, achievements first)
   let missionQ: string[] = [];
+  let waitNotes: string[] = []; // 완파 그림의 얼굴이 지나간 뒤에 띄울 자막 — 새로 채운 도감 명물, 얼굴이 밀어낸 자막
   let noteHold = 0;
   let runHatBreaks = 0; // 이번 판에 안전모가 깨진 횟수
   let runNoted = false; // 이번 판 점수를 최근 열 판에 적었나 — 다시 저장할 땐 그 칸을 고친다
@@ -194,6 +205,7 @@ export function createApp(
   let stageEnd: StageEndView | null = null; // 떠 있는 보고서(단추가 읽는다)
   let scoreBase = 0; // 작전이 시작 진행으로 주입한 점수 — 카드·만담은 이 판에 번 점수만 본다
   let runCaps: RunCaps = createRunCaps({ prevBest: 0, countsRecord: false });
+  let runPrevBest = 0; // 판 시작 때의 최고 — 2막 진입 · 일어나기 앞 저장이 올려도 이 판의 「신기록」이 안 사라진다
   let barBest = 0; // 위 진행 막대의 「내 최고 지점」 눈금 — 기록이 남는 아케이드 판만
   let homeAfter: HomeAfter | undefined; // 방금 판 — 홈에 돌아온 주인공이 한 번 말하고 비운다
   let runWeaponPrev = 0; // 판 시작 때 이 무기의 최고 — 판 도중 저장이 올려도 「넘었다」를 잡는다
@@ -201,12 +213,14 @@ export function createApp(
   // 가드 가르치기: 평생 첫 목숨 손실 때 판을 잠깐 세우고 가드 키를 맥동시킨다 (C1)
   let inTraining = false; // 수습 교육판 한 판(첫 실행 · 설정 「수습 교육」). 기록 · 재화 · 판 수 · 미션에 안 닿는다
   let teachFreeze = 0;
+  let resumeHold = 0; // 「계속 부수기」 뒤 판이 서 있는 틱
   let teachPulse = 0;
   let denyKey: 'guard' | 'special' = 'guard'; // 거부 반응을 얹을 키(마지막 필살 · 가드 누름)
   let denyGuardWas = false;
   let teachDue = false; // 깔린 채 목숨을 잃었다 — 가르침은 깔림이 풀린 첫 틱(가운데 키가 다시 「가드」 얼굴)에
   let trainingSay = ''; // 튜토리얼 담당자가 마지막으로 한 대사 — 바뀌면 무전 소리
-  let storyLock = 0; // 이야기 판에 들어선 직후 연타로 넘어가지 않게 잠그는 틱
+  const story = { age: 0, hold: 0, wipe: 0, firm: false }; // 이야기 판 잠금(storyPass) — 싸우던 연타가 글을 넘기지 않게
+  let sincePress = 999; // 바로 앞 누름 뒤 틱
   // 「한 판 더」는 방금 그 모드로 — 구역 작전·야근에서 죽었는데 아케이드로 튕기지 않게
   let lastRun: () => void = () => startArcade();
   let runLabel = '아케이드';
@@ -220,6 +234,8 @@ export function createApp(
   let statTick = false;
   let rookieAsked = false; // 첫 출근 보상 창은 세션에 한 번 — 닫으면 미션 탭에서 받는다
   let attendAsked = ''; // 출근 창을 띄운 날 — 닫으면 미션 탭에서 받는다
+  let dayTick = 0;
+  let seenDay = kstDateKey(Date.now()); // 홈 · 미션 · 상점이 그려진 날(dayTurn)
   const ads = createAdsPort();
   const iap = createIapPort();
 
@@ -245,6 +261,12 @@ export function createApp(
     const stage = document.getElementById('stage');
     if (!stage) return;
     for (const c of CHROME) stage.classList.toggle(c, c === name);
+    stage.classList.toggle('last', name === 'gameover'); // 결과 종이가 내려올 때까지 점수판과 키를 둔다(endLast가 걷는다)
+  }
+
+  /** 결과 종이가 뜬다 — 마지막 장면 위에 남겨 둔 점수판 · 키를 걷는다 */
+  function endLast(): void {
+    document.getElementById('stage')?.classList.remove('last');
   }
 
   function debugOpen(): boolean {
@@ -268,6 +290,7 @@ export function createApp(
 
   /** 이전 · 다음 일감 — 고르는 즉시 저장한다(다음에 홈에 오면 그 일감) */
   function moveJob(dir: -1 | 1): void {
+    if (openJobs().length < 2) return;
     homeJob = stepJob(homeJob, dir);
     save.homeJob = homeJob;
     saveSave(save);
@@ -339,7 +362,12 @@ export function createApp(
           goPlay();
         }
         break;
-      case 'retry': playSfx('uiOk'); lastRun(); break;
+      case 'retry':
+        playSfx('uiOk');
+        if (!kitSheetAgain(runKit)) kitPick = {}; // 고른 것으로 친다 — askKit이 창 없이 지나간다
+        lastRun();
+        kitPick = null; // 잠긴 판이라 못 떴으면 다음 착수까지 새지 않게
+        break;
       case 'home': playSfx('uiBack'); goTitle(); break;
       case 'list': {
         const event = butterChallenge || state?.gimmick === 'tour' || state?.gimmick === 'weld';
@@ -404,6 +432,13 @@ export function createApp(
       void takeDaily('rookie');
       return;
     }
+    const closed = save.closedTold ? [] : closedPlayed(save);
+    if (closed.length) {
+      save.closedTold = true;
+      saveSave(save);
+      overlay.ask({ tone: 'navy', meta: SCREENS.closed.meta, title: SCREENS.closed.title, lines: SCREENS.closed.lines(closed.join(' · ')), yes: '확인' }, () => homeNudge());
+      return;
+    }
     // 불러올 때 소급으로 들어온 점수 무기 — 판 결과로 알린 적이 없으니 홈에서 한 번
     const unseen = SCORE_WEAPON_IDS.filter((id) => save.owned.includes(id) && !save.scoreSeen.includes(id));
     const isToko = (id: string): boolean => !!SCORE_WEAPONS.find((w) => w.id === id)?.track;
@@ -419,7 +454,7 @@ export function createApp(
         title: unseen.length === 1 ? WEAPON_COPY[last].name : `대검 ${['', '한', '두', '세', '네', '다섯'][unseen.length]} 자루`,
         lines: [
           ...(unseen.some((id) => !isToko(id)) ? [SCREENS.gameover.scoreWeaponRetro(fmt(save.bestArcade))] : []),
-          ...(unseen.some(isToko) ? [SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton))] : []),
+          ...(unseen.some(isToko) ? [save.bestTokoton >= 1_000_000 ? SCREENS.gameover.scoreWeaponRetroToko(fmt(save.bestTokoton)) : SCREENS.gameover.clearWeaponRetro] : []),
           SCREENS.gameover.scoreWeaponWhere,
         ], yes: SCREENS.tabs.shop, no: '닫기',
       }, () => { pickShopWeapon(last); openShop('gear'); });
@@ -495,6 +530,9 @@ export function createApp(
     runLossWeld = false;
     runLossLast = false;
     missionQ = [];
+    waitNotes = [];
+    faceWait = 0;
+    facing = false;
     noteHold = 0;
     butterRoundNo = 0;
     opRun = null;
@@ -523,6 +561,7 @@ export function createApp(
     const track = kind === 'tokoton' ? 'tokoton' : undefined;
     const weapons = kind === 'arcade' || kind === 'tokoton' ? SCORE_WEAPONS.filter((w) => w.track === track && !save.owned.includes(w.id)).map((w) => ({ score: w.score, name: WEAPON_COPY[w.id].name })) : [];
     runCaps = createRunCaps({ prevBest, countsRecord: !runExempt && kind !== 'op', weapons });
+    runPrevBest = prevBest;
     barBest = kind === 'arcade' && !runExempt ? prevBest : 0;
     // 지난주의 나(9판) — 판 도중 저장(persist)이 이번 주 최고를 올려도 「처음 넘었다」를 잡게 시작 때 든다
     runWeaponPrev = kind === 'arcade' && !runExempt ? save.weaponBest[save.loadout.weapon as WeaponId] ?? 0 : 0;
@@ -573,6 +612,7 @@ export function createApp(
     pendingOver = null;
     pendingOps = null;
     pendingStage = null;
+    resumeHold = 0;
     scene = 'play';
     overlay.hide();
     setChrome('playing');
@@ -599,12 +639,15 @@ export function createApp(
     homeJob = save.homeJob;
     setChrome('title');
     if (show) {
+      seenDay = kstDateKey(Date.now());
       overlay.showTitle(titleView(), homeAfter);
       homeNudge();
     }
     homeAfter = undefined;
     syncFaces();
     bgm('title');
+    warmAd();
+    void acc.account.sync();
   }
 
   /** 수습 교육판 — 글 창 대신 손으로(core/training.ts). 맨몸 · 기록 없음 · 판 수에 안 센다(신입 과제 「첫 판 끝내기」는 첫 진짜 판이 채운다) */
@@ -906,9 +949,10 @@ export function createApp(
     const s = save.stats;
     const nextW = nextScoreWeapon(save.owned);
     const nextT = nextScoreWeapon(save.owned, 'tokoton');
+    const titles = titlesOf(save.achieves, save.rookie);
     return {
-      titles: titlesOf(save.achieves, save.rookie),
-      titleTotal: TITLE_TOTAL,
+      titles,
+      titleTotal: titleTotal(save.achieves),
       rank: licenseTitle(save.license),
       big: [
         ['벤 건물', fmt(s.buildings)],
@@ -917,18 +961,17 @@ export function createApp(
       ],
       recent: save.recent,
       rows: [
-        ['철거 자격', licenseTitle(save.license)],
+        ...(titles.length ? [['철거 자격', licenseTitle(save.license)]] as [string, string][] : []), // 칭호가 없으면 위 큰 글씨가 이미 자격이다
         // 점수 무기 — 아케이드 최고 바로 밑에서 다음 문턱이 보인다
         ['다음 기록 대검', nextW ? `${WEAPON_COPY[nextW.id].name.replace(/ 대검$/, '')} · ${fmt(nextW.score / 10_000)}만 점` : '다 모음'],
         ['맨손 최고', fmt(save.bestBare)],
-        ['야근 최고', fmt(save.bestTokoton)],
-        ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음'],
+        ...(isOpen('tokoton') ? [['야근 최고', fmt(save.bestTokoton)], ['다음 야근 대검', nextT ? `${WEAPON_COPY[nextT.id].name.replace(/ 대검$/, '')} · ${fmt(nextT.score / 10_000)}만 점` : '다 모음']] as [string, string][] : []),
         ['쓴 필살', fmt(s.specials)],
         ['연 금고', fmt(s.vaults)],
         ['용접한 층', fmt(s.welds)],
         ['딸려 온 것', fmt(s.guests)],
         ['쓰러뜨린 명물', fmt(s.bosses)],
-        ['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)],
+        ...(isOpen('stage') ? [['끝낸 지시서', fmt(Object.values(save.stages).filter((r) => r.lamp > 0).length)]] as [string, string][] : []),
         ['출근한 판', fmt(s.runs)],
       ],
     };
@@ -991,7 +1034,7 @@ export function createApp(
     applyRunMeta(state, op.gimmick);
     state.chapter = op.themeIndex;
     if (op.gimmick === 'none' && op.themeIndex > 0) {
-      state.p = ACT1.CHAPTER_BOUNDS[op.themeIndex - 1];
+      state.p = ACT1.OPS_ZONE_P[op.themeIndex - 1];
       state.score = Math.floor(ACT1.UNLOCK_SCORE * state.p);
     } else if (isOpId(op.id)) {
       // 특별작전: 시작 p 를 점수로 주입하고 목표를 따라 센다 (C3)
@@ -1179,7 +1222,7 @@ export function createApp(
     if (!prog) return;
     if (boost) {
       if (!adPath()) { playSfx('uiDeny'); return; } // 웹: 광고 없음 — 버튼도 안 그리지만 백스톱 (08-30)
-      if (!(await watchAd('missionBoost'))) return;
+      if (!(await watchAd('missionBoost', () => overlay.getScreen() === 'missions'))) return;
       applyMissionEvent(daily, save.achieves, { kind: 'adWatched' });
     }
     const was = prog.claimed;
@@ -1200,24 +1243,32 @@ export function createApp(
     });
   }
 
-  /** 보상형 광고 1편. 불러오는 중·실패·건너뜀을 토스트로 말한다. 진행 중이면 두 번째 탭은 무시. */
-  async function watchAd(kind: AdKind): Promise<boolean> {
+  /** 보상형 광고 1편. 불러오는 중·실패·건너뜀을 토스트로 말한다. 진행 중이면 두 번째 탭은 무시. still = 누른 화면에 아직 있나(떠났으면 안 띄운다) */
+  async function watchAd(kind: AdKind, still: () => boolean): Promise<boolean> {
     if (adFree()) return true; // 광고가 꺼져 있으면 보상만 받는다
     if (adBusy) return false;
     adBusy = true;
     duckBgm('ad', true);
-    overlay.toast('광고를 불러오는 중…');
+    const slow = setTimeout(() => overlay.toast('광고를 불러오는 중…', true), 300); // 미리 받아 뒀으면 바로 뜬다
     try {
-      const r = await ads.showRewarded(kind);
+      const r = await ads.showRewarded(kind, still);
+      clearTimeout(slow);
       overlay.toast('');
       if (r === 'ok') return true;
+      if (r === 'left') return false;
       overlay.toast(r === 'skip' ? '끝까지 봐야 받아요.' : '광고를 못 불러왔어요. 다시 눌러 주세요.');
       playSfx('uiDeny');
       return false;
     } finally {
+      clearTimeout(slow);
       adBusy = false;
       duckBgm('ad', false);
     }
+  }
+
+  /** 다음 광고 한 편 미리 받기 — 화면이 쉬는 때만(홈 · 판 끝). 판 도중에 받으면 프레임이 튄다. 첫 광고는 눌러야 받는다(ads.ts pressed) */
+  function warmAd(): void {
+    if (!adFree()) ads.warm();
   }
 
   function gainText(dust: number, orbit: number): string {
@@ -1239,6 +1290,7 @@ export function createApp(
     save = loadSave();
     save.offers = offers; // 끝난 특가는 기록을 지워도 다시 안 열린다
     saveSave(save);
+    acc.account.wiped();
     rookieAsked = false; // 지운 기록엔 첫 출근 창 · 출근 창이 다시 떠야 한다
     attendAsked = '';
     applySettingsToRuntime(save, settingsSinks);
@@ -1314,17 +1366,32 @@ export function createApp(
     }, () => { if (blocked()) { playSfx('uiDeny'); openShop(); return; } void buySku(sku.id); });
   }
 
+  /** 결제 창이 뜨거나 복원이 끝날 때까지 한 줄을 띄워 둔다. 그새 또 누르면 못 들은 척한다(두 번째가 「못 했어요」로 끝나면 돈이 샌 줄 안다) */
+  let payBusy = false;
+  async function whilePaying<T>(text: string, run: () => Promise<T>): Promise<T> {
+    payBusy = true;
+    const slow = setTimeout(() => overlay.toast(text, true), 300);
+    try {
+      return await run();
+    } finally {
+      clearTimeout(slow);
+      overlay.toast('');
+      payBusy = false;
+    }
+  }
+
   async function buySku(id: SkuId): Promise<void> {
+    if (payBusy) return;
     const sku = skuById(id)!;
     const first = !save.firstGift;
     const orbit = orbitOf(sku, save.bought);
     const dust = dustOf(sku, save.bought);
     let got = 0;
     let fresh = false; // 이미 보유 오류로 남은 구매만 정리됐으면 이번 결제도 지급도 없다
-    const r = await iap.purchase(id, (p) => paid(p, () => {
+    const r = await whilePaying('결제 창을 여는 중…', () => iap.purchase(id, (p) => paid(p, () => {
       got += 1;
       fresh ||= p.id === id;
-    }), ledger);
+    }), ledger));
     if (r === 'cancel') return;
     if (r === 'pending') { overlay.toast('결제가 끝나면 받아요.'); return; }
     if (r === 'fail') {
@@ -1350,8 +1417,9 @@ export function createApp(
   }
 
   async function restoreBuys(): Promise<void> {
+    if (payBusy) return;
     let got = 0;
-    const n = await iap.restore((p) => paid(p, () => { got += 1; }), ledger);
+    const n = await whilePaying('구매를 확인하는 중…', () => iap.restore((p) => paid(p, () => { got += 1; }), ledger));
     if (n === null) playSfx('uiDeny');
     overlay.toast(n === null ? '복원을 못 했어요. 잠시 뒤 다시 눌러 주세요.' : got > 0 ? `${got}건을 되찾았어요.` : '되찾을 구매가 없어요.');
     if (overlay.getScreen() === 'shop') openShop();
@@ -1368,7 +1436,8 @@ export function createApp(
       overlay.toast('오늘 광고 보상은 다 받았어요.');
       return;
     }
-    if (!(await watchAd('orbitPack'))) return;
+    const from = overlay.getScreen();
+    if (!(await watchAd('orbitPack', () => overlay.getScreen() === from))) return;
     noteAdOrbit(save.adDay, key);
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -1554,7 +1623,7 @@ export function createApp(
     const usedAd = ads.ready() && !adFree();
     let ok: boolean;
     try {
-      ok = usedAd ? await watchAd('revive') : true;
+      ok = usedAd ? await watchAd('revive', () => scene === 'gameover') : true;
     } finally {
       reviving = false; // 광고 경로가 어떤 이유로든 throw해도 부활 버튼이 세션 내내 안 죽게
     }
@@ -1571,6 +1640,7 @@ export function createApp(
     saveSave(save);
     playSfx('stamp');
     goPlay();
+    resumeHold = UI_FLOW.RESUME_HOLD; // 광고를 보고 온 손이다 — 멈춤에서 돌아올 때처럼 건물 자리를 볼 틈을 준다
   }
 
   const reduceMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -1578,9 +1648,9 @@ export function createApp(
   function showOverlay(lines: readonly string[], ticks: number, after?: () => void, opts?: StoryOpts): void {
     overlayTicks = ticks;
     pendingAfterOverlay = after ?? null;
-    // 와이프가 도는 동안은 연타가 이야기를 건너뛰지 않게 잠근다. 동작 줄이기 설정이면 와이프 없이 바로 컷.
+    // 동작 줄이기 설정이면 와이프 없이 바로 컷. 판 도중에 뜬 이야기(와이프가 있는 것)만 연타를 막는다 — 새 판의 도입 글은 바로 넘긴다
     const wipeTicks = reduceMotion() ? 0 : opts?.wipeTicks ?? 0;
-    storyLock = wipeTicks;
+    Object.assign(story, { age: 0, wipe: wipeTicks, firm: opts?.ending === true, hold: opts?.hold ?? (opts?.wipeTicks ? UI_FLOW.STORY_HOLD : 0) });
     scene = 'story';
     setChrome('story');
     overlay.showStory(lines, { ...opts, wipeTicks });
@@ -1588,7 +1658,11 @@ export function createApp(
 
   function skipStory(fromUser = false): void {
     if (scene !== 'story') return;
-    if (fromUser && storyLock > 0) return;
+    if (fromUser) {
+      const rest = sincePress;
+      sincePress = 0;
+      if (!storyPass(story.age, rest, story.hold, story.wipe, story.firm)) return;
+    }
     if (fromUser) playSfx('uiBlip');
     const after = pendingAfterOverlay;
     pendingAfterOverlay = null;
@@ -1602,7 +1676,7 @@ export function createApp(
 
   /** 최고 기록으로 문턱을 넘은 점수 무기를 넣는다. 한 판에 여러 번 불린다(2막 진입 · 부활 뒤 · 결과) — 이번 판 몫은 쌓는다 */
   function takeScoreWeapons(): void {
-    const due = scoreWeaponsDue(save.owned, save.bestArcade, save.bestTokoton);
+    const due = scoreWeaponsDue(save.owned, save.bestArcade, save.bestTokoton, save.act2Cleared);
     if (!due.length) return;
     save.owned = [...save.owned, ...due];
     save.scoreSeen = [...save.scoreSeen, ...due]; // 결과 카드 · 엔딩 쪽지가 알린다
@@ -1658,11 +1732,12 @@ export function createApp(
   function resumePause(): void {
     if (scene !== 'pause') return;
     goPlay();
+    resumeHold = UI_FLOW.RESUME_HOLD;
   }
 
   function applySettingsPatch(p: Partial<SaveSettings>): void {
     patchSettings(save, p, settingsSinks);
-    overlay.showSettings(save.settings, settingsFrom === 'pause');
+    overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view());
     playSfx('uiBlip');
   }
 
@@ -1680,7 +1755,7 @@ export function createApp(
 
   function openSettings(): void {
     settingsFrom = scene === 'pause' ? 'pause' : 'title';
-    overlay.showSettings(save.settings, settingsFrom === 'pause');
+    overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view());
   }
 
   /** 안드로이드 뒤로가기·Esc 공용. 창 → 하위 화면 → 타이틀 → 앱 내리기 순으로 한 칸씩 물러난다. */
@@ -1698,6 +1773,7 @@ export function createApp(
         return;
       case 'story': skipStory(true); return;
       case 'gameover':
+        if (gameoverDelay > 0 || overlayTicks > 0) return; // 멈추려고 누른 것이 죽는 순간과 겹치면 결과와 이어 하기를 못 보고 홈으로 나갔다
         playSfx('uiBack');
         if (pendingStage) toStageList(); else goTitle();
         return;
@@ -1721,6 +1797,7 @@ export function createApp(
     bgm('title');
     if (!save.howtoSeen) startTrainingRun(); // 첫 실행 — 읽기 전에 손부터(수습 교육판). 글 창 「작업 안내」는 설정에 그대로
     else homeNudge();
+    warmAd();
   }
 
   function backFromSettings(): void {
@@ -1783,7 +1860,7 @@ export function createApp(
         + Number(seasonReady(save.season));
     },
     shopBadge: () => coffeeReady(save.coffee, kstDateKey(Date.now())),
-    eventBadge: () => save.stats.runs > 0 && save.eventsSeen < EVENT_STAGES.length,
+    eventBadge: () => isOpen('event') && save.stats.runs > 0 && save.eventsSeen < EVENT_STAGES.length,
     onEventsSeen: () => {
       if (save.eventsSeen !== EVENT_STAGES.length) { save.eventsSeen = EVENT_STAGES.length; saveSave(save); }
     },
@@ -1831,10 +1908,30 @@ export function createApp(
     // 「시작」 = 홈 「착수」와 같은 판. 출근부 · 신입 과제는 그 판이 끝나 홈에 설 때(goTitle → homeNudge) 뜬다
     onHowtoDone: (start) => { save.howtoSeen = true; saveSave(save); if (start) confirmTitle(); else homeNudge(); },
     onResetData: resetData,
+    onAccount: (act) => acc.act(act),
+    contactHref: () => contactHref({ native: isNative(), ua: navigator.userAgent, orders: save.paid.flatMap((l) => l.order ?? []).reverse(), error: lastError() }),
     onTraining: () => { playSfx('uiOk'); startTrainingRun(); },
   });
 
   if (DEV_TOOLS && (debug || isDevUnlocked())) mountDebugMenu(() => state, debug); // 전해금 뒤 부팅은 접어서
+
+  const acc = createAccountUi({
+    overlay,
+    read: () => save,
+    free: () => (scene === 'title' || scene === 'boot') && !overlay.modalOpen() && !rewardOpen() && !adBusy,
+    write: (c) => {
+      const next: SaveData = { ...c, settings: save.settings };
+      next.loadout = enforceOwnedLoadout(next.loadout, next.owned);
+      if (!saveSave(next)) return false;
+      save = next;
+      homeJob = save.homeJob;
+      applyCosmetics(save.loadout, save.maskArt);
+      iapRedraw();
+      return true;
+    },
+    redraw: () => { if (overlay.getScreen() === 'settings') overlay.showSettings(save.settings, settingsFrom === 'pause', acc.view()); },
+    sfx: (ok) => playSfx(ok ? 'uiBlip' : 'uiDeny'),
+  });
 
   overlay.showBoot();
   setChrome('boot');
@@ -1849,13 +1946,24 @@ export function createApp(
 
   /** 결제가 열렸거나 못 받은 결제를 받았다 — 열린 상점 · 홈(특가)을 다시 그린다 */
   function iapRedraw(): void {
-    const scr = overlay.getScreen();
     if (overlay.modalOpen() || rewardOpen()) return; // 열린 창 · 보상 연출은 건드리지 않는다 — 다음 그리기 때 반영된다
+    redraw(overlay.getScreen());
+  }
+  function redraw(scr: string | null): void {
     if (scr === 'shop') openShop();
+    else if (scr === 'missions') openMissions();
     else if (scr === 'title') {
       overlay.showTitle(titleView());
       homeNudge();
     }
+  }
+  /** 켜 둔 채 날이 바뀌었나 — 홈 쪽 화면이 서 있는 동안 1초에 한 번 */
+  function checkDay(): void {
+    const today = kstDateKey(Date.now());
+    const scr = dayTurn(seenDay, today, overlay.getScreen(), overlay.modalOpen() || rewardOpen() || adBusy || payBusy);
+    if (!scr) return;
+    seenDay = today;
+    redraw(scr);
   }
   // 보는 앞에서 끝난 특가 — 특가 창은 닫고 상점은 다시 그린다(00:00:00과 가격 단추를 남기지 않는다)
   onFuseOut(() => {
@@ -1868,6 +1976,7 @@ export function createApp(
     return iap.init().then(() => { if (iap.available()) iapRedraw(); });
   }
 
+  void acc.account.start();
   void iap.init().then(pendingBuys).then((got) => {
     iapRedraw();
     noteGot(got);
@@ -1877,6 +1986,7 @@ export function createApp(
   onLifecycle((fg) => {
     if (fg) {
       resumeIfNeeded();
+      void acc.account.sync();
       void retryIap(); // 복구와 따로 돈다 — 준비가 늦어도 못 받은 결제는 바로 받는다
       void pendingBuys().then((got) => {
         if (got > 0 && overlay.getScreen() === 'shop') openShop();
@@ -1886,9 +1996,13 @@ export function createApp(
     }
     enterPause();
     suspendAudio();
-    saveSave(save);
+    if (scene === 'pause') persist(); // 판 도중 기록까지 — 뒤에서 앱이 꺼져도 넘긴 최고 점수는 남는다
+    else saveSave(save);
+    void acc.account.sync();
   });
   onBackButton(handleBack);
+  // 알림창을 내리거나 다른 창이 위에 뜨면 앱은 뒤로 간 것이 아니라 위 신호가 안 온다 — 가려진 채 판이 흘러가지 않게 멈춘다
+  window.addEventListener('blur', enterPause);
 
   // 웹 탭 둘: 다른 탭이 저장을 바꾸면 이 탭이 든 옛 저장으로 덮지 않게 얼리고 다시 읽는다. 자기 탭 저장엔 이 이벤트가 안 와서 앱(WebView 하나)은 그대로다
   let staleSave = false;
@@ -1940,6 +2054,7 @@ export function createApp(
     const f = input.sample();
     const dk = domKey;
     domKey = null;
+    sincePress = scene !== 'story' && (f.attack || f.jump || f.special) ? 0 : sincePress + 1; // 이야기 판의 누름은 skipStory가 센다
     syncFaces(); // 창이 떠 있어도 키 얼굴은 맞춘다(창 막 아래로 비친다)
     if (scene !== 'story') setAmbience(outsideSound()); // 이야기 화면은 나던 소리를 이어 간다
     duckBgm('menu', scene === 'pause' || overlay.getScreen() === 'settings');
@@ -1962,6 +2077,7 @@ export function createApp(
       case 'title': {
         bgm('title');
         touch?.setPinned(false);
+        if (++dayTick >= 60) { dayTick = 0; checkDay(); }
         if (overlay.getScreen() !== 'title' || overlay.modalOpen()) break;
         // guard는 홀드 레벨(엣지 아님) — 그대로 쓰면 메뉴가 60Hz로 돈다 (08-30, P0-6)
         // prevTitleGuard는 update 말미에서 씬 무관하게 갱신 — boot를 가드로 넘긴 같은
@@ -1981,7 +2097,7 @@ export function createApp(
       }
       case 'story': {
         if (sideways?.matches) break; // 가로 판에 덮인 동안 컷도 선다 — 세로로 돌리면 남은 컷부터
-        if (storyLock > 0) storyLock -= 1;
+        story.age += 1;
         overlayTicks -= 1;
         if (overlayTicks <= 0) skipStory();
         else if (f.attack) skipStory(true);
@@ -1990,6 +2106,8 @@ export function createApp(
       case 'play': {
         if (sideways?.matches) { enterPause(); break; } // 가로인 채로 판에 들어왔다(컷이 끝남 · 키보드 재개) — 첫 틱 전에 멈춘다
         const s = state!;
+        resumeHold = resumeStep(resumeHold, f);
+        if (resumeHold > 0) break;
         if (teachFreeze > 0) {
           // 평생 첫 목숨 손실 — 판을 잠깐 세워 가드를 가르친다. 캔버스는 그 장면 그대로 (C1)
           teachFreeze -= 1;
@@ -2020,7 +2138,7 @@ export function createApp(
         consumeEvents(s);
         handleTransitions(s, wasMode, wasPhase);
         s.events.length = 0;
-        touch?.setPinned(s.player.pose === 'pinned');
+        touch?.setPinned(s.player.pose === 'pinned' && !s.over); // 끝난 판엔 탈출이 없다
         if (teachDue && s.player.pose !== 'pinned' && !s.over && scene === 'play') { teachDue = false; startTeach(); }
         touch?.setSpecialReady(s.wazaGauge >= 100);
         touch?.setSpecialFill(s.wazaGauge);
@@ -2048,6 +2166,7 @@ export function createApp(
         if (act) { resultDo(act); break; }
         if (scene === 'gameover' && gameoverDelay > 0) {
           gameoverDelay -= 1;
+          if (gameoverDelay === 0) endLast();
           if (gameoverDelay === 0 && pendingOver) {
             overlay.showGameOver(pendingOver);
             pendingOver = null;
@@ -2070,16 +2189,6 @@ export function createApp(
     }
     // 씬 무관 갱신 — boot·pause·gameover를 거쳐도 타이틀 가드 엣지가 스테일이 안 되게 (08-30 검증)
     prevTitleGuard = f.guard;
-  }
-
-  function bgmFor(s: GameState): BgmTrack {
-    const zone = ACT1_BGM[s.chapter] ?? 'act1';
-    if (s.mode === 'stage') return s.lm || s.boss ? 'boss' : zone;
-    if (s.mode === 'bonus') return 'butter';
-    if (s.act2Phase === 'moon') return 'boss';
-    if (s.act2Phase === 'bolt' || s.act2Phase === 'rock') return 'bolt';
-    if (s.mode === 'act2') return 'act2a';
-    return zone;
   }
 
   function noteKind(kind: string, extra?: { n?: number; combo?: number; zone?: string }): void {
@@ -2110,6 +2219,10 @@ export function createApp(
     return shown;
   }
 
+  const OFFER_HOLD = 24; // 고른 쪽지가 날아가는 0.36초(style.css perk-took)보다 조금 길게
+  let offerHold = 0;
+  let faceWait = 0; // 완파 뒤 그 그림이 걸리기까지 — 그림은 다음 그리기에 시작한다
+  let facing = false; // 그 그림의 얼굴이 자막 자리에 있다
   function noteMissions(s: GameState): void {
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2199,7 +2312,7 @@ export function createApp(
         const bit = 1 << SIGHT.ALL.indexOf(e.sight);
         if (!(save.sights & bit)) {
           save.sights |= bit;
-          hud.note(sightFound(e.sight));
+          waitNotes.push(sightFound(e.sight));
         }
       }
       if (e.kind === 'guest' && e.guest) {
@@ -2224,17 +2337,34 @@ export function createApp(
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }
-    const caps = runCaps.observe({ combo: s.combo, score: s.score });
+    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 쪽지가 날아간 뒤에 띄운다
+    // 집행기를 부순 뒤 3초도 비운다 — 보너스 100만에 무기 문턱을 넘어 「대검 들어옴」이 격파보다 크게 떴다. 그 말은 엔딩 뒤 쪽지가 한다
+    if (s.perk?.offer) offerHold = OFFER_HOLD;
+    else if (offerHold > 0) offerHold -= 1;
+    // 기록 대검 완파는 그림의 얼굴(푸른 제비 …)이 자막 자리에 앉는다 — 「N층 철거!」처럼 그 틱만큼 늦춘다(12-27: 「도감 · 바람탑」이 푸른 제비 위에 적혔다)
+    if (s.events.some((e) => e.kind === 'stackDestroy')) faceWait = 3;
+    else if (faceWait > 0) faceWait -= 1;
+    const wasFacing = facing;
+    facing = flipFace();
+    if (facing && !wasFacing) {
+      const cut = hud.yieldNote();
+      if (cut) waitNotes.unshift(cut);
+    }
+    const quiet = offerHold > 0 || faceWait > 0 || s.boss?.st === 'defeated' || facing;
+    const caps = quiet ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
-    if (statTick) {
+    if (statTick && !quiet) {
       statTick = false;
       shown = noteAchieved() || shown;
     }
     // filled daily mission: same tick if the caption line is free, else after the shown caption has had its time
     if (shown) noteHold = Math.round(CAPTION_MS / 1000 / TICK);
     else if (noteHold > 0) noteHold -= 1;
-    else if (missionQ.length > 0) {
+    else if (waitNotes.length > 0 && !quiet) {
+      hud.note(waitNotes.shift()!);
+      noteHold = Math.round(CAPTION_MS / 1000 / TICK);
+    } else if (missionQ.length > 0 && !quiet) {
       hud.note(`미션 · ${defById(missionQ.shift()!)?.title ?? ''}`);
       playSfx('uiBlip');
       noteHold = Math.round(CAPTION_MS / 1000 / TICK);
@@ -2269,15 +2399,15 @@ export function createApp(
     return opRun ? opValue(opRun.id, { buildings: opRun.buildings, ticks: s.tick }) : 0;
   }
 
-  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제 */
-  function runNews(): string {
+  /** 결과 카드 한 줄 — 이번 판에 채운 실적, 없으면 신입 과제. 이미 채운 것은 「다음 목표」가 아니라 채웠다는 꼬리표를 단다 */
+  function runNews(): { tag?: string; text: string } | null {
     syncAchieves(save.achieves, factsOf(save, runBook));
     const hit = readyAchieves(save.achieves).filter((d) => !runReady0.has(d.id)).map((d) => d.title);
-    if (hit.length) return `실적 · ${hit.slice(0, 2).join(' · ')}${hit.length > 2 ? ` 외 ${hit.length - 2}개` : ''}`;
+    if (hit.length) return { tag: SCREENS.gameover.achieveTag, text: achieveList(hit) };
     const step = ROOKIE[save.rookie];
-    if (!step) return '';
-    const ready = rookieReady(save.rookie, factsOf(save, runBook));
-    return `${ready ? '신입 과제 받기' : `신입 과제 ${save.rookie + 1}/${ROOKIE.length}`} · ${step.title}`;
+    if (!step) return null;
+    if (rookieReady(save.rookie, factsOf(save, runBook))) return { tag: SCREENS.gameover.rookieTag, text: step.title };
+    return { text: `신입 과제 ${save.rookie + 1}/${ROOKIE.length} · ${step.title}` };
   }
 
   /** 홈에 돌아온 주인공의 한마디 — 잘한 것이 먼저, 아니면 진 까닭 */
@@ -2320,7 +2450,7 @@ export function createApp(
     if (best) deathStreak = 0;
     // 작전 판이면 다음 도장까지가 다음 목표다
     const opGoal = opRun ? SCREENS.ops.progress(opRun.id, opNow(s)) : '';
-    const news = opGoal ? '' : runNews();
+    const news = opGoal ? null : runNews();
     // 점수 무기 — 이번 판에 문턱을 넘었으면 그 소식이 먼저, 아니면 다음 문턱 7할을 넘긴 판에 남은 점수
     const got = runScoreGot[runScoreGot.length - 1];
     const toko = tokoRun(s);
@@ -2340,9 +2470,9 @@ export function createApp(
       vaultDust: runVaultDust,
       zone: toko ? overtimeClock(s.tick) : hudModeLabel(s.mode, s.chapter, s.act2Phase),
       zoneTag: toko ? SCREENS.tokoton.leftAt : undefined,
-      goal: opGoal || scoreGoal || news || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
+      goal: opGoal || scoreGoal || news?.text || zoneGoal || (goal && goalName ? SCREENS.gameover.nextGoal(goalName, goal.short) : ''),
       goalId: scoreGoal ? scoreId : opGoal || news || zoneGoal || !goalName ? undefined : goal?.id,
-      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : undefined,
+      goalTag: got && !opGoal ? SCREENS.gameover.scoreWeaponTag : opGoal || scoreGoal ? undefined : news?.tag,
       goalMissions: !scoreGoal && !!news,
       line,
       best,
@@ -2476,7 +2606,7 @@ export function createApp(
       noteKind('act2Enter');
       if (isBare(runKit) && !runExempt) noteKind('bareAct2');
       bgm('act2a');
-      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2], hang: 'executor' });
+      showOverlay(STORY.intro, 60 * 6, undefined, { ...wipe, stamps: [SCREENS.stamps.act2], hang: 'executor', hold: UI_FLOW.ACT2_HOLD });
       return;
     }
     if (s.mode === 'bonus' && wasMode === 'tokoton') {
@@ -2510,12 +2640,12 @@ export function createApp(
       return;
     }
     if (s.mode === 'act2' && wasPhase && s.act2Phase && wasPhase !== s.act2Phase && !s.over) {
-      bgm(bgmFor(s)); // 새 국면 곡은 배너와 같이 시작
+      bgm(bgmFor(s)); // 새 국면 곡은 배너와 같이 시작(집행기만은 배너부터 정적)
       showOverlay(phaseBanner(s.act2Phase), 60 * 3, undefined, { ...wipe, hang: PHASE_ART[s.act2Phase] });
       return;
     }
     if (s.over === 'cleared') {
-      const prevBest = save.bestArcade;
+      const prevBest = runPrevBest;
       const best = !runExempt && s.score > 0 && s.score > prevBest;
       save.act2Cleared = true;
       deathStreak = 0; // 클리어하면 연속 사망은 끝
@@ -2538,37 +2668,52 @@ export function createApp(
         });
         // 엔딩엔 목표 줄이 없다 — 이번 판에 들어온 점수 무기는 쪽지로(100만은 클리어 판에서 넘기 쉽다)
         const got = runScoreGot[runScoreGot.length - 1];
-        if (got) overlay.toast(SCREENS.gameover.scoreWeaponGotToast(WEAPON_COPY[got].name));
+        const how = got && byClear(SCORE_WEAPONS.find((w) => w.id === got) ?? {}) ? SCREENS.gameover.clearWeaponToast : SCREENS.gameover.scoreWeaponGotToast;
+        if (got) overlay.toast(how(WEAPON_COPY[got].name));
         overlayTicks = UI_FLOW.GAMEOVER_LOCK;
-      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS });
+      }, { wipeTicks: UI_FLOW.WIPE_BOSS_TICKS, stamps: [SCREENS.stamps.ending], hang: 'broken', ending: true, hold: UI_FLOW.ENDING_HOLD });
       return;
     }
     if (s.over === 'gameover') {
-      const prevBest = tokoRun(s) ? save.bestTokoton
-        : butterChallenge && butterRoundNo > 0 ? (save.butterBest[butterRoundNo] ?? 0)
-          : save.bestArcade;
       persist();
       bgm(null);
       scene = 'gameover';
       setChrome('gameover');
       // 카드는 잠깐 뒤에 — 그동안 캔버스가 마지막 장면을 보여 준다
-      pendingOver = gameoverView(s, prevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
+      pendingOver = gameoverView(s, runPrevBest, !tokoRun(s) && !(butterChallenge && butterRoundNo > 0) ? runWeek : null);
       homeAfter = homeAfterOf(pendingOver);
       // 목숨 소리(lifeLost)가 끝난 뒤 판 종료 신호 — 신기록이면 가라앉는 소리 대신 고비 소리(감사 feel-05)
       playSfx(pendingOver.best ? 'milestone' : 'runEnd', { delay: AUDIO.RUN_END_DELAY });
       gameoverDelay = UI_FLOW.GAMEOVER_CARD_DELAY;
       overlayTicks = 0;
+      warmAd();
       return;
     }
   }
 
-  function draw(): void {
+  // 멈춤 창 밑의 판은 얼어 있고 상점 · 미션 · 도감 · 설정은 화면을 다 덮는다. 같은 그림을 초당 60번 다시 그리면 폰만 뜨거워진다(12-27) —
+  // 화면이 다 들어온 뒤로는 쉰다. 결과 화면은 조각이 다 가라앉은 뒤부터다. 창이 닫히는 틱에 바로 다시 그린다
+  // 홈에서 캔버스가 움직이는 것은 느린 하늘(구름 · 눈 · 비)뿐이라 한 장 걸러 그린다. 매달린 건물은 CSS가 흔들어 그대로 매끄럽다
+  let restT = 0, homeT = 0;
+  function resting(): boolean {
+    homeT = scene === 'title' && overlay.getScreen() === 'title' ? homeT + 1 : 0;
+    if (homeT > UI_FLOW.DRAW_REST) return homeT % 2 === 1;
+    const done = scene === 'gameover' || scene === 'ending' || scene === 'opsend' || scene === 'stageend';
+    const still = done || scene === 'pause' || (scene === 'title' && METAS.has(overlay.getScreen()));
+    restT = still ? restT + 1 : 0;
+    return restT > (done ? UI_FLOW.DRAW_REST_RESULT : UI_FLOW.DRAW_REST);
+  }
+
+  function draw(force = false): void {
+    if (resting() && !force) return;
     ctx.fillStyle = PALETTE.BG;
-    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+    ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
 
     if (state && (scene === 'play' || scene === 'pause' || scene === 'story' || scene === 'gameover' || scene === 'opsend' || scene === 'stageend' || scene === 'ending')) {
+      setNoteBand(hud.noteBand());
       drawGame(ctx, state);
-      if (scene === 'play' || scene === 'pause') hud.sync(state, opHud(state), barBest);
+      hud.dodge(comboMarkBox());
+      if (scene === 'play' || scene === 'pause' || (scene === 'gameover' && gameoverDelay > 0)) hud.sync(state, opHud(state), barBest);
     } else if (!state) {
       // 홈 = 판이 카메라 0에서 보이는 그대로(하늘 · 원경 · 땅선). 메뉴 화면이 덮어도 같은 그림이라 돌아올 때 늦지 않는다
       // 홈은 조작 키가 없다 — 땅선을 화면 맨 아래로 내려 조작 구역까지 쓴다(style.css 홈 배치와 짝)
@@ -2580,5 +2725,6 @@ export function createApp(
     update: () => update(),
     draw,
     getState: () => state,
+    busy: () => (scene !== 'title' && scene !== 'boot') || adBusy || payBusy,
   };
 }

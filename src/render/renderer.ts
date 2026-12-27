@@ -10,10 +10,11 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
+import { clearNote, holdSide, noticeSide, noticeTop, noticeY, type Band, type MarkBox, type NoticeSpot } from './notice';
+import { BOSS_CAPTION, LANDMARK_CAPTION, guestFound, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
-  drawGroundRocks, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
+  ROCK_H, ROCK_PIECES, drawGroundRocks, drawRockPiece, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
 } from './sprites';
 import { drawDeathMark } from './deathMark';
 import { maskColors, wornMask } from '../meta/mask';
@@ -45,12 +46,13 @@ import { chillArt, chillPhase, chillPress } from './legend5/icicle';
 import {
   drawWazaMid, drawWazaTitle, drawWazaWorld, resetWazaShow, startWazaShow, stepWazaShow, takeWazaJolt, wazaShowEvent, wazaShowState,
 } from './wazaShow';
-import { kitOf, moveBody, noteRecoil, slashOf } from './moveBody';
+import { kitOf, moveBody, noteBrace, noteRecoil, slashOf } from './moveBody';
 import { wazaBody } from './wazaBody';
 import { bossBodyHit, bossTierRise, introFloorTop, resetBossFx, stepBossFx } from './executor';
 import { drawGuestActors, releaseGuest, releaseProps, resetGuests, stepGuests } from './guests';
 import { addTrauma, defeatSlow, kickPx, pickHaptic, shakePx, shakeSample, type HapticCounters } from './feel';
 import * as fx from './screenfx';
+import { fullW, leftX, SHAKE_PAD, stripBeyond } from './side';
 
 /** 흔들림 진폭(px). 이벤트가 addTrauma로 쌓고 반감기 SHAKE_HALF_LIFE_F로 줄어든다. */
 let trauma = 0;
@@ -82,7 +84,6 @@ let vibrationOn = true;
 // 몸 반응 타이머(틱) — 착지는 세로로 눌리고, 점프는 가로로 좁아진다(발 기준)
 let landT = 0;
 let jumpT = 0;
-let guardT = 0; // 가드 받기 눌림(무게 이동)
 /** 맞은 층(맨 아래층) 흰 번쩍 남은 틱 */
 let hitFlashT = 0;
 /** 새 건물 양옆 낙하 선 남은 틱 */
@@ -134,7 +135,7 @@ let releasing: Prelude | null = null;
 // 팝업은 월드 좌표로 저장하고 그릴 때 카메라를 한 번 적용한다(BL-09)
 /** 글자 팝업(먹 붓글씨) — px = 글자 크기, life = 처음 틱(등장 · 버티기 · 오그라듦을 나이로 잰다), rot = 기울기 */
 /** follow = 이 건물 지붕을 따라간다(금고 · 9판 — 깨진 뒤 남은 건물이 튀어 올라 제자리 글을 덮었다) */
-interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack; /** 큰 안내 글(금고 · 도감 · 용접) — 먼저 뜬 큰 글을 비켜난 거리 */ dy?: number }
+interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack; /** 큰 안내 글(금고 · 도감 · 용접) — 먼저 뜬 큰 글을 비켜난 거리 */ dy?: number; spot?: NoticeSpot }
 const popups: Popup[] = [];
 
 let popupSeed = 0;
@@ -210,7 +211,6 @@ function resetRunState(): void {
   kickV = 0;
   landT = 0;
   jumpT = 0;
-  guardT = 0;
   hitFlashT = 0;
   stackSqT = 0;
   stackSqA = 0;
@@ -266,7 +266,8 @@ let deathWhy: LossWhy | undefined;
 function onDeath(why: LossWhy | undefined): void {
   deathWhy = why;
   fx.flash({ color: PALETTE.RED, a: 0.42, ticks: JUICE_SYS.DEATH_FLASH_TICKS });
-  fx.startDeath();
+  // 캔버스보다 넓은 화면(태블릿 가로 등)에선 틀이 가운데를 두른 상자로 보인다 — 번쩍만 화면 끝까지 간다
+  if (!stripBeyond()) fx.startDeath();
   fx.markDeathSlow();
 }
 
@@ -297,12 +298,12 @@ function reactFlash(e: JuiceEvent): void {
 }
 
 /** 몸·지면 반응(렌더 전용) — 눌림 타이머, 가드 지면선, 보스 본체 피격. */
-function reactBody(e: JuiceEvent): void {
+function reactBody(e: JuiceEvent, tick: number): void {
   switch (e.kind) {
     case 'jump': jumpT = JUICE_SYS.SQUASH_TICKS; return;
     case 'land': if (e.lane === undefined) landT = JUICE_SYS.SQUASH_TICKS; return;
     case 'guardBounce':
-    case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); guardT = JUICE_SYS.SQUASH_GUARD_TICKS; return;
+    case 'guardAirBounce': fx.startGroundLine(); kickStack(JUICE_SYS.STACK_SQ.BOUNCE); noteBrace(tick); return;
     case 'hit': // 재질이 있으면 건물 층을 친 것 · 레인이 없으면 명물 몸을 친 것
       if (e.mat) {
         hitFlashT = JUICE_SYS.HIT_FLASH_TICKS; kickStack(JUICE_SYS.STACK_SQ.HIT);
@@ -316,6 +317,19 @@ function reactBody(e: JuiceEvent): void {
       return;
     default:
   }
+}
+
+/** 돌이 깨졌다 — 조각 넷이 제자리에서 바깥으로. 벤 돌은 위로 튀고, 땅에 떨어진 돌은 낮게 흩어진다 */
+function shatterRock(x: number, cy: number, cut: boolean): void {
+  if (typeof document === 'undefined') return;
+  ROCK_PIECES.forEach((pts, i) => {
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+    const w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const dx = x0 + w / 2, dy = y0 + h / 2;
+    spawnPaintedPiece((c) => drawRockPiece(c, i), w, h, x + dx, cy + dy,
+      dx * 17, (cut ? -330 : -190) + dy * 9, dx * 0.5, false);
+  });
 }
 
 /**
@@ -380,7 +394,11 @@ function reactImpact(s: GameState, e: JuiceEvent): void {
       if (gone?.variant !== 'butterbar') fx.startCaption(gone?.sight ? sightCaption(gone.sight) : destroyedCaption(n), `+${(e.pts ?? SCORE.DESTROY_BONUS).toLocaleString('en-US')}`, s.mode === 'training' ? 74 : 0, flipSay());
       return;
     }
-    case 'bossDefeat': fx.startImpact(VIEW.W / 2, VIEW.FIELD_TOP + (VIEW.FIELD_H - VIEW.FIELD_TOP) * 0.45, true); return;
+    case 'bossDefeat':
+      fx.startImpact(VIEW.W / 2, VIEW.FIELD_TOP + (VIEW.FIELD_H - VIEW.FIELD_TOP) * 0.45, true);
+      // 완파와 같은 자막 판 — 먹 글씨는 먹 튐과 집행기 몸통에 묻혀 가장 큰 순간의 말이 안 읽혔다
+      fx.startCaption(s.boss ? BOSS_CAPTION : LANDMARK_CAPTION, s.stage ? '' : `+${SCORE.BOSS_BONUS.toLocaleString('en-US')}`, 0, 4, JUICE_SYS.CAPTION_BOSS_TICKS);
+      return;
     default:
   }
 }
@@ -434,7 +452,7 @@ function react(s: GameState, e: JuiceEvent): void {
   const kick = kickPx(e, ws);
   if (kick > 0) kickY = Math.max(-JUICE_SYS.SHAKE_MAX_AMP, kickY - kick);
   reactFlash(e);
-  reactBody(e);
+  reactBody(e, s.tick);
   reactImpact(s, e);
   wazaShowEvent(s, e, lastStack);
   // 히트스톱은 core(sim advance 말미)가 주입한다 — 렌더러는 상태를 쓰지 않는다 (08-30, P0-5)
@@ -445,6 +463,7 @@ function react(s: GameState, e: JuiceEvent): void {
   if (e.kind !== 'wazaHit' && e.kind !== 'wazaBurst' && !byWaza) spawnFromEvent(s, e);
   // 작업 지시서 명물: 종은 안 깎여 금이 없다(깡) · 땅에 떨어지면 금 가며 깨진다 · 몸 층은 그 층 그림으로 조각난다
   if (e.kind === 'hit' && e.mat === 'bell') spawnBellClang(VIEW.LANE_X[0], VIEW.GROUND_Y - (e.y ?? s.player.y + PLAYER.H));
+  if (e.rockBreak) shatterRock(VIEW.LANE_X[e.lane ?? 0], VIEW.GROUND_Y - (e.y ?? 0) - ROCK_H / 2, e.kind === 'hit');
   if (e.kind === 'floorCollapse') {
     if (e.mat === 'bell') noteBellBreak();
     else if ((e.mat || e.last) && !shatterBody(s, e)) shatterFloor(s, e); // 재질 없는 붕괴 = 부서진 기와 · 화산탄 더미(층이 아니다)
@@ -461,8 +480,8 @@ function react(s: GameState, e: JuiceEvent): void {
   if (e.kind === 'hatGet') hatFx = { t: 0, n: e.combo ?? s.combo };
   // 글자 팝업 (동시 3개 상한) — 먹 붓글씨, 테 · 노랑 · 그림자 없이(DECISIONS 13 · 글자 딱지 없음)
   const combo = e.combo ?? s.combo;
-  // 의성어는 걷었다 — 보스 격파 「작전성공」만 남는다(완파는 screenfx 붓글씨 「N층」, 필살은 wazaShow 세로 붓글씨)
-  let word = e.kind === 'bossDefeat' ? onomatoFor(e.kind, combo) : null;
+  // 의성어는 걷었다 — 완파 · 격파는 screenfx 자막 판, 필살은 wazaShow 세로 붓글씨
+  let word: string | null = null;
   // 상자는 뭘 받았는지가 정보다
   const supply = e.kind === 'supply';
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
@@ -483,35 +502,20 @@ function react(s: GameState, e: JuiceEvent): void {
     if (same >= 0) popups.splice(same, 1);
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
-    // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-    const y = VIEW.GROUND_Y - ((big ? noticeY(s) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    // 상자에서 나온 것은 상자보다 한 칸 위에 쓴다 — 바로 위는 베는 획과 튀어나온 물건이 지나가는 자리라 먹 위의 먹글씨가 됐다(12-27)
+    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - (supply ? 95 : 30);
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       y: y + dy,
-      ...(big ? { dy, ...(s.stack ? { follow: s.stack } : {}) } : {}),
-      ticks: found || tell ? 70 : 40, // 처음 보는 말이라 조금 더 둔다
-      life: found || tell ? 70 : 40,
+      ...(big ? { dy, spot: { side: noticeSide(s, smoothCam), off: 0 }, ...(s.stack ? { follow: s.stack } : {}) } : {}),
+      ticks: found || tell ? 70 : supply ? 55 : 40, // 처음 보는 말이라 조금 더 둔다
+      life: found || tell ? 70 : supply ? 55 : 40,
       px: JUICE_SYS.ONOMATO_PX * (supply || found || tell ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
   }
-}
-
-/** 큰 안내 글(금고 · 도감 · 용접) 높이 — 깨는 순간 머리 위는 잔해와 남은 건물이라 안 읽힌다(9판 실측 캡처). 남은 건물 지붕 위 하늘에 쓴다.
- *  건물이 다 사라졌으면 머리 위(undefined). 너무 높으면 HUD 밑에서 멈춘다. 그 건물이 살아 있는 동안 그릴 때마다 다시 잰다 */
-function noticeY(s: GameState): number | undefined {
-  const st = s.stack;
-  if (!st?.floors.length) return undefined;
-  const ceil = 470 + smoothCam; // 화면 맨 위에서 HUD와 글 한 줄을 뺀 높이
-  const top = st.y + st.floors.reduce((h, f) => h + f.h, 0) + 24;
-  if (top <= ceil) return top;
-  if (st.y <= 150) return ceil;
-  // 지붕이 화면 위로 솟으면 건물 밑 빈 하늘로 — 벽에 겹치면 못 읽는다(12판). 뛰어오른 몸과 겹치면 발밑으로, 발밑에 자리가 없으면 그대로 둔다
-  const under = Math.min(st.y - 70, ceil);
-  const overlaps = under + 20 < s.player.y + PLAYER.H; // 글 아랫변 = 높이 + 20
-  return overlaps && s.player.y > 70 ? s.player.y - 70 : under;
 }
 
 /** 한 틱의 이벤트 묶음을 풀고, 겹친 진동은 가장 긴 하나만 쏜다. */
@@ -674,7 +678,7 @@ function drawNightWash(ctx: CanvasRenderingContext2D, cam: number): void {
   ctx.save();
   ctx.globalAlpha = JUICE_SYS.NIGHT_WASH_A;
   ctx.fillStyle = PALETTE.INK;
-  ctx.fillRect(-16, VIEW.FIELD_TOP - cam, VIEW.W + 32, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.fillRect(leftX() - SHAKE_PAD, VIEW.FIELD_TOP - cam, fullW() + SHAKE_PAD * 2, VIEW.FIELD_H - VIEW.FIELD_TOP);
   ctx.restore();
 }
 
@@ -694,16 +698,16 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.translate(-VIEW.W / 2, -pivotY);
 
   const bg = bgColor(s);
-  syncPageVar('--fr-bg', bg);
+  syncPageVar('--fr-bg', fx.pageTint(bg, false));
   ctx.fillStyle = bg;
-  ctx.fillRect(-48, -48, VIEW.W + 96, VIEW.H + 96); // 흔들림·회전에도 가장자리가 비지 않게 크게
+  ctx.fillRect(leftX() - 48, -48, fullW() + 96, VIEW.H + 96); // 흔들림·회전에도 가장자리가 비지 않게 크게
 
   ctx.save();
   clipField(ctx);
   // 배경은 얕게만 따라온다 — 하늘이 통째로 딸려 오르면 카메라가 움직인 게 아니라
   // 화면이 흔들린 것처럼 읽힌다(깊이 단서 상실).
   ctx.save();
-  ctx.translate(0, cam * CAMERA.BG_PARALLAX);
+  ctx.translate(0, Math.min(CAMERA.BG_MAX, cam * CAMERA.BG_PARALLAX));
   syncFieldBg(drawChapterBackdrop(ctx, s), s, bg);
   const sky = weather(s);
   const paper = backdropPaper(backdropKey(s)) ?? bg;
@@ -718,7 +722,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   ctx.restore();
   ctx.translate(0, cam);
   ctx.fillStyle = '#DDD8CC';
-  ctx.fillRect(-16, VIEW.GROUND_Y, VIEW.W + 32, VIEW.H - VIEW.GROUND_Y);
+  ctx.fillRect(leftX() - SHAKE_PAD, VIEW.GROUND_Y, fullW() + SHAKE_PAD * 2, VIEW.H - VIEW.GROUND_Y);
   if (sky === 'snow') drawSnowGround(ctx, s.tick);
   fx.drawGroundLine(ctx);
   if (s.mode !== 'bonus') drawRubbleHeaps(ctx, razed, VIEW.GROUND_Y);
@@ -736,6 +740,11 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     ctx.translate(0, -cam);
     drawFlip(ctx, true);
     ctx.restore();
+  }
+  // 층 조각 · 먼지는 위로 터져 오른다. 건물 앞에 그대로 두면 다음에 벨 밑면을 가린다(재 보니 열 틱에 넷) — 터진 뒤엔 건물 뒤로 넘긴다
+  if (!finale) {
+    drawDebris(ctx, s, g);
+    drawBackEffects(ctx, 'behind');
   }
   drawLandmarkBack(ctx, s, g, hitFlashAlpha(), (bodySqT / JUICE_SYS.STACK_SQ.TICKS) * (JUICE_SYS.STACK_SQ.HIT - 1)); // 명물 몸 · 장식 — 던진 것 뒤
   if (s.stack) {
@@ -783,17 +792,17 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     // 사라진 건물 — 예비동작이 풀려 낙뢰가 꽂힐 때까지 그대로 서 있다(옅어지지 않는다 · 11-01)
     drawStack(ctx, prelude.ghost, g, s.gimmick);
   }
-  if (!finale) drawDebris(ctx, s, g);
-  if (!finale) drawBackEffects(ctx); // 층 조각·먼지 구름은 건물과 같은 층 — 졸라맨을 덮지 않게 플레이어보다 먼저
+  if (!finale) drawBackEffects(ctx, 'front'); // 갓 터진 조각 · 벽에 튄 먹 — 건물 앞, 졸라맨 뒤
   drawGuestActors(ctx); // 딸려 온 것 — 층 조각에 묻히지 않게 그 앞
   drawGroundRocks(ctx, s.groundRocks, g);
-  for (const e of s.entities) {
-    if (e.kind === 'stack') continue;
+  for (const e of s.entities) if (e.kind === 'cannon') drawEntity(ctx, e, g); // 포탑은 집행기 배 속에서 나온다
+  if (s.boss) drawBoss(ctx, s.boss, g);
+  for (const e of s.entities) { // 날아오는 것은 집행기 앞 — 뒤로 그리면 탄이 몸통에 가렸다가 맞는 순간 나타난다
+    if (e.kind === 'stack' || e.kind === 'cannon') continue;
     // 번개 예고 마커는 대응 신호 — 카메라와 무관하게 화면 고정으로 아래 별도 패스 (08-30, P0-4)
     if (e.kind === 'bolt' && e.cueTicks > 0) continue;
     drawEntity(ctx, e, g);
   }
-  if (s.boss) drawBoss(ctx, s.boss, g);
   if (s.gimmick === 'night') drawNightWash(ctx, cam);
 
   // ★08-30 계약 개정: 관통 시각화(반투명·스침 획·착지 위험 표시)는 전부 제거했다.
@@ -806,13 +815,22 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   const move = moveBody(s); // 평소 몸 연기 — 필살 중에도 불러 자세 바뀜을 놓치지 않는다
   setLiveBody(wazaBody(s, wazaShowState(), kitOf(s.weapon)) ?? move, slashOf(s.weapon)); // 필살 몸 연기 — 그리는 동안만(칼 기운 · 졸라맨 · 마스크 · 안전모가 같은 몸을 본다)
   bladeAura(s); // 대검 칼 기운 — 지금 포즈의 칼날에서
+  // 묵은 획 · 튐은 졸라맨 뒤로 — 뛰어오르며 연달아 베면 앞서 그은 획 속에 몸이 묻혔다. 필살은 고른 그림이라 겹을 안 가른다
+  const part = s.player.pose === 'special' || wazaShowState() ? 'all' : 'new';
+  if (part === 'new') {
+    ctx.save();
+    ctx.translate(0, -cam); // 두 함수가 카메라를 스스로 더한다
+    drawEffects(ctx, cam, 'old');
+    drawBladeFx(ctx, cam, 'old');
+    ctx.restore();
+  }
   if (inv.draw) {
     const px = VIEW.LANE_X[s.player.lane];
     const footY = g - s.player.y;
-    // 몸 반응 — 착지 3틱은 납작하게(y 0.9), 점프 3틱은 홀쭉하게(x 0.92), 가드로 받으면 4틱 눌림(y 0.86). 발 기준이라 발은 안 뜬다.
+    // 몸 반응 — 착지 3틱은 납작하게(y 0.9), 점프 3틱은 홀쭉하게(x 0.92). 가드로 받은 무게는 자세가 진다(moveBody brace). 발 기준이라 발은 안 뜬다.
     const flat = s.player.pose === 'pinned' || s.player.pose === 'dead';
     const sqX = !flat && jumpT > 0 ? JUICE_SYS.SQUASH_JUMP_X : 1;
-    const sqY = flat ? 1 : guardT > 0 ? JUICE_SYS.SQUASH_GUARD_Y : landT > 0 ? JUICE_SYS.SQUASH_LAND_Y : 1;
+    const sqY = flat ? 1 : landT > 0 ? JUICE_SYS.SQUASH_LAND_Y : 1;
     const squash = sqX !== 1 || sqY !== 1;
     if (squash) {
       ctx.save();
@@ -820,7 +838,9 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
       ctx.scale(sqX, sqY);
       ctx.translate(-px, -footY);
     }
-    drawPlayer(ctx, s.player.pose, s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick, px, footY, 1, inv.ink); // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick
+    // 깔린 동안은 poseTick이 멈춰 있다 — 버둥 박자는 pinTick. 쪽지를 고르는 동안도 멈춘다 — 숨은 쪽지 셈으로 쉰다
+    const beat = s.player.pose === 'pinned' ? s.player.pinTick : s.player.poseTick + (s.player.pose === 'idle' ? s.perk?.offer?.t ?? 0 : 0);
+    drawPlayer(ctx, s.player.pose, beat, px, footY, 1, inv.ink);
     drawMask(ctx, s.player.pose, s.player.poseTick, px, footY);
     const lying = s.player.pose === 'dead' ? playerHead('dead', s.player.poseTick) : null;
     if (lying) drawDeathMark(ctx, deathWhy, px + lying[0], footY + lying[1]);
@@ -834,7 +854,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   // 필드 클립 재적용 — 파티클·팝업·마커가 조작 존(하단 170px)을 침범하지 않게 (08-30, P1-5)
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, VIEW.FIELD_TOP, VIEW.W, VIEW.FIELD_H - VIEW.FIELD_TOP);
+  ctx.rect(leftX(), VIEW.FIELD_TOP, fullW(), VIEW.FIELD_H - VIEW.FIELD_TOP);
   ctx.clip();
   // 화면 고정 예고 마커 — 카메라 변환 밖 (공중에서도 절대 안 사라진다)
   for (const e of s.entities) {
@@ -842,22 +862,22 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   }
   drawSpawnCue(ctx, s);
   fx.drawHeatEdges(ctx, s.combo);
-  drawEffects(ctx, cam);
-  drawBladeFx(ctx, cam);
+  drawEffects(ctx, cam, part);
+  drawBladeFx(ctx, cam, part);
   ctx.save();
   ctx.translate(0, cam);
   drawPopups(ctx, s);
   ctx.restore();
   drawComboMark(ctx, cam);
   drawHatFx(ctx, s, cam);
-  drawWazaTitle(ctx);
+  drawWazaTitle(ctx, s.mode === 'training' ? 54 : 0);
   ctx.restore();
   ctx.restore();
 
   // 필드 상단 규칙선 — 건물이 클립 경계에서 '툭' 나타나는 걸 프레임 안으로 들어오는 것으로
   // 읽히게 한다. 조작 존 상단(#touch-layer::after)과 같은 굵기·같은 농도로 맞춘 액자 두 변.
   ctx.fillStyle = 'rgba(26, 26, 32, 0.16)';
-  ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, 1);
+  ctx.fillRect(leftX(), VIEW.FIELD_TOP, fullW(), 1);
 
   // 지면 인디케이터 (08-30 4차) — 카메라가 올라가 지면선이 화면 아래로 빠진 동안에만 뜬다.
   // 추종 카메라를 폐기했던 근거가 "지면이 화면 밖"이었다. 카메라는 되살리되 그 정보만은
@@ -867,7 +887,7 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
     ctx.save();
     ctx.globalAlpha = 0.14 + 0.30 * a;
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(0, VIEW.FIELD_H - 2, VIEW.W, 2);
+    ctx.fillRect(leftX(), VIEW.FIELD_H - 2, fullW(), 2);
     const px = VIEW.LANE_X[s.player.lane];
     ctx.fillRect(px - 15, VIEW.FIELD_H - 8, 30, 2);
     ctx.restore();
@@ -880,7 +900,6 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   fx.stepScreenFx();
   stepBossFx();
   if (landT > 0) landT -= 1;
-  if (guardT > 0) guardT -= 1;
   if (jumpT > 0) jumpT -= 1;
   if (hitFlashT > 0) hitFlashT -= 1;
   if (stackSqT > 0) stackSqT -= 1;
@@ -945,18 +964,29 @@ function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number
     ctx.save();
     ctx.globalAlpha = a;
     if (skin) {
-      // 부서진 층 그림의 한 조각 — 굴러간 거리만큼 기운다
-      ctx.translate(d.x, top + d.h / 2);
-      ctx.rotate(Math.max(-0.35, Math.min(0.35, (d.x - skin.x0) * 0.01)));
-      ctx.drawImage(skin.tile, skin.sx, skin.sy, skin.sw, skin.sh, -d.w / 2, -d.h / 2, d.w, d.h);
+      // 부서진 층 그림의 한 조각 — 떨어지는 높이만큼 구르고 땅에서는 밑면으로 앉는다. 굴러간 거리만큼 기운다
+      const [r, q] = [skin.sx * 0.37 % 1, skin.sy * 0.53 % 1];
+      const [hw, hh] = [d.w / 2, d.h / 2];
+      ctx.translate(d.x, top + hh);
+      ctx.rotate(Math.max(-0.35, Math.min(0.35, (d.x - skin.x0) * 0.01)) + d.y * (r < 0.5 ? -1 : 1) * (0.006 + 0.01 * q));
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = PALETTE.INK;
+      ctx.beginPath(); // 귀가 떨어져 나간 덩어리 — 네모 상자 셋이 나란히 떨어지면 조각이 아니라 짐으로 보인다
+      ctx.moveTo(-hw, -hh + d.h * 0.4 * q);
+      ctx.lineTo(-hw + d.w * (0.15 + 0.35 * r), -hh);
+      ctx.lineTo(hw - d.w * 0.22 * q, -hh + d.h * 0.18 * r);
+      ctx.lineTo(hw, hh - d.h * (0.15 + 0.4 * r));
+      ctx.lineTo(hw - d.w * 0.2 * q, hh);
+      ctx.lineTo(-hw + d.w * 0.14 * r, hh);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.clip();
+      ctx.drawImage(skin.tile, skin.sx, skin.sy, skin.sw, skin.sh, -hw, -hh, d.w, d.h);
       // 잔해 명도로 눌러 둔다 — 졸라맨이 위에 서도 선이 묻히지 않게(PALETTE 명도 위계)
       ctx.globalAlpha = a * 0.35;
       ctx.fillStyle = PALETTE.RUBBLE;
-      ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-      ctx.globalAlpha = a;
-      ctx.strokeStyle = PALETTE.INK;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-d.w / 2, -d.h / 2, d.w, d.h);
+      ctx.fillRect(-hw, -hh, d.w, d.h);
       ctx.restore();
       continue;
     }
@@ -972,9 +1002,9 @@ function drawDebris(ctx: CanvasRenderingContext2D, s: GameState, groundY: number
 }
 
 /** 필드(띠 아래 ~ 땅) 밖은 그리지 않는다 — 플레이 · 홈 공통 */
-function clipField(ctx: CanvasRenderingContext2D): void {
+function clipField(ctx: CanvasRenderingContext2D, down = 0): void {
   ctx.beginPath();
-  ctx.rect(-16, VIEW.FIELD_TOP, VIEW.W + 32, VIEW.FIELD_H - VIEW.FIELD_TOP); // 옆은 배경이 넘쳐 그려진 만큼(16px) — 흔들릴 때 가장자리에 빈 띠가 안 생긴다
+  ctx.rect(leftX() - SHAKE_PAD, VIEW.FIELD_TOP, fullW() + SHAKE_PAD * 2, VIEW.FIELD_H - VIEW.FIELD_TOP + down); // 옆은 배경이 넘쳐 그려진 만큼 — 흔들릴 때 가장자리에 빈 띠가 안 생긴다
   ctx.clip();
 }
 
@@ -991,7 +1021,7 @@ function syncPageVar(name: '--fr-bg' | '--fr-field', c: string): void {
 
 /** 필드 구간 띠 = 배경 그림의 종이색(그림을 못 그렸으면 캔버스 바탕색) */
 function syncFieldBg(drawn: boolean, b: BackdropInput, bg: string): void {
-  syncPageVar('--fr-field', (drawn && backdropPaper(backdropKey(b))) || bg);
+  syncPageVar('--fr-field', fx.pageTint((drawn && backdropPaper(backdropKey(b))) || bg, true));
 }
 
 /** 홈의 달 자리(scenery.sunAt의 p) — 왼쪽 하늘. 가운데는 걸린 건물이 가린다 */
@@ -1004,20 +1034,16 @@ const HOME_MOON_P = 0;
 export function drawFieldStill(ctx: CanvasRenderingContext2D, b: BackdropInput, down = 0): void {
   syncPageVar('--fr-bg', PALETTE.BG);
   ctx.fillStyle = PALETTE.BG;
-  ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
   ctx.save();
-  // down = 홈이 조작 구역까지 쓸 때 땅선을 내리는 값. 위에 생긴 띠는 원경의 종이색으로 메운다
+  // down = 홈이 조작 구역까지 쓸 때 땅선을 내리는 값(위는 배경이 이어 그려져 있다)
+  clipField(ctx, down);
   ctx.translate(0, down);
-  clipField(ctx);
   const drawn = drawChapterBackdrop(ctx, b);
   syncFieldBg(drawn, b, PALETTE.BG);
   fx.drawGroundLine(ctx);
   ctx.restore();
   const paper = drawn && backdropPaper(backdropKey(b));
-  if (down && paper) {
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, VIEW.FIELD_TOP, VIEW.W, down);
-  }
   const sky = todaySky();
   const tick = reduceMotion ? 0 : Math.floor(performance.now() * 0.06);
   const ground = VIEW.GROUND_Y + down;
@@ -1094,9 +1120,25 @@ const markPx = (n: number): number => COMBO_MARK.PX * (1 + (COMBO_MARK.GROW * Ma
 const markTier = (n: number): number => COMBO_MARK.STEPS.filter((st) => n >= st.at).length;
 /** 붓판이 그어진 몫(0..1) */
 const markStroke = (m: ComboMark): number => (m.redraw ? Math.min(1, (m.age + 1) / 3) : 1);
+/** 도장이 설 수 있는 맨 위(화면) — 완파 자막 판이 떠 있으면 그 밑이다. 「SUPER!」와 「50」이 「종탑 철거! +15,000」 판 뒤에 숨었다(12-27 캡처) */
+let markTop: number = COMBO_MARK.TOP;
+function stepMarkTop(low: number | null, word: boolean): void {
+  const want = low === null ? COMBO_MARK.TOP : low + (word ? 30 : 6);
+  markTop += (want - markTop) * (want > markTop ? 0.4 : 0.15); // 판이 옆으로 다 빠진 뒤에 천천히 올라간다
+}
 /** 도장 높이(화면) — 위는 HUD 막대 줄 밑, 아래는 이름표 자리까지 안으로 민다 */
 const markScreenY = (y: number, cam: number, px: number): number =>
-  Math.max(COMBO_MARK.TOP + px * 0.5, Math.min(VIEW.FIELD_H - px * 0.5 - COMBO_MARK.LABEL_PX - 10, y + cam));
+  Math.max(markTop + px * 0.5, Math.min(VIEW.FIELD_H - px * 0.5 - COMBO_MARK.LABEL_PX - 10, y + cam));
+/** 콤보 도장의 왼쪽 끝 — 화면 높이 y의 글과 부딪칠 때만. 큰 안내 글이 왼쪽으로 비켜 선다 */
+function markLeft(ctx: CanvasRenderingContext2D, y: number): number | null {
+  const m = mark;
+  if (!m || m.age >= MARK_GONE) return null;
+  const px = markPx(m.n);
+  if (Math.abs(markScreenY(m.y, smoothCam, px) + 8 - y) > px * 0.5 + 24) return null;
+  ctx.font = fx.brushFont(px);
+  const half = ctx.measureText(String(m.n)).width / 2 + (markTier(m.n) >= 1 ? 17 : 4);
+  return Math.min(VIEW.W - half - 8, m.x) - half;
+}
 const hatFlying = (): boolean => !reduceMotion && hatFx !== null && hatFx.t < HAT_FX.LAND;
 
 /**
@@ -1118,9 +1160,18 @@ function inkText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
  * 콤보 도장(화면 좌표, 틱마다 한 번). 숫자 · 고비 말은 먹 붓글씨(동해독도). 고비 칸 k에 따라 효과가 쌓인다:
  * 0 말 · 1 붓 고리(엔소) · 2 먹 베기 획 · 3 내리꽂기 · 4 X 베기 · 5 먹 방울 · 6 주홍 낙관(SEAL_INK) · 7 MAX
  */
+/** 이번에 그린 콤보 도장의 자리 — HUD 자막이 비켜 서려고 읽는다. 안 그렸으면 null */
+let markBox: MarkBox | null = null;
+export const comboMarkBox = (): MarkBox | null => markBox;
+/** 지금 떠 있는 HUD 자막 — 큰 안내 글이 그 밑으로 비킨다 */
+let noteBand: Band | null = null;
+export function setNoteBand(b: Band | null): void { noteBand = b; }
+
 function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   drawShards(ctx, cam);
+  markBox = null;
   const m = mark;
+  stepMarkTop(fx.captionLow(), !!m && m.burst >= 0);
   if (!m || m.age >= MARK_GONE) return;
   const C = COMBO_MARK;
   m.x += (m.tx - m.x) * 0.35;
@@ -1137,6 +1188,7 @@ function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   const w = ctx.measureText(txt).width;
   const x = Math.max(w / 2 + 8, Math.min(VIEW.W - w / 2 - 8, m.x));
   const y = markScreenY(m.y, cam, px);
+  markBox = { left: x - w / 2 - (tier >= 1 ? 17 : 4), top: y - px * 0.5, bottom: y + px * 0.5 + C.LABEL_PX + 4 };
   // 칠 때마다 튀고, 다 버티면 접힌다
   const pu = Math.max(0, 1 - m.age / C.PUNCH_TICKS);
   let sc = 1 + C.PUNCH * pu * pu;
@@ -1381,26 +1433,42 @@ export function comboMarkView(): { n: number; shown: boolean; step: number; brok
 }
 
 /**
- * 글자 팝업 — 먹 붓글씨(동해독도). 테 · 판 · 그림자 · 알파 없이 크기로 들고 난다:
+ * 글자 팝업 — 먹 붓글씨(동해독도). 판 · 그림자 · 알파 없이 크기로 들고 난다. 완파 순간에 뜨므로 조각 더미 위에 놓인다 — 테가 없으면
+ * 「도감 · 입주 현수막」이 조각 윤곽선에 묻혀 못 읽는다(12-27, 콤보 도장과 같은 한지색 테):
  * 앞 6틱에 부풀어(넘침 1.12) 앉고, 끝 8틱에 오그라든다.
  */
 function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
+  if (s.perk?.offer) { popups.length = 0; return; } // 쪽지를 고르는 동안은 시간이 멈춘다 — 글씨가 쪽지 사이로 비친 채 얼어 있었다
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === s.stack) { const y = noticeY(s); if (y !== undefined) p.y += (VIEW.GROUND_Y - y - 30 + (p.dy ?? 0) - p.y) * 0.3; }
+    if (p.dy !== undefined) {
+      const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam, p.spot && holdSide(p.spot, noticeSide(s, smoothCam))) - 30 + p.dy : p.y;
+      const top = Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy));
+      const goal = clearNote(top + smoothCam, noteBand) - smoothCam;
+      if (p.ticks > 20 || Math.abs(goal - p.y) < 60) p.y += (goal - p.y) * 0.3; // 곧 사라질 글은 멀리 옮기지 않는다
+    } else {
+      // 상자 글(「필살 +50」)은 큰 안내 글과 한 줄 떨어진다 — 피아노 층에서 상자가 나오면 「도감 · 이사 피아노」와 포개졌다
+      const by = popups.find((q) => q.dy !== undefined && Math.abs(q.y - p.y) < 40);
+      if (by) p.y += (by.y + (p.y < by.y ? -40 : 40) - p.y) * (p.ticks === p.life - 1 ? 1 : 0.3);
+      p.y = Math.max(p.y, markTop + p.px - smoothCam); // 「필살 +50」이 완파 자막 판 뒤로 올라가 버렸다 — 콤보 도장과 같은 높이에서 멈춘다
+    }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
     ctx.save();
+    const left = markLeft(ctx, p.y + smoothCam - 10);
+    ctx.font = fx.brushFont(p.px);
+    if (left !== null) {
+      const half = ctx.measureText(p.text).width / 2;
+      p.x += (Math.max(half + 8, Math.min(p.x, left - half - 4)) - p.x) * 0.3;
+    }
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
     ctx.scale(sc, sc);
-    ctx.font = fx.brushFont(p.px);
     ctx.textAlign = 'center';
-    ctx.fillStyle = PALETTE.INK;
-    ctx.fillText(p.text, 0, 0);
+    inkText(ctx, p.text, 0, 0, PALETTE.INK);
     ctx.restore();
   }
 }

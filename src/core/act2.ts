@@ -4,7 +4,7 @@
 import type { Bolt, GameState, Lane } from './types';
 import { makeFloor, makeStack } from './building';
 import { registerHit, hurtPlayer, addScore, addGauge, addCombo, hitGauge } from './combat';
-import { guardActive, makePlayer } from './player';
+import { guardActive, guardCatches, makePlayer } from './player';
 import { ACT2, LANDMARK, PLAYER, SCORE, STACK, TICK, VIEW } from '../config';
 import { boltGauge, guardMax, liftOf } from './perks';
 import { initBoss, stepBoss, tryHitBoss } from './boss';
@@ -60,6 +60,12 @@ function nextPhase(s: GameState): void {
   }
 }
 
+/** 마지막 것이 부서지는 그림을 다 보여 주고 다음 국면 배너로 넘긴다 */
+function savored(c: { out?: number }, ticks: number): boolean {
+  c.out = (c.out ?? 0) + 1;
+  return c.out > ticks;
+}
+
 export function stepAct2(s: GameState): void {
   const c = s.act2c!;
   c.t += 1;
@@ -71,7 +77,7 @@ export function stepAct2(s: GameState): void {
         const floors = Array.from({ length: ACT2.CATHEDRAL_FLOORS }, () => makeFloor('cathedral'));
         s.stack = makeStack({ variant: 'cathedral', theme: 'europe', floors, specialImmune: true });
         c.spawned = true;
-      } else if (!s.stack) {
+      } else if (!s.stack && savored(c, ACT2.SAVOR_TICKS)) {
         nextPhase(s);
       }
       break;
@@ -84,7 +90,7 @@ export function stepAct2(s: GameState): void {
           ...Array.from({ length: ACT2.TOWER_OFFICE_FLOORS }, () => makeFloor('office')),
           makeFloor('penthouse'),
         ];
-        s.stack = makeStack({ variant: 'skyscraper', theme: 'modern', floors, specialImmune: true });
+        s.stack = makeStack({ variant: 'skyscraper', theme: 'modern', floors, specialImmune: true, y: STACK.TOWER_SPAWN_Y });
         c.spawned = true;
       } else if (s.stack) {
         // 체크포인트 기록: 로비 격파(40) / 사무층 완료(148)
@@ -93,20 +99,20 @@ export function stepAct2(s: GameState): void {
         if (bottom === 'penthouse' && s.checkpoint < 148) s.checkpoint = 148;
       } else {
         s.checkpoint = 168;
-        nextPhase(s);
+        if (savored(c, ACT2.SAVOR_TICKS)) nextPhase(s);
       }
       break;
     }
     case 'bolt': {
       stepBoltSpawner(s, c);
-      if (c.bolts >= ACT2.BOLT_COUNT && !s.entities.some((e) => e.kind === 'bolt')) nextPhase(s);
+      if (c.bolts >= ACT2.BOLT_COUNT && !s.entities.some((e) => e.kind === 'bolt') && savored(c, ACT2.SAVOR_HAZARD_TICKS)) nextPhase(s);
       break;
     }
     case 'rock': {
       stepRockSpawner(s, c);
       const timeUp = c.t >= ACT2.ROCK_TIMEBOX_TICKS;
       const allDone = c.rocks >= ACT2.ROCK_COUNT && !s.entities.some((e) => e.kind === 'rock' && !e.remnant);
-      if (timeUp || allDone) {
+      if (timeUp || (allDone && savored(c, ACT2.SAVOR_HAZARD_TICKS))) {
         s.groundRocks = 0;
         s.entities = s.entities.filter((e) => e.kind !== 'rock' && e.kind !== 'bolt');
         nextPhase(s);
@@ -181,6 +187,7 @@ export function stepEntities(s: GameState): void {
       e.y += e.vy * TICK;
       if (e.y <= 0) {
         if (e.remnant) {
+          s.events.push({ kind: 'land', lane: e.lane }); // 먼지와 쿵 — 말없이 사라지지 않게
           remove.push(i); // 격파 잔해: 착지 무해, 적재 없음
         } else if (s.mode === 'stage' && s.lm?.id === 'pagoda' && s.stage?.diff === 2 && guardActive(s.player)) {
           // 구층탑 외주: 가드로 받은 기와는 쌓이지 않고 튕겨 다시 떨어진다 — 공중에서 베어야 끝난다
@@ -190,12 +197,12 @@ export function stepEntities(s: GameState): void {
           // 가드 중·공중·깔림 중이면 무해하게 적재 [원작 공략 재현]
           // pinned 면제는 08-30 검증 발견: 깔림 진입이 무적 0이라 후속 돌이 직격해
           // 방치 시 ~2초 전멸하던 신규 경로 봉인 — 깔린 몸 위 돌은 쌓이기만 한다.
-          if (s.player.y <= 4 && !guardActive(s.player) && s.player.pose !== 'pinned') {
+          if (s.player.y <= 4 && !guardCatches(s) && s.player.pose !== 'pinned') {
             hurtPlayer(s, 'rock');
           }
           // 1막(구역 위험물 기와)엔 더미가 안 쌓인다 — 더미가 건물 밑동 베기를 먹어 못 깨고 깔리기를 되풀이했다(7판 나1 반론)
           if (s.mode !== 'act1' && s.groundRocks < ACT2.ROCK_STACK_MAX) s.groundRocks += 1;
-          s.events.push({ kind: 'land', lane: e.lane });
+          s.events.push({ kind: 'land', lane: e.lane, ...(s.mode === 'act1' ? { y: 0, rockBreak: true } : {}) });
           remove.push(i);
         }
       }
@@ -204,7 +211,7 @@ export function stepEntities(s: GameState): void {
       e.y += e.vy * TICK;
       const px = VIEW.LANE_X[s.player.lane];
       if (Math.abs(e.x - px) < 24 && e.y < s.player.y + 48 && e.y > s.player.y - 4) {
-        const blocked = e.guardable && guardActive(s.player) !== null;
+        const blocked = e.guardable && guardCatches(s) !== null;
         if (!blocked) hurtPlayer(s, 'shot');
         remove.push(i);
         continue;
@@ -216,7 +223,7 @@ export function stepEntities(s: GameState): void {
             { kind: 'shot', lane: e.lane, x: e.x, y: 12, vx: -300, vy: 0, guardable: false, cancellable: false },
             { kind: 'shot', lane: e.lane, x: e.x, y: 12, vx: 300, vy: 0, guardable: false, cancellable: false },
           );
-          s.events.push({ kind: 'boltStrike', lane: e.lane });
+          s.events.push({ kind: 'boltStrike', x: e.x });
         }
         remove.push(i);
         continue;
@@ -259,7 +266,7 @@ export function tryHitAct2Targets(s: GameState): boolean {
       if (e.hp <= 0) s.entities.splice(i, 1);
       if (remnant) addCombo(s); // [정본] 격파 잔해 = 콤보만, 점수 없음
       else registerHit(s);
-      s.events.push({ kind: 'hit', lane: p.lane, y: e.y, combo: s.combo });
+      s.events.push({ kind: 'hit', lane: p.lane, y: e.y, combo: s.combo, ...(e.hp <= 0 && !remnant ? { rockBreak: true } : {}) });
       return true;
     }
   }

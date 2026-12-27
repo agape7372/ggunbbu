@@ -8,6 +8,8 @@ type C = CanvasRenderingContext2D;
 const WOOD = { base: '#9C7E57', dark: '#6E5638', light: '#C2A67C' } as const;
 const BAND = '#8F979E'; // 등대 줄무늬 — 쇠 회색
 const LAMP = '#F0D68A'; // 야근 창 불과 같은 색
+const SAND = { base: '#BDA888', dark: '#8A7759', light: '#CFBC9C' } as const; // 강턱 시장 벽 색
+const WATER = '#C3CCCB';
 const LW = 2.2;
 
 function pen(c: C, width = LW): void {
@@ -318,7 +320,120 @@ function drawPavilionRoof(c: C, top: number): void {
   c.restore();
 }
 
-/** 둘째 벌 장식 — 꼭대기부터 세어 붙인다(sightArt drawSight와 같은 차례). 첫째 벌이면 아무것도 안 그린다 */
+/** 물레방아 홈통 — 왼쪽에서 물을 끌어와 꼭대기 바퀴의 등에 떨군다. flow = 물결이 흐른 만큼, drop = 바퀴 등까지 */
+function drawFlume(c: C, top: number, flow: number, drop: number): void {
+  const [x0, x1, y] = [CX - HALF - 14, CX + 6, top - 34];
+  c.save();
+  // 떨어지는 물 — 홈통 끝에서 퍼지며 내린다
+  c.beginPath();
+  c.moveTo(x1 - 2, y + 3);
+  c.quadraticCurveTo(x1 + 15, y + 6, x1 + 18, top + drop);
+  c.lineTo(x1 + 1, top + drop);
+  c.quadraticCurveTo(x1 + 1, y + 20, x1 - 2, y + 14);
+  c.closePath();
+  c.fillStyle = WATER;
+  c.fill();
+  pen(c, 1.6);
+  c.stroke();
+  c.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) {
+    const a = (((flow + i * 0.37) % 1) + 1) % 1;
+    const wy = y + 18 + (top + drop - y - 32) * a;
+    c.beginPath();
+    c.moveTo(x1 + 4 + i * 4, wy);
+    c.lineTo(x1 + 4.6 + i * 4, wy + 9);
+    c.stroke();
+  }
+  // 받침 셋 — 엇댄 나무 다리
+  for (const x of [x0 + 22, x0 + 74, x0 + 122]) {
+    pen(c, 6.5);
+    c.beginPath();
+    c.moveTo(x - 9, top);
+    c.lineTo(x, y + 12);
+    c.lineTo(x + 9, top);
+    c.stroke();
+    c.strokeStyle = WOOD.base;
+    c.lineWidth = 3;
+    c.stroke();
+  }
+  // 홈통 — 앞 널 한 장과 이음 띠
+  c.beginPath();
+  c.moveTo(x0, y - 3);
+  c.lineTo(x1, y);
+  c.lineTo(x1, y + 15);
+  c.lineTo(x0, y + 12);
+  c.closePath();
+  c.fillStyle = WOOD.base;
+  c.fill();
+  pen(c);
+  c.stroke();
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(x0 + 3, y + 4);
+  c.lineTo(x1 - 3, y + 7);
+  for (const f of [0.2, 0.52, 0.84]) {
+    const x = x0 + (x1 - x0) * f;
+    c.moveTo(x, y - 3 + 3 * f);
+    c.lineTo(x, y + 12 + 3 * f);
+  }
+  c.stroke();
+  c.restore();
+}
+
+/** 바람탑 꼭대기 — 바람을 받아 아래로 내리는 탑. 세로 틈 넷, 옆으로 삐져나온 나무 보, 깃발 하나 */
+function drawWindCatcher(c: C, top: number, sway: number): void {
+  const [w, h] = [51, 60];
+  c.save();
+  pen(c, 5); // 보 — 벽을 뚫고 나온 비계 나무
+  c.beginPath();
+  for (const f of [0.34, 0.68]) {
+    c.moveTo(CX - w - 11, top - h * f);
+    c.lineTo(CX + w + 11, top - h * f);
+  }
+  c.stroke();
+  c.beginPath();
+  c.rect(CX - w, top - h, w * 2, h);
+  c.fillStyle = SAND.base;
+  c.fill();
+  pen(c);
+  c.stroke();
+  for (let i = 0; i < 4; i++) {
+    const x = CX - w + 9 + i * 22;
+    c.beginPath();
+    c.moveTo(x, top - 9);
+    c.lineTo(x, top - h + 16);
+    c.arc(x + 8.5, top - h + 16, 8.5, Math.PI, 0);
+    c.lineTo(x + 17, top - 9);
+    c.closePath();
+    c.fillStyle = SAND.dark;
+    c.fill();
+    pen(c, 1.6);
+    c.stroke();
+  }
+  c.beginPath();
+  c.rect(CX - w - 6, top - h - 7, w * 2 + 12, 8);
+  c.fillStyle = SAND.light;
+  c.fill();
+  pen(c);
+  c.stroke();
+  // 깃발 — 떨어지면 뒤로 누웠다가 튀어 오르면 펄럭인다
+  const [px, py] = [CX, top - h - 7];
+  pen(c, 2.6);
+  c.beginPath();
+  c.moveTo(px, py);
+  c.lineTo(px, py - 30);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(px, py - 30);
+  c.quadraticCurveTo(px + 16, py - 32 + sway * 6, px + 34, py - 22 + sway * 9);
+  c.quadraticCurveTo(px + 15, py - 19 + sway * 4, px, py - 14);
+  c.closePath();
+  c.fillStyle = PALETTE.INK;
+  c.fill();
+  c.restore();
+}
+
+/** 둘째 벌 장식 — 꼭대기부터 세어 붙인다(sightArt drawSight와 같은 차례). 첫째 벌은 바람탑 꼭대기만 여기서 얹는다 */
 export function drawTwin(c: C, st: FallingStack, bottom: number): void {
   const last = st.floors.length - 1;
   const spin = bottom / 90;
@@ -337,6 +452,8 @@ export function drawTwin(c: C, st: FallingStack, bottom: number): void {
     }
     y = top;
   });
+  if (st.sight === 'wind') drawWindCatcher(c, y, Math.sin(bottom / 26));
+  if (st.sight === 'wheel') drawFlume(c, y, bottom / 60, st.floors.length > 1 ? st.floors[last].h + st.floors[last - 1].h / 2 - 66 : 0);
   if (st.sight === 'mill') drawMillCap(c, y);
   if (st.sight === 'drum') drawPavilionRoof(c, y);
   if (st.sight === 'light') drawLampRoom(c, y, spin);

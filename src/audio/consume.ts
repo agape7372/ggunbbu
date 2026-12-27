@@ -56,7 +56,7 @@ const SIGHT_SFX: Readonly<Record<SightId, SfxName>> = {
 const HIT_VARIANTS: readonly SfxName[] = ['hit', 'hitLow', 'hitTick'];
 let hitRR = 0;
 let prevCombo = 0;
-let bossBreakFired = false;
+let bossEnter = 0; // 집행기 입장 소리를 어디까지 냈나
 let incomingFired = false;
 
 /** 콤보 → 타격음 피치(반음). 장조 펜타토닉 사다리, 상한 +7, 내려가지 않는다. */
@@ -111,18 +111,16 @@ export function consumeAudio(s: GameState): void {
   prevCombo = s.combo;
   setComboLayer(s.combo);
 
-  // 보스 입장 BREAK(집게가 놓은 층이 부서지는 틱) — 상태 읽기, 이벤트 없음. 한 번만.
+  // 보스 입장 — 곡이 빠진 정적 속에 집행기가 층을 놓고(철컥), 그 층이 부서지는 틱에 포효와 곡이 같이 터진다. 상태 읽기, 이벤트 없음. 한 번씩만.
   const b = s.boss;
-  if (b?.st === 'enter' && b.stTick >= BOSS.INTRO.BREAK) {
-    if (!bossBreakFired) { bossBreakFired = true; playSfx('bossRoar'); }
-  } else {
-    bossBreakFired = false;
-  }
+  const cue = b?.st !== 'enter' ? 0 : b.stTick >= BOSS.INTRO.BREAK ? 2 : b.stTick >= BOSS.INTRO.RELEASE ? 1 : 0;
+  if (cue > bossEnter) playSfx(cue === 2 ? 'bossRoar' : 'craneClunk');
+  bossEnter = cue;
 
   // 다음 건물 낙하 예고(렌더의 ▼가 뜨는 바로 그 틱) — 히트스톱으로 틱이 반복돼도 한 번만
-  const cue = spawnCueCd(s) === STACK.SPAWN_CUE_TICKS;
-  if (cue && !incomingFired) playSfx('incoming');
-  incomingFired = cue;
+  const incoming = spawnCueCd(s) === STACK.SPAWN_CUE_TICKS;
+  if (incoming && !incomingFired) playSfx('incoming');
+  incomingFired = incoming;
 
   playLandmark(s);
 }
@@ -161,6 +159,7 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       if (e.mat === 'bell') return ['bellClang']; // 종은 안 깎인다 — 깡
       if (!e.mat && s.boss?.pattern === 'rabbits') return ['cancel'];
       const own = WEAPON_HIT[s.weapon];
+      if (e.rockBreak) return [own ?? 'hitStrong', 'rockLand']; // 떨어지는 돌이 깨졌다 — 타격음 밑에 돌 부서지는 소리
       // 두 번 깎은 베기 — 제 타격음 밑에 묵직한 한 겹(히트 확인 · 12-18)
       if (e.cut2) return [own ?? 'hitStrong', own === 'hitStrong' ? 'hitBar' : 'hitStrong'];
       // 금고 층(맞고 남은 층 = 맨 아래) — 제 타격음 위에 쇠 울림을 얹는다(9판 히트 확인)
@@ -238,6 +237,8 @@ export function mapEvent(e: JuiceEvent, s: GameState, kinds: Set<JuiceKind>): Sf
       // 종탑 종 던지기 · 크레인 놓기도 이 이벤트를 쓴다 — 댕 · 철컥은 landmarkSounds가 따로 낸다
       if (s.lm?.id === 'bell' || s.lm?.id === 'crane') return null;
       return [mapBoltCue(s)];
+    case 'shotFire': // 드론 총 · 대포
+      return [s.boss?.pattern === 'cannons' ? 'zap2' : 'zap'];
     case 'boltStrike':
       return [mapBoltStrike(s)];
     case 'gaugeFull':
@@ -290,7 +291,6 @@ function mapBoltCue(s: GameState): SfxName {
 
 function mapBoltStrike(s: GameState): SfxName {
   const b = s.boss;
-  if (b?.pattern === 'rabbits' && b.st === 'attacking') return 'zap';
   if (b?.pattern === 'cannons') return 'zap3';
   return 'boltStrike';
 }

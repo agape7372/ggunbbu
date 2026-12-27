@@ -2,7 +2,6 @@
 // 봇 계약(결정 9): 가드 봇 5시드 중 B 4 이상, S 1 이하 — 수치를 만지면 이 표가 먼저 깨진다.
 import { describe, it, expect } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
-import { chapterOf } from '../src/core/spawner';
 import { EMPTY_INPUT, type GameState, type InputFrame } from '../src/core/types';
 import { ACT1, GIMMICK, TPS } from '../src/config';
 import { OPERATIONS } from '../src/content/world';
@@ -93,7 +92,7 @@ describe('작전 등급 산술', () => {
 describe('시작 p (GIMMICK.START_P)', () => {
   it('작전의 배경 챕터 안에 있다 — 시작하자마자 버터바로 새지 않는다', () => {
     for (const op of OPERATIONS.filter((o) => o.gimmick !== 'none')) {
-      expect(chapterOf(GIMMICK.START_P[op.gimmick as OpId])).toBe(op.themeIndex);
+      expect(ACT1.OPS_ZONE_P.filter((b) => GIMMICK.START_P[op.gimmick as OpId] >= b).length).toBe(op.themeIndex);
     }
   });
 

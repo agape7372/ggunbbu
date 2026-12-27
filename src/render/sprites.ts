@@ -15,15 +15,16 @@ import { drawHalo, haloFor } from './halo';
 import { drawExecutor } from './executor';
 import { floorImageKey, floorMaterialKey } from './floorSheets';
 import { floorSheetTile } from './floorSheetCache';
-import { lookIndex, lookTile, wasRoof, wasSnowy, wasUpper } from './floorLooks';
+import { lookIndex, lookTile, wasCrowned, wasRoof, wasSnowy, wasUpper } from './floorLooks';
 import { drawGuest } from './guests';
 import { drawSnowCap } from './weather';
-import { drawSight } from './sightArt';
+import { drawMast, drawSight, drawSpires } from './sightArt';
 import { drawTwin } from './sightTwins';
-import { entityAssetKey, playerSheetFrame } from './frames';
+import { playerSheetFrame } from './frames';
 import { drawMaskAt } from './maskArt';
 import { INLAY, SWORD_HOLD, parseShape } from './swordShapes';
 import { isMaskArt, maskIsBlank } from '../meta/mask';
+import { stretchX } from './side';
 
 // ── 공통 색상 ────────────────────────────────────────────────────
 const OUTLINE = '#0A0A14';
@@ -31,8 +32,6 @@ const OUTLINE = '#0A0A14';
 // 렌더는 색 차이로만 경계를 흉내 내고 있었다(fillBase). 다만 캐릭터 잉크(#1A1A20)보다 **밝게** 잡는다
 // — 순수 검정으로 두르면 층 경계가 화면에서 제일 어두워져 졸라맨이 다시 묻힌다(PALETTE 명도 위계).
 const TILE_EDGE = '#4A4740';
-const ROCK_BASE = '#5A5A5F';
-const ROCK_CRACK = '#D9782E';
 
 // ── 저수준 헬퍼 ──────────────────────────────────────────────────
 function mkCanvas(w: number, h: number): { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } {
@@ -1383,77 +1382,6 @@ function drawLiveBody(ctx: CanvasRenderingContext2D, b: Body, x: number, footY: 
 // ══════════════════════════════════════════════════════════════
 // 엔티티 (bolt/rock/shot/rabbit/cannon)
 // ══════════════════════════════════════════════════════════════
-function buildBoltIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(12, 40);
-  c.fillStyle = '#29E0E6';
-  c.beginPath();
-  c.moveTo(7, 0);
-  c.lineTo(2, 18);
-  c.lineTo(6, 18);
-  c.lineTo(1, 40);
-  c.lineTo(10, 16);
-  c.lineTo(6, 16);
-  c.lineTo(11, 0);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = 1;
-  c.stroke();
-  return cv;
-}
-
-function buildRockIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(24, 20);
-  block(c, 2, 6, 20, 12, ROCK_BASE);
-  block(c, 6, 2, 12, 6, ROCK_BASE);
-  c.strokeStyle = ROCK_CRACK;
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(8, 8);
-  c.lineTo(14, 12);
-  c.lineTo(10, 16);
-  c.stroke();
-  block(c, 7, 9, 3, 3, '#FFFFFF'); // 눈 (코믹 암석)
-  block(c, 14, 9, 3, 3, '#FFFFFF');
-  c.fillStyle = OUTLINE;
-  c.fillRect(8, 10, 1, 1);
-  c.fillRect(15, 10, 1, 1);
-  return cv;
-}
-
-function buildShotIcon(cancellable: boolean): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(16, 10);
-  const col = cancellable ? '#29E0E6' : PALETTE.RED;
-  c.fillStyle = col;
-  c.beginPath();
-  c.arc(11, 5, 4, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = 1;
-  c.stroke();
-  c.fillRect(0, 4, 8, 2); // 꼬리
-  return cv;
-}
-
-function buildRabbitIcon(): HTMLCanvasElement {
-  const { cv, c } = mkCanvas(28, 20);
-  block(c, 6, 8, 16, 8, '#8a8f94'); // 정찰 드론 몸통
-  c.strokeStyle = '#5a5f64';
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(0, 9);
-  c.lineTo(6, 9);
-  c.stroke();
-  c.beginPath();
-  c.moveTo(22, 9);
-  c.lineTo(28, 9);
-  c.stroke(); // 프로펠러
-  block(c, 12, 11, 4, 4, '#2a3a4a'); // 렌즈
-  c.fillStyle = PALETTE.RED;
-  c.fillRect(13, 12, 2, 2);
-  return cv;
-}
-
 /** 번개 예고 표지(공사 표지판) 위치 — 필드 클립 안. 예전 y=20~26은 FIELD_TOP(50) 위라 통째로 잘려 안 보였다. */
 const BOLT_CUE_Y = VIEW.FIELD_TOP + 36;
 
@@ -1507,103 +1435,189 @@ function drawBoltCue(ctx: CanvasRenderingContext2D, x: number, cueTicks: number)
   ctx.restore();
 }
 
-/** 낙하 중 번개 — 잉크로 굵게 그은 지그재그 꼬리(머리는 PNG). 가는 회색 헤어라인이 배경 지붕선에 묻혔다. */
-/** 번개 꼬리의 꺾임 — 정해진 순서(매 프레임 같은 모양)라 떨지 않는다. 마디 길이·좌우 폭이 불규칙해야 번개로 읽힌다. */
+/** 번개의 꺾임 — [위로, 옆으로]. 정해진 순서(매 프레임 같은 모양)라 떨지 않는다. 마디 길이 · 폭이 불규칙해야 번개로 읽힌다. */
 const BOLT_ZIG: ReadonlyArray<readonly [number, number]> = [
-  [14, 7], [20, -6], [12, 8], [22, -5], [15, 6], [18, -8], [13, 5], [21, -6], [16, 7], [19, -5], [14, 6], [17, -7],
+  [24, 13], [15, -18], [30, 16], [14, -13], [27, 13], [15, -15], [25, 11], [14, -10], [22, 8], [18, -5],
 ];
-function drawBoltTrail(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'miter';
-  // 머리에서 꼬리로 갈수록 가늘어진다(굵은 잉크 선 + 아이보리 밑줄)
-  for (const [grow, color] of [[3, PALETTE.WHITE], [0, PALETTE.INK]] as const) {
-    let px = x, py = y;
-    BOLT_ZIG.forEach(([dy, dx], i) => {
-      const nx = x + dx, ny = py - dy;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(1.4, 4 - i * 0.22) + grow;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(nx, ny);
-      ctx.stroke();
-      px = nx; py = ny;
-    });
-  }
-  ctx.restore();
-}
+/** 마디마다의 굵기(px) — 끝점은 뾰족하고, 바로 위가 가장 굵고, 꼬리로 갈수록 가늘다 */
+const boltWidth = (i: number): number => (i === 0 ? 0 : Math.max(1.2, 11 - i * 1.05));
 
+/** 떨어지는 번개 — 판정 점(e.y)이 뾰족한 끝이다. 옆으로 민 두 줄을 이어 한 획으로 채운다.
+ *  예전엔 가는 회색 머리 그림에 굵은 꼬리를 붙여, 정작 베어야 할 끝이 가장 흐렸다(12-27 캡처) */
 function drawBoltEntity(ctx: CanvasRenderingContext2D, e: Bolt, groundY: number): void {
   const x = VIEW.LANE_X[e.lane];
   if (e.cueTicks > 0) {
     drawBoltCue(ctx, x, e.cueTicks);
     return;
   }
-  const y = groundY - e.y;
-  drawBoltTrail(ctx, x, y);
-  drawAssetHalo(ctx, entityAssetKey('bolt'), x, y);
-  if (!drawAsset(ctx, entityAssetKey('bolt'), x, y)) {
-    ctx.drawImage(entityCache!.get('bolt')!, x - 6, y - 20);
+  const spine: Array<readonly [number, number]> = [[x, groundY - e.y]];
+  for (const [up, side] of BOLT_ZIG) {
+    const [px, py] = spine[spine.length - 1];
+    spine.push([px + side, py - up]);
   }
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  spine.forEach(([px, py], i) => (i ? ctx.lineTo(px - boltWidth(i) / 2, py) : ctx.moveTo(px, py)));
+  for (let i = spine.length - 1; i > 0; i--) ctx.lineTo(spine[i][0] + boltWidth(i) / 2, spine[i][1]);
+  ctx.closePath();
+  ctx.strokeStyle = PALETTE.WHITE;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.fill();
+  ctx.restore();
 }
 
-/** 화산탄 한 개(24×20) — (x, cy) = 돌 가운데. 공중 돌 · 더미 돌 · 격파 잔해가 모두 이 크기 하나다(loop6 가2: 더미를 2배로 늘려 닿는 틱에 튀던 것) */
-function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: number, flip = false): void {
+/** 돌 하나의 겉(가운데 0,0 · 44×38) — 거의 둥글어 돌아도 밑변이 제자리다 */
+const ROCK_RIM: ReadonlyArray<readonly [number, number]> = [
+  [-21, 3], [-18, -9], [-9, -12], [-5, -18], [7, -19], [12, -14], [19, -9], [22, 2], [18, 12], [9, 18], [-6, 19], [-15, 14],
+];
+/** 깨진 면 둘 */
+const ROCK_FACE: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[-9, -12], [-3, -3], [9, 3], [18, 12]],
+  [[-3, -3], [-8, 8], [-6, 19]],
+];
+/** 깨졌을 때 갈라지는 조각 넷 — 겉과 면의 점을 그대로 쓴다(다시 맞추면 그 돌이다) */
+export const ROCK_PIECES: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[-21, 3], [-18, -9], [-9, -12], [-3, -3], [-8, 8], [-15, 14]],
+  [[-9, -12], [-5, -18], [7, -19], [12, -14], [9, 3], [-3, -3]],
+  [[12, -14], [19, -9], [22, 2], [18, 12], [9, 3]],
+  [[-8, 8], [-3, -3], [9, 3], [18, 12], [9, 18], [-6, 19], [-15, 14]],
+];
+/** 돌의 높이(px) — 더미 한 단(ACT2.ROCK_PILE_H 40)에 하나가 꼭 앉는다 */
+export const ROCK_H = 38;
+/** 격파 잔해는 맞아도 안 다친다 — 다치는 돌과 달라 보이게 작게 */
+const ROCK_REMNANT = 0.55;
+/** 잔해마다 다른 크기 · 가로 어긋남 — 같은 돌 넷이 같은 간격으로 줄지어 떨어져 염주로 보였다 */
+const REMNANT_VARY = [[1, -14], [0.72, 11], [1.18, 5], [0.82, -7]] as const;
+const remnantVary = new WeakMap<Rock, number>();
+let remnantN = 0;
+
+function rockPath(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<readonly [number, number]>): void {
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+}
+
+/** 돌 조각 하나 — (0, 0)이 조각 칸의 왼쪽 위(renderer가 구워 날린다) */
+export function drawRockPiece(ctx: CanvasRenderingContext2D, i: number): void {
+  const pts = ROCK_PIECES[i];
+  ctx.translate(-Math.min(...pts.map((q) => q[0])), -Math.min(...pts.map((q) => q[1])));
+  ctx.lineJoin = 'round';
+  rockPath(ctx, pts);
+  ctx.closePath();
+  ctx.fillStyle = PALETTE.RUBBLE;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
+
+/** 떨어지는 돌 한 개 — (x, cy) = 가운데. 공중 돌과 더미 돌이 같은 크기라 닿는 틱에 튀지 않는다.
+ *  예전 24×20 그림은 머리보다 작아서, 목숨이 걸린 돌인 줄 모르고 맞았다(12-27 캡처) */
+function drawRock(ctx: CanvasRenderingContext2D, x: number, cy: number, rot: number, flip = false, k = 1): void {
   ctx.save();
   ctx.translate(x, cy);
   if (rot) ctx.rotate(rot);
-  if (flip) ctx.scale(-1, 1);
-  if (!drawAsset(ctx, entityAssetKey('rock'), 0, 0)) ctx.drawImage(entityCache!.get('rock')!, -12, -10, 24, 20);
+  ctx.scale(flip ? -k : k, k);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.fillStyle = PALETTE.RUBBLE;
+  rockPath(ctx, ROCK_RIM);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 2 / k;
+  ctx.stroke();
+  ctx.lineWidth = 1.2 / k;
+  for (const face of ROCK_FACE) {
+    rockPath(ctx, face);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
 /** 떨어지는 동안 천천히 돈다 — 높이에 비례해 땅(e.y 0)에서 0이 되므로 더미 맨 아래 돌(각 0)과 각이 이어진다 */
 export const ROCK_SPIN = 0.012;
 
-function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
-  // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다. 키우지 않는다
-  drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - 10, e.y * ROCK_SPIN);
-}
+/** 떨어지는 돌의 먹 꼬리 길이(px) — 느리거나 튕겨 오르는 돌엔 없다 */
+export const rockTail = (vy: number): number => (vy < -60 ? Math.min(30, -vy * 0.055) : 0);
 
-function drawShotEntity(ctx: CanvasRenderingContext2D, e: Shot, groundY: number): void {
-  const y = groundY - e.y;
-  const sp = Math.hypot(e.vx, e.vy);
-  if (sp > 1) {
-    // 꼬리 — 속도 반대 방향 잉크 획. 어디서 어디로 얼마나 빨리 오는지가 읽힌다(화면 y는 물리 y의 반대)
-    const len = Math.min(26, 8 + sp * 0.025);
+function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
+  // 떨어지는 획 셋 — 회색 돌은 연기 · 산 위에서 묻힌다(12-26 캡처). 전기탄 · 총알처럼 먹 꼬리로 오는 길과 빠르기를 읽힌다
+  const len = e.remnant ? 0 : rockTail(e.vy);
+  let k = 1, x0 = VIEW.LANE_X[e.lane];
+  if (e.remnant) {
+    if (!remnantVary.has(e)) remnantVary.set(e, remnantN++ % REMNANT_VARY.length);
+    const [size, dx] = REMNANT_VARY[remnantVary.get(e)!];
+    k = ROCK_REMNANT * size;
+    x0 += dx;
+  }
+  if (len > 0) {
+    const x = x0, top = groundY - e.y - ROCK_H * k - 4;
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.globalAlpha = 0.8;
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(e.x, y);
-    ctx.lineTo(e.x - (e.vx / sp) * len, y + (e.vy / sp) * len);
-    ctx.stroke();
-    ctx.restore();
-  }
-  const pngKey = entityAssetKey(e.cancellable ? 'shotOk' : 'shotNo');
-  drawAssetHalo(ctx, pngKey, e.x, y);
-  if (!drawAsset(ctx, pngKey, e.x, y)) {
-    const key = e.cancellable ? 'shotOk' : 'shotCancel';
-    ctx.drawImage(entityCache!.get(key)!, e.x - 8, y - 5);
-  }
-  if (!e.cancellable) {
-    // 벨 수 없는 탄 — 잉크 가위표 한 획(아이보리 밑줄로 어두운 배경에서도 산다). 고리 탄과 실루엣부터 다르다
-    ctx.save();
-    ctx.lineCap = 'round';
-    for (const [w, color] of [[3.6, PALETTE.WHITE], [1.5, PALETTE.INK]] as const) {
-      ctx.strokeStyle = color;
+    for (const [at, far, w] of [[-13, 0.7, 1.8], [0, 1.2, 2.6], [13, 0.9, 1.8]] as const) {
+      const dx = at * k, from = top + Math.abs(dx) * 0.5;
       ctx.lineWidth = w;
       ctx.beginPath();
-      ctx.moveTo(e.x - 6, y - 6);
-      ctx.lineTo(e.x + 6, y + 6);
-      ctx.moveTo(e.x + 6, y - 6);
-      ctx.lineTo(e.x - 6, y + 6);
+      ctx.moveTo(x + dx, from);
+      ctx.lineTo(x + dx, from - len * far);
       ctx.stroke();
     }
     ctx.restore();
   }
+  // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다
+  drawRock(ctx, x0, groundY - e.y - (ROCK_H * k) / 2, e.y * ROCK_SPIN, false, k);
+}
+
+/** 전기탄 반지름(px) */
+const SHOT_R = 7;
+/** 전기탄 — 벨 수 있는 것은 속 빈 고리, 못 베는 것은 속 찬 먹 알에 종이빛 가위표. 멀리서도 실루엣부터 다르다 */
+function drawShotEntity(ctx: CanvasRenderingContext2D, shot: Shot, groundY: number): void {
+  const x = stretchX(shot.x, 0, 40); // 시뮬은 기둥 밖 40에서 지운다 — 넓은 화면에선 화면 끝까지 날아가 보이게
+  const y = groundY - shot.y;
+  const sp = Math.hypot(shot.vx, shot.vy);
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (sp > 1) {
+    // 꼬리 세 획 — 떨어지는 돌과 같은 말. 어디서 어디로 얼마나 빨리 오는지가 읽힌다(화면 y는 물리 y의 반대)
+    const [ux, uy] = [shot.vx / sp, -shot.vy / sp];
+    const len = Math.min(34, 10 + sp * 0.035);
+    ctx.strokeStyle = PALETTE.INK;
+    for (const [at, far, w] of [[-5, 0.6, 1.4], [0, 1, 2.2], [5, 0.75, 1.4]] as const) {
+      const from = SHOT_R + 3;
+      const [bx, by] = [x - ux * from - uy * at, y - uy * from + ux * at];
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - ux * len * far, by - uy * len * far);
+      ctx.stroke();
+    }
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, SHOT_R, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.WHITE; // 배경 지붕선에서 떼어 놓는 종이 테
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = shot.cancellable ? PALETTE.WHITE : PALETTE.INK;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.INK;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  if (!shot.cancellable) {
+    const r = SHOT_R * 0.42;
+    ctx.strokeStyle = PALETTE.WHITE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r);
+    ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** 쏘기 전 납작하게 웅크림(예비) · 쏜 뒤 늘어나며 바깥으로 튀는 반동(7판 나3) — 렌더만. 쏘기 전엔 아무 기척 없이 탄이 나갔다 */
@@ -1620,18 +1634,61 @@ function rabbitPose(e: Rabbit): { sx: number; sy: number; dx: number } {
   return { sx: 1 - 0.08 * k, sy: 1 + 0.12 * k, dx: 4 * k };
 }
 
+/** 정찰 드론 한 대(가운데 0,0 · 총구는 왼쪽 아래). turn = 날개가 도는 만큼. 28×20 PNG를 늘려 그리던 것은 회색 얼룩으로 보였다 */
+function drawDrone(ctx: CanvasRenderingContext2D, turn: number): void {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.INK;
+  for (const side of [-1, 1]) {
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(side * 9, -3);
+    ctx.lineTo(side * 17, -8);
+    ctx.lineTo(side * 17, -12);
+    ctx.stroke();
+    const half = 3 + 7 * Math.abs(Math.cos(turn + side * 0.7)); // 도는 날개는 옆에서 보면 길이가 변한다
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(side * 17 - half, -12.5);
+    ctx.lineTo(side * 17 + half, -12.5);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 5; // 총열
+  ctx.beginPath();
+  ctx.moveTo(-3, 5);
+  ctx.lineTo(-9, 11);
+  ctx.stroke();
+  ctx.fillStyle = CANNON_IRON;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-10, -6);
+  ctx.lineTo(10, -6);
+  ctx.lineTo(12, 1);
+  ctx.lineTo(7, 7);
+  ctx.lineTo(-7, 7);
+  ctx.lineTo(-12, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.WHITE;
+  ctx.beginPath();
+  ctx.arc(-4, 0, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.INK;
+  ctx.beginPath();
+  ctx.arc(-5, 0.8, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawRabbitEntity(ctx: CanvasRenderingContext2D, e: Rabbit, groundY: number): void {
-  const cv = entityCache!.get('rabbit')!;
-  const y = groundY - e.y - 10;
-  const cy = y + 10;
-  const foot = cy + 12; // 늘이고 줄이는 축 = 발밑
+  const cy = groundY - e.y;
   const { sx, sy, dx } = rabbitPose(e);
   ctx.save();
-  ctx.translate(e.x + e.side * dx, foot); // 반동은 바깥쪽(퇴장하는 쪽)
-  ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 토끼는 뒤집어 그린다
-  ctx.translate(0, -foot);
-  drawAssetHalo(ctx, entityAssetKey('rabbit'), 0, cy);
-  if (!drawAsset(ctx, entityAssetKey('rabbit'), 0, cy)) ctx.drawImage(cv, -14, y);
+  ctx.translate(stretchX(e.x, 50, 20) + e.side * dx, cy + 12); // 반동은 바깥쪽(퇴장하는 쪽) · 늘이고 줄이는 축 = 발밑
+  ctx.scale(e.side * sx, sy); // 왼쪽(-1)에서 온 것은 뒤집어 그린다 — 총구가 늘 안쪽
+  ctx.translate(0, -12);
+  drawDrone(ctx, (e.fireTicks + e.leaveTicks) * 0.9);
   ctx.restore();
 }
 
@@ -1653,7 +1710,7 @@ export function cannonPose(age: number, fireTicks: number, fired: boolean): { op
   return { open: Math.min(rise, 1 - f * f), kick: fired && fireTicks <= 0 && v < 1 ? P.KICK * (1 - v) ** 3 : 0 };
 }
 
-/** 대포 하나 — (x, my) = 포구 테 아랫변(= 판정 높이 MUZZLE_Y). 몸은 위로 선다: 포구 테 · 포신 · 목 · 포탑 · 매단 고리 한 획.
+/** 대포 하나 — (x, my) = 포구 테 아랫변(= 판정 높이 MUZZLE_Y). 몸은 위로 선다: 포구 테 · 포신 · 목 · 포탑 · 하늘에서 내린 줄.
  *  open 앞 절반은 폭이 펴지고 뒤 절반은 포신이 자란다 — 포구는 늘 제자리, 포탑이 그 위로 솟는다 */
 function drawCannonInk(ctx: CanvasRenderingContext2D, x: number, my: number, open: number, kick: number): void {
   const k = Math.min(1, open * 2);
@@ -1669,7 +1726,7 @@ function drawCannonInk(ctx: CanvasRenderingContext2D, x: number, my: number, ope
   ctx.fillStyle = CANNON_IRON;
   ctx.beginPath();
   ctx.moveTo(0, top);
-  ctx.lineTo(0, top - 5);
+  ctx.lineTo(0, -VIEW.H); // 하늘에서 내린 줄 — 집행기가 낮게 떠 있으면 대포만 허공에 떴다
   ctx.stroke();
   for (const part of [[-11, top, 22, 11, 4], [-6, -7 - bl, 12, 4, 0], [-3.5, -3 - bl, 7, bl, 0], [-5, -3, 10, 3, 0]] as const) {
     ctx.beginPath();
@@ -1719,7 +1776,6 @@ function drawCannonEntity(ctx: CanvasRenderingContext2D, e: Cannon, groundY: num
 // ══════════════════════════════════════════════════════════════
 let initialized = false;
 let tileCache: Map<string, HTMLCanvasElement> | null = null;
-let entityCache: Map<string, HTMLCanvasElement> | null = null;
 
 export function initSprites(): void {
   if (initialized) return;
@@ -1739,13 +1795,6 @@ export function initSprites(): void {
     tileCache.set(mat, cv);
   }
   // 졸라맨 프레임은 처음 그릴 때 그 배율로 굽는다(pickPlayerFrame)
-
-  entityCache = new Map();
-  entityCache.set('bolt', buildBoltIcon());
-  entityCache.set('rock', buildRockIcon());
-  entityCache.set('shotOk', buildShotIcon(true));
-  entityCache.set('shotCancel', buildShotIcon(false));
-  entityCache.set('rabbit', buildRabbitIcon());
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1824,6 +1873,9 @@ export function playerBlade(pose: PlayerPose, animTick: number): Seg | null {
   return b && [b[0], b[1] + bob, b[2], b[3] + bob];
 }
 
+/** 제 지붕을 얹은 명물 — 꼭대기 층에 눈을 얹으면 처마 밑에 눈이 낀다(12-27) */
+const ROOFED: ReadonlySet<string> = new Set(['bell', 'mill', 'pagoda', 'drum', 'light']);
+
 /** groundY = 캔버스상 지면 y. floors[0]=최하층이 stack.y(물리, 지면0·위+)에서 시작해 위로 쌓임.
  *  단일 레인이라 층은 세그먼트 1개 — 일반 variant는 건물 폭(LANE_W=270) 중앙 정렬,
  *  butterbar는 좁은 폭(BUTTER_W=90)으로 같은 자리에 그린다. */
@@ -1849,7 +1901,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     const floorTopY = bottomY - cumH - floor.h;
     const key = imageKeyOf(floor.mat, stack.theme, index, stack.floors.length, gimmick, floor);
     drawTileInstance(ctx, baseX, floorTopY, totalW, floor.h, floor, stack.theme, key);
-    if (wasSnowy(floor)) drawSnowCap(ctx, baseX, floorTopY, totalW);
+    if (wasSnowy(floor) && !ROOFED.has(stack.sight ?? '')) drawSnowCap(ctx, baseX, floorTopY, totalW);
     if (floor.guest) guest = { id: floor.guest, top: floorTopY };
     if (floor.weld) drawWeldPlates(ctx, baseX, floorTopY, totalW, floor.h, floor.segs[0].hp);
     if (floor.vault) drawVaultDoor(ctx, baseX + totalW / 2, floorTopY, floor.h, floor.segs[0], stack.theme);
@@ -1865,6 +1917,7 @@ export function drawStack(ctx: CanvasRenderingContext2D, stack: FallingStack, gr
     drawSight(ctx, stack, bottomY);
     drawTwin(ctx, stack, bottomY);
   }
+  if (wasCrowned(stack.floors[stack.floors.length - 1])) (stack.variant === 'cathedral' ? drawSpires : drawMast)(ctx, bottomY - cumH);
   if (guest) drawGuest(ctx, guest.id, baseX, guest.top, stack); // 떠오른 빨래 · 등을 위층이 덮지 않게 층을 다 그린 뒤
   ctx.restore();
 }
@@ -2040,24 +2093,17 @@ export function drawEntity(ctx: CanvasRenderingContext2D, e: Entity, groundY: nu
   }
 }
 
-/** 더미 단마다 돌 둘의 자리 — [아래 dx, 아래 각, 위 dx, 위 각]. 첫 단 아래 돌은 레인 가운데 · 각 0(방금 떨어진 돌이 그대로 앉는다) */
-const PILE_SLOT: ReadonlyArray<readonly [number, number, number, number]> = [[0, 0, -4, 0.1], [4, -0.06, -3, 0.08], [-3, 0.05, 4, -0.09]];
+/** 더미 단마다 돌의 자리 — [dx, 각]. 첫 단은 레인 가운데 · 각 0(방금 떨어진 돌이 그대로 앉는다) */
+const PILE_SLOT: ReadonlyArray<readonly [number, number]> = [[0, 0], [5, -0.5], [-4, 0.7]];
 
-/**
- * 바닥에 쌓인 화산탄 더미. 한 단의 높이 = 판정 높이(ACT2.ROCK_PILE_H 40) — 그림과 판정이 같은 크기다.
- * 한 단 = 원래 크기(24×20) 돌 둘을 위아래로 얹은 것(loop6 가2). 예전엔 돌 하나를 2배(48×40)로 늘려 닿는 틱에 커지고 흐렸다.
- * n단 꼭대기 = groundY − n·40.
- */
+/** 바닥에 쌓인 돌 더미 — 한 단 = 돌 하나 = 판정 높이(ACT2.ROCK_PILE_H 40). n단 꼭대기 = groundY − n·40 */
 export function drawGroundRocks(ctx: CanvasRenderingContext2D, rocks: number, groundY: number): void {
   initSprites();
   const count = Math.min(rocks, ACT2.ROCK_STACK_MAX);
-  const cx = VIEW.LANE_X[0];
   const h = ACT2.ROCK_PILE_H;
   for (let i = 0; i < count; i++) {
-    const [dx0, a0, dx1, a1] = PILE_SLOT[i % PILE_SLOT.length];
-    const base = groundY - i * h;
-    drawRock(ctx, cx + dx0, base - h / 4, a0);
-    drawRock(ctx, cx + dx1, base - (h * 3) / 4, a1, true);
+    const [dx, a] = PILE_SLOT[i % PILE_SLOT.length];
+    drawRock(ctx, VIEW.LANE_X[0] + dx, groundY - i * h - ROCK_H / 2, a, i % 2 === 1);
   }
 }
 

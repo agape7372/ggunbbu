@@ -4,10 +4,11 @@
 import { VIEW } from '../config';
 import { hash, mod, puff, wash } from './ruinScene';
 import { SCENE_WASH, type SceneTheme } from './scenery';
+import { fullW, leftX, rightX } from './side';
 
 type C = CanvasRenderingContext2D;
 export type Season = 'spring' | 'summer' | 'autumn' | 'yearEnd' | 'none';
-const { W, FIELD_TOP: TOP } = VIEW;
+const { FIELD_TOP: TOP } = VIEW;
 
 const PETAL = ['#EDB9B4', '#F2CFC8'] as const;
 const LEAF = ['#E8C48E', '#DDA588', '#E9D9A6'] as const;
@@ -29,7 +30,7 @@ function drawFalling(c: C, tick: number, ground: number, colors: readonly string
     const life = span + (i % 5) * 70;
     const at = tick + i * 173;
     const a = mod(at, life) / life;
-    const x = mod(hash(i * 5 + Math.floor(at / life) * 11) * W + 60 * a + Math.sin(a * 12 + i) * 14, W);
+    const x = leftX() + mod(hash(i * 5 + Math.floor(at / life) * 11) * fullW() + 60 * a + Math.sin(a * 12 + i) * 14, fullW());
     const y = TOP + a * (ground - TOP);
     const turn = a * 9 + i;
     const long = size * (0.8 + 0.4 * hash(i));
@@ -46,7 +47,7 @@ function drawFalling(c: C, tick: number, ground: number, colors: readonly string
 /** 벌레 불 — 지붕 언저리를 느리게 떠돈다 */
 function drawFireflies(c: C, tick: number, ground: number): void {
   for (let i = 0; i < 12; i++) {
-    const x = mod(hash(i * 3) * W + Math.sin(tick * 0.006 + i * 2) * 26 + tick * 0.04 * (i % 2 ? 1 : -1), W);
+    const x = leftX() + mod(hash(i * 3) * fullW() + Math.sin(tick * 0.006 + i * 2) * 26 + tick * 0.04 * (i % 2 ? 1 : -1), fullW());
     const y = ground - 40 - 170 * hash(i * 7) + Math.sin(tick * 0.011 + i) * 12;
     wash(c, FIREFLY.glow, () => puff(c, x, y, 7, 7));
     wash(c, FIREFLY.core, () => puff(c, x, y, 2.2, 2.2));
@@ -78,9 +79,9 @@ function drawYearEnd(c: C, tick: number, ground: number, paper: string, x: numbe
   c.strokeStyle = SCENE_WASH.bird;
   c.lineWidth = 1;
   c.beginPath();
-  for (const [end, rise] of [[-10, 74], [W + 10, 46]] as const) {
+  for (const [end, rise] of [[leftX() - 10, 74], [rightX() + 10, 46]] as const) {
     const n = Math.max(2, Math.round(Math.abs(end - x) / 24));
-    const dip = 30 * (Math.abs(end - x) / W) + Math.sin(tick * 0.015 + rise) * 2;
+    const dip = 30 * (Math.abs(end - x) / fullW()) + Math.sin(tick * 0.015 + rise) * 2;
     c.moveTo(x, peak);
     for (let i = 1; i <= n; i++) {
       const u = i / n;

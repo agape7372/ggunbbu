@@ -185,4 +185,98 @@ describe('매니페스트 서명', () => {
     await vi.waitFor(() => expect(calls).toContain('next'));
     expect(calls).toContain('download:1.0.5');
   });
+
+  // 12-26 시작 화면: 새 판을 받아 바로 바꾼다. 느리거나 한 번 해 봤거나 깨진 판이면 지금 판으로 켠다
+  it('시작 화면에서 새 판을 받아 바로 바꾸고, 같은 판을 두 번 바꾸지 않으며, 느리면 켜고 뒤에서 잇는다', async () => {
+    const mine = await pair();
+    vi.stubEnv('VITE_OTA_BASE', BASE);
+    vi.resetModules();
+    const fresh = await import('../src/platform/ota');
+    fresh.otaKey.spki = [mine.spki];
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    const calls: string[] = [];
+    let slow: Promise<void> | null = null;
+    let failed: string | undefined;
+    let hear: (e: { percent: number }) => void = () => {};
+    const up = {
+      current: async () => ({ bundle: { id: 'b', version: 'builtin' }, native: '1.0.0' }),
+      list: async () => ({ bundles: [] }),
+      download: async (o: { version: string }) => { calls.push('download'); hear({ percent: 40 }); await slow; return { id: 'n', version: o.version }; },
+      next: async () => { calls.push('next'); },
+      set: async () => { calls.push('set'); },
+      delete: async () => undefined,
+      addListener: (_: string, fn: typeof hear) => { hear = fn; return { remove: async () => undefined }; },
+      getFailedUpdate: async () => (failed ? { bundle: { id: 'x', version: failed } } : null),
+    };
+    (globalThis as Record<string, unknown>).window = globalThis;
+    (globalThis as Record<string, unknown>).Capacitor = { isNativePlatform: () => true, Plugins: { CapacitorUpdater: up } };
+    (globalThis as Record<string, unknown>).fetch = vi.fn(async () => ({ ok: true, json: async () => signManifest(plain, mine.pem) }));
+    const steps: number[] = [];
+    await fresh.updateNow((g) => steps.push(g));
+    expect(calls).toEqual(['download', 'set']);
+    expect(steps).toEqual([0, 0.4]);
+    await fresh.updateNow(() => {});
+    expect(calls.filter((c) => c === 'set')).toHaveLength(1);
+
+    // 받는 데 오래 걸린다 — 상한에서 돌아오고, 이어 받은 것은 다음 복귀 때로 예약한다
+    store.clear(); calls.length = 0;
+    let done!: () => void;
+    slow = new Promise((ok) => { done = ok; });
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const p = fresh.updateNow(() => {});
+    await vi.waitFor(() => expect(calls).toContain('download'));
+    await vi.advanceTimersByTimeAsync(fresh.OTA_WAIT.GET);
+    await p;
+    expect(calls).toEqual(['download']);
+    fresh.initOta();
+    await vi.advanceTimersByTimeAsync(3000);
+    done();
+    await vi.waitFor(() => expect(calls).toEqual(['download', 'next']));
+
+    // 켜지다 죽어 되돌려진 판은 다시 안 받는다
+    store.clear(); calls.length = 0; slow = null; failed = plain.version;
+    await fresh.updateNow(() => {});
+    expect(calls).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  // 12-27: 예약한 판은 앱이 뒤로 가는 순간 끼워진다 — 판 도중이면 판이 날아간다
+  it('판 · 결제 중에는 예약을 미루고 홈에서 풀며, 켜 둔 앱도 세 시간 뒤 돌아오면 새 판을 다시 본다', async () => {
+    const mine = await pair();
+    vi.stubEnv('VITE_OTA_BASE', BASE);
+    vi.resetModules();
+    const fresh = await import('../src/platform/ota');
+    fresh.otaKey.spki = [mine.spki];
+    const calls: string[] = [];
+    const up = {
+      current: async () => ({ bundle: { id: 'b', version: '1.0.4' }, native: '1.0.0' }),
+      list: async () => ({ bundles: [] }),
+      download: async (o: { version: string }) => ({ id: 'n', version: o.version }),
+      next: async () => { calls.push('next'); },
+      delete: async () => undefined,
+      setMultiDelay: async (o: { delayConditions: { kind: string }[] }) => { calls.push(`hold:${o.delayConditions.map((c) => c.kind).join()}`); },
+      cancelDelay: async () => { calls.push('free'); },
+    };
+    (globalThis as Record<string, unknown>).window = globalThis;
+    (globalThis as Record<string, unknown>).Capacitor = { isNativePlatform: () => true, Plugins: { CapacitorUpdater: up } };
+    const f = vi.fn(async () => ({ ok: true, json: async () => signManifest({ ...plain, version: '1.0.4' }, mine.pem) as unknown }));
+    (globalThis as Record<string, unknown>).fetch = f;
+    for (const busy of [false, false, true, true, false]) fresh.holdOta(busy);
+    expect(calls).toEqual(['free', 'hold:kill', 'free']);
+
+    calls.length = 0;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    fresh.recheckOta(); // 켤 때 보기(initOta) 전엔 안 묻는다
+    fresh.initOta();
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    f.mockImplementation(async () => ({ ok: true, json: async () => signManifest(plain, mine.pem) }));
+    vi.setSystemTime(Date.now() + 3_600_000);
+    fresh.recheckOta();
+    expect(f).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 3 * 3_600_000);
+    fresh.recheckOta();
+    await vi.waitFor(() => expect(calls).toEqual(['next']));
+  });
 });

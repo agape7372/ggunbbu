@@ -46,6 +46,35 @@ export function inkDrop(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   ctx.fill();
 }
 
+/**
+ * 나는 흙덩이 — 귀가 여섯인 거친 먹 덩이가 돌며 나는 뒤로 부스러기 셋이 흩어진다. 매끈한 방울이면 물감 방울로 읽힌다.
+ * ang = 나는 쪽, rot = 덩이가 돈 각, spd = 빠를수록 부스러기가 멀리 처진다. 색은 부르는 쪽 fillStyle 하나
+ */
+export function inkClod(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ang: number, rot: number, spd: number, seed: number): void {
+  if (r < 0.4) return;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = rot + ((i + 0.55 * (hs(seed, i) - 0.5)) / 6) * TAU;
+    const d = r * (0.72 + 0.5 * hs(seed, i + 8)) * (i % 3 === 0 ? 1.12 : 0.92);
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  const [bx, by] = [-Math.cos(ang), -Math.sin(ang)];
+  const gap = Math.min(2.2, 0.7 + spd * 0.004);
+  for (let i = 0; i < 3; i++) {
+    const rr = r * (0.3 - 0.07 * i) * (0.8 + 0.4 * hs(seed, i + 20));
+    const back = r * (1.25 + i * gap);
+    const side = r * (hs(seed, i + 24) - 0.5) * 1.3;
+    const [gx, gy] = [x + bx * back - by * side, y + by * back + bx * side];
+    ctx.moveTo(gx + rr, gy);
+    ctx.lineTo(gx - rr * 0.3, gy + rr);
+    ctx.lineTo(gx - rr * 0.8, gy - rr * 0.7);
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
 /** 땅에 번진 먹 — 납작한 자국 + 양옆 곁방울. k = 1(막 떨어짐) → 0(다 오그라듦) */
 export function inkSplat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, k: number, seed: number): void {
   if (k <= 0.03) return;
@@ -121,6 +150,10 @@ export const PRESS = {
     * (0.8 + 0.32 * Math.exp(-(((s - 0.07) / 0.06) ** 2)) + 0.3 * Math.exp(-(((s - 0.92) / 0.05) ** 2))),
 } as const;
 
+/** 획 하나를 그리는 동안만 쓰는 메모 칸 — 점마다 아홉 값(가운데 x · y, 법선 둘, 가닥 자리, 반폭, 흐름, 풀림, s) */
+const COLS = 9;
+let ROW = new Float64Array(COLS * 128);
+
 /**
  * 붓 획 한 줄기 — at(s, out)이 획 위 자리 s의 점을 out에 쓴다. len = 대략 길이(점 개수만 정한다).
  * s0 ~ s1만 그린다(모양으로 지우기 — 꼬리부터 깎으려면 s0을 올린다). dry = 비백.
@@ -142,28 +175,44 @@ function strokeAlong(
   const band = (lane: number, hw: (s: number) => number, e: number, k: number): void => {
     if (e - s0 < 0.01) return;
     const n = Math.max(6, Math.ceil(((e - s0) * len) / 5));
+    if (ROW.length < (n + 1) * COLS) ROW = new Float64Array((n + 1) * COLS * 2);
+    const row = ROW;
+    // 가운데 줄은 양쪽 변이 같이 쓴다 — 점마다 한 번만 재 두고 왼쪽 · 오른쪽을 그린다(느린 폰의 프레임 몫 절반이 여기였다)
+    for (let i = 0; i <= n; i++) {
+      const s = s0 + (e - s0) * (i / n);
+      at(s, P);
+      at(Math.max(0, s - 0.004), A);
+      at(Math.min(1, s + 0.004), B);
+      const tx = B[0] - A[0];
+      const ty = B[1] - A[1];
+      const tl = Math.hypot(tx, ty) || 1;
+      const split = s < 0.2 ? 0 : Math.min(1, (s - 0.2) / 0.6);
+      const tip = eaten ? Math.min(1, (s - s0) / 0.12) : 1;
+      // 끝으로 갈수록 가늘게 — 가닥이 끊기는 자리에서 뾰족하게 빠진다
+      const end = Math.min(1, (e - s) / Math.max(0.04, (e - s0) * 0.18));
+      const body = 0.5 * w * pr(s) * tip;
+      const c = i * COLS;
+      row[c] = P[0];
+      row[c + 1] = P[1];
+      row[c + 2] = ty / tl;
+      row[c + 3] = tx / tl;
+      row[c + 4] = lane * body * (1 + 0.35 * dry * split);
+      row[c + 5] = body * hw(s) * end;
+      row[c + 6] = w * 0.05 * Math.sin(seed + s * 11);
+      row[c + 7] = split;
+      row[c + 8] = s;
+    }
+    const grain = Math.min(1, w * 0.07);
     ctx.beginPath();
     for (let side = 1; side >= -1; side -= 2) {
+      const grit = seed + k * 7 + (side === 1 ? 0 : 50);
       for (let j = 0; j <= n; j++) {
-        const i = side === 1 ? j : n - j;
-        const s = s0 + (e - s0) * (i / n);
-        at(s, P);
-        at(Math.max(0, s - 0.004), A);
-        at(Math.min(1, s + 0.004), B);
-        const tx = B[0] - A[0];
-        const ty = B[1] - A[1];
-        const tl = Math.hypot(tx, ty) || 1;
-        const split = s < 0.2 ? 0 : Math.min(1, (s - 0.2) / 0.6);
-        const tip = eaten ? Math.min(1, (s - s0) / 0.12) : 1;
-        // 끝으로 갈수록 가늘게 — 가닥이 끊기는 자리에서 뾰족하게 빠진다
-        const end = Math.min(1, (e - s) / Math.max(0.04, (e - s0) * 0.18));
-        const body = 0.5 * w * pr(s) * tip;
-        const off = lane * body * (1 + 0.35 * dry * split);
+        const c = (side === 1 ? j : n - j) * COLS;
         // 가장자리 떨림 — 주기 없는 잡음(물결 리본이 되지 않게). 머리는 작게, 꼬리는 두 배, 한쪽(side 1)이 더 거칠다
-        const rough = (0.5 + 0.5 * split) * (side === 1 ? 1 : 0.55) * Math.min(1, w * 0.07) * vnoise(seed + k * 7 + (side === 1 ? 0 : 50), s * len * 0.16);
-        const rad = off + side * body * hw(s) * end + w * 0.05 * Math.sin(seed + s * 11) + rough;
-        const px = P[0] - (ty / tl) * rad;
-        const py = P[1] + (tx / tl) * rad;
+        const rough = (0.5 + 0.5 * row[c + 7]) * (side === 1 ? 1 : 0.55) * grain * vnoise(grit, row[c + 8] * len * 0.16);
+        const rad = row[c + 4] + side * row[c + 5] + row[c + 6] + rough;
+        const px = row[c] - row[c + 2] * rad;
+        const py = row[c + 1] + row[c + 3] * rad;
         if (j === 0 && side === 1) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }

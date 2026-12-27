@@ -115,7 +115,7 @@ describe('연장·필살 이펙트', () => {
     expect(new Set(sigs).size).toBe(TOOL_IDS.length);
   });
 
-  it('연타 줄 — 1·2·3타 자국이 내려베기 → 올려베기 → 가로로 돌고 3타째가 크다. 0.6초 넘게 쉬면 다시 1타', () => {
+  it('연타 줄 — 1·2·3타가 뒤로 · 앞으로 · 곧게 다 올려 베고(누운 획 없음) 3타째가 크다. 0.6초 넘게 쉬면 다시 1타', () => {
     for (const w of ['sword', 'iron'] as const) {
       resetBladeFx();
       const s = state(w);
@@ -125,12 +125,35 @@ describe('연장·필살 이펙트', () => {
         bladeReact(s, ev('hit'));
         return strokes().sort((a, b) => b.size - a.size)[0];
       });
-      const [down, up, flat, again] = cuts;
-      expect(down.rot, w).toBeGreaterThan(0.15);
-      expect(up.rot, w).toBeLessThan(-0.25);
-      expect(Math.abs(flat.rot), w).toBeLessThan(0.15);
-      expect(flat.size, w).toBeGreaterThan(down.size * 1.1);
-      expect(again.rot, w).toBeGreaterThan(0.15);
+      const [back, front, tall, again] = cuts;
+      expect(cuts.every((c) => Math.sin(c.rot) < -0.6), w).toBe(true); // 모두 37도 넘게 선다
+      expect(Math.cos(back.rot), w).toBeLessThan(-0.4);
+      expect(Math.cos(front.rot), w).toBeGreaterThan(0.4);
+      expect(Math.abs(Math.cos(tall.rot)), w).toBeLessThan(0.3);
+      expect(tall.size, w).toBeGreaterThan(back.size * 1.1);
+      expect(Math.cos(again.rot), w).toBeLessThan(-0.4);
+    }
+  });
+
+  it('건물은 위에서 떨어진다 — 베는 무기의 타격 · 층 깨기 · 완파에서 가장 긴 획은 서 있다(가로로 눕지 않는다)', () => {
+    for (const w of ['sword', 'crowbar', 'grinder', 'pipe', 'shovel', 'drill', 'iron', 'saw', 'rod', 'glass'] as const) {
+      for (const kind of ['hit', 'floorCollapse', 'stackDestroy'] as const) {
+        if (kind === 'stackDestroy' && (GREATSWORD_IDS as readonly string[]).includes(w)) continue; // 대검 완파는 riser(고른 판)
+        resetBladeFx();
+        bladeReact(state(w), ev(kind));
+        const cut = strokes().sort((a, b) => b.size - a.size)[0];
+        expect(Math.abs(Math.sin(cut.rot)), `${w} ${kind}`).toBeGreaterThan(0.6);
+      }
+    }
+  });
+
+  it('삽 · 굴착 드릴의 흙은 먹 덩이에 흙 색 붓 자국 — 색 하나로 칠한 방울이 아니다', () => {
+    for (const w of ['shovel', 'auger'] as const) {
+      resetBladeFx();
+      bladeReact(state(w), ev('hit'));
+      const soil = liveBits().filter((p) => p.k === 'drop');
+      expect(soil.length, w).toBeGreaterThan(0);
+      expect(soil.every((p) => p.a === 1 && p.c1 !== p.c2), w).toBe(true);
     }
   });
 
@@ -167,7 +190,7 @@ describe('연장·필살 이펙트', () => {
     s.tick = 20;
     bladeReact(s, ev('hit'));
     const cut = strokes().sort((a, b) => b.size - a.size)[0];
-    expect(cut.rot).toBeLessThan(-0.25); // 2타(올려베기) — 같은 틱 둘을 따로 셌다면 3타(가로)
+    expect(Math.cos(cut.rot)).toBeGreaterThan(0.4); // 2타(앞으로) — 같은 틱 둘을 따로 셌다면 3타(곧게)
   });
 
   it('필살 그림은 같은 틱 층 깨기·완파가 풀을 넘겨도 남는다', () => {
@@ -205,9 +228,9 @@ describe('연장·필살 이펙트', () => {
     expect(liveBits().length).toBeGreaterThan(0);
     resetBladeFx();
     expect(liveBits()).toHaveLength(0);
-    s.tick = 20; // 줄이 이어졌다면 3타(가로)였다
+    s.tick = 20; // 줄이 이어졌다면 3타(곧게)였다
     bladeReact(s, ev('hit'));
-    expect(strokes()[0].rot).toBeGreaterThan(0.15);
+    expect(Math.cos(strokes()[0].rot)).toBeLessThan(-0.4);
   });
 
   it('상점 필살 칸 그림은 필살마다 다르고, 마스크 도트는 없고, 빌린 판 풀은 비워 둔다', () => {

@@ -3,10 +3,10 @@ export async function openTitle(page, baseUrl) {
   url.searchParams.set('debug', '1');
   await page.goto(url.href);
   await page.locator('[data-screen="boot"]:not([hidden])').click();
-  // 홈까지 뜨는 창을 차례로 닫는다(조작 안내 · 출근부 받기 · 확인 · 안내 창) — 홈 개편(크레인 · 「착수」) 뒤 흐름
+  // 홈까지 뜨는 창을 차례로 닫는다. 닫기가 먼저다(주홍 단추는 상점으로 데려가기도 한다) (조작 안내 · 출근부 받기 · 확인 · 안내 창) — 홈 개편(크레인 · 「착수」) 뒤 흐름
   const stage = page.locator('[data-act="stage"]');
   for (let i = 0; i < 24; i++) {
-    for (const sel of ['.ov-modal:not([hidden]) .cta', '[data-act="ask-yes"]', '.rf-ok', '[data-act="modal-close"]']) {
+    for (const sel of ['[data-act="modal-close"]', '.ov-modal:not([hidden]) .cta', '[data-act="ask-yes"]', '.rf-ok']) {
       const el = page.locator(sel).first();
       if (await el.isVisible().catch(() => false)) { await el.click().catch(() => {}); await page.waitForTimeout(400); }
     }

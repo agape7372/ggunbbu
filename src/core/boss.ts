@@ -1,10 +1,10 @@
-// 철거 집게보 "집행기" FSM. moon 페이즈 ID는 저장/미션 호환용으로 유지.
+// 얼굴 달린 철거 중장비 "집행기" FSM. moon 페이즈 ID는 저장/미션 호환용으로 유지.
 // [정본] HP 230 (= 원문 50+100+80), 티어 임계 누적대미지 50/150, 230+타 격파.
 // 패턴: 돌진/영거리(B)/강화돌진(C)/번개5/번개9(C)/드론5/대포3(C).
 
 import type { BossPattern, BossState, GameState } from './types';
 import { registerHit, hurtPlayer, addScore } from './combat';
-import { guardActive } from './player';
+import { guardCatches } from './player';
 import { rand, randInt } from './rng';
 import { spawnBolt } from './act2';
 import { BOSS, SCORE, SPECIAL, STAGE, TICK, VIEW } from '../config';
@@ -30,10 +30,10 @@ export function stepBoss(s: GameState): void {
   b.stTick += 1;
   const p = s.player;
 
-  // 티어 전이 체크 (roar/defeated 중엔 무시)
+  // 티어 전이 체크 (enter/roar/defeated 중엔 무시)
   const tier2 = s.stage ? STAGE.EXEC_TIER2_DMG[s.stage.diff] : BOSS.TIER2_DMG; // 본사 집행기는 난이도별 스테이지 전용 값
   const newTier: 0 | 1 | 2 = b.dmg >= tier2 ? 2 : b.dmg >= BOSS.TIER1_DMG ? 1 : 0;
-  if (newTier > b.tier && b.st !== 'roar' && b.st !== 'defeated') {
+  if (newTier > b.tier && b.st !== 'enter' && b.st !== 'roar' && b.st !== 'defeated') {
     b.tier = newTier;
     setSt(b, 'roar');
     b.hittable = false;
@@ -49,7 +49,7 @@ export function stepBoss(s: GameState): void {
 
   switch (b.st) {
     case 'enter': {
-      // 물고 온 층을 놓는 연출 → 빈 집게가 내려온다. 연출용 층은 점수/피격 대상이 아니다.
+      // 물고 온 층을 놓는 연출 → 빈손으로 내려온다. 연출용 층은 점수/피격 대상이 아니다.
       const arrive = Math.min(1, b.stTick / BOSS.INTRO.ARRIVE);
       const lower = Math.max(0, Math.min(1,
         (b.stTick - BOSS.INTRO.CLEAR) / (BOSS.INTRO.TICKS - BOSS.INTRO.CLEAR)));
@@ -100,7 +100,7 @@ export function stepBoss(s: GameState): void {
       const dashDur = b.pattern === 'pbCharge' ? BOSS.PB_CHARGE.DASH : BOSS.CHARGE.DASH;
       // 접촉 판정: 저공 돌진 — 플레이어가 지상 부근이면 피격, 가드로 저지
       if (b.stTick === Math.floor(dashDur / 2)) {
-        const ga = guardActive(p);
+        const ga = guardCatches(s);
         const blocked = b.pattern === 'pbCharge'
           ? ga === 'ground'                       // [정본] 영거리: 지면가드/필살 무적만
           : ga !== null;                          // [정본] 돌진: 가드로 저지
@@ -285,7 +285,7 @@ function stepRabbits(s: GameState): void {
           vy: (dy / len) * shotV,
           guardable: true, cancellable: true,   // [정본: 공격으로 상쇄 가능]
         });
-        s.events.push({ kind: 'boltStrike', lane: s.player.lane });
+        s.events.push({ kind: 'shotFire', x: e.x, y: e.y });
         e.leaveTicks = BOSS.RABBIT.LEAVE;
       }
     } else {
@@ -313,6 +313,7 @@ function stepCannons(s: GameState, b: BossState): void {
         vx: 0, vy: -BOSS.CANNON.SHOT_V,
         guardable: false, cancellable: false,
       });
+      s.events.push({ kind: 'shotFire', x: e.x, y: BOSS.CANNON.MUZZLE_Y });
     }
     if (e.fireTicks <= -30) remove.push(i); // 발사 후 잠시 뒤 퇴장
   }
@@ -378,7 +379,7 @@ export function tryHitBoss(s: GameState, lo: number, hi: number): boolean {
 /** 필살기가 보스에 닿을 때 (sim 호출) */
 export function specialHitBoss(s: GameState, dmg: number = SPECIAL.MOON_DMG): void {
   const b = s.boss;
-  if (!b || b.st === 'defeated' || b.st === 'enter') return;
+  if (!b || b.st === 'defeated') return; // 등장하는 3초에도 맞는다 — 모아 온 필살을 집행기가 보이자마자 쓰면 게이지만 사라졌다(12-27)
   b.hp = Math.max(0, b.hp - dmg); // hp는 0에서 멈춘다. dmg는 다 쌓는다(단계 판정이 읽는다)
   b.dmg += dmg;
   s.events.push({ kind: 'bossHit', y: b.y - BOSS.BODY_BOTTOM, n: b.hp });

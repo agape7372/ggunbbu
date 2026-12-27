@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구글 자동 백업(안드로이드 11까지). 저장은 웹뷰 localStorage라 기본으로 담긴다 — 새로 받은 판(files/versions, 판마다 약 12MB)만 뺀다.
+     앱당 25MB를 넘으면 백업이 통째로 안 되고, 받은 판의 자리(CapWebViewSettings)만 되살아나면 없는 폴더를 가리킨다.
+     data_extraction_rules.xml(안드로이드 12부터)과 같은 줄을 둔다. -->
+<full-backup-content>
+    <exclude domain="file" path="versions" />
+    <exclude domain="sharedpref" path="CapWebViewSettings.xml" />
+</full-backup-content>

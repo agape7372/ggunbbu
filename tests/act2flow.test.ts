@@ -146,6 +146,25 @@ describe('번개 가드 불가 [정본]', () => {
 });
 
 describe('페이즈 전환', () => {
+  it('대성당 · 마천루 · 번개 · 화산탄은 마지막 것이 부서진 뒤 완파가 보일 만큼 판에 남는다', () => {
+    const after = { cathedral: 'tower', tower: 'bolt', bolt: 'rock', rock: 'moon' } as const;
+    for (const phase of ['cathedral', 'tower', 'bolt', 'rock'] as const) {
+      const s = makeState();
+      enterAct2Phase(s, phase);
+      s.stackSpawnCd = 0;
+      Object.assign(s.act2c!, { spawned: true, bolts: ACT2.BOLT_COUNT, rocks: ACT2.ROCK_COUNT }); // 막 다 부순 틱
+      const savor = phase === 'cathedral' || phase === 'tower' ? ACT2.SAVOR_TICKS : ACT2.SAVOR_HAZARD_TICKS;
+      for (let i = 0; i < savor; i++) {
+        advance(s, EMPTY_INPUT);
+        expect(s.act2Phase, `${phase} ${i}틱`).toBe(phase);
+      }
+      advance(s, EMPTY_INPUT);
+      expect(s.act2Phase).toBe(after[phase]);
+      expect(s.act2c!.out).toBeUndefined(); // 다음 국면은 처음부터 센다
+    }
+    expect(ACT2.SAVOR_TICKS).toBeGreaterThanOrEqual(72); // 가장 긴 완파 그림(제비 대검 36장 × 30fps)
+  });
+
   it('화산탄 타임박스 종료 시 잔여 낙하물을 지우고 보스로 넘어간다', () => {
     const s = makeState();
     enterAct2Phase(s, 'rock');

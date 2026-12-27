@@ -7,6 +7,7 @@ import { STAGES, type StageDef } from '../core/stages';
 import { parseScript } from '../core/script';
 import type { Act2Phase, FallingStack, Material, StageDiff, Theme } from '../core/types';
 import { STAMP_KEYS, diffUnlocked, hasStamp, recordOf, type StageRecord } from '../meta/stageRecord';
+import { isOpen } from '../content/open';
 import type { KeyFace, KeyFaces } from '../input/touch';
 
 export const JOBS = ['arcade', 'stage', 'ops', 'tokoton', 'event'] as const;
@@ -14,14 +15,17 @@ export type JobId = (typeof JOBS)[number];
 
 /** 저장값 검증 — 모르는 값은 아케이드. 옛 일감 'butter'(11-24 전 버터바 챌린지) = 이벤트 스테이지 */
 export function toJob(v: unknown): JobId {
-  if (v === 'butter') return 'event';
-  return (JOBS as readonly unknown[]).includes(v) ? (v as JobId) : 'arcade';
+  const job = v === 'butter' ? 'event' : (JOBS as readonly unknown[]).includes(v) ? (v as JobId) : 'arcade';
+  return isOpen(job) ? job : 'arcade'; // 닫힌 일감에 서 있던 저장은 아케이드로
 }
 
-/** 다섯 일감을 돌아가며 넘긴다(끝에서 처음으로) */
+/** 이번 출시에 열린 일감(content/open.ts) */
+export const openJobs = (): readonly JobId[] => JOBS.filter(isOpen);
+
+/** 열린 일감을 돌아가며 넘긴다(끝에서 처음으로) */
 export function stepJob(job: JobId, dir: -1 | 1): JobId {
-  const i = JOBS.indexOf(job);
-  return JOBS[(i + dir + JOBS.length) % JOBS.length];
+  const jobs = openJobs();
+  return jobs[(jobs.indexOf(job) + dir + jobs.length) % jobs.length];
 }
 
 export interface HomeFacts {
@@ -104,11 +108,11 @@ export function zoneBuilding(chapter: number, face: number): JobBuilding {
 }
 
 /** 이야기 화면 그림 — 건물이거나, 국면이 던지는 것 */
-export type StoryArt = JobBuilding | 'executor' | 'bolt' | 'rock';
+export type StoryArt = JobBuilding | 'executor' | 'broken' | 'bolt' | 'rock';
 /** 2막 국면 배너 그림 — 그 국면이 던지는 것(core/act2 startPhase의 건물과 같은 층) */
 export const PHASE_ART: Readonly<Record<Act2Phase, StoryArt>> = {
-  cathedral: { variant: 'cathedral', theme: 'europe', floors: ['cathedral', 'cathedral', 'cathedral', 'cathedral'] },
-  tower: { variant: 'skyscraper', theme: 'modern', floors: ['lobby', 'office', 'office', 'office', 'office', 'penthouse'] },
+  cathedral: { variant: 'cathedral', theme: 'europe', floors: ['cathedral', 'cathedral', 'cathedral', 'cathedral'], face: 1 },
+  tower: { variant: 'skyscraper', theme: 'modern', floors: ['lobby', 'office', 'office', 'office', 'office', 'penthouse'], face: 1 },
   bolt: 'bolt',
   rock: 'rock',
   moon: 'executor',
@@ -162,9 +166,10 @@ export function jobBuilding(job: JobId, f: HomeFacts, homeTheme: Theme): JobBuil
 export function homeFaces(job: JobId, f: HomeFacts): KeyFaces {
   const label = confirmLabel(jobAction(job, f));
   const attack: KeyFace = { label, tone: label === '잠김' ? 'faint' : 'seal' };
+  const turn = (text: string): KeyFace => (openJobs().length > 1 ? { label: text, tone: 'ink' } : { label: '', tone: 'rest' });
   return {
-    jump: { label: '이전', tone: 'ink' },
-    guard: { label: '다음', tone: 'ink' },
+    jump: turn('이전'),
+    guard: turn('다음'),
     attack,
     special: { label: '', tone: 'rest' },
   };
@@ -182,4 +187,13 @@ export function heroIdleLine(now: Date, sky: Weather): string {
   if (day === '12-25') return '성탄절인데';
   if (now.getHours() < 5) return '안 자?';
   return SKY_LINE[sky] ?? CLEAR_LINES[now.getMinutes() % CLEAR_LINES.length];
+}
+
+/**
+ * 앱을 켜 둔 채 날이 바뀌었을 때(새벽 5시) 다시 그릴 화면. 폰은 앱을 밤새 살려 둔다 — 안 그리면 아침에 어제 미션과 「00:00:00」이 그대로 서 있고 출근 창이 안 뜬다.
+ * 창 · 보상 연출 · 광고 · 결제 중이거나 날과 상관없는 화면(도감 · 설정)이면 null — 부르는 쪽이 본 날을 안 바꾸고 다음에 다시 묻는다
+ */
+export function dayTurn(seen: string, today: string, screen: string | null, busy: boolean): 'title' | 'missions' | 'shop' | null {
+  if (seen === today || busy) return null;
+  return screen === 'title' || screen === 'missions' || screen === 'shop' ? screen : null;
 }

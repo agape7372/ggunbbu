@@ -95,6 +95,7 @@ export const CAMERA = {
   MAX: 1400,             // 안전 상한(공중 베기 상한 + 솟는 높이보다 크게) [튜닝]
   GROUND_FADE: 150,      // 지면 인디케이터가 다 짙어지는 카메라 거리
   BG_PARALLAX: 0.35,     // 배경이 카메라를 따라오는 비율. 1.0이면 깊이 단서가 죽는다
+  BG_MAX: 240,           // 배경이 내려앉는 한도(px) = 배경 · 구름을 위로 더 그려 두는 높이. 홈이 땅선을 내리는 170보다 크다
 } as const;
 
 // ── 플레이어 물리 ───────────────────────────────────────────────
@@ -136,6 +137,7 @@ export const PLAYER = {
   // 점프 버퍼 값) + 착지 틱 · 감쇠 몫 2f. tests/land-jump-buffer.test.ts가 실효 창을 잰다
   LAND_JUMP_BUFFER: 10,   // f [튜닝]
   GUARD_STARTUP_GROUND: 4, // f — "착지 직후 점프가드 불가"의 근원
+  GUARD_TAP: 7,           // f — 톡 누른 땅 가드가 버티는 길이(선딜 4 + 받는 틱 셋) [튜닝]
   GUARD_BREAK_STUN: 20,
   HIT_IFRAMES: 90,
   PIN_ESCAPE_IFRAMES_LIFT: 60,
@@ -186,6 +188,8 @@ export const STACK = {
   PIN_MERCY_V: 680,       // 깔림 Z 실패 자비 바운스
   GUARD_ZONE_GROUND: 66,  // building.y ≤ 66(플레이어 키 55 + 여유) 에서 지면 가드 판정
   GUARD_ZONE_AIR: 12,     // |building.y − (footY + PLAYER.H)| ≤ 12
+  /** 용오름이 띄운 건물 밑면이 닿는 가장 높은 자리 */
+  WAZA_LIFT_TOP: 440,
   SPAWN_Y: 720,           // 화면 밖 위
   RESPAWN_TICKS: 45,      // 완파 후 다음 스폰
   // ★08-30 7차: 완파 후 스폰까지의 공백에 아무 신호도 없었다(사용자 영상 판정) — 화면이 빈 채로
@@ -198,8 +202,15 @@ export const STACK = {
   // 12판: 153 · 생김 720 · 첫 출발 3초로는 가장 높이 뛰어 필살까지 써도 1회차 7/8 · 2회차 6/7이라 「완벽」을 받을 수 없었다.
   // 지금 값(생김은 화면 맨 위 camera.spawnTopY) = 1 · 2회차를 하나도 안 놓치면 2초쯤 남기고 끝난다. 100겹이 든 3회차는 땅에서만 베면 필살이 있어야 하고, 뛰어 매달려 베면 없이도 된다(12-25 밑면 차단 뒤). tests/butter.test.ts가 지킨다
   BUTTER_G: 1020, BUTTER_VTERM: 220,
-  CATHEDRAL_G: 4080, CATHEDRAL_VTERM: 952,
+  // 12-27: 4080 · 952였다. 아케이드 낙하를 2구역 가운데서 멈춘 뒤로(12-24) 1막에서 본 가장 빠른 집의 곱절이 되어, 사람 흉내 다섯이 모두
+  // 여기서 3초 만에 목숨 셋을 잃었다(그 뒤 관문은 다 넘는다). 지금 값은 다섯이 다 넘고 목숨 하나쯤 잃는다. tests/act2gate.test.ts
+  CATHEDRAL_G: 2400, CATHEDRAL_VTERM: 620,
   TOWER_G: 1190, TOWER_VTERM: 170,
+  /** 마천루가 생기는 높이 — 화면 맨 위 바로 위. 천천히 내려오는 건물이라 SPAWN_Y(720)에서 내리면 막간 뒤 1초 가까이 빈 하늘만 보인다 */
+  TOWER_SPAWN_Y: 566,
+  /** 필살이 마천루를 띄우는 빠르기. 깔림 탈출(850)로 띄우면 천천히 내려오는 이 건물만 303px 떠서, 필살을 쓸 때마다 3~4초를 빈 하늘 밑에서 기다렸다.
+   *  지금은 110px쯤 떠서 필살 자세(48틱)가 풀리고 곧 다시 벤다 */
+  TOWER_SPECIAL_V: 520,
   ROCK_G: 1700, ROCK_VTERM: 544,
   TOKOTON_G_MAX: 4080, TOKOTON_VTERM_MAX: 952,
 } as const;
@@ -296,12 +307,12 @@ export const WEAPON: Record<WeaponId, WeaponSpec> = {
   sword: { reach: PLAYER.ATTACK_REACH, lift: STACK.HIT_LIFT_V, gauge: 1, shake: 1 },
   hammer: { reach: 60, lift: 95, gauge: 1, shake: 1.6, collapseChain: 6 }, // 띄우기 ↑ · 여섯째 층마다 아래층까지 울림(12판) / 사거리 ↓
   crowbar: { reach: 88, lift: STACK.HIT_LIFT_V, gauge: 0.8, shake: 1, pry: true }, // 사거리 ↑ · 깔림에서 가드로 나오며 층을 뜯음(12판) / 필살 ↓
-  grinder: { reach: PLAYER.ATTACK_REACH, lift: 65, gauge: 1.4, shake: 0.8, weldDouble: true }, // 필살 ↑ · 용접한 층을 두 번 깎음(12판) / 띄우기 ↓
+  grinder: { reach: PLAYER.ATTACK_REACH, lift: 72, gauge: 1.5, shake: 0.8, weldDouble: true }, // 필살 ↑ · 용접한 층을 두 번 깎음(12판) / 띄우기 ↓
   // 연장 일곱(11-20 다섯 → 맨홀 뚜껑 빼고 드릴 셋). 세 칸 + 고유 규칙 하나
   shovel: { reach: 66, lift: 82, gauge: 0.8, shake: 1.1, keepCombo: 0.5 },
   pickaxe: { reach: 72, lift: 78, gauge: 0.8, shake: 1.2, collapseGauge: 2 },
   jackhammer: { reach: 64, lift: 76, gauge: 0.95, shake: 1.5, holdRepeat: 8, holdPull: 4 },
-  pipe: { reach: 62, lift: 80, gauge: 1, shake: 1, airReach: 26 },
+  pipe: { reach: 65, lift: 80, gauge: 1, shake: 1, airReach: 26 },
   drill: { reach: 60, lift: 84, gauge: 1.05, shake: 0.9, holdRepeat: 10, holdMin: 7, holdPull: 6 },
   coredrill: { reach: 70, lift: 76, gauge: 0.85, shake: 1, comboGauge: 0.5 },
   auger: { reach: 70, lift: 84, gauge: 0.75, shake: 1.5, pinSave: 1, pinSaveEvery: 25 },
@@ -382,6 +393,9 @@ export const ACT1 = {
   VTERM_EXP: 0.9,
   /** 아케이드와 구역 작전의 구역 넷(gimmick none): 진행 p가 이 값(2구역 가운데)을 넘으면 더 빨라지지 않는다. 층 체력은 그대로 오른다. 없으면 사람 손은 3 · 4구역을 거의 못 본다(DECISIONS 19) */
   FALL_CAP_P: 0.375,
+  /** 숨 고르기(12-26): 목숨을 잃으면 낙하 진행을 FROM배로 낮췄다가 TICKS 동안 되돌린다. 없으면 한 번 깔린 뒤 5초 안에 또 깔리는 일이
+   *  대역 봇 28% · 빠른 봇 51%였다(줄줄이 죽음). 이 값에서 1% · 11%, 판 길이는 5%쯤 는다. 층 체력 · 점수는 그대로다 */
+  BREATH: { TICKS: 900, FROM: 0.3 },
   // [검증요] 2막 해금 문턱. 계획서(나무위키) 유래. ⚠원작 save/score.sav 의 저자 1막 최고기록이
   // 17,048,529 로 이 문턱을 넘는다 — "9,999,999에서 2막으로 넘어간다"와 어긋나 보인다.
   // 단 그 기록의 의미(누적/평생 최고 vs 해금 직전값)가 불명이라 모순 확정이 아니라 가설이다.
@@ -401,7 +415,11 @@ export const ACT1 = {
     [1.0, 0.15, 0.35, 0.50],
   ] as const,
   // 챕터 경계 (p) → 챕터 index = 경계 통과 수
-  CHAPTER_BOUNDS: [0.25, 0.5, 0.75] as const,
+  // 12-27: 넷이 똑같이 [0.25, 0.5, 0.75]일 때 느린 사람 대역은 2구역을 한 번도 못 봤고(60판), 보통 대역도 3구역을 열에 두 판만 봤다.
+  // 지금 값은 느린 대역의 절반이 2구역을, 보통 대역의 거의 다가 3구역을 본다. 구역마다 40초쯤이고 판 길이 · 점수는 그대로다: 15만 · 42만 · 82만 5천 점
+  CHAPTER_BOUNDS: [0.1, 0.28, 0.55] as const,
+  /** 구역 작전의 2 · 3 · 4구역이 시작하는 진행 — 난이도와 기록이 이 값에 묶여 있어 아케이드 경계를 따라가지 않는다 */
+  OPS_ZONE_P: [0.25, 0.5, 0.75] as const,
   CHAPTER_THEMES: ['europe', 'asia', 'eastasia', 'modern'] as const,
 } as const;
 
@@ -511,6 +529,8 @@ export interface PerkSpec {
   // 손이 달라지는 조건(12판) — 숫자를 키우는 대신 언제 무엇을 누르나를 바꾼다
   /** 가드로 받을 때 맨 아래층에 주는 대미지 */
   guardHit?: number;
+  /** 가드로 받은 건물이 튕겨 오르는 속도에 곱한다(무기 guardLift와도 곱한다) */
+  guardLift?: number;
   /** PERK_RUN.REST틱 쉬고 벤 대미지 · 공중에서 벤 대미지(무기 두 배와 겹치면 큰 쪽) */
   restHit?: number;
   airHit?: number;
@@ -522,7 +542,7 @@ export interface PerkSpec {
 }
 export const PERK: Readonly<Record<PerkId, PerkSpec>> = {
   reach: { side: 'safe', name: '긴 자루', gain: '사거리 +10', reach: 10 },
-  glove: { side: 'safe', name: '두꺼운 장갑', gain: '가드 회복 ×1.4', guardRegen: 1.4 },
+  glove: { side: 'safe', name: '두꺼운 장갑', gain: '더 높이 튕기고 1대', guardLift: 1.25, guardHit: 1 }, // 가드 회복 ×1.4는 봇 셋 모두 점수가 그대로였다(12-27). 이 값은 느린 손 1.33배 · 보통 1.02배 · 빠른 손 1.00배
   coffee: { side: 'safe', name: '진한 커피', gain: '필살 게이지 ×1.3', waza: 1.3 },
   hat: { side: 'safe', name: '새 안전모', gain: '안전모 +1', hat: true },
   breath: { side: 'safe', name: '숨 고르기', gain: '1초 쉬고 베면 ×3', restHit: 3 },
@@ -601,6 +621,8 @@ export const PERK_RUN = {
   MAX: 3,
   /** arcade: first offer after this many buildings down (once per run; zone offers unchanged) */
   FIRST: 10,
+  /** 첫 쪽지는 다음 건물까지 이만큼 남았을 때 뜬다 — 완파 틱에 바로 뜨면 완파 그림을 덮고 뛰어오른 채 멈춘다(12-27) */
+  LEAD: 10,
   /** 이만큼(10초) 안 고르면 왼쪽으로 정한다 */
   AUTO: 600,
   /** 손을 이만큼 놓았다가 새로 눌러야 고른다 — 버터바 연타가 쪽지를 고르지 않게(결과 키 KEY_QUIET_MS 250과 같은 뜻) */
@@ -713,7 +735,10 @@ export const SCORE = {
 // ── 2막 페이즈 테이블 [튜닝 — checkpoints.test 가드] ────────────
 // ⚠ 그 테스트는 표의 산술 자기정합성(30/40/148/168/180/228/230)만 지킨다. 원작 대조가 아니다.
 export const ACT2 = {
-  INTERLUDE_TICKS: 180,
+  INTERLUDE_TICKS: 75,                     // 배너가 걷힌 뒤 빈 하늘. 180이면 국면마다 3.4초를 허공에 베며 서 있었다(12-27). 넘는 비율 · 잃는 목숨은 그대로다(봇 다섯 × 16판)
+  // 국면의 마지막 것이 부서진 뒤 배너까지(12-27). 0이면 대성당이 무너지는 틱에 종이가 덮어 완파가 한 장도 안 보인다.
+  // 건물은 가장 긴 완파(제비 대검 72틱, 자막은 38틱에 뜬다)까지, 번개 · 화산탄은 튀는 불꽃까지
+  SAVOR_TICKS: 80, SAVOR_HAZARD_TICKS: 45,
   CATHEDRAL_FLOORS: 6,                     // × MAT_HP.cathedral 5 = 30
   TOWER_OFFICE_FLOORS: 108,                // 로비 +10 = 40 → 사무층 108×1 = 148 → 펜트하우스 +20 = 168 (HP는 MAT_HP)
   BOLT_COUNT: 12,                          // +12 = 180
@@ -723,10 +748,10 @@ export const ACT2 = {
   BOLT_FALL_V: 2000, BOLT_ZONE_V: 600,
   BOLT_ZONE_Y: 160,
   ROCK_COUNT: 24, ROCK_HP: 2,              // +48 = 228 ∈ [220,230]
-  ROCK_GAP_START: 120, ROCK_GAP_END: 60,
-  ROCK_TIMEBOX_TICKS: 2400,                // 40s
+  ROCK_GAP_START: 70, ROCK_GAP_END: 30,    // 갈수록 몰아친다(끝은 번개 후반과 같은 30f). 120 → 60은 돌 하나 베고 2초를 서 있었다(41초 · 12-27)
+  ROCK_TIMEBOX_TICKS: 2400,                // 40s — 다 떨어지면 먼저 끝난다(보통 26초). 안전장치라 화면엔 안 센다
   ROCK_STACK_MAX: 3,                       // 지면 적재 상한 (단일 레인)
-  ROCK_PILE_H: 40,                         // 더미 1단 판정 높이(px). ⚠렌더(drawGroundRocks)는 12/16px 소형 — Wave 3 아트 패스에서 정렬
+  ROCK_PILE_H: 40,                         // 더미 1단 판정 높이(px) = 그림 돌 하나(sprites drawGroundRocks)
   // 2막 전 대상(번개·화산탄·전기탄·보스·더미) 타격 리치. 1막 ATTACK_REACH(68, 층 1개)와
   // 별개 — 계획서 원명세 128 유지. 08-30 act2.ts 하드코딩에서 config로 승격(수치 무변경).
   REACH: 128,
@@ -744,9 +769,7 @@ export const BOSS = {
   ROAR_TICKS: 45,         // 티어 전이 무적 포효
   // 외형과 판정을 분리한다. 기존 타격 여유 64는 그림 높이와 무관하다.
   HIT_REACH: 64,
-  BODY_W: 250, BODY_H: 44, BODY_BOTTOM: 32,
-  JAW_W: 30, JAW_H: 44, JAW_X: 115,
-  CABLE_X: 82,
+  BODY_BOTTOM: 13, // 몸 원점에서 밑면까지 — 그림과 타격 불꽃이 여기 맞는다
   INTRO: { TICKS: 180, ARRIVE: 48, RELEASE: 66, BREAK: 102, CLEAR: 138 },
   CHARGE: { TELE: 40, DESCEND: 30, DASH: 20, STAGGER: 60 },
   PB_CHARGE: { TELEPORT: 6, TELE: 18, DASH: 8, STAGGER: 45, CHAIN_CHANCE: 0.5 },
@@ -958,6 +981,7 @@ export const JUICE: Record<string, JuiceSpec> = {
   hatGet:         { hitstop: 0, shake: 0, flash: 0, particles: 0 },
   // 번개 착탄(hurt가 따로 붙는다) — 땅에 꽂히는 순간 불꽃·먼지
   boltStrike:     { hitstop: 0, shake: 6, flash: 2, particles: 10 },
+  shotFire:       { hitstop: 0, shake: 0, flash: 0, particles: 5 },   // 총구에서만 튄다 — 쏜 것이지 맞은 것이 아니다
   // ── 보스 연출 · 렌더 전용 ──
   bossBreak:      { hitstop: 0, shake: 10, flash: 0, particles: 12 },  // 입장 BREAK 틱: 물고 온 층이 부서진다
   bossRoar:       { hitstop: 0, shake: 10, flash: 0, particles: 0 },   // 티어 포효 시작(phaseClear n>=100)
@@ -972,6 +996,8 @@ export const BAR_GHOST = {
 export const JUICE_SYS = {
   /** 두 번 깎은 베기(이벤트 cut2)에 더 얹는 히트스톱 프레임 — 규칙이 터진 걸 손이 안다(12-18 무기 루프) */
   CUT2_HITSTOP: 2,
+  /** 명물 · 대성당 · 마천루의 완파에 더 얹는 히트스톱 — 6 + 5 = 0.18초. 마지막 한 방만 길게(hit-stop-feedback 표는 9틱, 0.3초를 넘으면 끊겨 보인다) */
+  GREAT_HITSTOP: 5,
   /** 두 번 깎은 베기의 흔들림 · 킥 배율(갈림 GRIND의 반대쪽) */
   CUT2_SHAKE: 1.5,
   SHAKE_MAX_AMP: 18,
@@ -986,7 +1012,6 @@ export const JUICE_SYS = {
   FLASH_LEVEL_MUL: [0, 0.5, 1] as const,
   // 몸 반응(발 기준 눌림) — 착지는 세로, 점프는 가로
   SQUASH_TICKS: 3, SQUASH_LAND_Y: 0.9, SQUASH_JUMP_X: 0.92,
-  SQUASH_GUARD_TICKS: 4, SQUASH_GUARD_Y: 0.86, // 무게 이동(9판) — 가드로 건물을 받는 순간 몸이 무게에 눌렸다 편다(착지보다 깊고 한 틱 길게)
   // 건물 더미(밑면 기준 세로 배율 · 가로는 반만큼 반대로) — 맞음 · 층 붕괴는 눌리고 가드 튕김은 늘어난다. TICKS 동안 1로 돌아온다(3판 4)
   STACK_SQ: { HIT: 0.97, COLLAPSE: 0.93, BOUNCE: 1.05, LAND: 0.92, TICKS: 4 },
   // 종탑의 종 — 맞으면 고리 축으로 흔들리다 잦아든다(rad · 틱 · 한 번 오가는 틱, 3판 5)
@@ -1036,6 +1061,7 @@ export const JUICE_SYS = {
   DROP_STREAK_TICKS: 22,
   // 예능 자막(완파 층수 · 콤보 고비) 지속 틱 — 박혀 들어오기 6 · 빠지기 7 포함
   CAPTION_TICKS: 50,
+  CAPTION_BOSS_TICKS: 110, // 집행기 격파 — 한 판에 한 번이라 갈라지는 것을 다 볼 때까지 붙어 있는다
 } as const;
 
 // ── 콤보 도장(필드) [튜닝] ─────────────────────────────────────────
@@ -1209,6 +1235,18 @@ export const UI_FLOW = {
   /** 이야기 판 진입 테이프 와이프 — 구역·막 전환 0.25초, 보스 격파 0.4초 */
   WIPE_TICKS: 15,
   WIPE_BOSS_TICKS: 24,
+  /** 싸우던 손의 연타는 이야기 판을 이만큼 지나야 넘긴다 — 와이프만 잠갔을 때 구역 글이 0.3초 번쩍이고 사라졌다(12-27 실측) */
+  STORY_HOLD: 84,
+  /** 그 앞이라도 손을 이만큼 뗐다 누르면 일부러 넘기는 것이다 */
+  STORY_REST: 24,
+  /** 2막 도입 글(여섯 줄)은 조금 더 */
+  ACT2_HOLD: 150,
+  /** 엔딩은 이만큼 지나야 넘긴다 — 글 문단이 다 선 뒤 */
+  ENDING_HOLD: 190,
+  /** 멈춤에서 돌아와 판이 다시 흐르기까지 — 떨어지던 건물의 자리를 눈으로 찾을 틈. 키를 누르면 바로 흐른다 */
+  RESUME_HOLD: 45,
+  DRAW_REST: 60,         // 멈춤 · 메뉴가 화면을 덮은 뒤 판 그리기를 쉬기까지(틱) — 화면 넘김이 끝날 때까지는 그린다
+  DRAW_REST_RESULT: 300, // 결과 · 엔딩은 쓰러짐과 조각이 다 가라앉은 뒤
 } as const;
 
 // ── 작전 · 자격 · 첫 판 안내 (B3) ──────────────────────────────
@@ -1254,8 +1292,8 @@ export const TRAINING = {
 export const INTRO = {
   /** 첫 판: 석 줄 + 평생 첫 판에만 숨은 줄 */
   FIRST_TICKS: 60 * 3,
-  /** 2~4판째: 한 줄 */
-  SHORT_TICKS: 60 * 2,
+  /** 2~4판째: 한 줄(「서쪽 회랑. 또.」 — 다 읽는 데 1초가 안 걸린다. 2초일 땐 지고 다시 하는 길 5.7초의 셋에 하나였다, 12-27) */
+  SHORT_TICKS: 78,
   SHORT_UNTIL: 4,
   /** 5판째부터: 머리말만 0.8초 */
   HEAD_TICKS: 48,

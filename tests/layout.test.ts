@@ -1,7 +1,7 @@
 // 버튼 배치: 가두기 · 겹침 · 좌우 뒤집기 · 저장값 검증 · 기본 자리 = style.css
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
-  DEFAULT_LAYOUT, KEY_ACTIONS, KEY_SIZE, ZONE, clampPos, findOverlap, isDefaultLayout, keysOverlap, mirrorX,
+  DEFAULT_LAYOUT, KEY_ACTIONS, KEY_SIZE, ZONE, clampPos, findOverlap, isDefaultLayout, keysOverlap, mirrorX, nearestKey,
   resolveLayout, sanitizeLayout, toStored,
 } from '../src/input/layout';
 import { loadSave } from '../src/storage';
@@ -18,6 +18,10 @@ function cssBox(id: string, mirror = false): { left: number; top: number; width:
   const n = (k: string): number => Number(body.match(new RegExp(`${k}:\\s*(-?\\d+)(?:px)?[;\\s]`))?.[1] ?? NaN);
   return { left: n('left'), top: n('top'), width: n('width'), height: n('height') };
 }
+
+it('메뉴 화면의 먹 틀이 버튼 배치 · 도트판 위로 비치지 않는다 — 틀 줄이 「가드」와 「저장」을 가렸다', () => {
+  expect(/\n\.ov-screen \{([^}]*)\}/.exec(css)?.[1]).toMatch(/isolation: isolate/);
+});
 
 describe('기본 자리 = style.css', () => {
   for (const a of KEY_ACTIONS) {
@@ -108,6 +112,29 @@ describe('저장값 검증', () => {
   it('알 수 없는 키는 무시', () => {
     const out = sanitizeLayout({ jump: { x: 4, y: ZONE.y + 40 }, ghost: { x: 1, y: 1 } });
     expect(Object.keys(out ?? {})).toEqual(['jump']);
+  });
+});
+
+describe('빈 곳을 누른 손가락', () => {
+  const boxes = KEY_ACTIONS.map((action) => {
+    const { x, y } = DEFAULT_LAYOUT[action];
+    return { action, left: x, top: y, right: x + KEY_SIZE[action].w, bottom: y + KEY_SIZE[action].h };
+  });
+  const at = (x: number, y: number) => nearestKey(x, ZONE.y + y, boxes);
+  it('공격 원 밖으로 흐른 엄지는 공격이다(위 · 오른쪽 끝 · 아래)', () => {
+    expect(at(290, 12)).toBe('attack');
+    expect(at(358, 90)).toBe('attack');
+    expect(at(290, 166)).toBe('attack');
+    expect(at(222, 120)).toBe('attack');
+  });
+  it('점프 · 가드 옆도 그 키다', () => {
+    expect(at(50, 10)).toBe('jump');
+    expect(at(4, 168)).toBe('jump');
+    expect(at(160, 168)).toBe('guard');
+  });
+  it('필살 옆에서는 아무 키도 안 나간다 — 게이지를 통째로 쓴다', () => {
+    expect(at(162, 92)).toBeNull();
+    expect(at(212, 20)).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@
 // 버튼 = 먹 덩어리 + 붓글씨 이름표(style.css). 필살은 마름모 — 게이지만큼 먹이 아래에서 차오른다.
 // 가드 키는 방어 게이지가 빈 만큼 위에서부터 옅은 먹이 된다(HUD 옆 게이지 대신).
 
-import { ZONE, resolveLayout, spreadSide, type ButtonLayout } from './layout';
+import { ZONE, nearestKey, resolveLayout, spreadSide, type ButtonLayout } from './layout';
 
 export type TouchAction = 'jump' | 'guard' | 'attack' | 'special';
 
@@ -261,8 +261,18 @@ export function initTouchLayer(container: HTMLElement): TouchInput {
     pointerMap.clear();
   };
 
+  /** 판에서 키 사이 빈 바탕(#touch-layer 자신)을 눌렀으면 가장 가까운 키. 메뉴 얼굴이면 빈 곳은 빈 곳이다 */
+  const slipKey = (event: PointerEvent): HTMLElement | null => {
+    if (faces || event.target !== container) return null;
+    const to = nearestKey(event.clientX, event.clientY, ACTIONS.flatMap((action) => buttonsByAction[action].map((btn) => {
+      const { left, top, right, bottom } = btn.getBoundingClientRect();
+      return { action, left, top, right, bottom };
+    })));
+    return to && buttonsByAction[to][0];
+  };
+
   const onPointerDown = (event: PointerEvent): void => {
-    const btn = (event.target as HTMLElement | null)?.closest?.('.tbtn');
+    const btn = (event.target as HTMLElement | null)?.closest?.('.tbtn') ?? slipKey(event);
     if (!btn || !container.contains(btn)) return;
 
     const action = btn.getAttribute('data-action');

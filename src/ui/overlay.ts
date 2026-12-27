@@ -5,7 +5,7 @@
 
 import type { SaveData, SaveSettings } from '../storage';
 import { HAT, SUPPLY, TICK } from '../config';
-import { SCREENS, TAGLINE } from '../content';
+import { SCREENS } from '../content';
 import { EVENT_STAGES, type EventId } from '../content';
 import { playSfx } from '../audio/audio';
 import { ITEM_COPY, regionOf } from '../content/world';
@@ -23,7 +23,7 @@ import { STAGE_MODE, STAGE_TEXT, fmtStageTime } from '../content/stages';
 import { STAGES } from '../core/stages';
 import type { Theme } from '../core/types';
 import { STAMP_KEYS, recordOf } from '../meta/stageRecord';
-import { JOBS, heroIdleLine, homeFactsOf, jobBuilding, nextGoal, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId, type StoryArt } from './homeLogic';
+import { heroIdleLine, homeFactsOf, jobBuilding, nextGoal, openJobs, slipLabel, stepJob, type HomeFacts, type JobBuilding, type JobId, type StoryArt } from './homeLogic';
 import { paintHang, paintStoryArt } from './homeArt';
 import type { StageDiff } from '../core/types';
 import { paintMissions, type MissionView, type TakeKind } from './missionView';
@@ -46,6 +46,8 @@ import { todaySky } from '../render/weather';
 import { fmt, frameSvg, glyph, installInkVars, reduceMotion, replay, swordSvg } from './ink';
 import { CUT, cutFrom, type CutDir } from './cut';
 import { paintHero } from './heroArt';
+import { paintAccount, type AccountView } from './accountUi';
+import { CONTACT_HTML, CONTACT_MAIL } from './contact';
 
 export type OverlayScreen =
   | 'none'
@@ -183,6 +185,10 @@ export interface StoryOpts {
   stamps?: readonly string[];
   /** 위에서 내려오는 그림 */
   hang?: StoryArt;
+  /** 엔딩 — 문단이 하나씩 서고, 연타로 못 넘긴다 */
+  ending?: boolean;
+  /** 연타를 막는 틱(기본 UI_FLOW.STORY_HOLD) */
+  hold?: number;
 }
 
 export interface PauseView {
@@ -258,6 +264,10 @@ export interface OverlayHandlers {
   /** start = 첫 실행 안내의 「시작」을 눌렀다(뒤로 · Esc로 닫으면 false) */
   onHowtoDone(start: boolean): void;
   onResetData(): void;
+  /** 계정 줄 · 창의 단추(ui/accountView.ts) */
+  onAccount(act: string): void;
+  /** 설정 「문의」 — 판 번호 · 기기 · 주문 번호를 적은 메일 주소 */
+  contactHref(): string;
   /** 설정 「수습 교육」 — 교육판을 다시 한다 */
   onTraining(): void;
 }
@@ -274,7 +284,7 @@ export interface OverlayApi {
   setTitleJob(job: JobId, facts: HomeFacts, dir: -1 | 1): void;
   showStory(lines: readonly string[], opts?: StoryOpts): void;
   showPause(v: PauseView): void;
-  showSettings(s: SaveSettings, fromPause: boolean): void;
+  showSettings(s: SaveSettings, fromPause: boolean, account?: AccountView | null): void;
   /** v = 새 보기 값(판에서 돌아올 때 — 오늘의 현장 완수 글) */
   showEvents(v?: TitleView): void;
   showButterPick(tier: number): void;
@@ -313,7 +323,8 @@ export interface OverlayApi {
   /** 확인 창이 떠 있나 — 뒤로가기가 창부터 닫는다 */
   modalOpen(): boolean;
   closeModal(): void;
-  toast(text: string): void;
+  /** hold = 스스로 안 사라진다(기다리는 중). 다음 toast가 바꾸거나 빈 글로 내린다 */
+  toast(text: string, hold?: boolean): void;
   hide(): void;
 }
 
@@ -331,7 +342,8 @@ const HERO_IDLE_MS = 6000;
 const HERO_RISE_MS = 1000; // 홈이 깔린 뒤 주인공이 일어나 한마디 하기까지
 
 const RESULTS: ReadonlySet<OverlayScreen> = new Set(['gameover', 'opsend', 'ending', 'stageend']);
-const METAS: ReadonlySet<OverlayScreen> = new Set(['shop', 'missions', 'settings', 'book', 'stages']);
+/** 화면을 통째로 덮는 메뉴 */
+export const METAS: ReadonlySet<OverlayScreen> = new Set(['shop', 'missions', 'settings', 'book', 'stages']);
 
 /** 어느 화면에서 어느 화면으로 가면 어느 쪽으로 베나. null = 베지 않고 바로(일시정지 · 판 ↔ 이야기) */
 function cutDir(from: OverlayScreen, to: OverlayScreen): CutDir | null {
@@ -435,12 +447,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
   installInkVars();
   const m = SCREENS.menu;
   root.innerHTML = `
-    <div class="ov-screen ov-boot" data-screen="boot" data-act="boot">
-      ${frameSvg(9, 3.5, 5.5, 10)}
-      <img class="boot-mark" src="./icons/icon-192.png" alt="" draggable="false" />
-      <p class="boot-tag">${TAGLINE}</p>
-      <p class="boot-hint">눌러서 들어가기</p>
-    </div>
+    <div class="ov-screen ov-boot" data-screen="boot" data-act="boot" role="button" aria-label="눌러서 들어가기"></div>
 
     <div class="ov-screen ov-field" data-screen="title" hidden>
       <div class="hf-band">
@@ -461,7 +468,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         <span class="s-st" data-el="slip-st"></span>
         <span class="seal hf-go" data-el="slip-go" aria-hidden="true"></span>
       </button>
-      <span class="hf-dots" data-el="dots" aria-hidden="true">${JOBS.map(() => '<i></i>').join('')}</span>
+      <span class="hf-dots" data-el="dots" aria-hidden="true">${openJobs().map(() => '<i></i>').join('')}</span>
       <button type="button" class="hf-tab tl t1" data-act="tab-missions" data-badge-host><b>미션</b><i data-el="nav-today"></i><b class="dot" data-badge hidden></b></button>
       <button type="button" class="hf-tab tl t2" data-act="tab-shop"><b>상점</b><b class="dot" data-shop-dot hidden></b></button>
       <button type="button" class="hf-tab tr t1" data-act="tab-book"><b>도감</b><b class="dot" data-book-dot hidden></b></button>
@@ -515,9 +522,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           </div>
           <button type="button" class="set-link" data-act="howto">조작 안내</button>
           <button type="button" class="set-link" data-act="training" data-el="training-row">${SCREENS.training.setting}</button>
+          <div data-el="acc-row" hidden></div>
           <h3 class="set-h">정보</h3>
           <div class="set-links">
             <button type="button" class="set-link" data-act="privacy">개인정보 처리방침</button>
+            <button type="button" class="set-link" data-act="contact">문의</button>
             <button type="button" class="set-link" data-act="credits">글꼴 저작권</button>
             <button type="button" class="set-link danger" data-act="reset" data-el="reset-row">기록 지우기</button>
           </div>
@@ -677,8 +686,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     const dir = cutDir(prev, name);
     const game = document.getElementById('game') as HTMLCanvasElement | null;
     const src = prev === 'none' || prev === 'pause' ? game : screenEl(prev);
+    const scene = prev === 'boot' ? root.querySelector('.bt') : null;
+    scene?.querySelector('.bt-mark')?.remove(); // 걷히는 움직임이 복제에서 처음부터 다시 돈다
     // 현장 화면은 투명하다 — 밑의 판 캔버스를 같이 찍어야 조각에 하늘 · 원경이 남는다
     const cut = dir ? cutFrom(src, dir, FIELD_SCREENS.has(prev) ? game : null) : false;
+    scene?.remove();
     paint?.();
     show(name);
     if (!el) return;
@@ -806,7 +818,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       return lines.length ? lines.join(', ') : el.textContent ?? '';
     };
     $('slip').setAttribute('aria-label', parts.map(([k]) => read($(k))).filter(Boolean).join(', '));
-    $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', JOBS[i] === v.job));
+    const jobs = openJobs();
+    const many = jobs.length > 1; // 열린 일감이 하나면 넘길 것이 없다 — 꼬리표와 점을 뺀다
+    for (const k of ['dots', 'peek-prev', 'peek-next']) ($(k).closest('button') ?? $(k)).hidden = !many;
+    if (!many) return;
+    $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', jobs[i] === v.job));
     const prev = stepJob(v.job, -1);
     const next = stepJob(v.job, 1);
     $('peek-prev').textContent = `‹\u00a0${JOB_SHORT[prev]}`;
@@ -827,6 +843,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     if (!force && key === artKey) return;
     artKey = key;
     paintHang(hang, b(v.job), 30, false, true); // 건물 바닥을 한 높이에 — 남는 자리는 줄이 받는다
+    if (openJobs().length < 2) return;
     paintHang($('peek-prev-cv') as HTMLCanvasElement, b(prev), 20, true);
     paintHang($('peek-next-cv') as HTMLCanvasElement, b(next), 20, true);
   }
@@ -1149,12 +1166,20 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
       case 'howto': showHowto(false); break;
       case 'training': h.onTraining(); break;
       case 'privacy': openDoc('개인정보 처리방침', './privacy.html'); break;
+      case 'contact':
+        openModal({ meta: '설정', title: '문의', html: CONTACT_HTML, actions: [{ act: 'contact-mail', label: '메일 쓰기', kind: 'cta' }, { act: 'contact-copy', label: '주소 복사' }] });
+        break;
+      case 'contact-mail': location.href = h.contactHref(); break;
+      case 'contact-copy':
+        (navigator.clipboard?.writeText(CONTACT_MAIL) ?? Promise.reject()).then(() => api.toast('주소를 복사했어요.'), () => api.toast(CONTACT_MAIL));
+        break;
       case 'credits': showCredits(); break;
       case 'doc-ofl-dokdo': openDoc('동해독도', './fonts/OFL-EastSeaDokdo.txt'); break;
       case 'doc-ofl-gowun': openDoc('고운바탕', './fonts/OFL-GowunBatang.txt'); break;
       case 'doc-ofl-bhs': openDoc('Black Han Sans', './fonts/OFL-BlackHanSans.txt'); break;
       case 'doc-ofl-plex': openDoc('IBM Plex', './fonts/OFL-IBMPlex.txt'); break;
       case 'reset': confirmReset(); break;
+      case 'account': h.onAccount(t.getAttribute('data-acc') ?? ''); break;
       case 'reset-yes':
         if (resetArmed) { closeModal(); h.onResetData(); }
         break;
@@ -1358,7 +1383,11 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         scr.classList.toggle('has-wipe', wipe > 0);
         scr.style.setProperty('--wipe', `${Math.round(wipe * TICK * 1000)}ms`);
         scr.classList.toggle('has-hang', opts.hang !== undefined);
+        scr.classList.toggle('wide', opts.hang === 'executor' || opts.hang === 'broken');
         scr.classList.toggle('low', lines.length > 5); // 긴 2막 도입 글에 자리를 준다
+        scr.classList.toggle('is-end', opts.ending === true);
+        let para = 0;
+        for (const el of $('story').children as HTMLCollectionOf<HTMLElement>) { el.style.setProperty('--p', String(para)); if (el.classList.contains('ov-gap')) para += 1; }
       });
       if (opts.hang) paintStoryArt($('story-hang') as HTMLCanvasElement, opts.hang); // 화면이 선 뒤라야 크기가 잡힌다
     },
@@ -1369,9 +1398,10 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
           + (v.perks ? `<span class="p-perk">${escapeHtml(v.perks)}</span>` : '');
       });
     },
-    showSettings(s: SaveSettings, fromPause: boolean): void {
+    showSettings(s: SaveSettings, fromPause: boolean, account?: AccountView | null): void {
       enter('settings', () => {
         paintSettings(s);
+        paintAccount($('acc-row'), fromPause ? null : account ?? null); // 판 도중엔 저장을 갈아 끼우지 않는다
         $('set-back').textContent = fromPause ? '뒤로' : '홈';
         // 판 도중엔 기록 지우기를 숨긴다 — 진행 중인 판과 저장이 엇갈리는 길을 막는다
         $('reset-row').hidden = fromPause;
@@ -1498,12 +1528,12 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
     showHowto,
     modalOpen: () => !$('modal').hidden,
     closeModal: () => closeModal(),
-    toast(text: string): void {
+    toast(text: string, hold = false): void {
       window.clearTimeout(toastTimer);
       if (!text) { toastEl.classList.remove('on'); return; }
       toastEl.textContent = text;
       replay(toastEl, 'on');
-      toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), TOAST_MS);
+      if (!hold) toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), TOAST_MS);
     },
     hide(): void { enter('none'); },
   };
