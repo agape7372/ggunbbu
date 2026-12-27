@@ -88,15 +88,17 @@ const CALL_WAIT_MS = 20_000;
  * 겹치면 앞엣것의 답이 영영 안 와서, 앱을 끌 때까지 모든 결제가 「못 했어요」로 끝난다(인터넷 없이 켰다가 돌아올 때 준비와 복구가 겹쳤다. 12-27).
  */
 function oneByOne(): (p: PurchasesPlugin) => PurchasesPlugin {
-  let last: Promise<unknown> = Promise.resolve();
+  let last: Promise<unknown> | null = null; // 줄 맨 끝. 비었으면 기다리지 않고 바로 부른다
   const turn = <T>(run: () => Promise<T>, limit = CALL_WAIT_MS): Promise<T> => {
-    const mine = last.then(() => {
+    const go = (): Promise<T> => {
       if (!limit) return run();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('billing timeout')), limit); });
       return Promise.race([run(), late]).finally(() => clearTimeout(timer));
-    });
-    last = mine.catch(() => undefined);
+    };
+    const mine = last ? last.then(go) : go();
+    const done: Promise<unknown> = mine.catch(() => undefined).then(() => { if (last === done) last = null; });
+    last = done;
     return mine;
   };
   return (p) => ({
