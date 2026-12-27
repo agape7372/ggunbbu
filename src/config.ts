@@ -206,6 +206,9 @@ export const STACK = {
   TOWER_G: 1190, TOWER_VTERM: 170,
   /** 마천루가 생기는 높이 — 화면 맨 위 바로 위. 천천히 내려오는 건물이라 SPAWN_Y(720)에서 내리면 막간 뒤 1초 가까이 빈 하늘만 보인다 */
   TOWER_SPAWN_Y: 566,
+  /** 필살이 마천루를 띄우는 빠르기. 깔림 탈출(850)로 띄우면 천천히 내려오는 이 건물만 303px 떠서, 필살을 쓸 때마다 3~4초를 빈 하늘 밑에서 기다렸다.
+   *  지금은 110px쯤 떠서 필살 자세(48틱)가 풀리고 곧 다시 벤다 */
+  TOWER_SPECIAL_V: 520,
   ROCK_G: 1700, ROCK_VTERM: 544,
   TOKOTON_G_MAX: 4080, TOKOTON_VTERM_MAX: 952,
 } as const;

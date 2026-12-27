@@ -449,14 +449,15 @@ function applyImmuneChip(s: GameState): void {
   const stack = s.stack;
   const p = s.player;
   if (!stack) return;
+  const up = s.mode === 'act2' && s.act2Phase === 'tower' ? STACK.TOWER_SPECIAL_V : STACK.PIN_ESCAPE_V;
   const res = damageStack(stack, p.lane, stack.y - 1, stack.y + 1, SPECIAL.IMMUNE_DMG);
   if (res === 'collapse') {
     s.events.push({ kind: 'floorCollapse', mat: 'cathedral', y: stack.y, ...(stack.floors.length === 0 ? { last: true } : {}) });
     addScore(s, SCORE.FLOOR_BONUS);
     if (stack.floors.length === 0) destroyStack(s);
-    else stack.vy = Math.max(stack.vy, STACK.PIN_ESCAPE_V);
+    else stack.vy = Math.max(stack.vy, up);
   } else {
-    stack.vy = Math.max(stack.vy, STACK.PIN_ESCAPE_V);
+    stack.vy = Math.max(stack.vy, up);
   }
   stack.resting = false;
 }

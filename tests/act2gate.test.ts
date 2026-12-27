@@ -78,4 +78,18 @@ describe('화산탄', () => {
       expect(s.lives).toBeGreaterThanOrEqual(2);
     }
   });
+  it('필살을 쓰고 1.5초 안에 다시 벨 높이로 내려온다 — 가장 큰 기술의 상이 빈 하늘 기다림이 아니다', () => {
+    const s = makeState({ seed: 1 });
+    enterAct2(s);
+    enterAct2Phase(s, 'tower');
+    while (!s.stack) advance(s, { ...IDLE });
+    s.player.invulnTicks = 9999;
+    while (s.stack.y > 100) advance(s, { ...IDLE });
+    s.wazaGauge = 100;
+    advance(s, { ...IDLE, special: true });
+    let t = 0, top = 0;
+    while ((s.stack!.y > 100 || s.stack!.vy > 0) && t < 600) { advance(s, { ...IDLE }); t++; top = Math.max(top, s.stack!.y); }
+    expect(top).toBeGreaterThan(150); // 띄우기는 띄운다(필살 자세가 풀리기 전에 다시 덮치지 않는다)
+    expect(t).toBeLessThan(110);
+  });
 });
