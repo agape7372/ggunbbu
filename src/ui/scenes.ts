@@ -13,7 +13,7 @@ import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD, WELD_DAY } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
-import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
+import { comboMarkBox, drawGame, drawFieldStill, setNoteBand, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
 import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
@@ -2679,7 +2679,9 @@ export function createApp(
     ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
 
     if (state && (scene === 'play' || scene === 'pause' || scene === 'story' || scene === 'gameover' || scene === 'opsend' || scene === 'stageend' || scene === 'ending')) {
+      setNoteBand(hud.noteBand());
       drawGame(ctx, state);
+      hud.dodge(comboMarkBox());
       if (scene === 'play' || scene === 'pause') hud.sync(state, opHud(state), barBest);
     } else if (!state) {
       // 홈 = 판이 카메라 0에서 보이는 그대로(하늘 · 원경 · 땅선). 메뉴 화면이 덮어도 같은 그림이라 돌아올 때 늦지 않는다

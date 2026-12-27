@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeState } from '../src/core/sim';
 import type { FallingStack, GameState } from '../src/core/types';
-import { NOTICE_CLEAR, noticeTop, noticeY } from '../src/render/notice';
+import { clearNote, NOTE_LEFT, NOTICE_CLEAR, noteRight, noticeTop, noticeY } from '../src/render/notice';
 import { ACT2, PLAYER } from '../src/config';
 import { stepEntities } from '../src/core/act2';
 import { ROCK_H, ROCK_PIECES, rockTail } from '../src/render/sprites';
@@ -57,5 +57,25 @@ describe('떨어지는 돌', () => {
     const land = (mode: GameState['mode']) => { const s = rock(mode, 1, -400); stepEntities(s); return s.events.find((e) => e.kind === 'land'); };
     expect(land('act1')?.rockBreak).toBe(true);
     expect(land('act2')?.rockBreak).toBeUndefined();
+  });
+});
+
+// 「미션 · 가드 다섯 번」이 콤보 도장 위에 얹혀 둘 다 못 읽었다(12-27 캡처). 「실적 · …」과 「도감 · …」은 같은 순간에 뜬다
+describe('가운데 자막과 겹치지 않는다', () => {
+  const band = [204, 246] as const;
+  it('같은 높이에 선 큰 안내 글은 자막 밑으로, 다른 높이면 그대로', () => {
+    for (const y of [200, 230, 270]) expect(clearNote(y, band)).toBeGreaterThan(246 + 26);
+    for (const y of [150, 320]) expect(clearNote(y, band)).toBe(y);
+    expect(clearNote(230, null)).toBe(230);
+  });
+  it('콤보 도장과 부딪치면 자막이 왼쪽으로 물러서고, 한번 물러서면 돌아오지 않는다', () => {
+    const hit = { left: 228, top: 190, bottom: 260 };
+    const end = noteRight(band, hit, 265);
+    expect(end).toBeLessThan(228);
+    expect(end - NOTE_LEFT).toBeGreaterThan(150);
+    expect(noteRight(band, null, end)).toBe(end);
+    expect(noteRight(band, { ...hit, left: 280 }, 265)).toBe(265); // 글이 도장까지 안 닿는다
+    expect(noteRight(band, { ...hit, top: 300, bottom: 360 }, 265)).toBe(265); // 높이가 다르다
+    expect(noteRight(band, { ...hit, left: 90 }, 265)).toBe(265); // 설 자리가 없으면 그대로
   });
 });

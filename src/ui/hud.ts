@@ -3,12 +3,13 @@
 // 매 프레임 부르지만 값이 바뀐 칸만 쓴다. 거친 붓 필터는 안 바뀌는 칸(밑줄·일시정지 인장·게이지 테)에만 걸려 있다(style.css).
 
 import type { GameState, OrderId, PerkId } from '../core/types';
-import { ACT2, BONUS, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK } from '../config';
+import { ACT2, BONUS, CAPTION_MS, ORDER, PERK, PERK_RUN, PLAYER, SCORE, TICK, VIEW } from '../config';
 import { CAPTIONS, hudModeLabel, SCREENS } from '../content';
 import { ICON } from './icons';
 import { fmt } from './ink';
 import { mountGuide, RADIO, type GuideView } from './hudGuide';
 import { pinTeller } from './runCaps';
+import { NOTE_LEFT, noteRight, type Band, type MarkBox } from '../render/notice';
 import { arcadeBar, stageBar, type HudBar } from './stageLogic';
 import { ghostAt, ghostDone, nextGhost, type GhostMove } from './ghostBar';
 
@@ -22,6 +23,10 @@ export interface HudApi {
   sync(s: GameState, op?: HudOp | null, best?: number): void;
   /** 판 도중 자막(콤보 이정표·기록 돌파·구역 도달) — CAPTION_MS 뒤 사라진다. 새 자막은 앞 것을 갈아치운다 */
   note(text: string): void;
+  /** 지금 떠 있는 자막의 위 · 아래(무대 px) — 판 위 큰 안내 글이 비킨다. 없으면 null */
+  noteBand(): Band | null;
+  /** 콤보 도장이 자막과 부딪치면 자막이 왼쪽으로 비켜 선다 */
+  dodge(mark: MarkBox | null): void;
   /** 가르치는 줄 — 평생 첫 목숨 손실 때 가드(이름 + 작은 한 줄). null = 끈다 */
   teach(label: string | null, sub?: string): void;
   /** 튜토리얼 담당자 무전 — 말풍선 · 누를 키 꼬리표 · 「지금!」(hudGuide.ts). null = 끈다 */
@@ -132,6 +137,8 @@ export function mountHud(
   let orderSaid = 0; // 담당자 대꾸를 돌려 쓴다
   let noteTimer = 0;
   let noteAlt = false;
+  let noteEnd: number = VIEW.W; // 자막 글의 오른쪽 끝(무대 x)
+  let noteAt: Band = [0, 0];
   let teaching = false;
   let teachHtml = '';
   let guiding = false;
@@ -187,11 +194,26 @@ export function mountHud(
     note(text: string): void {
       window.clearTimeout(noteTimer);
       noteEl.textContent = text;
+      noteEl.style.left = noteEl.style.right = '';
+      noteEl.classList.remove('in-a', 'in-b'); // 튀어 들어오는 움직임이 붙기 전에 폭을 잰다
       noteEl.hidden = false;
+      const range = document.createRange();
+      range.selectNodeContents(noteEl);
+      const k = noteEl.offsetWidth ? noteEl.getBoundingClientRect().width / noteEl.offsetWidth : 1; // 무대 배율
+      noteEnd = (VIEW.W + range.getBoundingClientRect().width / k) / 2;
+      noteAt = [noteEl.offsetTop, noteEl.offsetTop + noteEl.offsetHeight];
       noteAlt = !noteAlt;
-      noteEl.classList.toggle('in-a', noteAlt);
-      noteEl.classList.toggle('in-b', !noteAlt);
+      noteEl.classList.add(noteAlt ? 'in-a' : 'in-b');
       noteTimer = window.setTimeout(() => { noteEl.hidden = true; }, CAPTION_MS);
+    },
+    noteBand: () => (noteEl.hidden ? null : noteAt),
+    dodge(mark): void {
+      if (noteEl.hidden) return;
+      const end = noteRight(noteAt, mark, noteEnd);
+      if (end === noteEnd) return;
+      noteEnd = end;
+      noteEl.style.left = `calc(var(--fr-x, 0px) + ${NOTE_LEFT}px)`;
+      noteEl.style.right = `calc(var(--fr-x, 0px) + ${VIEW.W - Math.round(end)}px)`;
     },
     teach(label: string | null, sub?: string): void {
       const html = label === null ? '' : `${label}${sub ? `<small>${sub}</small>` : ''}`;

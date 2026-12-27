@@ -24,3 +24,21 @@ export function noticeY(s: GameState, cam: number): number {
  *  「도감 · 풍선 다발」이 「5층 철거!」 판 뒤에 숨었다(12-27). low = 판 아래 가장자리(화면 y), dy = 겹친 글끼리 비킨 만큼 */
 export const noticeTop = (low: number | null, cam: number, dy: number): number =>
   low === null ? -Infinity : low + 30 - cam + Math.abs(dy);
+
+/** 가로로 화면 가운데 선 자막(hud .hud-note)의 위 · 아래(화면 y). 떠 있지 않으면 null */
+export type Band = readonly [number, number];
+/** 자막이 떠 있는 동안 큰 안내 글(글 밑선 = 화면 y)은 그 밑으로 비킨다 — 「실적 · …」과 「도감 · …」은 같은 순간에 나온다 */
+export const clearNote = (y: number, band: Band | null): number =>
+  band && y > band[0] - 10 && y < band[1] + 34 ? band[1] + 34 : y;
+
+/** 콤보 도장의 자리(화면). 자막이 이것과 부딪치면 왼쪽으로 비켜 선다 */
+export interface MarkBox { left: number; top: number; bottom: number }
+/** 비켜 선 자막이 설 폭이 이보다 좁으면 그대로 둔다(px) */
+const NOTE_MIN = 150;
+/** 자막 칸의 오른쪽 끝(화면 x, 원래는 VIEW.W − 44) — 콤보 도장과 겹치지 않는 자리. was = 이미 비켜 선 끝(다시 돌아가지 않는다) */
+export function noteRight(band: Band, mark: MarkBox | null, was: number): number {
+  if (!mark || mark.bottom < band[0] - 8 || mark.top > band[1] + 8 || mark.left - 6 >= was) return was;
+  return mark.left - 6 - NOTE_LEFT >= NOTE_MIN ? mark.left - 6 : was;
+}
+/** 비켜 선 자막 칸의 왼쪽 끝 */
+export const NOTE_LEFT = 12;

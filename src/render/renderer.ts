@@ -10,7 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { noticeTop, noticeY } from './notice';
+import { clearNote, noticeTop, noticeY, type Band, type MarkBox } from './notice';
 import { BOSS_CAPTION, LANDMARK_CAPTION, guestFound, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
@@ -1143,8 +1143,16 @@ function inkText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
  * 콤보 도장(화면 좌표, 틱마다 한 번). 숫자 · 고비 말은 먹 붓글씨(동해독도). 고비 칸 k에 따라 효과가 쌓인다:
  * 0 말 · 1 붓 고리(엔소) · 2 먹 베기 획 · 3 내리꽂기 · 4 X 베기 · 5 먹 방울 · 6 주홍 낙관(SEAL_INK) · 7 MAX
  */
+/** 이번에 그린 콤보 도장의 자리 — HUD 자막이 비켜 서려고 읽는다. 안 그렸으면 null */
+let markBox: MarkBox | null = null;
+export const comboMarkBox = (): MarkBox | null => markBox;
+/** 지금 떠 있는 HUD 자막 — 큰 안내 글이 그 밑으로 비킨다 */
+let noteBand: Band | null = null;
+export function setNoteBand(b: Band | null): void { noteBand = b; }
+
 function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   drawShards(ctx, cam);
+  markBox = null;
   const m = mark;
   if (!m || m.age >= MARK_GONE) return;
   const C = COMBO_MARK;
@@ -1162,6 +1170,7 @@ function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   const w = ctx.measureText(txt).width;
   const x = Math.max(w / 2 + 8, Math.min(VIEW.W - w / 2 - 8, m.x));
   const y = markScreenY(m.y, cam, px);
+  markBox = { left: x - w / 2 - (tier >= 1 ? 17 : 4), top: y - px * 0.5, bottom: y + px * 0.5 + C.LABEL_PX + 4 };
   // 칠 때마다 튀고, 다 버티면 접힌다
   const pu = Math.max(0, 1 - m.age / C.PUNCH_TICKS);
   let sc = 1 + C.PUNCH * pu * pu;
@@ -1418,7 +1427,8 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
     if (p.dy !== undefined) {
       const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + p.dy : p.y;
-      p.y += (Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy)) - p.y) * 0.3;
+      const top = Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy));
+      p.y += (clearNote(top + smoothCam, noteBand) - smoothCam - p.y) * 0.3;
     } else {
       // 상자 글(「필살 +50」)은 큰 안내 글과 한 줄 떨어진다 — 피아노 층에서 상자가 나오면 「도감 · 이사 피아노」와 포개졌다
       const by = popups.find((q) => q.dy !== undefined && Math.abs(q.y - p.y) < 40);
