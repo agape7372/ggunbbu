@@ -7,6 +7,7 @@ import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
 import { ACT1, JUICE, JUICE_SYS, SIGHT, WAZA_GAUGE } from '../src/config';
 import { drawSight } from '../src/render/sightArt';
+import { drawTwin } from '../src/render/sightTwins';
 import { spawnSight } from '../src/core/spawner';
 
 /** 구역 ch의 끝 — 다음 경계를 막 넘은 점수 */
@@ -127,9 +128,9 @@ describe('구역 명물', () => {
   });
 });
 
-describe('타워크레인 명물 그림', () => {
+describe('명물 꼭대기 그림', () => {
   /** 그린 선의 가장 높은 자리(작을수록 높다) */
-  function topOf(sight: 'crane'): number {
+  function topOf(sight: 'crane' | 'wind' | 'wheel'): number {
     const s = atBound(3);
     spawnSight(s);
     s.stack!.sight = sight;
@@ -140,9 +141,14 @@ describe('타워크레인 명물 그림', () => {
       set: (t, k, v) => { t[k as string] = v; return true; },
     }) as unknown as CanvasRenderingContext2D;
     drawSight(ctx, s.stack!, 0);
+    drawTwin(ctx, s.stack!, 0);
     return top + s.stack!.floors.reduce((n, f) => n + f.h, 0);
   }
   it('지붕 위로 팔과 꼭지가 선다 — 트러스 띠만으로는 이름값을 못 했다', () => {
     expect(topOf('crane')).toBeLessThan(-60);
+  });
+  it('강턱 시장 명물 둘도 지붕선 위로 제 꼭대기를 올린다 — 이 둘만 평평하게 잘려 보였다', () => {
+    expect(topOf('wind')).toBeLessThan(-60);
+    expect(topOf('wheel')).toBeLessThan(-30);
   });
 });
