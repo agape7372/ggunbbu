@@ -67,7 +67,7 @@ import { closeReward, rewardOpen, setRewardLook, showReward, type RewardShow } f
 import { pickShopWeapon, type ShopTab } from './shopView';
 import {
   mountOverlay, ensureOverlayLayer, homeFactsFromSave, titleViewFromSave,
-  type GameOverView, type HomeAfter, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView,
+  type GameOverView, type HomeAfter, type OpsEndView, type OverlayApi, type StoryOpts, type TitleView, METAS,
 } from './overlay';
 import { applySettingsPatch as patchSettings, applySettingsToRuntime, firstBootFeedback, type SettingsSinks } from './settings';
 import {
@@ -120,7 +120,8 @@ const NEXT_DAYS = 4;
 
 export interface App {
   update(dt: number): void;
-  draw(): void;
+  /** force = 캔버스가 지워졌다(크기를 다시 잡음) — 쉬는 중이어도 그린다 */
+  draw(force?: boolean): void;
   getState(): GameState | null;
 }
 
@@ -2638,7 +2639,18 @@ export function createApp(
     }
   }
 
-  function draw(): void {
+  // 멈춤 창 밑의 판은 얼어 있고 상점 · 미션 · 도감 · 설정은 화면을 다 덮는다. 같은 그림을 초당 60번 다시 그리면 폰만 뜨거워진다(12-27) —
+  // 화면이 다 들어온 뒤로는 쉰다. 결과 화면은 조각이 다 가라앉은 뒤부터다. 창이 닫히는 틱에 바로 다시 그린다
+  let restT = 0;
+  function resting(): boolean {
+    const done = scene === 'gameover' || scene === 'ending' || scene === 'opsend' || scene === 'stageend';
+    const still = done || scene === 'pause' || (scene === 'title' && METAS.has(overlay.getScreen()));
+    restT = still ? restT + 1 : 0;
+    return restT > (done ? UI_FLOW.DRAW_REST_RESULT : UI_FLOW.DRAW_REST);
+  }
+
+  function draw(force = false): void {
+    if (resting() && !force) return;
     ctx.fillStyle = PALETTE.BG;
     ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
 

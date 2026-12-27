@@ -339,7 +339,8 @@ const HERO_IDLE_MS = 6000;
 const HERO_RISE_MS = 1000; // 홈이 깔린 뒤 주인공이 일어나 한마디 하기까지
 
 const RESULTS: ReadonlySet<OverlayScreen> = new Set(['gameover', 'opsend', 'ending', 'stageend']);
-const METAS: ReadonlySet<OverlayScreen> = new Set(['shop', 'missions', 'settings', 'book', 'stages']);
+/** 화면을 통째로 덮는 메뉴 */
+export const METAS: ReadonlySet<OverlayScreen> = new Set(['shop', 'missions', 'settings', 'book', 'stages']);
 
 /** 어느 화면에서 어느 화면으로 가면 어느 쪽으로 베나. null = 베지 않고 바로(일시정지 · 판 ↔ 이야기) */
 function cutDir(from: OverlayScreen, to: OverlayScreen): CutDir | null {

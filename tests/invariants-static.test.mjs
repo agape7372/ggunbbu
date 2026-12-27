@@ -609,6 +609,12 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     const u = readFileSync('src/ui/scenes.ts', 'utf8');
     expect(u).toMatch(/const quiet = !!s\.perk\?\.offer \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
   });
+  it('안 보이거나 얼어 있는 판은 그리지 않는다 — 멈춤 · 메뉴 · 결과에서 같은 그림을 초당 60번 그려 폰이 뜨거워졌다. 크기를 다시 잡으면 쉬는 중에도 그린다', () => {
+    const u = stripCode(readFileSync('src/ui/scenes.ts', 'utf8'));
+    expect(u).toMatch(/function draw\(force = false\): void \{\s*if \(resting\(\) && !force\) return;/);
+    expect(u).toMatch(/const still = done \|\| scene === 'pause' \|\| \(scene === 'title' && METAS\.has\(overlay\.getScreen\(\)\)\);/);
+    expect(stripCode(read(join(ROOT, 'src/main.ts')))).toMatch(/app\.draw\(canvasCleared\); canvasCleared = false;/);
+  });
   it('집행기 격파는 자막 판이 말한다 — 먹 글씨는 먹 튐과 몸통에 묻히고, 엔딩 도장과 같은 말을 두 번 했다', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/case 'bossDefeat':\s*fx\.startImpact[^]*?fx\.startCaption\(s\.boss \? BOSS_CAPTION/);
