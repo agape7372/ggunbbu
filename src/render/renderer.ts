@@ -10,7 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { noticeY } from './notice';
+import { noticeTop, noticeY } from './notice';
 import { BOSS_CAPTION, LANDMARK_CAPTION, guestFound, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
@@ -1406,7 +1406,10 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     const p = popups[i];
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
-    if (p.follow && p.follow === s.stack) p.y += (VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + (p.dy ?? 0) - p.y) * 0.3;
+    if (p.dy !== undefined) {
+      const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + p.dy : p.y;
+      p.y += (Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy)) - p.y) * 0.3;
+    }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
