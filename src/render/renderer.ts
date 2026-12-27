@@ -1112,6 +1112,16 @@ const markStroke = (m: ComboMark): number => (m.redraw ? Math.min(1, (m.age + 1)
 /** 도장 높이(화면) — 위는 HUD 막대 줄 밑, 아래는 이름표 자리까지 안으로 민다 */
 const markScreenY = (y: number, cam: number, px: number): number =>
   Math.max(COMBO_MARK.TOP + px * 0.5, Math.min(VIEW.FIELD_H - px * 0.5 - COMBO_MARK.LABEL_PX - 10, y + cam));
+/** 콤보 도장의 왼쪽 끝 — 화면 높이 y의 글과 부딪칠 때만. 큰 안내 글이 왼쪽으로 비켜 선다 */
+function markLeft(ctx: CanvasRenderingContext2D, y: number): number | null {
+  const m = mark;
+  if (!m || m.age >= MARK_GONE) return null;
+  const px = markPx(m.n);
+  if (Math.abs(markScreenY(m.y, smoothCam, px) + 8 - y) > px * 0.5 + 24) return null;
+  ctx.font = fx.brushFont(px);
+  const half = ctx.measureText(String(m.n)).width / 2 + (markTier(m.n) >= 1 ? 17 : 4);
+  return Math.min(VIEW.W - half - 8, m.x) - half;
+}
 const hatFlying = (): boolean => !reduceMotion && hatFx !== null && hatFx.t < HAT_FX.LAND;
 
 /**
@@ -1409,15 +1419,24 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     if (p.dy !== undefined) {
       const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + p.dy : p.y;
       p.y += (Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy)) - p.y) * 0.3;
+    } else {
+      // 상자 글(「필살 +50」)은 큰 안내 글과 한 줄 떨어진다 — 피아노 층에서 상자가 나오면 「도감 · 이사 피아노」와 포개졌다
+      const by = popups.find((q) => q.dy !== undefined && Math.abs(q.y - p.y) < 40);
+      if (by) p.y += (by.y + (p.y < by.y ? -40 : 40) - p.y) * (p.ticks === p.life - 1 ? 1 : 0.3);
     }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
     ctx.save();
+    const left = p.dy === undefined ? null : markLeft(ctx, p.y + smoothCam - 10);
+    ctx.font = fx.brushFont(p.px);
+    if (left !== null) {
+      const half = ctx.measureText(p.text).width / 2;
+      p.x += (Math.max(half + 8, Math.min(p.x, left - half - 4)) - p.x) * 0.3;
+    }
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
     ctx.scale(sc, sc);
-    ctx.font = fx.brushFont(p.px);
     ctx.textAlign = 'center';
     inkText(ctx, p.text, 0, 0, PALETTE.INK);
     ctx.restore();
