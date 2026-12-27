@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeFloor, makeStack } from '../src/core/building';
 import { FLOOR_ROWS, SPECIAL_ROWS } from '../src/render/floorSheets';
-import { dressStack, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
+import { dressStack, FILL_KEYS, lookIndex, LOOK_KEYS } from '../src/render/floorLooks';
 import { floorLook } from '../src/render/sprites';
 
 const stackOf = (n: number) => makeStack({ variant: 'building', theme: 'europe', floors: Array.from({ length: n }, () => makeFloor('weak')) });
@@ -14,6 +14,14 @@ describe('층 그림 갈래', () => {
       if (row === undefined) expect(SPECIAL_ROWS).toContain(name); // 특별작전 층은 구역이 없다
       else expect(FLOOR_ROWS).toContain(row);
     }
+  });
+
+  it('시트의 빈 창을 채우는 그림은 시트에 있는 줄에만 얹고, 네 구역 약재 층(동아시아는 창살이 시트에 있다)과 현관을 빠뜨리지 않는다', () => {
+    for (const key of FILL_KEYS) {
+      expect(FLOOR_ROWS).toContain(key.replace('+', '').split(':')[1]);
+      if (key.endsWith('+')) expect(FILL_KEYS).toContain(key.slice(0, -1)); // 딸려 온 것이 붙은 벽의 짝
+    }
+    for (const t of ['europe', 'asia', 'modern']) for (const row of ['weak', 'entrance']) expect(FILL_KEYS).toContain(`${t}:${row}`);
   });
 
   it('다시 입혀도 · 아래층이 깨져도 남은 층은 하나 남을 때까지 제 그림을 지킨다', () => {
