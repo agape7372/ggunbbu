@@ -161,6 +161,23 @@ describe('층 조각 — 땅 판정', () => {
     expect(countFrags()).toBe(born);
   });
 
+  it('공중에서 터진 조각은 떨어지다 말고 줄어들지 않는다 — 줄기 시작하는 것은 땅에 닿은 뒤다', () => {
+    vi.stubGlobal('document', { createElement: fakeCanvas });
+    resetEffects();
+    spawnFloorShatter(fakeCanvas(), VIEW.LANE_X[0] - VIEW.LANE_W / 2, VIEW.GROUND_Y - 420, VIEW.LANE_W, VIEW.FLOOR_H);
+    const shrunkAt: number[] = [];
+    let y = 0;
+    const ctx = new Proxy({}, {
+      get: (_t, k) => (k === 'translate' ? (_x: number, v: number) => { y = v; }
+        : k === 'scale' ? () => shrunkAt.push(y) : () => undefined),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    for (let i = 0; i < 240; i++) { updateEffects(1 / 60); drawBackEffects(ctx); }
+    expect(shrunkAt.length).toBeGreaterThan(5);
+    expect(Math.min(...shrunkAt), '공중에서 줄었다').toBeGreaterThan(VIEW.GROUND_Y - 70);
+    expect(countFrags(), '땅에 닿으면 사라진다').toBe(0);
+  });
+
   it('터지는 순간엔 건물 앞, 곧 하나둘 건물 뒤로 넘어가 다음에 벨 밑면을 비운다', () => {
     vi.stubGlobal('document', { createElement: fakeCanvas });
     resetEffects();

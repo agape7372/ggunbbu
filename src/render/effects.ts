@@ -172,7 +172,9 @@ function fill(
 
 // ── 층 조각 — 층 그림을 칸으로 잘라 조각마다 따로 구워 둔다(매 프레임 클립하지 않게). 죽으면 캔버스를 돌려받는다. ──
 const FRAG_SS = 2;
-const FRAG_CANVAS_MAX = 48;
+const FRAG_CANVAS_MAX = 72; // 모자라면 작은 세모로 갈음한다. 48이면 층 조각 다섯에 하나가 세모였다(12-27)
+/** 떨어지는 조각이 땅에서 이만큼(px) 안이면 0.4초 안에 닿는다 */
+const FRAG_LAND = 420;
 const fragFree: HTMLCanvasElement[] = [];
 let fragMade = 0;
 
@@ -721,7 +723,9 @@ export function updateEffects(dt: number): void {
   for (let i = 0; i < POOL; i++) {
     const p = pool[i];
     if (!p.alive) continue;
-    p.life -= step;
+    // 곧 땅에 닿을 층 조각은 닿을 때까지 줄지 않는다 — 떨어지다 말고 공중에서 오그라들어 사라지면 종잇조각으로 보인다(12-27)
+    if (p.style === 'frag' && p.bounce === 1 && p.vy > 0 && p.life - step < p.maxLife * 0.3 && ground - p.y < FRAG_LAND) p.life = p.maxLife * 0.3;
+    else p.life -= step;
     if (p.life <= 0) {
       p.alive = false;
       live -= 1;
