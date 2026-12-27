@@ -188,3 +188,12 @@ export function heroIdleLine(now: Date, sky: Weather): string {
   if (now.getHours() < 5) return '안 자?';
   return SKY_LINE[sky] ?? CLEAR_LINES[now.getMinutes() % CLEAR_LINES.length];
 }
+
+/**
+ * 앱을 켜 둔 채 날이 바뀌었을 때(새벽 5시) 다시 그릴 화면. 폰은 앱을 밤새 살려 둔다 — 안 그리면 아침에 어제 미션과 「00:00:00」이 그대로 서 있고 출근 창이 안 뜬다.
+ * 창 · 보상 연출 · 광고 · 결제 중이거나 날과 상관없는 화면(도감 · 설정)이면 null — 부르는 쪽이 본 날을 안 바꾸고 다음에 다시 묻는다
+ */
+export function dayTurn(seen: string, today: string, screen: string | null, busy: boolean): 'title' | 'missions' | 'shop' | null {
+  if (seen === today || busy) return null;
+  return screen === 'title' || screen === 'missions' || screen === 'shop' ? screen : null;
+}

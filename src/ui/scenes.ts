@@ -17,7 +17,7 @@ import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptio
 import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
-import { PHASE_ART, butterTier, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
+import { PHASE_ART, butterTier, dayTurn, homeFaces, jobAction, openJobs, siteBuilding, stepJob, zoneBuilding, type HomeFacts, type JobId } from './homeLogic';
 import { gateStep, reviveKey, newGate, resultActs, resultFaces, resumeStep, storyPass, type ResultAct, type ResultCtx, type ResultGate } from './resultLogic';
 import { freezeSaves, isSaveChange, loadSave, resetSave, rollWeek, saveSave, type SaveData, type SaveSettings, type Week } from '../storage';
 import type { InputSource } from '../input/input';
@@ -229,6 +229,8 @@ export function createApp(
   let statTick = false;
   let rookieAsked = false; // 첫 출근 보상 창은 세션에 한 번 — 닫으면 미션 탭에서 받는다
   let attendAsked = ''; // 출근 창을 띄운 날 — 닫으면 미션 탭에서 받는다
+  let dayTick = 0;
+  let seenDay = kstDateKey(Date.now()); // 홈 · 미션 · 상점이 그려진 날(dayTurn)
   const ads = createAdsPort();
   const iap = createIapPort();
 
@@ -623,6 +625,7 @@ export function createApp(
     homeJob = save.homeJob;
     setChrome('title');
     if (show) {
+      seenDay = kstDateKey(Date.now());
       overlay.showTitle(titleView(), homeAfter);
       homeNudge();
     }
@@ -1928,13 +1931,24 @@ export function createApp(
 
   /** 결제가 열렸거나 못 받은 결제를 받았다 — 열린 상점 · 홈(특가)을 다시 그린다 */
   function iapRedraw(): void {
-    const scr = overlay.getScreen();
     if (overlay.modalOpen() || rewardOpen()) return; // 열린 창 · 보상 연출은 건드리지 않는다 — 다음 그리기 때 반영된다
+    redraw(overlay.getScreen());
+  }
+  function redraw(scr: string | null): void {
     if (scr === 'shop') openShop();
+    else if (scr === 'missions') openMissions();
     else if (scr === 'title') {
       overlay.showTitle(titleView());
       homeNudge();
     }
+  }
+  /** 켜 둔 채 날이 바뀌었나 — 홈 쪽 화면이 서 있는 동안 1초에 한 번 */
+  function checkDay(): void {
+    const today = kstDateKey(Date.now());
+    const scr = dayTurn(seenDay, today, overlay.getScreen(), overlay.modalOpen() || rewardOpen() || adBusy || payBusy);
+    if (!scr) return;
+    seenDay = today;
+    redraw(scr);
   }
   // 보는 앞에서 끝난 특가 — 특가 창은 닫고 상점은 다시 그린다(00:00:00과 가격 단추를 남기지 않는다)
   onFuseOut(() => {
@@ -2046,6 +2060,7 @@ export function createApp(
       case 'title': {
         bgm('title');
         touch?.setPinned(false);
+        if (++dayTick >= 60) { dayTick = 0; checkDay(); }
         if (overlay.getScreen() !== 'title' || overlay.modalOpen()) break;
         // guard는 홀드 레벨(엣지 아님) — 그대로 쓰면 메뉴가 60Hz로 돈다 (08-30, P0-6)
         // prevTitleGuard는 update 말미에서 씬 무관하게 갱신 — boot를 가드로 넘긴 같은

@@ -1,6 +1,6 @@
 // 홈 현장: 일감 순서 · 「착수」 동작과 키 얼굴이 같은 판단 · 마지막 일감 저장 · 넓은 화면 키 밀기
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { JOBS, butterTier, confirmLabel, heroIdleLine, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
+import { JOBS, butterTier, confirmLabel, dayTurn, heroIdleLine, homeFactsOf, homeFaces, jobAction, nextGoal, nextStage, slipLabel, stepJob, toJob, type HomeFacts } from '../src/ui/homeLogic';
 import { EVENT_STAGES } from '../src/content';
 import { OPEN, type ModeId } from '../src/content/open';
 import { STAGES } from '../src/core/stages';
@@ -170,4 +170,16 @@ it('홈 주인공의 말 — 날짜 → 새벽 → 날씨 → 맑은 날 말(분
   expect(heroIdleLine(at(12, 22, 5), 'rain')).toBe('비 오네');
   expect(heroIdleLine(at(12, 22, 12), 'clear')).toBe('하암');
   expect(heroIdleLine(new Date(2026, 11, 22, 12, 1), 'clear')).not.toBe('하암');
+});
+
+describe('켜 둔 채 날이 바뀐 아침', () => {
+  it('홈 · 미션 · 상점은 다시 그린다', () => {
+    for (const scr of ['title', 'missions', 'shop']) expect(dayTurn('2026-12-28', '2026-12-29', scr, false)).toBe(scr);
+  });
+  it('같은 날이거나 창 · 광고 · 결제 중이거나 날과 상관없는 화면이면 미룬다', () => {
+    expect(dayTurn('2026-12-29', '2026-12-29', 'title', false)).toBeNull();
+    expect(dayTurn('2026-12-28', '2026-12-29', 'missions', true)).toBeNull();
+    expect(dayTurn('2026-12-28', '2026-12-29', 'book', false)).toBeNull();
+    expect(dayTurn('2026-12-28', '2026-12-29', null, false)).toBeNull();
+  });
 });
