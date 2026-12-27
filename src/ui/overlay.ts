@@ -1383,6 +1383,7 @@ export function mountOverlay(root: HTMLElement, h: OverlayHandlers): OverlayApi 
         scr.classList.toggle('has-wipe', wipe > 0);
         scr.style.setProperty('--wipe', `${Math.round(wipe * TICK * 1000)}ms`);
         scr.classList.toggle('has-hang', opts.hang !== undefined);
+        scr.classList.toggle('wide', opts.hang === 'executor' || opts.hang === 'broken');
         scr.classList.toggle('low', lines.length > 5); // 긴 2막 도입 글에 자리를 준다
         scr.classList.toggle('is-end', opts.ending === true);
         let para = 0;

@@ -9,7 +9,7 @@ import type { FxSlot, Tier } from '../meta/tier';
 /** 주인공. 얼굴 없는 졸라맨. 자격증은 없다. */
 export const HERO = '나';
 
-/** 2막 보스. 하늘에서 건물을 집어 던지는 무인 철거 집게봇. */
+/** 2막 보스. 하늘에서 건물을 집어 내려오는, 얼굴 달린 무인 철거 중장비. */
 export const BOSS_NAME = '집행기';
 
 export const TAGLINE = '하늘이 던진다. 베면 된다';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS, PLAYER, VIEW } from '../src/config';
+import { BOSS, PLAYER } from '../src/config';
 import manifest from '../src/assets/manifest.json';
 import { backdropKey } from '../src/render/background';
 import { PLAYER_SHEET, playerSheetFrame } from '../src/render/frames';
@@ -30,8 +30,6 @@ describe('render pipeline', () => {
       expect(images[`bg-${theme}`]?.src).toBe(`bg/${theme}.png`);
     }
     expect(images.player.frames).toBe(PLAYER_SHEET.length);
-    expect(images.boss.frames).toBeUndefined();
-    expect(manifest.images.boss.w).toBe(VIEW.LANE_W);
   });
 
   it('backdropKey follows mode and chapter', () => {

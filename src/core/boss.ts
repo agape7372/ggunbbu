@@ -1,4 +1,4 @@
-// 철거 집게보 "집행기" FSM. moon 페이즈 ID는 저장/미션 호환용으로 유지.
+// 얼굴 달린 철거 중장비 "집행기" FSM. moon 페이즈 ID는 저장/미션 호환용으로 유지.
 // [정본] HP 230 (= 원문 50+100+80), 티어 임계 누적대미지 50/150, 230+타 격파.
 // 패턴: 돌진/영거리(B)/강화돌진(C)/번개5/번개9(C)/드론5/대포3(C).
 
@@ -49,7 +49,7 @@ export function stepBoss(s: GameState): void {
 
   switch (b.st) {
     case 'enter': {
-      // 물고 온 층을 놓는 연출 → 빈 집게가 내려온다. 연출용 층은 점수/피격 대상이 아니다.
+      // 물고 온 층을 놓는 연출 → 빈손으로 내려온다. 연출용 층은 점수/피격 대상이 아니다.
       const arrive = Math.min(1, b.stTick / BOSS.INTRO.ARRIVE);
       const lower = Math.max(0, Math.min(1,
         (b.stTick - BOSS.INTRO.CLEAR) / (BOSS.INTRO.TICKS - BOSS.INTRO.CLEAR)));

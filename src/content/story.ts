@@ -32,10 +32,10 @@ export const CHAPTER_LINES: readonly (readonly string[])[] = [
 export const ACT2_INTRO: readonly string[] = [
   '최종 국면',
   '',
-  '하늘에서 집게가 내려왔다.',
+  '하늘에서 중장비가 내려왔다.',
   '건물만 집으라는 지시는 없었다.',
   '',
-  `집게 앞에 선 건 ${HERO}.`,
+  `그 앞에 선 건 ${HERO}.`,
   '명함엔 「견습」이라 적혀 있다.',
   '',
   '「여긴 내 구역인데.」',

@@ -753,9 +753,7 @@ export const BOSS = {
   ROAR_TICKS: 45,         // 티어 전이 무적 포효
   // 외형과 판정을 분리한다. 기존 타격 여유 64는 그림 높이와 무관하다.
   HIT_REACH: 64,
-  BODY_W: 250, BODY_H: 44, BODY_BOTTOM: 32,
-  JAW_W: 30, JAW_H: 44, JAW_X: 115,
-  CABLE_X: 82,
+  BODY_BOTTOM: 13, // 몸 원점에서 밑면까지 — 그림과 타격 불꽃이 여기 맞는다
   INTRO: { TICKS: 180, ARRIVE: 48, RELEASE: 66, BREAK: 102, CLEAR: 138 },
   CHARGE: { TELE: 40, DESCEND: 30, DASH: 20, STAGGER: 60 },
   PB_CHARGE: { TELEPORT: 6, TELE: 18, DASH: 8, STAGGER: 45, CHAIN_CHANCE: 0.5 },

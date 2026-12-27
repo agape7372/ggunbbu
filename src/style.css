@@ -902,6 +902,7 @@ button.hf-tab:active { scale: 0.95; }
 .has-hang .story-body { position: absolute; top: 48%; }
 .has-hang.low .story-hang { height: 27%; }
 .has-hang.low .story-body { top: 30%; }
+.wide .story-hang { left: max(26px, calc(50% - 170px)); width: min(340px, calc(100% - 52px)); }
 .story-body { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
 .story-stamps { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .story-stamps .seal { min-width: 98px; height: 98px; padding: 0 16px; font-size: 36px; white-space: nowrap; rotate: -6deg; }

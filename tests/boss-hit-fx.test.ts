@@ -1,14 +1,8 @@
-// 보스 피격 반응(렌더 전용): 본체 지터 · 10타마다 턱 덜컥 · 티어 균열선 · 타이머가 알아서 잦아든다.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// 보스 피격 반응(렌더 전용): 본체 지터 · 10타마다 턱 덜컥 · 타이머가 알아서 잦아든다.
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BOSS, VIEW } from '../src/config';
 import { initBoss } from '../src/core/boss';
-import { img } from '../src/render/assets';
 import { bossBodyHit, bossTierRise, drawExecutor, introFloorTop, resetBossFx, stepBossFx } from '../src/render/executor';
-
-vi.mock('../src/render/assets', async (orig) => ({
-  ...await orig<typeof import('../src/render/assets')>(),
-  img: vi.fn(),
-}));
 
 interface Rec { translates: number[]; rotates: number[]; strokes: number; fills: number }
 function recorder(): { ctx: CanvasRenderingContext2D; rec: Rec } {
@@ -26,12 +20,7 @@ function recorder(): { ctx: CanvasRenderingContext2D; rec: Rec } {
   return { ctx, rec };
 }
 
-beforeEach(() => {
-  resetBossFx();
-  vi.mocked(img).mockReturnValue(null); // 이미지 없이도 같은 실루엣(폴백)으로 그린다
-  vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => null }) });
-});
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(resetBossFx);
 
 function draw(tier: 0 | 1 | 2 = 0): Rec {
   const b = initBoss();
@@ -80,16 +69,6 @@ describe('턱 덜컥', () => {
     expect(draw().rotates).not.toEqual(base.rotates);
     for (let i = 0; i < 8; i++) stepBossFx();
     expect(draw().rotates).toEqual(base.rotates); // 끝나면 원래대로
-  });
-});
-
-describe('티어 균열선', () => {
-  it('티어가 오를 때마다 선이 늘어난다(코드로 긋는 선 그림)', () => {
-    const t0 = draw(0).strokes;
-    const t1 = draw(1).strokes;
-    const t2 = draw(2).strokes;
-    expect(t1).toBeGreaterThan(t0);
-    expect(t2).toBeGreaterThan(t1);
   });
 });
 

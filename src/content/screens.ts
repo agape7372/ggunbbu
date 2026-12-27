@@ -360,7 +360,7 @@ const WHY_LINES: Partial<Record<LossWhy, readonly string[]>> = {
 /** 집행기 앞에서 진 판의 경위서 — 여기까지 와서 무엇에 졌는지 모르면 다음에도 같은 데서 진다(12-27: 농담 셋뿐이었다) */
 const BOSS_LINES: Partial<Record<LossWhy, readonly string[]>> = {
   shot: ['가위표 탄은 못 벱니다. 뛰어넘으세요', '고리 탄은 베면 사라집니다', '대포가 보이면 높이 뛰어오르세요'],
-  boss: ['집게가 덮칠 때 가드하면 주저앉습니다', '집게는 막고, 주저앉으면 베세요'],
+  boss: ['집행기가 덮칠 때 가드하면 주저앉습니다', '덮칠 땐 막고, 주저앉으면 베세요'],
   bolt: WHY_LINES.bolt,
 };
 
@@ -394,7 +394,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
     lines: [
       `${BOSS_NAME}가 퇴근을 허락하지 않았습니다`,
       `${BOSS_NAME} 앞에서 서류가 반려됐습니다`,
-      '집게가 한 번 더 집었습니다',
+      `${BOSS_NAME}가 한 번 더 집었습니다`,
     ],
   },
   {
@@ -452,7 +452,7 @@ export const QUIP_RULES: readonly QuipRule[] = [
   {
     id: 'act2',
     when: (c) => c.mode === 'act2',
-    lines: ['하늘에서 집게가 내려왔습니다', '최종 국면은 신입을 안 봐줍니다', '서류에 없던 구간입니다'],
+    lines: ['하늘에서 중장비가 내려왔습니다', '최종 국면은 신입을 안 봐줍니다', '서류에 없던 구간입니다'],
   },
   {
     id: 'deep',

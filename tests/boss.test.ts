@@ -13,7 +13,7 @@ function bossState(): GameState {
 }
 
 describe('집행기 보스', () => {
-  it('등장은 타격/점수 없이 진행되고 빈 집게가 저공 딜 창에 도착한다', () => {
+  it('등장은 타격/점수 없이 진행되고 빈손으로 저공 딜 창에 도착한다', () => {
     const s = bossState(); const b = s.boss!;
     for (let i = 0; i < BOSS.INTRO.TICKS; i++) {
       expect(tryHitBoss(s, -1000, 2000)).toBe(false);
@@ -36,7 +36,7 @@ describe('집행기 보스', () => {
     expect(tryHitBoss(s, 0, 76)).toBe(true);
     expect(b.hp).toBe(229);
     expect(s.events.filter(e => e.kind === 'bossHit')).toEqual([
-      { kind: 'bossHit', y: 108, n: 229 },
+      { kind: 'bossHit', y: 140 - BOSS.BODY_BOTTOM, n: 229 },
     ]);
   });
   it('진입 시 콤보 리셋 + HP 230', () => {

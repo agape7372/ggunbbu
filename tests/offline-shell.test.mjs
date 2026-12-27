@@ -24,7 +24,7 @@ it('emits an executable service worker with all images and hashed entry chunks',
   expect(output.source).not.toContain('__BUILD__');
   expect(sandbox.ver).toMatch(/^gunbbu-b[0-9a-f]{10}$/);
   const images=runtimeImagePaths(readProjectJson('src/assets/manifest.json'));
-  expect(images).toHaveLength(12);
+  expect(images).toHaveLength(11);
   for(const file of [...images,'./assets/entry-123.js','./assets/game-456.js','./assets/style-789.css']) {
     expect(sandbox.shell.filter(path=>path===file)).toHaveLength(1);
   }

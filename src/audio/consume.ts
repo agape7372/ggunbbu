@@ -111,7 +111,7 @@ export function consumeAudio(s: GameState): void {
   prevCombo = s.combo;
   setComboLayer(s.combo);
 
-  // 보스 입장 — 곡이 빠진 정적 속에 집게가 층을 놓고(철컥), 그 층이 부서지는 틱에 포효와 곡이 같이 터진다. 상태 읽기, 이벤트 없음. 한 번씩만.
+  // 보스 입장 — 곡이 빠진 정적 속에 집행기가 층을 놓고(철컥), 그 층이 부서지는 틱에 포효와 곡이 같이 터진다. 상태 읽기, 이벤트 없음. 한 번씩만.
   const b = s.boss;
   const cue = b?.st !== 'enter' ? 0 : b.stTick >= BOSS.INTRO.BREAK ? 2 : b.stTick >= BOSS.INTRO.RELEASE ? 1 : 0;
   if (cue > bossEnter) playSfx(cue === 2 ? 'bossRoar' : 'craneClunk');

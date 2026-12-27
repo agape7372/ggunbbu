@@ -58,13 +58,6 @@
       "anchor": "foot",
       "frames": 11
     },
-    "boss": {
-      "src": "char/executor-atlas.png",
-      "w": 270,
-      "h": 88,
-      "anchor": "center",
-      "smooth": true
-    },
     "floors-europe": {
       "src": "floors/europe.png",
       "w": 270,
