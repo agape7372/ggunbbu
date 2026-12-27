@@ -483,15 +483,20 @@ function inAir(b: Body): Body {
   return { ...b, head: m(b.head), hip, hF: m(b.hF), hB: m(b.hB), fF: [hip[0] + 9, hip[1] + 13], fB: [hip[0] - 8, hip[1] + 16] };
 }
 
-// ── 점프 — 뻗으며 뜀 → 웅크림 → 내려오며 칼을 쳐듦. 속도(vy)로 자리를 정한다(가드로 튕겨도 맞는다) ──
+// ── 점프 — 길게 뻗어 솟음 → 꼭대기에서 웅크림 → 칼을 쳐들고 떨어짐. 속도(vy)로 자리를 정한다(가드로 튕겨도 맞는다).
+// 시간표의 칸 = 뛰어오른 뒤 틱(꼭대기 48 · 땅 96). 솟음 · 꼭대기 · 떨어짐이 셋 다 제 몫만큼 보여야 어느 쪽으로 가는지 몸만 보고 안다
 const J_UP = pose([5, -51], [0, -25.5], [-3, -3.5], [-9, -5], 2.3, -1.0, 2.5);
+const J_RISE = pose([6, -52], [0, -27], [8, -14], [-4, -3], 2.55, -0.75, 2.5, { eF: 1.5 });
 const J_TUCK = pose([10, -44], [-1, -26], [5, -12], [1, -11], PI - 0.25, 0.95, PI - 0.3, { eB: 2.5 });
 const J_FALL = pose([2, -50], [0, -25], [5, -7], [-6, -3], 2 * PI - 1.85, -0.5, 2 * PI - 2.3, { lF: 16, eF: -2.5 });
 const J_LAND = pose([5, -31], [-3, -11.5], [9, 0], [-11, 0], 1.0, 2.4, 0.55, { eB: -1.5 });
 
+/** a와 같은 방향이면서 b에 가장 가까운 각 */
+const near = (a: number, b: number): number => a + 2 * PI * Math.round((b - a) / (2 * PI));
+
 function jump(vy: number): Body {
   const u = Math.min(1, Math.max(0, (1 - vy / PLAYER.JUMP_V0) / 2));
-  return play([[0, J_UP], [14, J_TUCK, out], [58, sink(J_TUCK, 0.8)], [80, J_FALL], [96, sink(J_FALL, -1)]], u * 96);
+  return play([[0, J_UP], [5, J_RISE, out], [26, sink(J_RISE, 1, 0.12)], [42, J_TUCK], [52, sink(J_TUCK, 0.8)], [66, J_FALL], [96, sink(J_FALL, -1.5, -0.12)]], u * 96);
 }
 
 // ── 가드 — 칼을 머리 위에 가로로 받치고 버틴다 ──
@@ -571,10 +576,29 @@ export function recoil(b: Body, r: number): Body {
   return { ...b, head: [b.head[0], b.head[1] + 2.5 * k], hip: [b.hip[0], b.hip[1] + 2 * k], hF: [b.hF[0], b.hF[1] + 5 * k], hB: [b.hB[0], b.hB[1] + 5 * k], sa: b.sa + 0.32 * k * back };
 }
 
+let braceAt = -99;
+export const BRACE_TICKS = 13;
+/** 건물을 받아 냈다 — 무게가 몸에 실린다. 렌더러가 가드 바운스에서 부른다 */
+export function noteBrace(tick: number): void { braceAt = tick; }
+/** 눌리는 깊이(px) — 받는 틱엔 아직 칼이 밑면에 붙어 있고, 두 틱 만에 주저앉았다가 밀어 올리며 살짝 솟는다 */
+const PRESS: readonly (readonly [number, number])[] = [[0, 3], [2, 13], [4, 12], [9, -2], [BRACE_TICKS, 0]];
+/** 받아 낸 몸 — 땅에서는 무릎이 꺾이고 발이 벌어진다. 공중에서는 디딜 데가 없어 다리가 딸려 올라간다 */
+export function brace(b: Body, r: number, air: boolean): Body {
+  const i = PRESS.findIndex(([t]) => r < t);
+  if (i < 1) return b;
+  const [t0, d0] = PRESS[i - 1], [t1, d1] = PRESS[i];
+  const d = d0 + (d1 - d0) * (r - t0) / (t1 - t0);
+  const foot = (p: Pt, way: number): Pt => air ? [p[0] + way * d * 0.2, p[1] - d * 0.5] : [p[0] + way * d * 0.4, p[1]];
+  return {
+    ...b, head: [b.head[0], b.head[1] + d * 0.8], hip: [b.hip[0] - d * 0.15, b.hip[1] + d * (air ? 0.2 : 0.62)],
+    hF: [b.hF[0], b.hF[1] + d], hB: [b.hB[0], b.hB[1] + d], fF: foot(b.fF, 1), fB: foot(b.fB, -1),
+  };
+}
+
 /** 판 졸라맨의 평소 몸 — 깔림 · 사망(납작한 구운 프레임)과 필살(wazaBody)은 null */
 export function moveBody(s: GameState): Body | null {
   const p = s.player;
-  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; lives = -1; hurtAt = recoilAt = -99; } // 새 판
+  if (s.tick < last) { cur = p.pose; prev = 'idle'; at = s.tick - 999; drawn = from = null; swing = 0; atkEnd = -99; lives = -1; hurtAt = recoilAt = braceAt = -99; } // 새 판
   last = s.tick;
   if (lives >= 0 && s.lives < lives) hurtAt = s.tick;
   lives = s.lives;
@@ -612,8 +636,11 @@ export function moveBody(s: GameState): Body | null {
     default: drawn = from = null; return null;
   }
   const n = blendTicks(cur, prev, style.rec);
+  // 공중에서 벤 칼은 가까운 쪽으로 돌아온다 — 각을 숫자 그대로 이으면 6틱에 한 바퀴를 헛돈다(땅에서는 일부러 머리 위로 넘긴다)
+  if (from && cur === 'jump') from = { ...from, sa: near(from.sa, b.sa) };
   if (from && dt < n) b = mix(from, b, out(dt / n));
   drawn = b; // 떨림은 다음 자세로 안 잇는다
+  if (s.tick - braceAt < BRACE_TICKS && cur !== 'attack' && cur !== 'guardBreak') b = brace(b, s.tick - braceAt, s.player.y > 0);
   const r = s.tick - recoilAt;
   return r < RECOIL_TICKS && (cur === 'attack' || cur === 'idle' || cur === 'jump') ? recoil(b, r) : b;
 }
