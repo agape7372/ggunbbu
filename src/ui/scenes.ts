@@ -1747,7 +1747,7 @@ export function createApp(
         return;
       case 'story': skipStory(true); return;
       case 'gameover':
-        if (overlayTicks > 0) return; // 멈추려고 누른 것이 죽는 순간과 겹치면 결과와 이어 하기를 못 보고 홈으로 나갔다
+        if (gameoverDelay > 0 || overlayTicks > 0) return; // 멈추려고 누른 것이 죽는 순간과 겹치면 결과와 이어 하기를 못 보고 홈으로 나갔다
         playSfx('uiBack');
         if (pendingStage) toStageList(); else goTitle();
         return;
