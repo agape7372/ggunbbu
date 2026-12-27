@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
 import { destroyStack } from '../src/core/combat';
+import { makeFloor, makeStack } from '../src/core/building';
 import { spawnCueCd } from '../src/core/landmark';
 import { EMPTY_INPUT, type GameState, type JuiceEvent } from '../src/core/types';
-import { ACT1, SIGHT, WAZA_GAUGE } from '../src/config';
+import { ACT1, JUICE, JUICE_SYS, SIGHT, WAZA_GAUGE } from '../src/config';
 import { drawSight } from '../src/render/sightArt';
 import { spawnSight } from '../src/core/spawner';
 
@@ -47,6 +48,23 @@ describe('구역 명물', () => {
       for (let i = 0; i < 5; i++) advance(s, EMPTY_INPUT);
       expect(ch < 3 ? s.chapter : s.mode).toBe(ch < 3 ? ch + 1 : 'act2');
     }
+  });
+
+  it('명물 · 대성당 · 마천루의 완파만 히트스톱이 길다. 0.3초는 안 넘는다', () => {
+    const stop = (o: { sight?: (typeof SIGHT.ALL)[number]; variant?: 'building' | 'cathedral' | 'skyscraper' }): number => {
+      const s = makeState();
+      s.stack = makeStack({ variant: o.variant ?? 'building', theme: 'europe', floors: [makeFloor('weak')], vy: 0, y: 40 });
+      if (o.sight) s.stack.sight = o.sight;
+      s.stack.floors[0].segs[0].hp = 1;
+      let max = 0;
+      for (let i = 0; i < 40 && s.stack; i++) { advance(s, { ...EMPTY_INPUT, attack: i % 12 === 0 }); max = Math.max(max, s.hitstop); }
+      expect(s.stack).toBeNull();
+      return max;
+    };
+    const plain = stop({});
+    expect(plain).toBe(JUICE.stackDestroy.hitstop);
+    for (const o of [{ sight: 'mill' }, { variant: 'cathedral' }, { variant: 'skyscraper' }] as const) expect(stop(o)).toBe(plain + JUICE_SYS.GREAT_HITSTOP);
+    expect((plain + JUICE_SYS.GREAT_HITSTOP) / 60).toBeLessThan(0.3);
   });
 
   it('명물 뒤 틈엔 덤 건물도 위험물도 안 나온다 — 시간차 필살이 전환을 미뤄도', () => {

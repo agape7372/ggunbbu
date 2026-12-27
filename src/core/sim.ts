@@ -250,7 +250,7 @@ export function advance(s: GameState, input: InputFrame): void {
   for (let i = evStart; i < s.events.length; i++) {
     const e = s.events[i];
     const spec = JUICE[e.kind];
-    const stop = spec ? spec.hitstop + (e.cut2 ? JUICE_SYS.CUT2_HITSTOP : 0) : 0;
+    const stop = spec ? spec.hitstop + (e.cut2 ? JUICE_SYS.CUT2_HITSTOP : 0) + (e.great ? JUICE_SYS.GREAT_HITSTOP : 0) : 0;
     if (stop > s.hitstop) s.hitstop = stop;
   }
 

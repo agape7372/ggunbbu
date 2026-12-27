@@ -251,7 +251,7 @@ export function destroyStack(s: GameState): void {
   } else {
     const pts = Math.round(SCORE.DESTROY_BONUS * (WEAPON[s.weapon].destroyMul ?? 1)) + (stack.sight ? SIGHT.PTS : 0); // 황금 대검: 완파 점수 배율
     if (stack.sight) s.events.push({ kind: 'sight', n: 1, sight: stack.sight });
-    s.events.push({ kind: 'stackDestroy', n: stack.totalFloors, pts });
+    s.events.push({ kind: 'stackDestroy', n: stack.totalFloors, pts, ...(stack.sight || stack.variant !== 'building' ? { great: true } : {}) });
     addScore(s, pts);
   }
   s.stack = null;

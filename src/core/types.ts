@@ -402,6 +402,8 @@ export interface JuiceEvent {
   cut2?: boolean;
   /** hit · land: 떨어지던 돌이 이 틱에 깨졌다(베었거나, 더미가 안 쌓이는 1막 땅에 떨어졌다) — 렌더가 돌 조각을 낸다 */
   rockBreak?: boolean;
+  /** stackDestroy: 구역 명물 · 2막 대성당 · 마천루를 쓰러뜨렸다 — 멈춤이 길다(JUICE_SYS.GREAT_HITSTOP) */
+  great?: boolean;
   /** stackDestroy: 받은 완파 점수(황금 destroyMul을 탄 값 · 자막이 그대로 쓴다) */
   pts?: number;
   /** supply: 상자에서 나온 것 */

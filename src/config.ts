@@ -988,6 +988,8 @@ export const BAR_GHOST = {
 export const JUICE_SYS = {
   /** 두 번 깎은 베기(이벤트 cut2)에 더 얹는 히트스톱 프레임 — 규칙이 터진 걸 손이 안다(12-18 무기 루프) */
   CUT2_HITSTOP: 2,
+  /** 명물 · 대성당 · 마천루의 완파에 더 얹는 히트스톱 — 6 + 5 = 0.18초. 마지막 한 방만 길게(hit-stop-feedback 표는 9틱, 0.3초를 넘으면 끊겨 보인다) */
+  GREAT_HITSTOP: 5,
   /** 두 번 깎은 베기의 흔들림 · 킥 배율(갈림 GRIND의 반대쪽) */
   CUT2_SHAKE: 1.5,
   SHAKE_MAX_AMP: 18,
