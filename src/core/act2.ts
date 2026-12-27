@@ -181,6 +181,7 @@ export function stepEntities(s: GameState): void {
       e.y += e.vy * TICK;
       if (e.y <= 0) {
         if (e.remnant) {
+          s.events.push({ kind: 'land', lane: e.lane }); // 먼지와 쿵 — 말없이 사라지지 않게
           remove.push(i); // 격파 잔해: 착지 무해, 적재 없음
         } else if (s.mode === 'stage' && s.lm?.id === 'pagoda' && s.stage?.diff === 2 && guardActive(s.player)) {
           // 구층탑 외주: 가드로 받은 기와는 쌓이지 않고 튕겨 다시 떨어진다 — 공중에서 베어야 끝난다

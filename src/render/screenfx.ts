@@ -289,12 +289,12 @@ export function drawHeatEdges(ctx: CanvasRenderingContext2D, combo: number): voi
 }
 
 // ── 예능 자막 — 잉크 판 위 노랑 글자. 왼쪽에서 박혀 들어와 버티다 오른쪽으로 빠진다 ──
-interface Caption { main: string; sub: string; t: number; drop: number }
+interface Caption { main: string; sub: string; t: number; drop: number; life: number }
 let caption: Caption | null = null;
 
-/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). drop = 더 내릴 px(튜토리얼 말풍선 밑). wait = 늦게 들어올 틱(넘김 그림의 얼굴을 가리지 않게) */
-export function startCaption(main: string, sub = '', drop = 0, wait = 0): void {
-  caption = { main, sub, t: -wait, drop };
+/** 자막을 건다 — 하나만(새 자막이 앞 것을 밀어낸다). sub = 아래 붉은 꼬리표(점수 등). drop = 더 내릴 px(튜토리얼 말풍선 밑). wait = 늦게 들어올 틱(넘김 그림의 얼굴을 가리지 않게) · life = 머무는 틱 */
+export function startCaption(main: string, sub = '', drop = 0, wait = 0, life: number = JUICE_SYS.CAPTION_TICKS): void {
+  caption = { main, sub, t: -wait, drop, life };
 }
 
 const backOut = (n: number): number => { const k = n - 1; return 1 + 2.70158 * k * k * k + 1.70158 * k * k; };
@@ -302,7 +302,7 @@ const backOut = (n: number): number => { const k = n - 1; return 1 + 2.70158 * k
 function drawCaption(ctx: CanvasRenderingContext2D): void {
   const c = caption;
   if (!c || c.t < 0) return;
-  const L = JUICE_SYS.CAPTION_TICKS;
+  const L = c.life;
   const inU = Math.min(1, c.t / 6);
   const outU = Math.max(0, (c.t - (L - 7)) / 7);
   const cx = VIEW.W / 2 - (1 - backOut(inU)) * fullW() + outU * outU * fullW() * 1.2;
@@ -355,7 +355,7 @@ export function stepScreenFx(): void {
   if (invertCd > 0) invertCd -= 1;
   if (inkGap > 0) inkGap -= 1;
   heatT += 1;
-  if (caption && ++caption.t >= JUICE_SYS.CAPTION_TICKS) caption = null;
+  if (caption && ++caption.t >= caption.life) caption = null;
 }
 
 /** 화면 위에 얹는 것들(흔들림 밖) — 집중선 · 반전 · 테이프 · 자막 · 사망 틀 · 번쩍 순서. */

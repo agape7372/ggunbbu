@@ -1489,6 +1489,10 @@ export const ROCK_PIECES: ReadonlyArray<ReadonlyArray<readonly [number, number]>
 export const ROCK_H = 38;
 /** 격파 잔해는 맞아도 안 다친다 — 다치는 돌과 달라 보이게 작게 */
 const ROCK_REMNANT = 0.55;
+/** 잔해마다 다른 크기 · 가로 어긋남 — 같은 돌 넷이 같은 간격으로 줄지어 떨어져 염주로 보였다 */
+const REMNANT_VARY = [[1, -14], [0.72, 11], [1.18, 5], [0.82, -7]] as const;
+const remnantVary = new WeakMap<Rock, number>();
+let remnantN = 0;
 
 function rockPath(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<readonly [number, number]>): void {
   ctx.beginPath();
@@ -1542,9 +1546,15 @@ export const rockTail = (vy: number): number => (vy < -60 ? Math.min(30, -vy * 0
 function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number): void {
   // 떨어지는 획 셋 — 회색 돌은 연기 · 산 위에서 묻힌다(12-26 캡처). 전기탄 · 총알처럼 먹 꼬리로 오는 길과 빠르기를 읽힌다
   const len = e.remnant ? 0 : rockTail(e.vy);
-  const k = e.remnant ? ROCK_REMNANT : 1;
+  let k = 1, x0 = VIEW.LANE_X[e.lane];
+  if (e.remnant) {
+    if (!remnantVary.has(e)) remnantVary.set(e, remnantN++ % REMNANT_VARY.length);
+    const [size, dx] = REMNANT_VARY[remnantVary.get(e)!];
+    k = ROCK_REMNANT * size;
+    x0 += dx;
+  }
   if (len > 0) {
-    const x = VIEW.LANE_X[e.lane], top = groundY - e.y - ROCK_H * k - 4;
+    const x = x0, top = groundY - e.y - ROCK_H * k - 4;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = PALETTE.INK;
@@ -1559,7 +1569,7 @@ function drawRockEntity(ctx: CanvasRenderingContext2D, e: Rock, groundY: number)
     ctx.restore();
   }
   // 판정은 바닥 한 점 e.y(core act2) — 그림 밑변이 그 점이다
-  drawRock(ctx, VIEW.LANE_X[e.lane], groundY - e.y - (ROCK_H * k) / 2, e.y * ROCK_SPIN, false, k);
+  drawRock(ctx, x0, groundY - e.y - (ROCK_H * k) / 2, e.y * ROCK_SPIN, false, k);
 }
 
 /** 전기탄 반지름(px) */

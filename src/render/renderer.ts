@@ -11,7 +11,7 @@ import {
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
 import { noticeY } from './notice';
-import { guestFound, onomatoFor, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
+import { BOSS_CAPTION, LANDMARK_CAPTION, guestFound, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
   ROCK_H, ROCK_PIECES, drawGroundRocks, drawRockPiece, drawStackShadow, drawVaultSlab, drawWeldPlate, floorLook, floorTile, setLiveBody, stackTile, setPlayerCosmetics, setPlayerMask, setPlayerWeapon,
@@ -394,7 +394,11 @@ function reactImpact(s: GameState, e: JuiceEvent): void {
       if (gone?.variant !== 'butterbar') fx.startCaption(gone?.sight ? sightCaption(gone.sight) : destroyedCaption(n), `+${(e.pts ?? SCORE.DESTROY_BONUS).toLocaleString('en-US')}`, s.mode === 'training' ? 74 : 0, flipSay());
       return;
     }
-    case 'bossDefeat': fx.startImpact(VIEW.W / 2, VIEW.FIELD_TOP + (VIEW.FIELD_H - VIEW.FIELD_TOP) * 0.45, true); return;
+    case 'bossDefeat':
+      fx.startImpact(VIEW.W / 2, VIEW.FIELD_TOP + (VIEW.FIELD_H - VIEW.FIELD_TOP) * 0.45, true);
+      // 완파와 같은 자막 판 — 먹 글씨는 먹 튐과 집행기 몸통에 묻혀 가장 큰 순간의 말이 안 읽혔다
+      fx.startCaption(s.boss ? BOSS_CAPTION : LANDMARK_CAPTION, s.stage ? '' : `+${SCORE.BOSS_BONUS.toLocaleString('en-US')}`, 0, 4, JUICE_SYS.CAPTION_BOSS_TICKS);
+      return;
     default:
   }
 }
@@ -476,8 +480,8 @@ function react(s: GameState, e: JuiceEvent): void {
   if (e.kind === 'hatGet') hatFx = { t: 0, n: e.combo ?? s.combo };
   // 글자 팝업 (동시 3개 상한) — 먹 붓글씨, 테 · 노랑 · 그림자 없이(DECISIONS 13 · 글자 딱지 없음)
   const combo = e.combo ?? s.combo;
-  // 의성어는 걷었다 — 보스 격파 「작전성공」만 남는다(완파는 screenfx 붓글씨 「N층」, 필살은 wazaShow 세로 붓글씨)
-  let word = e.kind === 'bossDefeat' ? onomatoFor(e.kind, combo) : null;
+  // 의성어는 걷었다 — 완파 · 격파는 screenfx 자막 판, 필살은 wazaShow 세로 붓글씨
+  let word: string | null = null;
   // 상자는 뭘 받았는지가 정보다
   const supply = e.kind === 'supply';
   if (supply && e.item) word = ITEM_COPY[e.item].pop;
@@ -498,7 +502,7 @@ function react(s: GameState, e: JuiceEvent): void {
     if (same >= 0) popups.splice(same, 1);
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
-    // 격파 · 상자는 이벤트 y가 없다 — 머리 위에 쓴다
+    // 상자는 이벤트 y가 없다 — 머리 위에 쓴다
     const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({

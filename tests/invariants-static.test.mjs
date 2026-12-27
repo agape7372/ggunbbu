@@ -607,6 +607,10 @@ describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
     const r = readFileSync('src/render/renderer.ts', 'utf8');
     expect(r).toMatch(/function drawPopups[^]*?if \(s\.perk\?\.offer\) \{ popups\.length = 0; return; \}/);
     const u = readFileSync('src/ui/scenes.ts', 'utf8');
-    expect(u).toMatch(/const picking = !!s\.perk\?\.offer;\s*const caps = picking \? \[\] : runCaps\.observe/);
+    expect(u).toMatch(/const quiet = !!s\.perk\?\.offer \|\| s\.boss\?\.st === 'defeated';\s*const caps = quiet \? \[\] : runCaps\.observe/);
+  });
+  it('집행기 격파는 자막 판이 말한다 — 먹 글씨는 먹 튐과 몸통에 묻히고, 엔딩 도장과 같은 말을 두 번 했다', () => {
+    const r = readFileSync('src/render/renderer.ts', 'utf8');
+    expect(r).toMatch(/case 'bossDefeat':\s*fx\.startImpact[^]*?fx\.startCaption\(s\.boss \? BOSS_CAPTION/);
   });
 });

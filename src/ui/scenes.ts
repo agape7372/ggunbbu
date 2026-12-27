@@ -2299,18 +2299,19 @@ export function createApp(
       }
     }
     // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 뒤에 띄운다
-    const picking = !!s.perk?.offer;
-    const caps = picking ? [] : runCaps.observe({ combo: s.combo, score: s.score });
+    // 집행기를 부순 뒤 3초도 비운다 — 보너스 100만에 무기 문턱을 넘어 「대검 들어옴」이 격파보다 크게 떴다. 그 말은 엔딩 뒤 쪽지가 한다
+    const quiet = !!s.perk?.offer || s.boss?.st === 'defeated';
+    const caps = quiet ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
-    if (statTick && !picking) {
+    if (statTick && !quiet) {
       statTick = false;
       shown = noteAchieved() || shown;
     }
     // filled daily mission: same tick if the caption line is free, else after the shown caption has had its time
     if (shown) noteHold = Math.round(CAPTION_MS / 1000 / TICK);
     else if (noteHold > 0) noteHold -= 1;
-    else if (missionQ.length > 0 && !picking) {
+    else if (missionQ.length > 0 && !quiet) {
       hud.note(`미션 · ${defById(missionQ.shift()!)?.title ?? ''}`);
       playSfx('uiBlip');
       noteHold = Math.round(CAPTION_MS / 1000 / TICK);
