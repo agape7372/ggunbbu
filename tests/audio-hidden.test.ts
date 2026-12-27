@@ -67,4 +67,21 @@ describe('숨은 동안 소리', () => {
     expect(c.state).toBe('running');
     vi.unstubAllGlobals();
   });
+
+  it('소리를 못 여는 기기에서도 첫 누름이 죽지 않는다 — 던지면 시작 화면에서 못 들어간다. 다음 누름에 다시 연다', async () => {
+    vi.resetModules();
+    let tries = 0;
+    vi.stubGlobal('window', {
+      AudioContext: class extends FakeCtx { constructor() { super(); tries += 1; if (tries === 1) throw new Error('no audio device'); } },
+      setInterval: () => 1,
+      clearInterval: () => undefined,
+      setTimeout: () => 1,
+    });
+    const audio = await import('../src/audio/audio');
+    expect(() => { audio.initAudio(); audio.playSfx('coin'); audio.startBgm('title'); }).not.toThrow();
+    audio.initAudio();
+    audio.initAudio();
+    expect(tries).toBe(2);
+    vi.unstubAllGlobals();
+  });
 });
