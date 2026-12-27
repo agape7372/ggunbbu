@@ -125,6 +125,8 @@ export interface App {
   /** force = 캔버스가 지워졌다(크기를 다시 잡음) — 쉬는 중이어도 그린다 */
   draw(force?: boolean): void;
   getState(): GameState | null;
+  /** 판 · 결과 · 결제 · 광고 중 — 앱을 새 판으로 갈아 끼우면 안 되는 때(main holdOta) */
+  busy(): boolean;
 }
 
 export function createApp(
@@ -2687,5 +2689,6 @@ export function createApp(
     update: () => update(),
     draw,
     getState: () => state,
+    busy: () => (scene !== 'title' && scene !== 'boot') || adBusy || payBusy,
   };
 }

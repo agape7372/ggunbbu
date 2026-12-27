@@ -77,6 +77,9 @@ function updater(): {
   list: () => Promise<{ bundles: BundleInfo[] }>;
   download: (o: { url: string; version: string; checksum: string }) => Promise<BundleInfo>;
   next: (o: { id: string }) => Promise<unknown>;
+  /** 예약한 판을 언제까지 미루나. kill = 앱이 죽었다 다시 켜질 때까지 */
+  setMultiDelay?: (o: { delayConditions: { kind: 'kill' }[] }) => Promise<unknown>;
+  cancelDelay?: () => Promise<unknown>;
   /** 지금 바로 이 번들로 바꾼다 — 페이지를 다시 싣는다 */
   set?: (o: { id: string }) => Promise<unknown>;
   /** 네이티브 다리는 약속이 아니라 손잡이를 바로 돌려줄 수 있다(12-26 냥수제비: .catch를 붙였다가 새 판을 못 받았다) */
@@ -184,7 +187,29 @@ export async function updateNow(step: (got: number) => void): Promise<void> {
  */
 export function initOta(): void {
   if (!canOta()) return;
+  checkedAt = Date.now();
   setTimeout(() => void checkAndStage(), CHECK_DELAY_MS);
+}
+
+const RECHECK_MS = 3 * 3_600_000;
+let checkedAt = 0;
+/** 앱이 앞으로 돌아올 때 — 폰은 앱을 며칠씩 살려 둔다. 켤 때만 보면 그동안 나간 새 판을 모른다. 마지막으로 본 지 세 시간이 넘었으면 다시 본다 */
+export function recheckOta(): void {
+  if (!checkedAt || Date.now() - checkedAt < RECHECK_MS || !canOta()) return;
+  checkedAt = Date.now();
+  void checkAndStage();
+}
+
+let held: boolean | null = null;
+/**
+ * 판 · 결제 · 광고 중에는 예약한 판을 끼우지 않는다. 플러그인은 앱이 뒤로 가는 순간 갈아 끼우고 다시 켠다(Android installNext) —
+ * 그대로 두면 전화 한 통에 판이 날아가고, 결제 창이 뜬 채 앱이 새로 켜진다. 홈 쪽으로 돌아오면 푼다. 매 프레임 불러도 바뀔 때만 보낸다
+ */
+export function holdOta(busy: boolean): void {
+  if (busy === held || !canOta()) return;
+  held = busy;
+  const up = updater()!;
+  void (busy ? up.setMultiDelay?.({ delayConditions: [{ kind: 'kill' }] }) : up.cancelDelay?.())?.catch(() => undefined);
 }
 
 /** 매니페스트 → 서명 · 버전 확인 → 받은 번들. 새 판이 아니거나 못 받으면 null. found = 받을 새 판이 있음을 안 때 */

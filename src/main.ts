@@ -12,7 +12,7 @@ import { fullW, setSide, SIDE_MAX, sideW } from './render/side';
 import { loadSave } from './storage';
 import { mountInstallPrompt } from './ui/installPrompt';
 import { inkBars, notifyAppReady, onLifecycle, isNative } from './platform/native';
-import { initOta, updateNow } from './platform/ota';
+import { holdOta, initOta, recheckOta, updateNow } from './platform/ota';
 import { mountBoot } from './ui/boot';
 import { BEACON_FROM } from './platform/beacon';
 import { watchErrors } from './platform/oops';
@@ -113,6 +113,7 @@ function frame(now: number): void {
   let ticked = false;
   // 뺀 다음 돈다 — 한 틱이 넘어져도 밀린 틱이 쌓여 나중에 몰아 돌지 않는다
   while (acc >= TICK) { acc -= TICK; app.update(TICK); ticked = true; }
+  holdOta(app.busy());
   // 판이 도는 동안 프레임이 계속 늦으면 캔버스 배율을 한 단계 낮춘다(상점 같은 DOM 화면의 느림은 안 센다).
   if (curDpr > VIEW.DPR_LADDER[VIEW.DPR_LADDER.length - 1]) {
     const lower = adaptiveDpr.sample(dtMs, curDpr, stageEl.classList.contains('playing'));
@@ -127,6 +128,7 @@ requestAnimationFrame(frame);
 // 전경/배경 — 웹 visibilitychange + 네이티브 appStateChange 통합 (이중 발화 1회 dedupe)
 onLifecycle((fg) => {
   paused = !fg;
+  if (fg) recheckOta();
 });
 
 // OTA 확인 — 네이티브 셸에서만, 부팅 3초 뒤 조용히. 받아 두기만 하고 적용은 다음 복귀 때.
