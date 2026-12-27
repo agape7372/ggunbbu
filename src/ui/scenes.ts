@@ -2291,17 +2291,19 @@ export function createApp(
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }
-    const caps = runCaps.observe({ combo: s.combo, score: s.score });
+    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 뒤에 띄운다
+    const picking = !!s.perk?.offer;
+    const caps = picking ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
-    if (statTick) {
+    if (statTick && !picking) {
       statTick = false;
       shown = noteAchieved() || shown;
     }
     // filled daily mission: same tick if the caption line is free, else after the shown caption has had its time
     if (shown) noteHold = Math.round(CAPTION_MS / 1000 / TICK);
     else if (noteHold > 0) noteHold -= 1;
-    else if (missionQ.length > 0) {
+    else if (missionQ.length > 0 && !picking) {
       hud.note(`미션 · ${defById(missionQ.shift()!)?.title ?? ''}`);
       playSfx('uiBlip');
       noteHold = Math.round(CAPTION_MS / 1000 / TICK);

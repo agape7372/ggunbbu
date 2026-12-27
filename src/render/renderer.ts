@@ -1375,10 +1375,12 @@ export function comboMarkView(): { n: number; shown: boolean; step: number; brok
 }
 
 /**
- * 글자 팝업 — 먹 붓글씨(동해독도). 테 · 판 · 그림자 · 알파 없이 크기로 들고 난다:
+ * 글자 팝업 — 먹 붓글씨(동해독도). 판 · 그림자 · 알파 없이 크기로 들고 난다. 완파 순간에 뜨므로 조각 더미 위에 놓인다 — 테가 없으면
+ * 「도감 · 입주 현수막」이 조각 윤곽선에 묻혀 못 읽는다(12-27, 콤보 도장과 같은 한지색 테):
  * 앞 6틱에 부풀어(넘침 1.12) 앉고, 끝 8틱에 오그라든다.
  */
 function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
+  if (s.perk?.offer) { popups.length = 0; return; } // 쪽지를 고르는 동안은 시간이 멈춘다 — 글씨가 쪽지 사이로 비친 채 얼어 있었다
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i];
     p.ticks -= 1;
@@ -1393,8 +1395,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     ctx.scale(sc, sc);
     ctx.font = fx.brushFont(p.px);
     ctx.textAlign = 'center';
-    ctx.fillStyle = PALETTE.INK;
-    ctx.fillText(p.text, 0, 0);
+    inkText(ctx, p.text, 0, 0, PALETTE.INK);
     ctx.restore();
   }
 }

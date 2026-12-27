@@ -114,3 +114,15 @@ describe('판 도중 점수 무기 자막', () => {
     expect(texts(caps.observe({ combo: 1, score: 900_000 }))).toEqual([]);
   });
 });
+
+describe('쪽지를 고르는 동안(자막 줄이 쪽지 뒤에 깔린다)', () => {
+  it('그동안 안 물어도 고른 뒤 첫 물음에 기록 돌파 · 콤보 고비가 나온다', () => {
+    const rec = createRunCaps({ prevBest: 1000, countsRecord: true });
+    rec.observe({ combo: 10, score: 900 });
+    // 열 채째 완파로 1,200점 · 쪽지가 떠 있는 동안은 부르지 않는다
+    expect(rec.observe({ combo: 11, score: 1200 }).map((c) => c.text)).toEqual([CAPTIONS.record]);
+    const combo = createRunCaps({ prevBest: 0, countsRecord: true });
+    combo.observe({ combo: 98, score: 1 });
+    expect(combo.observe({ combo: 101, score: 1 }).map((c) => c.text)).toEqual([CAPTIONS.combo100]);
+  });
+});
