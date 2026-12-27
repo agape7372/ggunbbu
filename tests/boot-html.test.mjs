@@ -10,4 +10,21 @@ describe('시작 화면 첫 그림', () => {
     for (const f of imgs) expect(existsSync(new URL(`../public/${f}`, import.meta.url)), f).toBe(true);
     expect(html).toContain('data-boot-msg');
   });
+
+  it('낡은 웹뷰에서는 켜지 않고 업데이트하라고 알린다 — 그 글은 옛 엔진도 읽는 말로만 쓴다', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const old = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+    const run = (win) => {
+      const splash = { innerHTML: '' };
+      const CSS = win.CSS;
+      new Function('window', 'document', 'CSS', old)(win, { getElementById: () => splash }, CSS);
+      return [win.oldWeb, splash.innerHTML];
+    };
+    const css = (ok) => ({ supports: () => ok });
+    expect(run({ structuredClone: () => 0, CSS: css(true) })).toEqual([false, '']);
+    expect(run({ CSS: css(true) })[1]).toContain('브라우저를 업데이트');
+    expect(run({ structuredClone: () => 0, CSS: css(false), Capacitor: {} })[1]).toContain('com.google.android.webview');
+    expect(old.replace(/\/\/.*$/gm, '')).not.toMatch(/=>|`|\?\.|\?\?|\b(?:const|let|class)\b/);
+    expect(html).toContain("if (!window.oldWeb) import('/src/main.ts')");
+  });
 });
