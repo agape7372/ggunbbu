@@ -209,7 +209,7 @@ export function holdOta(busy: boolean): void {
   if (busy === held || !canOta()) return;
   held = busy;
   const up = updater()!;
-  void (busy ? up.setMultiDelay?.({ delayConditions: [{ kind: 'kill' }] }) : up.cancelDelay?.())?.catch(() => undefined);
+  void Promise.resolve(busy ? up.setMultiDelay?.({ delayConditions: [{ kind: 'kill' }] }) : up.cancelDelay?.()).catch(() => undefined); // 다리가 약속을 안 줘도 프레임을 넘어뜨리지 않는다
 }
 
 /** 매니페스트 → 서명 · 버전 확인 → 받은 번들. 새 판이 아니거나 못 받으면 null. found = 받을 새 판이 있음을 안 때 */
