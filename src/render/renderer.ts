@@ -792,6 +792,15 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   const move = moveBody(s); // 평소 몸 연기 — 필살 중에도 불러 자세 바뀜을 놓치지 않는다
   setLiveBody(wazaBody(s, wazaShowState(), kitOf(s.weapon)) ?? move, slashOf(s.weapon)); // 필살 몸 연기 — 그리는 동안만(칼 기운 · 졸라맨 · 마스크 · 안전모가 같은 몸을 본다)
   bladeAura(s); // 대검 칼 기운 — 지금 포즈의 칼날에서
+  // 묵은 획 · 튐은 졸라맨 뒤로 — 뛰어오르며 연달아 베면 앞서 그은 획 속에 몸이 묻혔다. 필살은 고른 그림이라 겹을 안 가른다
+  const part = s.player.pose === 'special' || wazaShowState() ? 'all' : 'new';
+  if (part === 'new') {
+    ctx.save();
+    ctx.translate(0, -cam); // 두 함수가 카메라를 스스로 더한다
+    drawEffects(ctx, cam, 'old');
+    drawBladeFx(ctx, cam, 'old');
+    ctx.restore();
+  }
   if (inv.draw) {
     const px = VIEW.LANE_X[s.player.lane];
     const footY = g - s.player.y;
@@ -828,8 +837,8 @@ export function drawGame(ctx: CanvasRenderingContext2D, s: GameState): void {
   }
   drawSpawnCue(ctx, s);
   fx.drawHeatEdges(ctx, s.combo);
-  drawEffects(ctx, cam);
-  drawBladeFx(ctx, cam);
+  drawEffects(ctx, cam, part);
+  drawBladeFx(ctx, cam, part);
   ctx.save();
   ctx.translate(0, cam);
   drawPopups(ctx, s);

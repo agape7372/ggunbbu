@@ -584,3 +584,14 @@ describe('루트 지침 → 가드', () => {
     expect(weaponIdBranches("if (s.weapon === 'sword') {}\nswitch (s.weapon) {}\n// s.weapon === 'x'\nif (w.weapon === other) {}")).toHaveLength(2);
   });
 });
+
+describe('졸라맨이 이펙트에 묻히지 않는다(12-27)', () => {
+  it('렌더러는 묵은 이펙트를 졸라맨보다 먼저, 갓 난 이펙트를 나중에 그린다', () => {
+    const src = stripCode(read(join(ROOT, 'src/render/renderer.ts')));
+    const at = (t) => { const i = src.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
+    for (const f of ['drawEffects', 'drawBladeFx']) {
+      expect(at(`${f}(ctx, cam, 'old')`)).toBeLessThan(at('drawPlayer(ctx, s.player.pose'));
+      expect(at('drawPlayer(ctx, s.player.pose')).toBeLessThan(at(`${f}(ctx, cam, part)`));
+    }
+  });
+});

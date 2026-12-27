@@ -11,7 +11,7 @@
 import type { FallingStack, GameState, ItemId, JuiceEvent, WeaponId } from '../core/types';
 import { DEBRIS, JUICE, JUICE_SYS, PALETTE, RECORD_LITE, SLASH_INK, TICK, VIEW, WEAPON_INK, WEAPON_LITE } from '../config';
 import { drawAsset } from './assets';
-import { bladeReact, resetBladeFx, tierK, updateBladeFx } from './bladeFx';
+import { bladeReact, inPart, resetBladeFx, tierK, updateBladeFx, type FxPart } from './bladeFx';
 import { stackScale } from './feel';
 import { PRESS, brushLine, enso, hotCore, inkBlot, inkDrop, inkDust, inkSplat, popScale, spatter } from './ink';
 import { inkFlick, setSwordInk } from './weaponFx';
@@ -971,8 +971,8 @@ export function tickEffects(slow = 1): void {
 }
 
 /** shake transform이 적용된 ctx에 그린다. cam = 렌더 카메라(월드 좌표 → 화면). 월드(플레이어 다음) ~ HUD 전. */
-export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0): void {
-  if (crates.length) {
+export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0, part: FxPart = 'all'): void {
+  if (crates.length && part !== 'old') {
     ctx.save();
     ctx.translate(0, cam);
     drawCrates(ctx);
@@ -985,7 +985,7 @@ export function drawEffects(ctx: CanvasRenderingContext2D, cam = 0): void {
   for (let layer = 0; layer < 3; layer++) {
     for (let i = 0; i < POOL; i++) {
       const p = pool[i];
-      if (p.alive && !BACK.has(p.style) && LAYER[p.style] === layer) drawParticle(ctx, p, p.y + cam);
+      if (p.alive && !BACK.has(p.style) && LAYER[p.style] === layer && inPart(p.maxLife - p.life, part)) drawParticle(ctx, p, p.y + cam);
     }
   }
   ctx.restore();

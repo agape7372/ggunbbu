@@ -1,7 +1,8 @@
-// 뛴 몸과 받아 낸 몸 — 솟음 · 꼭대기 · 떨어짐이 몸만 보고 갈리고, 가드로 받은 무게가 무릎에 실린다
+// 뛴 몸과 받아 낸 몸 — 솟음 · 꼭대기 · 떨어짐이 몸만 보고 갈리고, 가드로 받은 무게가 무릎에 실린다. 이펙트는 몸을 오래 덮지 않는다
 import { describe, expect, it } from 'vitest';
 import { advance, makeState } from '../src/core/sim';
 import { EMPTY_INPUT, type WeaponId } from '../src/core/types';
+import { bladeReact, drawBladeFx, resetBladeFx, updateBladeFx, type FxPart } from '../src/render/bladeFx';
 import { brace, BRACE_TICKS, moveBody, noteBrace } from '../src/render/moveBody';
 import type { Body } from '../src/render/sprites';
 
@@ -68,5 +69,28 @@ describe('가드로 받은 무게', () => {
   it('공중에서는 다리가 딸려 올라간다', () => {
     const b = leap()[46];
     expect(brace(b, 3, true).fF[1]).toBeLessThan(b.fF[1] - 3);
+  });
+});
+
+describe('이펙트가 몸을 덮지 않는다 — 묵은 획은 졸라맨 뒤로', () => {
+  /** 그 겹에 그린 붓질 수 */
+  const marks = (part: FxPart): number => {
+    let n = 0;
+    const ctx = new Proxy({}, { get: (_t, k) => () => { if (k === 'fill' || k === 'stroke' || k === 'fillRect') n++; }, set: () => true });
+    drawBladeFx(ctx as unknown as CanvasRenderingContext2D, 0, part);
+    return n;
+  };
+  it('맞은 순간은 앞에서 터지고 두 틱 뒤에는 뒤로 물러난다', () => {
+    const s = makeState({ seed: 7 });
+    s.weapon = 'hammer';
+    s.player.pose = 'attack';
+    resetBladeFx();
+    bladeReact(s, { kind: 'hit', lane: 0, y: 120, combo: 10 });
+    expect(marks('new')).toBeGreaterThan(0);
+    expect(marks('old')).toBe(0);
+    expect(marks('all')).toBe(marks('new'));
+    for (let t = 0; t < 3; t++) updateBladeFx(1 / 60);
+    expect(marks('new')).toBe(0);
+    expect(marks('old')).toBeGreaterThan(0);
   });
 });

@@ -1762,8 +1762,14 @@ export function updateBladeFx(dt: number): void {
   }
 }
 
-export function drawBladeFx(ctx: CanvasRenderingContext2D, cam = 0): void {
-  drawFlip(ctx);
+/** 이펙트를 그리는 두 겹 — 갓 난 것('new')은 졸라맨 앞에서 터지고, 묵은 것('old')은 뒤로 물러난다. 'all' = 가르지 않는다 */
+export type FxPart = 'all' | 'old' | 'new';
+/** 이만큼(초) 지나면 묵은 것. 두 틱(+ 히트스톱)이면 부딪힌 순간은 다 읽혔고, 그 뒤로는 어디 서 있는지가 먼저다 */
+const FRESH = 2 / 60;
+export const inPart = (age: number, part: FxPart): boolean => part === 'all' || (age >= FRESH) === (part === 'old');
+
+export function drawBladeFx(ctx: CanvasRenderingContext2D, cam = 0, part: FxPart = 'all'): void {
+  if (part !== 'old') drawFlip(ctx);
   if (live <= 0) return;
   ctx.save();
   ctx.lineCap = 'round';
@@ -1772,7 +1778,7 @@ export function drawBladeFx(ctx: CanvasRenderingContext2D, cam = 0): void {
   for (let layer = 0; layer < 3; layer++) {
     for (let i = 0; i < POOL; i++) {
       const p = pool[i];
-      if (p.alive && LAYER[p.k] === layer) {
+      if (p.alive && LAYER[p.k] === layer && inPart(p.max - p.life, part)) {
         ctx.globalAlpha = 1;
         drawBit(nightTest?.(p.x, p.y) ? pc : ctx, p, p.y + cam);
       }
