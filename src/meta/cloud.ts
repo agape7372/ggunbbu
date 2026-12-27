@@ -12,7 +12,8 @@ import type { MissionProgress } from './types';
 export type CloudSave = Omit<SaveData, 'settings'>;
 export interface Remote { rev: number; v: number; data: unknown }
 /** 이 기기가 마지막으로 서버와 맞춘 판. wiped = 그 뒤 「기록 지우기」를 했다(빈 저장이 서버를 덮어도 된다) */
-export interface Base { uid: string; rev: number; hash: string; wiped?: boolean }
+/** at = 서버와 마지막으로 맞은 때(설정에 보여 준다) */
+export interface Base { uid: string; rev: number; hash: string; wiped?: boolean; at?: number }
 
 /** 올릴 덩이 — 사본이다. 불러오기 검증을 한 번 지나게 해, 서버에 갔다 온 것과 글자까지 같다(아니면 바뀐 줄 알고 자꾸 올린다) */
 export function cloudOf(s: SaveData | CloudSave): CloudSave {

@@ -25,7 +25,8 @@ interface Session { access: string; refresh: string; exp: number; uid: string; b
 /** 로그인하러 나간 길 — 안드로이드는 브라우저에 있는 동안 앱을 죽일 수 있어 적어 둔다 */
 interface Trip { verifier: string; by: Provider }
 
-export type Notice = 'linked' | 'email' | 'taken' | 'fail';
+/** out = 서버가 로그인을 끝냈다(다른 곳에서 지움 · 오래 안 켬). 말없이 떼면 이어진 줄 알고 폰을 바꾼다 */
+export type Notice = 'linked' | 'email' | 'taken' | 'fail' | 'out';
 
 export interface AccountHost {
   read(): SaveData;
@@ -42,6 +43,8 @@ export interface Account {
   /** 계정 줄을 그릴지. start()가 끝나야 참이 될 수 있다 */
   open(): boolean;
   linked(): readonly Provider[];
+  /** 서버와 마지막으로 맞은 때. 한 번도 없으면 0 */
+  savedAt(): number;
   start(): Promise<void>;
   /** 브라우저로 나간다. swap = 그 수단이 이미 붙어 있는 계정으로 바꾼다 */
   connect(by: Provider, swap?: boolean): Promise<boolean>;
@@ -123,7 +126,7 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
     const r = await call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: session.refresh } });
     const s = r.status === 200 ? toSession(r.data) : null;
     if (s) keep(s);
-    else if (r.status === 400 || r.status === 401 || r.status === 403) keep(null);
+    else if (r.status === 400 || r.status === 401 || r.status === 403) { keep(null); host.notice('out'); }
     return s?.access ?? null;
   }
 
@@ -151,6 +154,13 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
     host.notice('linked', trip.by);
   }
 
+  /** 서버와 맞았다 — 다음 맞대기의 기준. 처음 맞은 때만 화면에 알린다(그 뒤 때는 설정을 열 때 읽는다) */
+  function met(uid: string, rev: number, hash: string): void {
+    const first = !get<Base>(K.base)?.at;
+    put(K.base, { uid, rev, hash, at: Date.now() } satisfies Base);
+    if (first) host.changed();
+  }
+
   async function syncOnce(): Promise<void> {
     if (!opened || !session) return;
     const auth = await token();
@@ -165,7 +175,7 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
     const local = cloudOf(host.read());
     const what = decide(local, remote, base);
     if (what === 'hold') return;
-    if (what === 'same') { put(K.base, { uid, rev: remote!.rev, hash: hashOf(local) }); return; }
+    if (what === 'same') { met(uid, remote!.rev, hashOf(local)); return; }
     let next = local;
     if (what !== 'push') {
       if (!host.free()) return;
@@ -173,12 +183,12 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
       next = what === 'pull' ? pullSave(r, local) : joinSaves(local, r);
       if (!host.write(next)) return;
       next = cloudOf(host.read());
-      if (hashOf(next) === hashOf(r)) { put(K.base, { uid, rev: remote!.rev, hash: hashOf(next) }); return; }
+      if (hashOf(next) === hashOf(r)) { met(uid, remote!.rev, hashOf(next)); return; }
     }
     const hash = hashOf(next);
     const up = await call('/rest/v1/rpc/save_put', { body: { base_rev: remote?.rev ?? 0, v: next.v, data: next, hash }, auth });
     // 어긋남(그새 다른 기기가 올림) · 너무 잦음 · 끊김은 그냥 둔다 — 다음 맞대기가 합친다
-    if (up.status === 200 && up.data?.ok) put(K.base, { uid, rev: up.data.rev, hash });
+    if (up.status === 200 && up.data?.ok) met(uid, Number(up.data.rev), hash);
   }
 
   const sync = (): Promise<void> => (running ??= syncOnce().finally(() => { running = null; }));
@@ -186,6 +196,10 @@ export function createAccount(host: AccountHost, env = { url: URL_, key: KEY, fr
   return {
     open: () => opened,
     linked: () => (opened ? session?.by ?? [] : []),
+    savedAt(): number {
+      const b = get<Base>(K.base);
+      return b && b.uid === session?.uid ? b.at ?? 0 : 0;
+    },
     sync,
 
     async start(): Promise<void> {

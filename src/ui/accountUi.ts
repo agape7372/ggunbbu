@@ -2,17 +2,25 @@
 import { createAccount, PROVIDERS, type Account, type AccountHost, type Notice, type Provider } from '../platform/account';
 import type { OverlayApi } from './overlay';
 
-export type AccountView = readonly Provider[];
+/** at = 서버와 마지막으로 맞은 때(0 = 아직) */
+export interface AccountView { by: readonly Provider[]; at: number }
 
 const NAME: Record<Provider, string> = { google: '구글', kakao: '카카오' };
 
+/** 12월 27일 13:20 */
+export function whenText(at: number): string {
+  const d = new Date(at);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** 설정 화면의 계정 칸을 채운다. null = 안 그린다 */
-export function paintAccount(el: HTMLElement, linked: AccountView | null): void {
-  el.hidden = !linked;
-  if (!linked) { el.innerHTML = ''; return; }
+export function paintAccount(el: HTMLElement, v: AccountView | null): void {
+  el.hidden = !v;
+  if (!v) { el.innerHTML = ''; return; }
+  const linked = v.by;
   const row = (act: string, label: string, cls = ''): string => `<button type="button" class="set-link${cls}" data-act="account" data-acc="${act}">${label}</button>`;
   el.innerHTML = `<h3 class="set-h">기록 이어 두기</h3><p class="set-foot acc-note">${linked.length
-    ? `${linked.map((p) => NAME[p]).join(' · ')} 계정에 이어 뒀어요. 폰을 바꿔도 기록과 산 것이 남아요.`
+    ? `${linked.map((p) => NAME[p]).join(' · ')} 계정에 이어 뒀어요. ${v.at ? `${whenText(v.at)}까지의 기록과 산 것을 맡겨 뒀어요.` : '인터넷에 닿으면 기록과 산 것을 맡겨요.'}`
     : '폰을 바꾸거나 다시 깔아도 기록과 산 것이 남아요. 안 해도 게임은 그대로예요.'}</p>`
     + `<div class="set-links">${PROVIDERS.filter((p) => !linked.includes(p)).map((p) => row(p, `${NAME[p]}로 잇기`)).join('')}`
     + `${linked.length ? row('bye', '계정 지우기', ' danger') : ''}</div>`;
@@ -39,7 +47,8 @@ export function createAccountUi(h: Host): { account: Account; view(): AccountVie
         meta: '알림', title: '이미 쓰는 계정이에요', lines: [`이 ${name} 계정에는 다른 기록이 이어져 있어요.`, '그 계정으로 바꾸면 이 폰의 기록과 합쳐요. 최고 점수와 가진 것은 좋은 쪽이 남아요.'],
         yes: '바꾸기', no: '닫기',
       }, () => go(by, true));
-    } else overlay.toast('못 이었어요. 잠시 뒤 다시 눌러 주세요.');
+    } else if (kind === 'out') overlay.toast('계정 연결이 풀렸어요. 설정에서 다시 이어 주세요.');
+    else overlay.toast('못 이었어요. 잠시 뒤 다시 눌러 주세요.');
   }
 
   function go(by?: Provider, swap = false): void {
@@ -51,7 +60,7 @@ export function createAccountUi(h: Host): { account: Account; view(): AccountVie
 
   return {
     account,
-    view: () => (account.open() ? account.linked() : null),
+    view: () => (account.open() ? { by: account.linked(), at: account.savedAt() } : null),
     act(name): void {
       h.sfx(true);
       if (name === 'bye') {

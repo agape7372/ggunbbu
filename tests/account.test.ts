@@ -152,13 +152,19 @@ describe('끊김 · 복귀', () => {
     const srv = server();
     const a = phone(srv, (s) => play(s, 1, 10));
     await a.boot(); await a.login();
+    const at = a.acc.savedAt();
+    expect(at).toBeGreaterThan(0); // 설정이 「언제까지 맡겼나」를 보여 준다
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 3600e3); // 토큰이 끝났다
     srv.s.down = true;
     await a.acc.sync();
     expect(a.acc.linked()).toEqual(['google']);
+    expect(a.acc.savedAt()).toBe(at); // 못 닿은 동안은 때가 멈춘다
+    expect(a.notes).not.toContain('out');
     srv.s.down = false; srv.s.dead = true;
     await a.acc.sync();
     expect(a.acc.linked()).toEqual([]);
+    expect(a.notes.at(-1)).toBe('out'); // 말없이 떼면 이어진 줄 알고 폰을 바꾼다
+    expect(a.acc.savedAt()).toBe(0);
     vi.restoreAllMocks();
   });
 
