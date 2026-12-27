@@ -1747,6 +1747,7 @@ export function createApp(
         return;
       case 'story': skipStory(true); return;
       case 'gameover':
+        if (overlayTicks > 0) return; // 멈추려고 누른 것이 죽는 순간과 겹치면 결과와 이어 하기를 못 보고 홈으로 나갔다
         playSfx('uiBack');
         if (pendingStage) toStageList(); else goTitle();
         return;
@@ -2633,8 +2634,11 @@ export function createApp(
 
   // 멈춤 창 밑의 판은 얼어 있고 상점 · 미션 · 도감 · 설정은 화면을 다 덮는다. 같은 그림을 초당 60번 다시 그리면 폰만 뜨거워진다(12-27) —
   // 화면이 다 들어온 뒤로는 쉰다. 결과 화면은 조각이 다 가라앉은 뒤부터다. 창이 닫히는 틱에 바로 다시 그린다
-  let restT = 0;
+  // 홈에서 캔버스가 움직이는 것은 느린 하늘(구름 · 눈 · 비)뿐이라 한 장 걸러 그린다. 매달린 건물은 CSS가 흔들어 그대로 매끄럽다
+  let restT = 0, homeT = 0;
   function resting(): boolean {
+    homeT = scene === 'title' && overlay.getScreen() === 'title' ? homeT + 1 : 0;
+    if (homeT > UI_FLOW.DRAW_REST) return homeT % 2 === 1;
     const done = scene === 'gameover' || scene === 'ending' || scene === 'opsend' || scene === 'stageend';
     const still = done || scene === 'pause' || (scene === 'title' && METAS.has(overlay.getScreen()));
     restT = still ? restT + 1 : 0;
