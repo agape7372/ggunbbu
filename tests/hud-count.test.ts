@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { enterAct2, enterAct2Phase } from '../src/core/act2';
 import { enterBonus, makeState } from '../src/core/sim';
-import { phaseCount } from '../src/ui/hud';
+import { perkPairHtml, phaseCount } from '../src/ui/hud';
 
 describe('HUD 셈', () => {
   it('버터바 구간 내내 깬 개수와 남은 초를 말한다', () => {
@@ -20,5 +20,17 @@ describe('HUD 셈', () => {
     enterAct2Phase(s, 'rock');
     s.act2c!.rocks = 3;
     expect(phaseCount(s)).toBe('3/24');
+  });
+});
+
+describe('현장 조건 쪽지', () => {
+  it('두 쪽지는 고르는 키와 같은 쪽에 선다 — 왼손 조작에서 왼쪽 쪽지를 고르려면 오른쪽 키를 눌러야 했다', () => {
+    const keys = (h: string): string[] => [...h.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]);
+    const right = perkPairHtml({ a: 'hat', b: 'rod' }, false);
+    const left = perkPairHtml({ a: 'hat', b: 'rod' }, true);
+    expect(keys(right)).toEqual(['jump', 'attack']);
+    expect(right).toContain('두면 왼쪽');
+    expect(keys(left)).toEqual(['attack', 'jump']);
+    expect(left).toContain('두면 오른쪽');
   });
 });

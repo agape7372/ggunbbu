@@ -38,6 +38,13 @@ function perkNote(id: PerkId, k: 'jump' | 'attack'): string {
   return `<button type="button" class="hud-perk" data-k="${k}"><b>${p.name}</b><span>${p.gain}</span>${p.cost ? `<span class="cost">${p.cost}</span>` : ''}</button>`;
 }
 
+/** 두 쪽지를 고르는 키와 같은 쪽에 놓는다 — 왼손 조작 · 옮긴 배치에선 점프 키가 오른쪽에 있다 */
+export function perkPairHtml(o: { a: PerkId; b: PerkId }, jumpRight: boolean): string {
+  const jump = perkNote(o.a, 'jump');
+  const attack = perkNote(o.b, 'attack');
+  return (jumpRight ? attack + jump : jump + attack) + `<p class="hud-pick">${SCREENS.perkPick[jumpRight ? 1 : 0]}</p>`;
+}
+
 const pinHint = `<b>${CAPTIONS.pinned}</b><p><i>탈출</i>그냥 빠져나온다</p><p><i>공격</i>아래층을 벤다 · 빗나가면 목숨 −1</p>`;
 
 /** 졸라맨 목숨 하나 — 잃으면 옅은 먹 위에 사선 한 획 */
@@ -346,7 +353,8 @@ export function mountHud(
         lastOffer = ok;
         offerEl.hidden = !o;
         if (o) noteEl.hidden = true; // 떠 있던 자막이 두 쪽지 틈으로 비친다
-        offerEl.innerHTML = o ? perkNote(o.a, 'jump') + perkNote(o.b, 'attack') + `<p class="hud-pick">${SCREENS.perkPick}</p>` : '';
+        const keyX = (id: string): number => document.getElementById(id)?.getBoundingClientRect().left ?? 0;
+        offerEl.innerHTML = o ? perkPairHtml(o, keyX('btn-jump') > keyX('btn-attack')) : '';
       }
       // 안 고르면 왼쪽이 된다(PERK_RUN.AUTO) — 그 남은 몫을 왼쪽 쪽지 밑 먹 선 길이로(9판). 0.01 단위로만 고친다
       const left = o ? Math.max(0, 1 - o.t / PERK_RUN.AUTO).toFixed(2) : '';
