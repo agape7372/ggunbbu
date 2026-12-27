@@ -1441,12 +1441,13 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
       // 상자 글(「필살 +50」)은 큰 안내 글과 한 줄 떨어진다 — 피아노 층에서 상자가 나오면 「도감 · 이사 피아노」와 포개졌다
       const by = popups.find((q) => q.dy !== undefined && Math.abs(q.y - p.y) < 40);
       if (by) p.y += (by.y + (p.y < by.y ? -40 : 40) - p.y) * (p.ticks === p.life - 1 ? 1 : 0.3);
+      p.y = Math.max(p.y, markTop + p.px - smoothCam); // 「필살 +50」이 완파 자막 판 뒤로 올라가 버렸다 — 콤보 도장과 같은 높이에서 멈춘다
     }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
     ctx.save();
-    const left = p.dy === undefined ? null : markLeft(ctx, p.y + smoothCam - 10);
+    const left = markLeft(ctx, p.y + smoothCam - 10);
     ctx.font = fx.brushFont(p.px);
     if (left !== null) {
       const half = ctx.measureText(p.text).width / 2;
