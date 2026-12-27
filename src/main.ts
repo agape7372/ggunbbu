@@ -11,7 +11,7 @@ import { createInsetProbe, fitStageBox } from './render/stageFit';
 import { fullW, setSide, SIDE_MAX, sideW } from './render/side';
 import { loadSave } from './storage';
 import { mountInstallPrompt } from './ui/installPrompt';
-import { notifyAppReady, onLifecycle, isNative } from './platform/native';
+import { inkBars, notifyAppReady, onLifecycle, isNative } from './platform/native';
 import { initOta, updateNow } from './platform/ota';
 import { mountBoot } from './ui/boot';
 import { BEACON_FROM } from './platform/beacon';
@@ -49,7 +49,9 @@ const insetProbe = createInsetProbe();
 function fitStage(): void {
   const stage = document.getElementById('stage')!;
   stage.style.setProperty('--field-h', `${VIEW.FIELD_H}px`);
-  const { scale, dx, dy, ox } = fitStageBox(window.innerWidth, window.innerHeight, insetProbe.read());
+  const insets = insetProbe.read();
+  inkBars(insets.top);
+  const { scale, dx, dy, ox } = fitStageBox(window.innerWidth, window.innerHeight, insets);
   stage.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
   stage.style.setProperty('--ov-x', `${ox}px`); // 메뉴층이 좌우 여백까지 편다(style.css #overlay-layer)
   // 틀 폭 = 360 + 2·fr-x. 판 띠 · 띠 밑 가로 게이지 · 꼬리표 · 키가 이 틀 가장자리에 붙고, 캔버스도 이 폭까지 그린다(render/side.ts)

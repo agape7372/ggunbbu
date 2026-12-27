@@ -44,6 +44,17 @@ export function notifyAppReady(): void {
   void plugin('CapacitorUpdater')?.notifyAppReady?.().catch(() => undefined);
 }
 
+let barsInk = false;
+/**
+ * 상태 표시줄 글자를 먹색으로 — 어두운 모드 폰은 셸 기본값이 흰 글자라 한지 바탕에서 시계 · 배터리가 안 보인다.
+ * 인셋이 0이면 셸이 띠를 따로 두고(옛 웹뷰) 그 바탕이 어두운 테마색이라 그대로 둔다(@capacitor/android 8.5 SystemBars).
+ */
+export function inkBars(topInset: number): void {
+  if (barsInk || topInset <= 0) return;
+  barsInk = true;
+  void plugin('SystemBars')?.setStyle?.({ style: 'LIGHT' }).catch(() => undefined);
+}
+
 /** 진동 한 번(세그먼트). at = 패턴 시작부터 몇 ms 뒤에 쏘는가, ms = 얼마나 울리는가. */
 export interface VibeStep { at: number; ms: number }
 
