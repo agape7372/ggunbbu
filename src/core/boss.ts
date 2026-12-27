@@ -30,10 +30,10 @@ export function stepBoss(s: GameState): void {
   b.stTick += 1;
   const p = s.player;
 
-  // 티어 전이 체크 (roar/defeated 중엔 무시)
+  // 티어 전이 체크 (enter/roar/defeated 중엔 무시)
   const tier2 = s.stage ? STAGE.EXEC_TIER2_DMG[s.stage.diff] : BOSS.TIER2_DMG; // 본사 집행기는 난이도별 스테이지 전용 값
   const newTier: 0 | 1 | 2 = b.dmg >= tier2 ? 2 : b.dmg >= BOSS.TIER1_DMG ? 1 : 0;
-  if (newTier > b.tier && b.st !== 'roar' && b.st !== 'defeated') {
+  if (newTier > b.tier && b.st !== 'enter' && b.st !== 'roar' && b.st !== 'defeated') {
     b.tier = newTier;
     setSt(b, 'roar');
     b.hittable = false;
@@ -379,7 +379,7 @@ export function tryHitBoss(s: GameState, lo: number, hi: number): boolean {
 /** 필살기가 보스에 닿을 때 (sim 호출) */
 export function specialHitBoss(s: GameState, dmg: number = SPECIAL.MOON_DMG): void {
   const b = s.boss;
-  if (!b || b.st === 'defeated' || b.st === 'enter') return;
+  if (!b || b.st === 'defeated') return; // 등장하는 3초에도 맞는다 — 모아 온 필살을 집행기가 보이자마자 쓰면 게이지만 사라졌다(12-27)
   b.hp = Math.max(0, b.hp - dmg); // hp는 0에서 멈춘다. dmg는 다 쌓는다(단계 판정이 읽는다)
   b.dmg += dmg;
   s.events.push({ kind: 'bossHit', y: b.y - BOSS.BODY_BOTTOM, n: b.hp });

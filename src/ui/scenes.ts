@@ -13,7 +13,7 @@ import { STAGES } from '../core/stages';
 import { ACT1, AUDIO, BONUS, CAPTION_MS, GIMMICK, GUEST, OPERATION, ORDER, PALETTE, PERK, PLAYER, SIGHT, TEACH, TICK, TOUR, TPS, TRAINING, UI_FLOW, VAULT, VIEW, WAZA_GAUGE, WELD, WELD_DAY } from '../config';
 import { dustMul } from '../core/perks';
 import { greatLook } from '../render/sprites';
-import { drawGame, drawFieldStill, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
+import { comboMarkBox, drawGame, drawFieldStill, setNoteBand, consumeEvents, initRenderer, setFeedbackOptions, applyCosmetics, isNight, weather } from '../render/renderer';
 import { todaySky } from '../render/weather';
 import { fullW, leftX } from '../render/side';
 import { ambienceOf, type Ambience } from '../audio/ambience';
@@ -258,6 +258,12 @@ export function createApp(
     const stage = document.getElementById('stage');
     if (!stage) return;
     for (const c of CHROME) stage.classList.toggle(c, c === name);
+    stage.classList.toggle('last', name === 'gameover'); // 결과 종이가 내려올 때까지 점수판과 키를 둔다(endLast가 걷는다)
+  }
+
+  /** 결과 종이가 뜬다 — 마지막 장면 위에 남겨 둔 점수판 · 키를 걷는다 */
+  function endLast(): void {
+    document.getElementById('stage')?.classList.remove('last');
   }
 
   function debugOpen(): boolean {
@@ -2126,7 +2132,7 @@ export function createApp(
         consumeEvents(s);
         handleTransitions(s, wasMode, wasPhase);
         s.events.length = 0;
-        touch?.setPinned(s.player.pose === 'pinned');
+        touch?.setPinned(s.player.pose === 'pinned' && !s.over); // 끝난 판엔 탈출이 없다
         if (teachDue && s.player.pose !== 'pinned' && !s.over && scene === 'play') { teachDue = false; startTeach(); }
         touch?.setSpecialReady(s.wazaGauge >= 100);
         touch?.setSpecialFill(s.wazaGauge);
@@ -2154,6 +2160,7 @@ export function createApp(
         if (act) { resultDo(act); break; }
         if (scene === 'gameover' && gameoverDelay > 0) {
           gameoverDelay -= 1;
+          if (gameoverDelay === 0) endLast();
           if (gameoverDelay === 0 && pendingOver) {
             overlay.showGameOver(pendingOver);
             pendingOver = null;
@@ -2206,6 +2213,8 @@ export function createApp(
     return shown;
   }
 
+  const OFFER_HOLD = 24; // 고른 쪽지가 날아가는 0.36초(style.css perk-took)보다 조금 길게
+  let offerHold = 0;
   function noteMissions(s: GameState): void {
     const daily = ensureDaily(save.daily, Date.now(), ads.ready(), save.unlockedChapters);
     save.daily = daily;
@@ -2320,9 +2329,11 @@ export function createApp(
         if (s.player.pose === 'pinned') teachDue = true; else startTeach();
       }
     }
-    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 뒤에 띄운다
+    // 쪽지를 고르는 동안은 자막 줄이 쪽지 뒤에 깔린다 — 열 채째 완파가 기록 돌파와 겹치면 「기록 돌파」를 못 보고 지나갔다. 고른 쪽지가 날아간 뒤에 띄운다
     // 집행기를 부순 뒤 3초도 비운다 — 보너스 100만에 무기 문턱을 넘어 「대검 들어옴」이 격파보다 크게 떴다. 그 말은 엔딩 뒤 쪽지가 한다
-    const quiet = !!s.perk?.offer || s.boss?.st === 'defeated';
+    if (s.perk?.offer) offerHold = OFFER_HOLD;
+    else if (offerHold > 0) offerHold -= 1;
+    const quiet = offerHold > 0 || s.boss?.st === 'defeated';
     const caps = quiet ? [] : runCaps.observe({ combo: s.combo, score: s.score });
     showCaps(caps);
     let shown = caps.length > 0;
@@ -2679,8 +2690,10 @@ export function createApp(
     ctx.fillRect(leftX(), 0, fullW(), VIEW.H);
 
     if (state && (scene === 'play' || scene === 'pause' || scene === 'story' || scene === 'gameover' || scene === 'opsend' || scene === 'stageend' || scene === 'ending')) {
+      setNoteBand(hud.noteBand());
       drawGame(ctx, state);
-      if (scene === 'play' || scene === 'pause') hud.sync(state, opHud(state), barBest);
+      hud.dodge(comboMarkBox());
+      if (scene === 'play' || scene === 'pause' || (scene === 'gameover' && gameoverDelay > 0)) hud.sync(state, opHud(state), barBest);
     } else if (!state) {
       // 홈 = 판이 카메라 0에서 보이는 그대로(하늘 · 원경 · 땅선). 메뉴 화면이 덮어도 같은 그림이라 돌아올 때 늦지 않는다
       // 홈은 조작 키가 없다 — 땅선을 화면 맨 아래로 내려 조작 구역까지 쓴다(style.css 홈 배치와 짝)

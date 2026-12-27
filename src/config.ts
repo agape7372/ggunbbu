@@ -1285,8 +1285,8 @@ export const TRAINING = {
 export const INTRO = {
   /** 첫 판: 석 줄 + 평생 첫 판에만 숨은 줄 */
   FIRST_TICKS: 60 * 3,
-  /** 2~4판째: 한 줄 */
-  SHORT_TICKS: 60 * 2,
+  /** 2~4판째: 한 줄(「서쪽 회랑. 또.」 — 다 읽는 데 1초가 안 걸린다. 2초일 땐 지고 다시 하는 길 5.7초의 셋에 하나였다, 12-27) */
+  SHORT_TICKS: 78,
   SHORT_UNTIL: 4,
   /** 5판째부터: 머리말만 0.8초 */
   HEAD_TICKS: 48,

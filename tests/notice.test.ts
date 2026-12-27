@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeState } from '../src/core/sim';
 import type { FallingStack, GameState } from '../src/core/types';
-import { NOTICE_CLEAR, noticeTop, noticeY } from '../src/render/notice';
+import { clearNote, holdSide, NOTE_LEFT, NOTICE_CLEAR, noteRight, noticeSide, noticeTop, noticeY, SIDE_HOLD, type NoticeSpot } from '../src/render/notice';
 import { ACT2, PLAYER } from '../src/config';
 import { stepEntities } from '../src/core/act2';
 import { ROCK_H, ROCK_PIECES, rockTail } from '../src/render/sprites';
@@ -23,6 +23,15 @@ describe('큰 안내 글 높이', () => {
   it('남은 건물이 높으면 지붕 위, 지붕이 화면 밖이면 건물 밑이다', () => {
     expect(noticeY(at(60, 4), 0)).toBeGreaterThan(60 + 4 * 68);
     expect(noticeY(at(300, 5), 0)).toBeLessThan(300);
+  });
+  it('막아서 튕긴 건물의 지붕이 잠깐 화면 밖으로 솟아도 글은 있던 쪽에 남는다', () => {
+    const [low, high] = [at(60, 4), at(300, 4)];
+    expect([noticeSide(low, 0), noticeSide(high, 0)]).toEqual(['sky', 'under']);
+    const spot: NoticeSpot = { side: 'sky', off: 0 };
+    for (let i = 1; i < SIDE_HOLD; i++) holdSide(spot, 'under');
+    expect(noticeY(high, 0, holdSide(spot, 'sky'))).toBe(470); // 돌아왔다 — 세던 것도 처음부터
+    for (let i = 1; i < SIDE_HOLD; i++) expect(holdSide(spot, 'under')).toBe('sky');
+    expect(noticeY(high, 0, holdSide(spot, 'under'))).toBeLessThan(300);
   });
   it('완파 자막 판이 떠 있으면 그 밑으로 비킨다 — 높이 떠 있어도 화면에서 같은 자리, 둘째 글은 한 줄 더 밑', () => {
     expect(noticeTop(null, 0, 0)).toBe(-Infinity);
@@ -57,5 +66,25 @@ describe('떨어지는 돌', () => {
     const land = (mode: GameState['mode']) => { const s = rock(mode, 1, -400); stepEntities(s); return s.events.find((e) => e.kind === 'land'); };
     expect(land('act1')?.rockBreak).toBe(true);
     expect(land('act2')?.rockBreak).toBeUndefined();
+  });
+});
+
+// 「미션 · 가드 다섯 번」이 콤보 도장 위에 얹혀 둘 다 못 읽었다(12-27 캡처). 「실적 · …」과 「도감 · …」은 같은 순간에 뜬다
+describe('가운데 자막과 겹치지 않는다', () => {
+  const band = [204, 246] as const;
+  it('같은 높이에 선 큰 안내 글은 자막 밑으로, 다른 높이면 그대로', () => {
+    for (const y of [200, 230, 270]) expect(clearNote(y, band)).toBeGreaterThan(246 + 26);
+    for (const y of [150, 320]) expect(clearNote(y, band)).toBe(y);
+    expect(clearNote(230, null)).toBe(230);
+  });
+  it('콤보 도장과 부딪치면 자막이 왼쪽으로 물러서고, 한번 물러서면 돌아오지 않는다', () => {
+    const hit = { left: 228, top: 190, bottom: 260 };
+    const end = noteRight(band, hit, 265);
+    expect(end).toBeLessThan(228);
+    expect(end - NOTE_LEFT).toBeGreaterThan(150);
+    expect(noteRight(band, null, end)).toBe(end);
+    expect(noteRight(band, { ...hit, left: 280 }, 265)).toBe(265); // 글이 도장까지 안 닿는다
+    expect(noteRight(band, { ...hit, top: 300, bottom: 360 }, 265)).toBe(265); // 높이가 다르다
+    expect(noteRight(band, { ...hit, left: 90 }, 265)).toBe(265); // 설 자리가 없으면 그대로
   });
 });

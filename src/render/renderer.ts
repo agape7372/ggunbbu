@@ -10,7 +10,7 @@ import {
   AUDIO, BOSS, CAMERA, COMBO_MARK, COSMETIC_COLORS, DEBRIS, HAT_FX, JUICE, JUICE_SYS, PALETTE, PLAYER, SCORE, SEAL_INK, STACK, VAULT, VIEW, WEAPON,
 } from '../config';
 import { brushLine, enso, inkDrop, PRESS } from './ink';
-import { noticeTop, noticeY } from './notice';
+import { clearNote, holdSide, noticeSide, noticeTop, noticeY, type Band, type MarkBox, type NoticeSpot } from './notice';
 import { BOSS_CAPTION, LANDMARK_CAPTION, guestFound, ITEM_COPY, VAULT_AGAIN, VAULT_NAME, VAULT_PITY, WELD_TELL, destroyedCaption, sightCaption } from '../content';
 import {
   initSprites, drawPlayer, drawHat, drawMask, drawStack, drawBoss, drawEntity, hardHat, hatSpot, playerHead, CANNON_IRON,
@@ -135,7 +135,7 @@ let releasing: Prelude | null = null;
 // 팝업은 월드 좌표로 저장하고 그릴 때 카메라를 한 번 적용한다(BL-09)
 /** 글자 팝업(먹 붓글씨) — px = 글자 크기, life = 처음 틱(등장 · 버티기 · 오그라듦을 나이로 잰다), rot = 기울기 */
 /** follow = 이 건물 지붕을 따라간다(금고 · 9판 — 깨진 뒤 남은 건물이 튀어 올라 제자리 글을 덮었다) */
-interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack; /** 큰 안내 글(금고 · 도감 · 용접) — 먼저 뜬 큰 글을 비켜난 거리 */ dy?: number }
+interface Popup { text: string; x: number; y: number; ticks: number; life: number; px: number; rot: number; follow?: FallingStack; /** 큰 안내 글(금고 · 도감 · 용접) — 먼저 뜬 큰 글을 비켜난 거리 */ dy?: number; spot?: NoticeSpot }
 const popups: Popup[] = [];
 
 let popupSeed = 0;
@@ -502,16 +502,16 @@ function react(s: GameState, e: JuiceEvent): void {
     if (same >= 0) popups.splice(same, 1);
     else if (popups.length >= JUICE_SYS.ONOMATOPOEIA_MAX) popups.shift();
     const big = e.kind === 'vault' || found || tell;
-    // 상자는 이벤트 y가 없다 — 머리 위에 쓴다
-    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - 30;
+    // 상자에서 나온 것은 상자보다 한 칸 위에 쓴다 — 바로 위는 베는 획과 튀어나온 물건이 지나가는 자리라 먹 위의 먹글씨가 됐다(12-27)
+    const y = VIEW.GROUND_Y - ((big ? noticeY(s, smoothCam) : e.y) ?? s.player.y + PLAYER.H + 20) - (supply ? 95 : 30);
     const dy = big ? popups.filter((p) => p.dy !== undefined).length * (y < 150 ? 40 : -40) : 0; // 화면 위 끝이면 아래로 비킨다
     popups.push({
       text: word,
       x: VIEW.LANE_X[0] + ((combo * 13) % 30) - 15,
       y: y + dy,
-      ...(big ? { dy, ...(s.stack ? { follow: s.stack } : {}) } : {}),
-      ticks: found || tell ? 70 : 40, // 처음 보는 말이라 조금 더 둔다
-      life: found || tell ? 70 : 40,
+      ...(big ? { dy, spot: { side: noticeSide(s, smoothCam), off: 0 }, ...(s.stack ? { follow: s.stack } : {}) } : {}),
+      ticks: found || tell ? 70 : supply ? 55 : 40, // 처음 보는 말이라 조금 더 둔다
+      life: found || tell ? 70 : supply ? 55 : 40,
       px: JUICE_SYS.ONOMATO_PX * (supply || found || tell ? 1.6 : e.kind === 'vault' ? [1.6, 2, 2.6][e.n ?? 0]! : 2.6), // 붓글씨는 25px 이상 · 금고는 등급만큼 크게(9판 글 검수)
       rot: -0.08 + scatter() * 0.12,
     });
@@ -1109,9 +1109,25 @@ const markPx = (n: number): number => COMBO_MARK.PX * (1 + (COMBO_MARK.GROW * Ma
 const markTier = (n: number): number => COMBO_MARK.STEPS.filter((st) => n >= st.at).length;
 /** 붓판이 그어진 몫(0..1) */
 const markStroke = (m: ComboMark): number => (m.redraw ? Math.min(1, (m.age + 1) / 3) : 1);
+/** 도장이 설 수 있는 맨 위(화면) — 완파 자막 판이 떠 있으면 그 밑이다. 「SUPER!」와 「50」이 「종탑 철거! +15,000」 판 뒤에 숨었다(12-27 캡처) */
+let markTop: number = COMBO_MARK.TOP;
+function stepMarkTop(low: number | null, word: boolean): void {
+  const want = low === null ? COMBO_MARK.TOP : low + (word ? 30 : 6);
+  markTop += (want - markTop) * (want > markTop ? 0.4 : 0.15); // 판이 옆으로 다 빠진 뒤에 천천히 올라간다
+}
 /** 도장 높이(화면) — 위는 HUD 막대 줄 밑, 아래는 이름표 자리까지 안으로 민다 */
 const markScreenY = (y: number, cam: number, px: number): number =>
-  Math.max(COMBO_MARK.TOP + px * 0.5, Math.min(VIEW.FIELD_H - px * 0.5 - COMBO_MARK.LABEL_PX - 10, y + cam));
+  Math.max(markTop + px * 0.5, Math.min(VIEW.FIELD_H - px * 0.5 - COMBO_MARK.LABEL_PX - 10, y + cam));
+/** 콤보 도장의 왼쪽 끝 — 화면 높이 y의 글과 부딪칠 때만. 큰 안내 글이 왼쪽으로 비켜 선다 */
+function markLeft(ctx: CanvasRenderingContext2D, y: number): number | null {
+  const m = mark;
+  if (!m || m.age >= MARK_GONE) return null;
+  const px = markPx(m.n);
+  if (Math.abs(markScreenY(m.y, smoothCam, px) + 8 - y) > px * 0.5 + 24) return null;
+  ctx.font = fx.brushFont(px);
+  const half = ctx.measureText(String(m.n)).width / 2 + (markTier(m.n) >= 1 ? 17 : 4);
+  return Math.min(VIEW.W - half - 8, m.x) - half;
+}
 const hatFlying = (): boolean => !reduceMotion && hatFx !== null && hatFx.t < HAT_FX.LAND;
 
 /**
@@ -1133,9 +1149,18 @@ function inkText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
  * 콤보 도장(화면 좌표, 틱마다 한 번). 숫자 · 고비 말은 먹 붓글씨(동해독도). 고비 칸 k에 따라 효과가 쌓인다:
  * 0 말 · 1 붓 고리(엔소) · 2 먹 베기 획 · 3 내리꽂기 · 4 X 베기 · 5 먹 방울 · 6 주홍 낙관(SEAL_INK) · 7 MAX
  */
+/** 이번에 그린 콤보 도장의 자리 — HUD 자막이 비켜 서려고 읽는다. 안 그렸으면 null */
+let markBox: MarkBox | null = null;
+export const comboMarkBox = (): MarkBox | null => markBox;
+/** 지금 떠 있는 HUD 자막 — 큰 안내 글이 그 밑으로 비킨다 */
+let noteBand: Band | null = null;
+export function setNoteBand(b: Band | null): void { noteBand = b; }
+
 function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   drawShards(ctx, cam);
+  markBox = null;
   const m = mark;
+  stepMarkTop(fx.captionLow(), !!m && m.burst >= 0);
   if (!m || m.age >= MARK_GONE) return;
   const C = COMBO_MARK;
   m.x += (m.tx - m.x) * 0.35;
@@ -1152,6 +1177,7 @@ function drawComboMark(ctx: CanvasRenderingContext2D, cam: number): void {
   const w = ctx.measureText(txt).width;
   const x = Math.max(w / 2 + 8, Math.min(VIEW.W - w / 2 - 8, m.x));
   const y = markScreenY(m.y, cam, px);
+  markBox = { left: x - w / 2 - (tier >= 1 ? 17 : 4), top: y - px * 0.5, bottom: y + px * 0.5 + C.LABEL_PX + 4 };
   // 칠 때마다 튀고, 다 버티면 접힌다
   const pu = Math.max(0, 1 - m.age / C.PUNCH_TICKS);
   let sc = 1 + C.PUNCH * pu * pu;
@@ -1407,17 +1433,29 @@ function drawPopups(ctx: CanvasRenderingContext2D, s: GameState): void {
     p.ticks -= 1;
     if (p.ticks <= 0) { popups.splice(i, 1); continue; }
     if (p.dy !== undefined) {
-      const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam) - 30 + p.dy : p.y;
-      p.y += (Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy)) - p.y) * 0.3;
+      const at = p.follow && p.follow === s.stack ? VIEW.GROUND_Y - noticeY(s, smoothCam, p.spot && holdSide(p.spot, noticeSide(s, smoothCam))) - 30 + p.dy : p.y;
+      const top = Math.max(at, noticeTop(fx.captionLow(), smoothCam, p.dy));
+      const goal = clearNote(top + smoothCam, noteBand) - smoothCam;
+      if (p.ticks > 20 || Math.abs(goal - p.y) < 60) p.y += (goal - p.y) * 0.3; // 곧 사라질 글은 멀리 옮기지 않는다
+    } else {
+      // 상자 글(「필살 +50」)은 큰 안내 글과 한 줄 떨어진다 — 피아노 층에서 상자가 나오면 「도감 · 이사 피아노」와 포개졌다
+      const by = popups.find((q) => q.dy !== undefined && Math.abs(q.y - p.y) < 40);
+      if (by) p.y += (by.y + (p.y < by.y ? -40 : 40) - p.y) * (p.ticks === p.life - 1 ? 1 : 0.3);
+      p.y = Math.max(p.y, markTop + p.px - smoothCam); // 「필살 +50」이 완파 자막 판 뒤로 올라가 버렸다 — 콤보 도장과 같은 높이에서 멈춘다
     }
     const age = p.life - p.ticks;
     const grow = age < 6 ? 0.5 + 0.62 * Math.sin((age / 6) * (Math.PI / 2)) : 1 + 0.12 * Math.max(0, 1 - (age - 6) / 4);
     const sc = grow * Math.min(1, p.ticks / 8) ** 0.8;
     ctx.save();
+    const left = markLeft(ctx, p.y + smoothCam - 10);
+    ctx.font = fx.brushFont(p.px);
+    if (left !== null) {
+      const half = ctx.measureText(p.text).width / 2;
+      p.x += (Math.max(half + 8, Math.min(p.x, left - half - 4)) - p.x) * 0.3;
+    }
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
     ctx.scale(sc, sc);
-    ctx.font = fx.brushFont(p.px);
     ctx.textAlign = 'center';
     inkText(ctx, p.text, 0, 0, PALETTE.INK);
     ctx.restore();

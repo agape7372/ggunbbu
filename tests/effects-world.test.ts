@@ -58,6 +58,27 @@ describe('파티클 월드 좌표', () => {
     b.ys.forEach((y, i) => expect(first[i] - y).toBeCloseTo(130));
   });
 
+  // 여덟 덩이가 허리 높이에 한 줄로 떠 있다 그 자리에서 오그라들어 날씨 구름으로 보였다(12-27)
+  it('완파 먼지: 땅에서 터지면 끝에 땅으로 가라앉고, 공중에서 터지면 떠 있지 않고 일찍 사라진다', () => {
+    const clouds = (airborne: number, after: number): number[] => {
+      resetEffects();
+      const s = state();
+      s.player.y = airborne;
+      spawnFromEvent(s, { kind: 'stackDestroy', n: 4 });
+      for (let t = 0; t < after; t += 1 / 60) updateEffects(1 / 60);
+      const tops: number[] = [];
+      const { ctx } = recorder();
+      (ctx as unknown as Record<string, unknown>).ellipse = (_x: number, y: number, _rx: number, ry: number) => tops.push(VIEW.GROUND_Y - (y - ry));
+      drawBackEffects(ctx);
+      return tops;
+    };
+    expect(Math.max(...clouds(0, 0.3))).toBeGreaterThan(25); // 막 터졌을 땐 부풀어 있다
+    const late = clouds(0, 0.72);
+    expect(late.length).toBeGreaterThan(0);
+    expect(Math.max(...late)).toBeLessThan(30);
+    expect(clouds(300, 0.72)).toHaveLength(0);
+  });
+
   it('필살은 effects가 그리지 않는다 — 판 위 필살 그림은 wazaShow가 맡는다(화면 고정 파티클도 없다)', () => {
     spawnFromEvent(state(), { kind: 'special', lane: 0 });
     const a = recorder();

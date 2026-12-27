@@ -17,7 +17,6 @@ describe('집행기 보스', () => {
     const s = bossState(); const b = s.boss!;
     for (let i = 0; i < BOSS.INTRO.TICKS; i++) {
       expect(tryHitBoss(s, -1000, 2000)).toBe(false);
-      specialHitBoss(s);
       stepBoss(s);
     }
     expect(b.hp).toBe(230);
@@ -50,6 +49,7 @@ describe('집행기 보스', () => {
   it('누적 대미지 50/150에서 티어 전이 + 포효 무적', () => {
     const s = bossState();
     const b = s.boss!;
+    b.st = 'idle'; // 단계는 다 내려온 뒤에만 넘어간다
     b.dmg = 50;
     advance(s, EMPTY_INPUT);
     expect(b.tier).toBe(1);
@@ -208,6 +208,17 @@ describe('집행기 보스', () => {
     };
     expect(picked(0).has('pbCharge')).toBe(false);
     expect(picked(1).has('pbCharge')).toBe(true);
+  });
+
+  it('등장하는 동안 쓴 필살도 헛되지 않다 — 체력은 바로 깎이고, 단계는 다 내려온 뒤에 넘어간다', () => {
+    const s = bossState(); const b = s.boss!;
+    stepBoss(s);
+    specialHitBoss(s, BOSS.TIER1_DMG);
+    expect(b.hp).toBe(BOSS.HP - BOSS.TIER1_DMG);
+    while (b.st === 'enter') { expect(b.tier).toBe(0); stepBoss(s); }
+    expect(b.st).toBe('idle');
+    stepBoss(s);
+    expect([b.st, b.tier]).toEqual(['roar', 1]);
   });
 
   it('필살기 대미지는 SPECIAL.MOON_DMG 한 곳에서 나온다', () => {
