@@ -213,6 +213,8 @@ img { display: block; -webkit-user-drag: none; }
 
 #stage.playing > #touch-layer,
 #stage.keys > #touch-layer { visibility: visible; } /* 메뉴 키 = 홈뿐(overlay show). 결과는 제 단추 .rp-acts */
+/* 판에선 키 사이 빈 바탕도 눌림을 받는다 — 가장 가까운 키가 눌린다(layout.ts nearestKey). 넓은 화면 옆 띠까지 */
+#stage.playing > #touch-layer::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--fr-x, 0px)); pointer-events: auto; touch-action: none; }
 #stage.playing > #hud-layer,
 #stage.paused > #hud-layer { visibility: visible; }
 

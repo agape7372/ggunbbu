@@ -61,6 +61,20 @@ export function findOverlap(action: TouchAction, p: Pos, all: Readonly<Record<To
   return null;
 }
 
+/**
+ * 키 사이 빈 곳을 누른 손가락이 노린 키 — 가장자리까지 가장 가까운 키. 연타하던 엄지가 원 밖으로 조금 흘러도 그 타가 사라지지 않는다.
+ * 가장 가까운 것이 필살이면 아무것도 안 누른다(게이지를 통째로 쓰는 키는 제대로 눌러야 나간다). 같은 거리면 앞엣것.
+ */
+export function nearestKey(x: number, y: number, boxes: readonly { action: TouchAction; left: number; top: number; right: number; bottom: number }[]): TouchAction | null {
+  let best: TouchAction | null = null;
+  let min = Infinity;
+  for (const b of boxes) {
+    const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+    if (d < min) { min = d; best = b.action; }
+  }
+  return best === 'special' ? null : best;
+}
+
 export function mirrorX(action: TouchAction, x: number): number {
   return ZONE.w - x - KEY_SIZE[action].w;
 }
